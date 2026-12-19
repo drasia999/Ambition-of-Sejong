@@ -288,7 +288,7 @@ addEventListener('scroll',close,true);addEventListener('resize',close);window.XP
 <button class="btn sm" id="aFB">⚔ 전투 명성 +250</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.35.0 · 2026-12-19</div>
+<div id="ver">v0.35.2 · 2026-12-19</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -321,7 +321,7 @@ function portMusic(p){const r=p.region;if(r===17)return 'port_japan';if(r===21)r
 // ---------- sfx (one sound sheet) ----------
 const SFX={ctx:null,sh:[],last:{}};
 const SFX_SHEETS=['jv_sfx_all','jv_sfx_more','jv_sfx_naval2'];
-function sfxInit(){if(SFX.ctx)return;try{SFX.ctx=new (window.AudioContext||window.webkitAudioContext)();SFX_SHEETS.forEach(n=>{const o={buf:null,off:null};SFX.sh.push(o);fetch(A+'sfx/'+n+'.json?v='+(n==='jv_sfx_naval2'?11:3)).then(r=>r.json()).then(j=>o.off=j).catch(()=>{});fetch(A+'sfx/'+n+'.mp3?v='+(n==='jv_sfx_naval2'?11:3)).then(r=>r.arrayBuffer()).then(b=>SFX.ctx.decodeAudioData(b,d=>o.buf=d,()=>{})).catch(()=>{});});}catch(e){}}
+function sfxInit(){if(SFX.ctx)return;try{SFX.ctx=new (window.AudioContext||window.webkitAudioContext)();SFX_SHEETS.forEach(n=>{const o={buf:null,off:null};SFX.sh.push(o);fetch(A+'sfx/'+n+'.json?v='+(n==='jv_sfx_naval2'?12:3)).then(r=>r.json()).then(j=>o.off=j).catch(()=>{});fetch(A+'sfx/'+n+'.mp3?v='+(n==='jv_sfx_naval2'?12:3)).then(r=>r.arrayBuffer()).then(b=>SFX.ctx.decodeAudioData(b,d=>o.buf=d,()=>{})).catch(()=>{});});}catch(e){}}
 function sfxFind(name){for(const o of SFX.sh)if(o.buf&&o.off&&o.off[name])return o;return null;}
 function sfx(name,vol=1){try{const o=sfxFind(name);if(!o||AU.sfx<=0)return;const now=performance.now();if(SFX.last[name]&&now-SFX.last[name]<80)return;SFX.last[name]=now;if(SFX.ctx.state==='suspended')SFX.ctx.resume();const [of,d]=o.off[name];const src=SFX.ctx.createBufferSource();src.buffer=o.buf;const g=SFX.ctx.createGain();g.gain.value=AU.sfx*vol;src.connect(g).connect(SFX.ctx.destination);src.start(0,of,d);}catch(e){}}
 // looping sound; returns stop()
@@ -1349,8 +1349,8 @@ function fogReveal(rid,gx,gy,R){if(!fogOn()||fogDone(rid))return 0;const a=fogGe
  if(n){fogDirty[rid]=1;fogSave(rid);fogCheck(rid);}return n;}
 function fogPct(rid){if(fogDone(rid))return 1;const a=fogGet(rid),sc=fogSeaCells(rid);let n=0;for(let i=0;i<a.length;i++)if(a[i]&&sc.a[i])n++;return sc.n?n/sc.n:1;}
 function fogCheck(rid){if(fogDone(rid))return;if(fogPct(rid)>=FOG.done){S.fogDone=S.fogDone||{};S.fogDone[rid]=1;delete S.fog[rid];fogM[rid]=null;fogDirty[rid]=1;S.fameX=(S.fameX||0)+20;
-  try{sfx('ui_discover');}catch(e){}fogStamp(rid);for(const p of PORTS)if(p.region===rid&&p.kind!=='find')fogKnow(p);}}
-function fogStamp(rid){const d=document.createElement('div');d.className='fogstamp';d.innerHTML=`<div class="fs1">測</div><div class="fs2">「${REG[rid].ko}」 측량 완료!</div><div class="fs3">바다를 ${Math.round(FOG.done*100)}% 넘게 돌아봐서 해역 지도가 모두 열렸어요 · 명성 +20</div>`;document.body.appendChild(d);setTimeout(()=>d.classList.add('out'),3200);setTimeout(()=>d.remove(),3900);}
+  try{sfx('fog_done',.9);}catch(e){}fogStamp(rid);for(const p of PORTS)if(p.region===rid&&p.kind!=='find')fogKnow(p);}}
+function fogStamp(rid){const d=document.createElement('div');d.className='fogstamp';d.innerHTML=`<div class="fsv" style="background-image:url(${A}fog/fog_view.webp)"><img class="fs1" src="${A}fog/fog_stamp.webp" alt=""></div><div class="fs2">「${REG[rid].ko}」 측량 완료!</div><div class="fs3">바다를 ${Math.round(FOG.done*100)}% 넘게 돌아봐서 해역 지도가 모두 열렸어요 · 명성 +20</div>`;document.body.appendChild(d);setTimeout(()=>d.classList.add('out'),3600);setTimeout(()=>d.remove(),4300);}
 function knownP(p){return S.seenPorts.includes(p.i)||(S.fknown||[]).includes(p.i);}
 function fogKnow(p){if(knownP(p))return false;S.fknown=S.fknown||[];S.fknown.push(p.i);return true;}
 function fogPortVis(p){if(!fogOn()||knownP(p))return true;const rid=S.sea;if(!inBox(rid,p.lon,p.lat,0))return false;const [a,b]=toGrid(rid,p.lon,p.lat);return fogOpenAt(rid,a,b);}
@@ -1367,26 +1367,29 @@ function sightR(){return sightInfo().r;}
 function fogTick(){if(!fogOn()||scene!=='sea'&&scene!=='port')return;const rid=S.sea;let gx,gy;if(S.inPort!=null){const p=PORTS[S.inPort];const d=p.dock.find(d=>d[0]===rid);if(!d)return;gx=d[1]+.5;gy=d[2]+.5;}else [gx,gy]=toGrid(rid,S.lon,S.lat);
  fogReveal(rid,gx,gy,S.inPort!=null?Math.max(FOG.portR,sightR()):sightR());
  // 새 항구 발견
- for(const p of PORTS){if(p.kind==='find'||knownP(p)||!inBox(rid,p.lon,p.lat,0))continue;const [a,b]=toGrid(rid,p.lon,p.lat);if(fogOpenAt(rid,a,b)&&fogKnow(p)){try{sfx('jingle_discover',.7)}catch(e){}toast(`⚓ 새 항구 발견! 「${p.ko}」<br><small>이제 자동항해로 갈 수 있어요</small>`,2800);}}}
+ for(const p of PORTS){if(p.kind==='find'||knownP(p)||!inBox(rid,p.lon,p.lat,0))continue;const [a,b]=toGrid(rid,p.lon,p.lat);if(fogOpenAt(rid,a,b)&&fogKnow(p)){try{sfx('fog_port',.8)}catch(e){}toast(`<img class="fogpb" src="${A}fog/fog_port.webp" alt="">⚓ 새 항구 발견! 「${p.ko}」<br><small>이제 자동항해로 갈 수 있어요</small>`,2800);}}}
 setInterval(()=>{try{fogTick();}catch(e){}},250);
 // 그리기: 이음새 없는 안개 무늬(임시 — 그림 FG1이 오면 바꿈) × 흐린 가장자리 가림판
-let fogPat=null;
-function fogPattern(){if(fogPat)return fogPat;const im={ok:0,bad:1};const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
- if(im.ok){x.drawImage(im,0,0,256,256);}else{x.fillStyle='#dfe6ea';x.fillRect(0,0,256,256);let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
-  for(let i=0;i<140;i++){const X=rnd()*256,Y=rnd()*256,R=10+rnd()*46,g=x.createRadialGradient(X,Y,0,X,Y,R);const w=rnd()<.5;g.addColorStop(0,w?'rgba(255,255,255,.55)':'rgba(176,190,200,.35)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;for(const dx of [-256,0,256])for(const dy of [-256,0,256]){x.save();x.translate(dx,dy);x.beginPath();x.arc(X,Y,R,0,7);x.fill();x.restore();}}
-  }
- return fogPat=c;}
+let fogPat=null,fogHan=null;const fogImg={};
+function fogIm(n){if(fogImg[n])return fogImg[n];const im=new Image();im.onload=()=>{fogPat=null;fogHan=null;for(const k in fogC)fogC[k]=null;};im.src=A+'fog/'+n+'.webp';return fogImg[n]=im;}
+function fogPattern(){if(fogPat)return fogPat;const im=fogIm('fog_tile');const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
+ if(im.complete&&im.naturalWidth){x.drawImage(im,0,0,256,256);return fogPat=c;}
+ x.fillStyle='#dfe6ea';x.fillRect(0,0,256,256);return c;}
+function hanjiPattern(){if(fogHan)return fogHan;const im=fogIm('hanji_tile');if(!(im.complete&&im.naturalWidth))return null;const c=document.createElement('canvas');c.width=c.height=128;c.getContext('2d').drawImage(im,0,0,128,128);return fogHan=c;}
 function fogCanvas(rid,world){const key=rid+(world?'w':'');if(fogC[key]&&!fogDirty[rid])return fogC[key];if(fogDirty[rid]){fogC[rid]=null;fogC[rid+'w']=null;delete fogDirty[rid];}
  const a=fogGet(rid);const m=document.createElement('canvas');m.width=FW;m.height=FH;const mx=m.getContext('2d');const d=mx.createImageData(FW,FH);for(let i=0;i<a.length;i++){d.data[i*4+3]=a[i]?0:255;}mx.putImageData(d,0,0);
  const W2=FW*8,H2=FH*8;const b=document.createElement('canvas');b.width=W2;b.height=H2;const bx=b.getContext('2d');
- if(world){bx.fillStyle='rgba(226,210,172,.82)';bx.fillRect(0,0,W2,H2);}else{bx.fillStyle=bx.createPattern(fogPattern(),'repeat');bx.fillRect(0,0,W2,H2);}
+ if(world){const hp=hanjiPattern();bx.fillStyle=hp?bx.createPattern(hp,'repeat'):'rgba(226,210,172,.82)';bx.fillRect(0,0,W2,H2);}else{bx.fillStyle=bx.createPattern(fogPattern(),'repeat');bx.fillRect(0,0,W2,H2);}
  bx.globalCompositeOperation='destination-in';bx.filter='blur(6px)';bx.imageSmoothingEnabled=true;bx.drawImage(m,0,0,W2,H2);bx.filter='none';bx.globalCompositeOperation='source-over';
+ // 바다: 걷힌 곳 가장자리에 안개 덩어리(FG2)를 얹어 부드럽게
+ const cl=fogIm('fog_clumps');if(!world&&cl.complete&&cl.naturalWidth){const sea=fogSeaCells(rid).a;for(let y=1;y<FH-1;y++)for(let x=1;x<FW-1;x++){const k=y*FW+x;if(a[k]||!sea[k])continue;if(!(a[k-1]||a[k+1]||a[k-FW]||a[k+FW]))continue;
+  const h=((x*73856093)^(y*19349663))>>>0;if(h%3)continue;const s0=(h>>4)%4,sz=34+(h>>8)%22;bx.globalAlpha=.85;bx.drawImage(cl,(s0%2)*256,(s0>>1)*256,256,256,x*8+4-sz/2,y*8+4-sz/2,sz,sz);}bx.globalAlpha=1;}
  return fogC[key]=b;}
 function fogDraw(ctx,IW,IH){if(!fogOn()||fogDone(S.sea))return;const c=fogCanvas(S.sea);ctx.save();ctx.globalAlpha=.96;ctx.drawImage(c,0,0,IW*FW*FOG.K/GW,IH*FH*FOG.K/GH);ctx.restore();}
 // 새 게임: 출발 항구 둘레만 열림
 function fogNew(pi){S.fog={};S.fogDone={};S.fknown=[];const p=PORTS[pi];const d=p.dock.find(d=>d[0]===p.region);if(d)fogReveal(p.region,d[1]+.5,d[2]+.5,FOG.start);}
 {const st=document.createElement('style');st.textContent=`.fogstamp{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%) scale(1.4);z-index:95;text-align:center;pointer-events:none;opacity:0;animation:fogS .45s ease-out forwards;transition:opacity .6s}
-.fogstamp.out{opacity:0!important}.fogstamp .fs1{display:inline-block;font:900 64px/1 serif;color:#b3261e;border:6px double #b3261e;border-radius:10px;padding:6px 14px;background:#fff6e6d0;transform:rotate(-8deg)}
+.fogstamp.out{opacity:0!important}.fogstamp .fsv{width:min(78vw,460px);aspect-ratio:3/2;margin:0 auto 6px;background-size:cover;background-position:center;border:4px solid #e8c25a;border-radius:10px;box-shadow:0 6px 24px #0008;position:relative}.fogstamp .fs1{position:absolute;right:-18px;bottom:-22px;width:42%;transform:rotate(-10deg);filter:drop-shadow(0 2px 3px #0006)}.fogstamp .fs2,.fogstamp .fs3{display:block;width:fit-content;margin-left:auto;margin-right:auto;background:#1c1208d9;padding:3px 12px;border-radius:6px}.fogstamp .fs2{margin-top:14px!important}.fogpb{width:44px;height:44px;vertical-align:middle;margin-right:6px;float:left}
 .fogstamp .fs2{margin-top:10px;font:900 22px/1.2 inherit;color:#fff;text-shadow:0 2px 4px #000}.fogstamp .fs3{font-size:14px;color:#fff;text-shadow:0 1px 3px #000}
 @keyframes fogS{to{opacity:1;transform:translate(-50%,-50%) scale(1)}}`;document.head.appendChild(st);}
 
@@ -1589,7 +1592,7 @@ window.SFX=SFX;window.JV={evWait:()=>evBusy()||!!portEvents.live,estWarn,estR,es
 <script src="jv_traits.js?v=3"></script>
 <script src="jv_duel.js?v=19"></script><script src="jv_naval.js?v=34"></script>
 <script src="jv_char.js?v=16"></script><script src="jv_tgain.js?v=10"></script><script src="jv_skill.js?v=8"></script>
-<script src="jv_story.js?v=33"></script><script src="jv_quest.js?v=11"></script><script src="jv_items.js?v=7"></script><script src="jv_flags.js?v=1"></script><script src="jv_find.js?v=189"></script><script src="jv_supply.js?v=5"></script><script src="jv_comp.js?v=27"></script><script src="jv_post.js?v=15"></script>
+<script src="jv_story.js?v=33"></script><script src="jv_quest.js?v=11"></script><script src="jv_items.js?v=7"></script><script src="jv_flags.js?v=1"></script><script src="jv_find.js?v=190"></script><script src="jv_supply.js?v=5"></script><script src="jv_comp.js?v=27"></script><script src="jv_post.js?v=16"></script>
 <script>document.addEventListener('click',e=>{if(e.target.closest('[data-fame]')&&typeof S!=='undefined'&&S)fameUI();});</script>
 <script>document.addEventListener('click',e=>{if(e.target.closest('[data-prot]')&&typeof S!=='undefined'&&S)protInfo();});</script>
 <div id="holdB" style="display:none">⏸ 멈춤 · 스페이스바로 다시 · 배를 눌러 말 걸기</div>

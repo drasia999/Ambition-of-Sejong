@@ -48,7 +48,7 @@ const css=`#postw{background:#14202c url(${A0}maps/jv_map_world_oldview.webp) ce
 .pwship .snm{position:absolute;left:8px;top:6px;background:#14202cd0;color:#fff4dc;padding:2px 8px;border-radius:5px;font-size:13px}
 .pslot{position:absolute;transform:translate(-50%,-50%);width:clamp(54px,14cqw,78px);min-height:0;z-index:2;border:2px dashed #1f3450;border-radius:8px;background:#efe4c8d8;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:11px;line-height:1.15;cursor:pointer;box-shadow:0 2px 8px #0006;padding:2px}
 .pslot b{font-size:12px}@container (max-width:560px){.pslot small{display:none}.pslot img{width:34px!important;height:34px!important}.pslot{font-size:10px}}.pslot.full{border-style:solid;background:#fff6e0f0}.pslot img{width:46px;height:46px;border-radius:50%;object-fit:cover;object-position:center 15%;border:2px solid #1f3450}
-.pslot.hot,.pfl.hot,.pool.hot{outline:3px solid #f0b030;outline-offset:1px}.pslot.sel{outline:3px solid #3c8c3c}
+.pslot .obsic{width:34px;height:34px;opacity:.85;border-radius:50%}.pslot.hot,.pfl.hot,.pool.hot{outline:3px solid #f0b030;outline-offset:1px}.pslot.sel{outline:3px solid #3c8c3c}
 .pwside{width:min(300px,34%);display:flex;flex-direction:column;gap:6px;min-height:0}
 .pflag{background:#efe4c8e8;border:2px solid #c9a86a;border-radius:8px;padding:4px}.pflag>b{font-size:13px}
 .pfgrid{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:3px}
@@ -70,7 +70,7 @@ function chip(w){return `<div class="pch" data-pw="${w}"><img draggable="false" 
 function pos(id,k){const v=LAY[id]||{r:1.5,deck:.6,bot:.95,x0:.05,x1:.95,mx:.5};const W=v.x1-v.x0,dk=v.deck,hb=v.bot-v.deck;
  return {cap:[v.x0+W*.22,dk-.05],nav:[v.x0+W*.06,dk+hb*.5],bos:[v.x0+W*.52,dk-.03],gun:[v.x0+W*.74,dk+hb*.42],sur:[v.x0+W*.07,Math.max(.14,dk-.24)],obs:[v.mx,.1]}[k];}
 function slotHTML(i,s){const fl=S().fleet[i];const [px,py]=pos(fl.id,s[0]);const w=fl.posts[s[0]];const sk=window.JVSK?JVSK.NM[s[5]]:'';
- return `<div class="pslot${w?' full':''}" data-ps="${i}:${s[0]}" style="left:${(px*100).toFixed(1)}%;top:${(py*100).toFixed(1)}%">${w?chip(w)+`<small>${s[1]} · ${sk} ${skLv(w,s[5])}</small>`:`<b>${s[1]}</b><small>${s[2]}<br>비어 있음</small>`}</div>`;}
+ return `<div class="pslot${w?' full':''}" data-ps="${i}:${s[0]}" style="left:${(px*100).toFixed(1)}%;top:${(py*100).toFixed(1)}%">${w?chip(w)+`<small>${s[1]} · ${sk} ${skLv(w,s[5])}</small>`:`${s[0]==='obs'?`<img class="obsic" src="${A0}fog/obs_icon.webp" alt="">`:''}<b>${s[1]}</b><small>${s[2]}<br>비어 있음</small>`}</div>`;}
 function flagHTML(){const fp=S().fpost;return FLAG.map(f=>{const w=fp[f[0]];const sk=window.JVSK?JVSK.NM[f[3]]:'';return `<div class="pfl${w?' full':''}" data-ps="-1:${f[0]}">${w?`<img class="${window.JVCOMP&&JVCOMP.grade?'g'+JVCOMP.grade(w):''}" src="${face(w)}"><span><b>${f[1].replace('기함 ','')}</b><br>${nameOf(w)}<br>${sk} ${skLv(w,f[3])}</span>`:`<span><b>${f[1].replace('기함 ','')}</b><br><small>${f[2]} · 비어 있음 (효과 50%)</small></span>`}${w?`<div class="pch" data-pw="${w}" style="position:absolute;inset:0;opacity:0"></div>`:''}</div>`;}).join('');}
 function draw(){const s=S();norm();if(cur>=s.fleet.length)cur=0;const f=s.fleet[cur];const sh=J().SHIP[f.id];
  const cabin=party().filter(w=>!where(w));
@@ -83,7 +83,7 @@ fitBox();requestAnimationFrame(fitBox);setTimeout(fitBox,60);const im=scr.queryS
 function fitBox(){const w=scr.querySelector('.pwship'),b=scr.querySelector('.sbox');if(!w||!b)return;const r=parseFloat(b.style.aspectRatio)||1.5;const W=w.clientWidth-16,H=w.clientHeight-30;let bw=Math.min(W,H*r);b.style.width=bw+'px';b.style.height=(bw/r)+'px';}
 addEventListener('resize',()=>{if(scr.classList.contains('on'))fitBox();});
 function targetAt(x,y){const el=document.elementFromPoint(x,y);if(!el)return null;const t=el.closest('[data-ps]');return t?t.dataset.ps:null;}
-function drop(w,ps){if(!ps)return;if(ps==='pool')put(w,null);else{const [i,k]=ps.split(':');put(w,{i:+i,k});}
+function drop(w,ps){if(!ps)return;if(ps==='pool')put(w,null);else{const [i,k]=ps.split(':');put(w,{i:+i,k});if(k==='obs')try{J().sfx('fog_obs',.8);}catch(e){}}
  try{J().sfx('ui_click',.6);}catch(e){}draw();}
 // 끌기 (마우스·터치 공통)
 let drag=null;scr.addEventListener('dragstart',e=>e.preventDefault());
