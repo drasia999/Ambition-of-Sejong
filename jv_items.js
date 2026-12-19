@@ -1,0 +1,344 @@
+// 「세종의 야망」 아이템 v0.1 (2026-12-17) — 인물 장비 4칸 · 배 장비칸 · 소지품(가지고만 있어도 효과) · 전설 아이템
+// 수치는 systems v0.8 4장·5-1장 기준, 새로 정한 값은 ★(J 확인 전). 배 능력 옵션은 5-1 상한으로 자름. 전설 고유 능력은 상한 밖.
+(function(){
+"use strict";
+const A0='assets/';const J=()=>window.JV;const S=()=>J()&&J().S;
+const ST=['통솔','무력','지력','매력','체력'];
+const SKN={nav:'항해',sur:'측량',gun:'포술',mel:'백병',trd:'교역',dip:'외교',rep:'수리',med:'의술'};
+const QN=['보통','좋은','명품','전설'],QM=[1,1.8,3.5,0];
+const SLOTN={weapon:'무기',armor:'갑옷',tool:'도구',acc:'장신구',ship:'배 장비',carry:'소지품'};
+const SLOTI={weapon:'⚔',armor:'🛡',tool:'🧭',acc:'📿',ship:'⚓',carry:'🎒'};
+// 배 능력 옵션 이름·상한(5-1 아이템·장비·직책 합계 상한)
+const FXN={cap:'적재',rng:'사거리',acc:'명중',rel:'장전',spd:'속도',hull:'내구',crew:'선원 정원',sup:'보급 소모'};
+const CAP={cap:.20,rng:1,acc:.10,rel:.15,spd:.10,hull:.15,crew:.10,sup:-.20};
+// 도구·장신구 좋은/명품 옵션 (5-1 ② 표)
+const OPT={cap:[.02,.04],acc:[.02,.03],rel:[.03,.05],spd:[.02,.03],sup:[-.03,-.05],hull:[.03,.05]};
+// 문화권: 가게에 나오는 물건
+const CULT={'수아킨':'ar','에티오피아':'ar','칼마르 연합':'eu','조선':'kr','일본':'jp','명':'cn','류큐':'cn','대월':'se','참파':'se','아유타야':'se','루손':'se','브루나이':'se','믈라카':'se','자바':'se','향료 제도':'se',
+ '벵골':'in','남인도':'in','구자라트':'in','호르무즈':'ar','아덴':'ar','맘루크':'ar','스와힐리':'ar','포르투갈':'eu','카스티야':'eu','아라곤':'eu'};
+function cult(p){return CULT[J().natOf(p)]||'eu';}
+// ---------- 아이템 목록 ----------
+// [id, 이름, 칸, 값(냥), 문화권(가게) | 0=상점에 없음, 능력치 st{i:v}, 숙련 sk{}, 배옵션 키(도구·장신구 좋은/명품), 특수 fx{}, 설명, 아이콘 [시트,칸]]
+// fx 키: cap rng acc rel spd hull crew sup (배·상한 안) · buy sell(교역 %) · mel(백병 힘 %) · pre(백병 시작 적 선원 %) · mor(백병 시작 사기)
+//        storm(폭풍 선원 피해 −%) · fat(피로 쌓임 −%) · wind(맞바람 손해 −%) · oar(바람 약할 때 속도 +%) · gauge(1대1 게이지 %) · fut(★ 미래의 물건)
+const L=[
+ // 무기 (시트 a 0~9)
+ ['hwando','환도','weapon',600,'kr',{1:5},{},'',{},'조선 군사의 허리칼',['a',0]],
+ ['jangeom','장검','weapon',1500,'kr',{1:8},{},'',{},'두 손으로 쓰는 긴 칼',['a',1]],
+ ['pyeonjeon','편전과 통아','weapon',1800,'kr',{1:3},{gun:3},'',{pre:.03},'짧은 화살을 통에 넣어 멀리 쏨 · 백병전 시작 전 먼저 쏘기',['a',2]],
+ ['katana','일본도','weapon',2500,'jp',{1:10},{},'',{},'휘어진 외날 칼',['a',3]],
+ ['miaodao','묘도','weapon',1800,'cn',{1:8},{},'',{},'명의 긴 칼',['a',4]],
+ ['kris','크리스','weapon',1400,'se',{1:6,3:2},{},'',{},'물결 모양 날의 남양 단검',['a',5]],
+ ['jambiya','잠비야','weapon',1200,'ar',{1:6},{},'',{},'휘어진 아랍 단검',['a',6]],
+ ['arming','기사 장검','weapon',2600,'eu',{1:9},{},'',{},'유럽 기사의 칼',['a',7]],
+ ['seungja','승자총통','weapon',4200,0,{1:4},{gun:4},'',{pre:.05,fut:1575},'손에 드는 작은 총통 · 백병전 첫 공격 강함',['a',8]],
+ // J 12-19: 반격 무기 — 1대1에서 공격받을 때 확률로 바로 되받아 침 (ctr 확률, ctrM 피해 배율 = 보통 공격 대비) ★ 아이콘은 비슷한 칼 그림을 빌림
+ ['ssanggeom','쌍검','weapon',3200,'kr',{1:7},{},'',{ctr:.18,ctrM:.55},'두 자루 칼 · 1대1에서 공격받을 때 18% 확률로 반격 (피해 55%)',['a',0]],
+ ['wakizashi','와키자시','weapon',2600,'jp',{1:7},{},'',{ctr:.12,ctrM:.75},'짧은 칼 · 1대1에서 공격받을 때 12% 확률로 반격 (피해 75%)',['a',3]],
+ ['maingauche','막음 단검','weapon',2800,'eu',{1:6,4:2},{},'',{ctr:.15,ctrM:.6},'왼손에 드는 유럽 단검 · 1대1에서 공격받을 때 15% 확률로 반격 (피해 60%)',['a',6]],
+ ['matchlock','조총','weapon',5200,0,{1:4},{gun:5},'',{pre:.06,fut:1543},'화승총 · 백병전 첫 공격 매우 강함',['a',9]],
+ // 갑옷 (시트 a 10~15)
+ ['eomsim','엄심갑','armor',900,'kr',{4:4},{},'',{},'가슴을 가리는 가벼운 갑옷',['a',10]],
+ ['dujeong','두정갑','armor',2000,'kr',{4:6},{},'',{mel:.03},'쇠 징을 박은 조선 갑옷 · 백병 힘 +3%',['a',11]],
+ ['domaru','도마루','armor',2000,'jp',{4:6},{},'',{mel:.03},'몸에 두르는 일본 갑옷 · 백병 힘 +3%',['a',12]],
+ ['myeongap','면갑','armor',1200,'cn',{4:5},{},'',{},'솜을 여러 겹 누빈 명의 갑옷',['a',13]],
+ ['chain','사슬 갑옷','armor',2400,'ar',{4:7},{},'',{mel:.03},'쇠고리를 엮은 갑옷 · 백병 힘 +3%',['a',14]],
+ ['plate','판금 흉갑','armor',4800,0,{4:9},{},'',{mel:.05,fut:1500},'쇠판 가슴 갑옷 · 백병 힘 +5%',['a',15]],
+ // 도구 (시트 b 0~11)
+ ['yundo','윤도','tool',800,'kr',{},{nav:5},'spd',{},'지남철 나침반',['b',0]],
+ ['sogan','소간의','tool',2500,'kr',{},{sur:10},'spd',{},'세종 때 만든 작은 천문 관측기 · 위도 재기',['b',1]],
+ ['astrolabe','아스트롤라베','tool',2200,'ar',{},{sur:8},'spd',{},'별 높이를 재는 둥근 판',['b',2]],
+ ['sounding','측심추','tool',400,'cn',{},{nav:3,sur:2},'hull',{},'물 깊이를 재는 납추',['b',3]],
+ ['chart','해도','tool',1500,'cn',{},{nav:4,sur:4},'spd',{},'바닷길을 그린 지도',['b',4]],
+ ['abacus','주판','tool',600,'cn',{},{trd:5},'cap',{},'셈을 빨리 하는 도구',['b',5]],
+ ['medbook','의서 꾸러미','tool',900,'kr',{},{med:8},'sup',{},'약 처방을 적은 책 묶음',['b',6]],
+ ['carptools','목공 연장','tool',900,'jp',{},{rep:8},'hull',{},'배 고치는 연장 한 벌',['b',7]],
+ ['quadrant','포수 사분의','tool',3600,0,{},{gun:6},'acc',{fut:1537},'포 각도를 재는 도구 · 명품이면 사거리 +1칸',['b',8]],
+ ['knotbook','짐 꾸리기 매듭책','tool',1200,'se',{},{trd:3},'cap',{cap:.03},'짐을 빈틈없이 묶는 법 · 적재 +3%',['b',9]],
+ ['ladle','화약 국자 세트','tool',1200,'cn',{},{gun:4},'rel',{rel:.04},'화약을 재는 국자 · 장전 +4%',['b',10]],
+ ['telescope','망원경','tool',5000,0,{},{sur:5},'acc',{fut:1608},'멀리 보는 통 · 측량 +5',['b',11]],
+ // 장신구 (시트 b 12~19)
+ ['norigae','옥 노리개','acc',700,'kr',{3:3},{},'',{},'옥으로 만든 장식',['b',12]],
+ ['beads','염주','acc',500,'jp',{2:2,4:1},{},'',{},'나무 구슬 꿰미',['b',13]],
+ ['talisman','부적','acc',600,'cn',{3:1},{},'',{storm:.15},'뱃사람의 부적 · 폭풍 선원 피해 −15%',['b',14]],
+ ['hyangnang','향낭','acc',500,'kr',{},{med:3},'sup',{},'향을 넣은 주머니 · 병을 막음',['b',15]],
+ ['pearl','진주 목걸이','acc',2500,'se',{3:5},{},'',{},'남양 진주를 꿴 목걸이',['b',16]],
+ ['coral','산호 비녀','acc',1800,'in',{3:4},{},'',{},'붉은 산호 비녀',['b',17]],
+ ['headband','투지의 머리띠','acc',800,'jp',{1:1},{},'',{gauge:.08},'1대1 게이지 +8%',['b',18]],
+ ['tigerband','범 힘줄 팔찌','acc',2200,'cn',{1:2},{},'',{gauge:.15},'1대1 게이지 +15%',['b',19]],
+ // 배 장비 (시트 c 0~13)
+ ['cargo1','화물칸 확장','ship',3000,'*',{},{},'',{cap:.08},'적재 +8%',['c',0]],
+ ['cargo2','화물칸 2단 확장','ship',6000,0,{},{},'',{cap:.12,spd:-.02,fut:1550},'적재 +12%, 속도 −2% · 큰 배(장비칸 6+)',['c',1]],
+ ['carriage','바퀴 달린 포대','ship',5000,0,{},{},'',{rel:.08,fut:1600},'장전 +8%',['c',2]],
+ ['highdeck','높은 포대','ship',6000,'*',{},{},'',{rng:1,rel:-.10},'사거리 +1칸, 장전 −10% · 화포 6+ 배',['c',3]],
+ ['sight','조준 깃대·거리 표식','ship',2500,'*',{},{},'',{acc:.04},'명중 +4%',['c',4]],
+ ['water','물 저장 통','ship',2000,'*',{},{},'',{sup:-.08},'보급 소모 −8%',['c',5]],
+ ['planks','두꺼운 선체판','ship',3500,'*',{},{},'',{hull:.08,spd:-.03},'내구 +8%, 속도 −3%',['c',6]],
+ ['crewroom','선원실 확장','ship',3000,'*',{},{},'',{crew:.06},'선원 정원 +6%',['c',7]],
+ ['cottonsail','면포 돛','ship',3000,'kr cn jp',{},{},'',{spd:.05},'속도 +5%',['c',8]],
+ ['lateen','삼각돛','ship',4000,'ar eu in',{},{},'',{wind:.30},'맞바람 손해 −30%',['c',9]],
+ ['topsail','위쪽 돛','ship',5000,0,{},{},'',{spd:.08,fut:1500},'속도 +8%',['c',10]],
+ ['oars','노 추가','ship',2500,'kr cn eu',{},{},'',{oar:.20},'바람 약할 때 속도 +20%',['c',11]],
+ ['anchor','큰 닻','ship',3000,'cn se',{},{},'',{storm:.25},'폭풍 선원 피해 −25%',['c',12]],
+ ['sickbay','의무실','ship',3500,'*',{},{},'',{fat:.15},'피로 쌓임 −15%',['c',13]],
+ // 소지품 — 창고에 있기만 해도 함대 전체에 효과 (같은 것은 겹치지 않음) (시트 c 14~21)
+ ['mapae','왕의 마패','carry',0,0,{},{},'',{},'조선 항구 우호도 오르는 양 +50%',['c',14]],
+ ['gamhap','감합 표찰','carry',6000,'cn',{},{},'',{},'명 항구에서 살 때 −3%',['c',15]],
+ ['tianfei','천비궁 부적','carry',1200,'cn se',{},{},'',{storm:.20},'폭풍 선원 피해 −20%',['c',16]],
+ ['zhchart','정화 항로 조각','carry',4000,'se in',{},{},'',{},'해역 4~12에서 속도 +3%',['c',17]],
+ ['flags','신호 깃발 세트','carry',1500,'*',{},{},'',{acc:.02},'해전 명중 +2% (함대 모두)',['c',18]],
+ ['medchest','약상자','carry',1000,'*',{},{},'',{fat:.10},'피로 쌓임 −10%',['c',19]],
+ ['wine','고향 술 단지','carry',800,'*',{},{},'',{mor:5},'백병전 시작 사기 +5',['c',20]],
+ ['sparesail','여분 돛·밧줄','carry',1500,'*',{},{},'',{hull:.03},'내구 +3% (함대 모두)',['c',21]],
+ // 전설 (시트 legend 0~19, 붉은 깃 수술은 시트 c 22) — 하나뿐, 팔 수 없음. 고유 능력(uq)은 상한 밖
+ ['L_saingeom','사인검','weapon',0,0,{1:12,0:3,3:3},{},'',{uq:'baMel'},'사인(四寅)의 기운: 검은 닻 상대 백병 힘 +20%',['L',0]],
+ ['L_angbu','앙부일구','tool',0,0,{2:3},{sur:15,nav:5},'',{uq:'surXp'},'낮이면 위도를 바로 앎: 측량 숙련 오르는 속도 +25%',['L',1]],
+ ['L_arashi','아라시마루','weapon',0,0,{1:14,4:3},{mel:5},'',{uq:'stormDuel'},'폭풍을 벤 칼: 1대1 공격 +20% (폭풍 철엔 +30%)',['L',2]],
+ ['L_odoshi','오색 미늘 대갑옷','armor',0,0,{4:10,0:3},{},'',{mel:.05,uq:'endure'},'1대1에서 한 번 쓰러질 피해를 버팀',['L',3]],
+ ['L_balhae','발해 사신의 옥대','acc',0,0,{3:8,2:2},{dip:10},'',{uq:'affKC'},'명·조선 항구 우호도 오르는 양 2배',['L',4]],
+ ['L_ryukyu','류큐 왕의 진주 관','acc',0,0,{3:6},{trd:8,dip:5},'',{uq:'tr47'},'류큐 중계 무역: 해역 4~7 사고팔 값 5% 유리',['L',5]],
+ ['L_mazu','마조의 부적','acc',0,0,{4:3},{nav:6,med:5},'',{uq:'mazu'},'폭풍 선원 피해 −50%',['L',6]],
+ ['L_seal','시박사의 금인','tool',0,0,{3:4},{trd:12,dip:4},'',{uq:'mingTr'},'명 항구 사고팔 값 5% 유리',['L',7]],
+ ['L_bow','상아 장궁','weapon',0,0,{1:10,2:2},{gun:6},'',{pre:.06},'백병전 시작 전 먼저 쏘기 2번(적 선원 −6%)',['L',8]],
+ ['L_taming','타밍 사리','weapon',0,0,{1:13,3:4,4:3},{},'',{uq:'evade'},'1대1에서 상대 공격 25% 확률로 빗나감',['L',9]],
+ ['L_banda','반다의 금 육두구 상자','tool',0,0,{3:3},{trd:10},'',{cap:.03,uq:'spice'},'향신료 팔 때 +15%',['L',10]],
+ ['L_ceylon','실론의 푸른 사파이어','acc',0,0,{3:8,2:3},{dip:4},'',{uq:'allXp'},'모든 숙련 오르는 속도 +10% ★',['L',11]],
+ ['L_kamal','이븐 마지드의 카말','tool',0,0,{2:2},{sur:12,nav:8},'',{uq:'kamal'},'밤에도 위도를 앎: 맞바람 손해 −30%',['L',12]],
+ ['L_giraffe','말린디 기린의 금목걸이','acc',0,0,{3:5},{dip:6,trd:4},'',{uq:'affAfr'},'정화의 이름: 해역 10~12 항구 우호도 오르는 양 2배',['L',13]],
+ ['L_cape','곶의 돌기둥 조각','tool',0,0,{4:4},{sur:10,nav:5},'',{uq:'cape'},'미지의 바다(해역 13·16) 보급 소모 −30%',['L',14]],
+ ['L_henrique','엔히크의 천체 관측표','tool',0,0,{2:5},{sur:10,nav:5},'',{uq:'ocean'},'해역 13~16 항해 속도 +5% ★',['L',15]],
+ ['L_damascus','다마스쿠스 강철 검','weapon',0,0,{1:15},{mel:5},'',{uq:'pierce'},'1대1에서 상대 체력 방어 보정을 무시',['L',16]],
+ ['L_plate','판금 기사 갑옷','armor',0,0,{4:12},{},'',{mel:.08,uq:'guard'},'1대1 받는 피해 −15% ★',['L',17]],
+ ['L_mask','태양의 금 가면','acc',0,0,{3:10},{},'',{uq:'fame'},'전투 명성 얻는 양 +50%',['L',18]],
+ ['L_hook','검은 닻 총수의 갈고리 칼','weapon',0,0,{1:16,0:4},{},'',{mor:10,uq:'baMel2'},'검은 닻 상대 백병 힘 +15%, 시작 사기 +10',['L',19]],
+ ['L_redplume','붉은 깃 수술','acc',0,0,{0:2,1:2},{},'',{gauge:.25,uq:'plume'},'1대1 게이지 +25%, 결투 시작 게이지 20',['c',22]],
+ // 전설 보물 소재 36 (J 12-17 유적·옛이야기, 발견 지점에서만 얻음, 아이콘 시트 r·s 6×3) ★
+ ["L_r_manpa", "만파식적", "carry", 0, 0, {}, {}, "", {"storm": 0.3, "mor": 5}, "폭풍 선원 피해 −30%, 백병전 시작 사기 +5", ["r", 0]],
+ ["L_r_seo", "세오녀의 비단", "carry", 0, 0, {}, {}, "", {"fat": 0.12, "wind": 0.08}, "항해 피로 −12%, 맞바람 손해 −8%", ["r", 1]],
+ ["L_r_oktae", "천사옥대", "acc", 0, 0, {"3": 6, "0": 3}, {"dip": 8}, "", {}, "매력 +6, 통솔 +3, 외교 +8", ["r", 2]],
+ ["L_r_kusa", "구사나기 검", "weapon", 0, 0, {"1": 11, "0": 3}, {}, "", {"wind": 0.1}, "무력 +11, 통솔 +3, 맞바람 손해 −10%", ["r", 3]],
+ ["L_r_tama", "조수 구슬 한 쌍", "carry", 0, 0, {}, {}, "", {"oar": 0.15, "storm": 0.15}, "바람 약할 때 속도 +15%, 폭풍 선원 피해 −15%", ["r", 4]],
+ ["L_r_tamate", "우라시마의 옥상자", "carry", 0, 0, {}, {}, "", {"fat": 0.15}, "항해 피로 −15% (상자는 열지 않아요)", ["r", 5]],
+ ["L_r_xufu", "서복의 불로초 병", "carry", 0, 0, {}, {}, "", {"sup": -0.08, "fat": 0.05}, "보급 소모 −8%, 항해 피로 −5%", ["r", 6]],
+ ["L_r_fan", "종리권의 파초선", "tool", 0, 0, {"2": 3}, {"nav": 8}, "", {"wind": 0.1, "spd": 0.04}, "항해 +8, 맞바람 손해 −10%, 속도 +4%", ["r", 7]],
+ ["L_r_jingwei", "정위새의 돌", "acc", 0, 0, {"4": 5, "0": 4}, {}, "", {"mor": 6}, "체력 +5, 통솔 +4, 백병전 시작 사기 +6", ["r", 8]],
+ ["L_r_nirai", "니라이카나이의 소라고둥", "carry", 0, 0, {}, {}, "", {"mor": 5, "storm": 0.1}, "백병전 시작 사기 +5, 폭풍 선원 피해 −10%", ["r", 9]],
+ ["L_r_goujian", "월왕 구천의 검", "weapon", 0, 0, {"1": 12, "2": 3}, {}, "", {"mel": 0.05}, "무력 +12, 지력 +3, 백병 힘 +5%", ["r", 10]],
+ ["L_r_qianli", "천리안의 거울", "tool", 0, 0, {"2": 4}, {"sur": 10}, "", {"acc": 0.03}, "측량 +10, 지력 +4, 포 명중 +3%", ["r", 11]],
+ ["L_r_shunfeng", "순풍이의 귀고리", "acc", 0, 0, {"2": 4}, {"nav": 6}, "", {"wind": 0.12}, "지력 +4, 항해 +6, 맞바람 손해 −12%", ["r", 12]],
+ ["L_r_nanyue", "남월왕의 옥 도장", "tool", 0, 0, {"3": 5, "0": 3}, {"dip": 8}, "", {}, "매력 +5, 통솔 +3, 외교 +8", ["r", 13]],
+ ["L_r_hepu", "합포의 돌아온 구슬", "carry", 0, 0, {}, {}, "", {"sell": 0.03}, "팔 때 +3%", ["r", 14]],
+ ["L_r_wuyang", "오양선의 이삭", "carry", 0, 0, {}, {}, "", {"sup": -0.08}, "보급 소모 −8%", ["r", 15]],
+ ["L_r_soma", "나가 공주 소마의 반지", "acc", 0, 0, {"3": 6}, {"dip": 6}, "", {"storm": 0.1}, "매력 +6, 외교 +6, 폭풍 선원 피해 −10%", ["r", 16]],
+ ["L_r_amrita", "암리타 항아리", "carry", 0, 0, {}, {}, "", {"fat": 0.1, "sup": -0.05}, "항해 피로 −10%, 보급 소모 −5%", ["r", 17]],
+ ["L_r_utama", "상 닐라 우타마의 왕관", "acc", 0, 0, {"0": 5, "3": 4}, {}, "", {"storm": 0.15}, "통솔 +5, 매력 +4, 폭풍 선원 피해 −15%", ["s", 0]],
+ ["L_r_kidul", "남쪽 바다 여왕의 초록 띠", "acc", 0, 0, {"3": 7}, {}, "", {"oar": 0.1}, "매력 +7, 바람 약할 때 속도 +10%", ["s", 1]],
+ ["L_r_paradise", "극락조 깃털 관", "acc", 0, 0, {"3": 7}, {"dip": 6}, "", {}, "매력 +7, 외교 +6", ["s", 2]],
+ ["L_r_afo", "아포 정향나무 씨앗", "carry", 0, 0, {}, {}, "", {"buy": 0.02, "sell": 0.02}, "살 때 −2%, 팔 때 +2%", ["s", 3]],
+ ["L_r_pushpaka", "푸슈파카의 바퀴 조각", "carry", 0, 0, {}, {}, "", {"spd": 0.05}, "속도 +5%", ["s", 4]],
+ ["L_r_ashoka", "아쇼카 왕의 사자 기둥 조각", "tool", 0, 0, {"0": 5, "2": 3}, {"dip": 5}, "", {}, "통솔 +5, 지력 +3, 외교 +5", ["s", 5]],
+ ["L_r_brass", "술레이만의 놋쇠 병", "carry", 0, 0, {}, {}, "", {"mor": 6, "storm": 0.1}, "백병전 시작 사기 +6, 폭풍 선원 피해 −10%", ["s", 6]],
+ ["L_r_sinbad", "신드바드의 골짜기 다이아몬드", "acc", 0, 0, {"3": 5, "2": 3}, {"trd": 6}, "", {}, "매력 +5, 지력 +3, 교역 +6", ["s", 7]],
+ ["L_r_ophir", "오빌의 금", "carry", 0, 0, {}, {}, "", {"sell": 0.03}, "팔 때 +3%", ["s", 8]],
+ ["L_r_aepy", "코끼리새 알", "carry", 0, 0, {}, {}, "", {"sup": -0.06}, "보급 소모 −6%", ["s", 9]],
+ ["L_r_prester", "프레스터 존의 인장", "tool", 0, 0, {"3": 4, "0": 4}, {"dip": 8}, "", {}, "매력 +4, 통솔 +4, 외교 +8", ["s", 10]],
+ ["L_r_mermaid", "인어의 빗", "acc", 0, 0, {"3": 6}, {}, "", {"oar": 0.1}, "매력 +6, 바람 약할 때 속도 +10%", ["s", 11]],
+ ["L_r_ys", "이스의 은 열쇠", "carry", 0, 0, {}, {}, "", {"storm": 0.15}, "폭풍 선원 피해 −15%", ["s", 12]],
+ ["L_r_brendan", "성 브렌던의 가죽배 노", "carry", 0, 0, {}, {}, "", {"oar": 0.15, "fat": 0.05}, "바람 약할 때 속도 +15%, 항해 피로 −5%", ["s", 13]],
+ ["L_r_ariadne", "아리아드네의 실타래", "tool", 0, 0, {"2": 5}, {"nav": 8}, "", {}, "지력 +5, 항해 +8", ["s", 14]],
+ ["L_r_argo", "아르고호의 뱃머리 조각", "carry", 0, 0, {}, {}, "", {"wind": 0.1, "spd": 0.03}, "맞바람 손해 −10%, 속도 +3%", ["s", 15]],
+ ["L_r_dorado", "엘도라도의 금 뗏목 조각", "acc", 0, 0, {"3": 6}, {"trd": 5}, "", {"sell": 0.02}, "매력 +6, 교역 +5, 팔 때 +2%", ["s", 16]],
+ ["L_r_youth", "젊음의 샘 물병", "carry", 0, 0, {}, {}, "", {"fat": 0.15}, "항해 피로 −15%", ["s", 17]],
+];
+const IT={};L.forEach(r=>{const [id,ko,slot,price,shop,st,sk,opt,fx,desc,ic]=r;IT[id]={id,ko,slot,price,shop,st,sk,opt,fx,desc,ic,leg:id.startsWith('L_')};});
+const LEG=L.filter(r=>r[0].startsWith('L_')&&!r[0].startsWith('L_r_')).map(r=>r[0]);
+// ---------- 상태 ----------
+function st(){const s=S();if(!s.itm)s.itm={n:0,bag:[]};return s.itm;}
+function party(){const s=S();return ['hero'].concat((s.party||[]).map(m=>m.id).filter(id=>window.JVCOMP&&JVCOMP.C[id]));}
+function nameOf(w){const s=S();if(w==='hero'){const H=J().HEROES.find(h=>h.id===s.hero);return H?H.ko:'주인공';}const c=window.JVCOMP&&JVCOMP.C[w];return c?c.ko:w;}
+function fleetKeys(){const s=S();const fl=s.fleet||[{id:s.ship}];fl.forEach(f=>{if(!f.k)f.k='s'+(++st().n);});return fl;}
+let ver=1;
+// 끼운 곳이 사라졌으면(동료가 떠남·배를 팖) 창고로
+function norm(){const Q=st(),pp=new Set(party()),fk=new Set(fleetKeys().map(f=>f.k));for(const x of Q.bag){if(!x.on)continue;if(x.on.w&&!pp.has(x.on.w))x.on=null;else if(x.on.k&&!fk.has(x.on.k))x.on=null;}
+ const s=S();s.items=Q.bag.map(x=>x.id);}
+function give(id,q,silent){const t=IT[id];if(!t)return null;const Q=st();if(t.leg&&Q.bag.some(x=>x.id===id))return null;
+ const x={u:++Q.n,id,q:t.leg?3:(t.slot==='ship'||t.slot==='carry')?0:Math.max(0,Math.min(2,q|0))};Q.bag.push(x);ver++;norm();if(!silent)J().toast(`🎁 ${nm(x)}을(를) 얻었어요`,2400);return x;}
+function nm(x){const t=IT[x.id];return (x.q===3?'傳 ':x.q?QN[x.q]+' ':'')+t.ko;}
+function priceOf(x){const t=IT[x.id];return Math.round(t.price*QM[x.q]);}
+// 인물 장비
+function eqOf(w){const r={};for(const x of st().bag)if(x.on&&x.on.w===w)r[x.on.s]=x;return r;}
+function stB(w){const b=[0,0,0,0,0];const e=eqOf(w);for(const k in e){const x=e[k],t=IT[x.id];for(const i in t.st)b[i]+=t.st[i];if((k==='weapon'||k==='armor')&&x.q&&x.q<3)b[k==='weapon'?1:4]+=x.q*2;}return b;}
+function skB(w){const b={};const e=eqOf(w);for(const k in e){const x=e[k],t=IT[x.id];for(const s in t.sk)b[s]=(b[s]||0)+t.sk[s]+((k==='tool'&&x.q&&x.q<3)?x.q*2:0);}return b;}
+function worn(){const r=[];for(const x of st().bag)if(x.on&&x.on.w)r.push(x);return r;}
+function carried(){const seen=new Set(),r=[];for(const x of st().bag)if(!x.on&&IT[x.id].slot==='carry'&&!seen.has(x.id)){seen.add(x.id);r.push(x);}return r;}
+function hasUq(u){return worn().some(x=>IT[x.id].fx.uq===u);}
+function heroUq(u){return Object.values(eqOf('hero')).some(x=>IT[x.id].fx.uq===u);}
+// ---------- 배 능력 (배마다) ----------
+function postShip(w){if(!window.JVPOST)return w==='hero'?0:null;const p=JVPOST.where(w);if(!p)return null;return p.i<0?0:p.i;}
+function rawFx(fi){const fl=fleetKeys(),f=fl[fi];const r={};const add=(k,v)=>{r[k]=(r[k]||0)+v;};if(!f)return r;
+ for(const x of st().bag){const t=IT[x.id];
+  if(x.on&&x.on.k===f.k){for(const k in t.fx)if(FXN[k])add(k,t.fx[k]);}
+  else if(x.on&&x.on.w&&postShip(x.on.w)===fi&&(t.slot==='tool'||t.slot==='acc')){for(const k in t.fx)if(FXN[k])add(k,t.fx[k]);if(t.opt&&x.q&&x.q<3)add(t.opt,OPT[t.opt][x.q-1]);if(x.id==='quadrant'&&x.q===2)add('rng',1);}}
+ for(const x of carried()){const t=IT[x.id];for(const k in t.fx)if(FXN[k])add(k,t.fx[k]);}
+ return r;}
+function shipFx(fi){const r=rawFx(fi),o={},raw={};for(const k in FXN){const v=r[k]||0;raw[k]=v;o[k]=k==='sup'?Math.max(CAP.sup,v):Math.min(CAP[k],v);}return {fx:o,raw};}
+function sumFx(k){let v=0;for(const x of st().bag){const t=IT[x.id];if(!t.fx[k])continue;if(t.slot==='carry'){if(!x.on&&carried().includes(x))v+=t.fx[k];}else if(x.on)v+=t.fx[k];}return v;}
+// FS()에 붙이는 함대 수치
+let fsCache={v:-1,day:-1,k:''};
+function fsMods(){const s=S();if(!s)return null;const fl=fleetKeys();const key=ver+'|'+fl.map(f=>f.k).join(',')+'|'+s.sea+'|'+JSON.stringify(s.fpost||{})+fl.map(f=>JSON.stringify(f.posts||{})).join('');
+ if(fsCache.k===key)return fsCache.m;
+ const SH=J().SHIP;let cw=0,cc=0,cr=0,crw=0,sp=9,su=0;
+ fl.forEach((f,i)=>{const sh=SH[f.id];if(!sh)return;const {fx}=shipFx(i);const capv=10+sh.cargo*12,crv=(sh.crew*8+4)*4;cw+=capv;cc+=capv*fx.cap;cr+=crv;crw+=crv*fx.crew;su+=crv*fx.sup;sp=Math.min(sp,fx.spd);});
+ let spd=sp===9?0:sp;const rg=s.sea;if(carried().some(x=>x.id==='zhchart')&&rg>=4&&rg<=12)spd+=.03;if(hasUq('ocean')&&rg>=13)spd+=.05;
+ let sup=cr?su/cr:0;if(hasUq('cape')&&(rg===13||rg===16))sup-=.30;
+ const m={capB:cw?cc/cw:0,crewB:cr?crw/cr:0,spdB:spd,supB:-sup,windB:Math.min(.6,sumFx('wind')+(hasUq('kamal')?.3:0)),oarB:sumFx('oar')};
+ fsCache={k:key,m};return m;}
+function applyFS(o){const m=fsMods();if(!m)return o;if(!(m.capB||m.crewB||m.spdB||m.supB||m.windB||m.oarB))return o;return Object.assign({},o,m);}
+// ---------- 여러 효과 ----------
+function stormRed(){return Math.min(.7,sumFx('storm')+(hasUq('mazu')?.5:0));}
+function fatRed(){return Math.min(.4,sumFx('fat'));}
+function affMul(p){const n=J().natOf(p);let m=1;if(n==='조선'&&carried().some(x=>x.id==='mapae'))m+=.5;if(hasUq('affKC')&&(n==='조선'||n==='명'))m+=1;if(hasUq('affAfr')&&p.region>=10&&p.region<=12)m+=1;return m;}
+function fameMul(){return hasUq('fame')?1.5:1;}
+function xpMul(w,k){let m=1;if(k==='sur'&&hasUq('surXp'))m+=.25;if(hasUq('allXp'))m+=.1;return m;}
+function morB(){return Math.min(20,sumFx('mor'));}
+function preB(){return Math.min(.12,sumFx('pre'));}
+function melB(foeBA){let v=Math.min(.12,sumFx('mel'));if(foeBA){if(hasUq('baMel'))v+=.2;if(hasUq('baMel2'))v+=.15;}return v;}
+const SPICE=/후추|육두구|정향|계피|메이스|소두구|사프란|향신/;
+function priceFx(g,p){const r={buy:0,sell:0};if(!S()||!p)return r;const n=J().natOf(p);
+ if(n==='명'&&carried().some(x=>x.id==='gamhap'))r.buy+=.03;
+ if(hasUq('tr47')&&p.region>=4&&p.region<=7){r.buy+=.05;r.sell+=.05;}
+ if(hasUq('mingTr')&&n==='명'){r.buy+=.05;r.sell+=.05;}
+ if(hasUq('spice')&&g&&SPICE.test(g.n))r.sell+=.15;r.buy+=Math.min(.05,sumFx('buy'));r.sell+=Math.min(.05,sumFx('sell'));return r;}
+function tradeSrc(p){const out=[];if(!p)return out;const n=J().natOf(p);
+ if(n==='명'&&carried().some(x=>x.id==='gamhap'))out.push('🎒 감합 표찰 살 때 −3%');
+ if(hasUq('tr47')&&p.region>=4&&p.region<=7)out.push('傳 류큐 왕의 진주 관 ±5%');if(hasUq('mingTr')&&n==='명')out.push('傳 시박사의 금인 ±5%');if(hasUq('spice'))out.push('傳 반다의 상자 향신료 팔 때 +15%');return out;}
+// 1대1 (주인공)
+function duelFx(w){const e=eqOf(w||'hero');const g={gauge:0,start:0,atk:0,endure:0,evade:0,pierce:0,guard:0,ctr:0,ctrM:0,ctrB:0};
+ for(const k in e){const t=IT[e[k].id],f=t.fx;if(f.gauge)g.gauge+=f.gauge;const u=f.uq;if(f.ctr){g.ctr+=f.ctr;g.ctrM=Math.max(g.ctrM,f.ctrM||.6);}if(u==='counter')g.ctrB=1;
+  if(u==='plume')g.start=Math.max(g.start,20);if(u==='stormDuel'){const s=S();const w=J().windAt(s.sea,s.day);g.atk+=w.storm?.3:.2;}
+  if(u==='endure')g.endure=1;if(u==='evade')g.evade=.25;if(u==='pierce')g.pierce=1;if(u==='guard')g.guard=.15;}
+  g.ctr=Math.min(g.ctr,.35);return g;}
+// ---------- 보상 ----------
+function rnd(a){return a[Math.floor(Math.random()*a.length)];}
+function reward(kind,q){let x=null;
+ if(/^story_/.test(kind)){const h=kind.slice(6);const id={haeram:'L_angbu',akane:'L_arashi',lin:'L_seal'}[h]||'L_saingeom';x=give(id,3,true);if(!x)x=give(rnd(L.filter(r=>r[2]!=='carry'&&r[2]!=='ship'&&!r[0].startsWith('L_')).map(r=>r[0])),2,true);}
+ else if(kind==='epic'){const own=new Set(st().bag.map(b=>b.id));const leg=LEG.filter(id=>!own.has(id)&&id!=='L_hook');
+  if(leg.length&&Math.random()<.08)x=give(rnd(leg),3,true);
+  else if(Math.random()<.25)x=give(rnd(['seungja','matchlock','quadrant','telescope','plate','cargo2','carriage','topsail']),1,true);
+  else{const c=q&&q.from!=null&&J().PORTS[q.from]?cult(J().PORTS[q.from]):'kr';const pool=L.filter(r=>r[4]&&(r[4]===c||r[4]==='*'||r[4].split(' ').includes(c))&&r[2]!=='carry'&&r[2]!=='ship').map(r=>r[0]);x=give(rnd(pool.length?pool:['jangeom']),2,true);}}
+ else if(IT[kind])x=give(kind,q|0,true);
+ if(!x)return null;J().autosave();return nm(x)+` (${x.q===3?'전설 ':''}${SLOTN[IT[x.id].slot]})`;}
+// ---------- 가게 ----------
+function shopList(p,ship){const s=S();const c=cult(p);const mi=J().monthIdx?J().monthIdx(s.day):Math.floor(s.day/30);
+ const pool=L.filter(r=>r[4]&&(ship?r[2]==='ship':r[2]!=='ship')&&(r[4]==='*'||r[4].split(' ').includes(c)));
+ const h=k=>{let v=2166136261;for(const ch of k){v^=ch.charCodeAt(0);v=Math.imul(v,16777619);}return (v>>>0)/4294967296;};
+ const sorted=pool.map(r=>[h(p.ko+r[0]+mi),r]).sort((a,b)=>a[0]-b[0]).slice(0,ship?5:8).map(([v,r])=>{const t=IT[r[0]];const qq=(t.slot==='carry'||t.slot==='ship')?0:(v<.08?2:v<.3?1:0);return {id:r[0],q:qq};});
+ return sorted;}
+function buy(p,id,q){const t=IT[id];const pr=Math.round(t.price*QM[q]);const s=S();if(s.gold<pr)return J().toast('돈이 모자라요');
+ if(t.slot==='carry'&&st().bag.some(x=>x.id===id))return J().toast('같은 소지품이 이미 있어요');
+ s.gold-=pr;const k=p.ko+'|'+id+'|'+q;s.itmSold=s.itmSold||{};s.itmSold[k]=(J().monthIdx?J().monthIdx(s.day):0);give(id,q,true);J().sfx&&J().sfx('town_coins',.7);J().toast(`🛒 ${q?QN[q]+' ':''}${t.ko} · −${J().NY(pr)}`,2200);J().autosave();}
+function soldOut(p,id,q){const s=S();const k=p.ko+'|'+id+'|'+q;return s.itmSold&&s.itmSold[k]===(J().monthIdx?J().monthIdx(s.day):0);}
+function sell(u){const Q=st();const x=Q.bag.find(b=>b.u===u);if(!x)return;const t=IT[x.id];if(t.leg)return J().toast('전설 아이템은 팔 수 없어요');
+ const v=Math.round(priceOf(x)*.5);Q.bag=Q.bag.filter(b=>b!==x);S().gold+=v;ver++;norm();J().toast(`💰 ${nm(x)} 팔기 +${J().NY(v)}`,2000);J().autosave();}
+// ---------- 끼우기 ----------
+function slotsOf(fi){const f=fleetKeys()[fi];const sh=f&&J().SHIP[f.id];return sh?(sh.slots||3):0;}
+function canShip(t,fi){const f=fleetKeys()[fi];const sh=J().SHIP[f.id];if(t.id==='highdeck'&&sh.guns<6)return '화포 6문 이상 배만';if(t.id==='cargo2'&&sh.slots<6)return '장비칸 6칸 이상 배만';return '';}
+function equip(u,tgt){const Q=st();const x=Q.bag.find(b=>b.u===u);if(!x)return;const t=IT[x.id];
+ if(t.slot==='ship'){const fi=+tgt;const f=fleetKeys()[fi];if(!f)return;const why=canShip(t,fi);if(why)return J().toast(why);const used=Q.bag.filter(b=>b.on&&b.on.k===f.k).length;if(used>=slotsOf(fi))return J().toast('장비칸이 가득 찼어요');x.on={k:f.k};}
+ else if(t.slot==='carry')return;
+ else{const old=Q.bag.find(b=>b.on&&b.on.w===tgt&&b.on.s===t.slot);if(old)old.on=null;x.on={w:tgt,s:t.slot};}
+ ver++;norm();J().sfx&&J().sfx('ui_click',.6);J().autosave();}
+function unequip(u){const x=st().bag.find(b=>b.u===u);if(x){x.on=null;ver++;norm();J().autosave();}}
+// ---------- 글 ----------
+function pct(v){return (v>0?'+':'−')+Math.round(Math.abs(v)*100)+'%';}
+function fxText(x){const t=IT[x.id],o=[];for(const i in t.st)o.push(`${ST[i]} +${t.st[i]+((t.slot==='weapon'&&i==1||t.slot==='armor'&&i==4)&&x.q<3?x.q*2:0)}`);
+ if((t.slot==='weapon'&&!t.st[1]||t.slot==='armor'&&!t.st[4])&&x.q&&x.q<3)o.push(`${t.slot==='weapon'?'무력':'체력'} +${x.q*2}`);
+ for(const k in t.sk)o.push(`${SKN[k]} +${t.sk[k]+(t.slot==='tool'&&x.q<3?x.q*2:0)}`);
+ for(const k in t.fx)if(FXN[k])o.push(k==='rng'?`${FXN[k]} +${t.fx[k]}칸`:`${FXN[k]} ${pct(t.fx[k])}`);
+ if(t.fx.mel)o.push(`백병 힘 ${pct(t.fx.mel)}`);if(t.fx.ctr)o.push(`<b>1대1 반격 ${Math.round(t.fx.ctr*100)}% (피해 ${Math.round((t.fx.ctrM||.6)*100)}%)</b>`);if(t.fx.fut)o.push(`<i>⌛ ${t.fx.fut}년 무렵 물건</i>`);
+ if(t.opt&&x.q&&x.q<3)o.push(`<b>${FXN[t.opt]} ${pct(OPT[t.opt][x.q-1])}</b>`);if(x.id==='quadrant'&&x.q===2)o.push('<b>사거리 +1칸</b>');
+ return o.join(' · ');}
+function icon(x,big){const t=IT[x.id];const [sh,i]=t.ic;const sz=big?44:34;
+ if(window.JVDZIMG&&JVDZIMG[x.id])return `<span class="iic q${x.q}" style="width:${sz}px;height:${sz}px;background:url(${JVDZIMG[x.id]}) center/contain no-repeat"></span>`;
+ if(sh==='L')return `<span class="iic${x.q===3?' leg':''}" style="width:${sz}px;height:${sz}px;background-image:url(${A0}ui/jv_item_legend_icons.webp);background-size:${sz*20}px ${sz}px;background-position:${-i*sz}px 0"></span>`;
+ if(sheetOk[sh])return `<span class="iic${x.q===3?' leg':''} q${x.q}" style="width:${sz}px;height:${sz}px;background-image:url(${A0}ui/jv_item_icons_${sh}.webp);background-size:${sz*SHN[sh]}px ${sz}px;background-position:${-i*sz}px 0"></span>`;
+ return `<span class="iic e q${x.q}" style="width:${sz}px;height:${sz}px;font-size:${sz*.55}px">${SLOTI[t.slot]}</span>`;}
+const SHN={a:16,b:20,c:24,r:18,s:18};const sheetOk={};
+for(const k in SHN){const im=new Image();im.onload=()=>{sheetOk[k]=1;};im.src=`${A0}ui/jv_item_icons_${k}.webp`;}
+function where(x){if(!x.on)return IT[x.id].slot==='carry'?(carried().includes(x)?'🎒 효과 중':'🎒 같은 것 있음'):'창고';if(x.on.w)return `${nameOf(x.on.w)} · ${SLOTN[x.on.s]}`;const fl=fleetKeys();const i=fl.findIndex(f=>f.k===x.on.k);return i>=0?`${i+1}번 배 ${J().SHIP[fl[i].id].ko}`:'창고';}
+// ---------- 창 ----------
+let box=null,tab='bag',sel=null,pw='hero',port=null,onClose=null;
+function css(){if(document.getElementById('jvItmCss'))return;const s=document.createElement('style');s.id='jvItmCss';s.textContent=`
+#jvItm{position:fixed;inset:0;z-index:60;background:rgba(20,14,8,.55);display:flex;align-items:center;justify-content:center}
+#jvItm .iw{width:min(960px,96vw);height:min(600px,94vh);background:#f4ead6 url(${A0}ui/jv_ui_panel.webp) center/100% 100%;border-radius:12px;display:flex;flex-direction:column;padding:24px 44px;box-shadow:0 6px 30px #0008;color:#2e2216}
+#jvItm header{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:6px}#jvItm header h3{margin:0 8px 0 0;font-size:18px}
+#jvItm .ib{flex:1;overflow:auto;padding-right:4px}#jvItm .ix{margin-left:auto}
+#jvItm .irow{display:flex;gap:10px;align-items:center;background:#fffaf0cc;border:1px solid #c9b48c;border-radius:8px;padding:6px 8px;margin:4px 0}
+#jvItm .irow.leg{border:2px solid #c99a2e;background:#fff4d6}#jvItm .irow .t{flex:1;min-width:0}#jvItm .irow b{font-size:15px}#jvItm .irow small{display:block;font-size:13px;color:#5a4a34}
+#jvItm .irow .bt{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:52%}
+#jvItm .iic{display:inline-flex;align-items:center;justify-content:center;flex:none;border-radius:8px;background-color:#e8dcc0;border:1px solid #a88d5c;background-repeat:no-repeat}
+#jvItm .iic.leg,#jvItm .iic.q2{border:2px solid #c99a2e;box-shadow:0 0 6px #e8b84a}#jvItm .iic.q1{border:2px solid #4f7fb0}
+#jvItm .ppl{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px}
+#jvItm .pc{background:#fffaf0cc;border:1px solid #c9b48c;border-radius:8px;padding:6px}#jvItm .pc.on{outline:3px solid #2c5d8a}
+#jvItm .pc h4{margin:0 0 4px;font-size:15px;display:flex;align-items:center;gap:6px}#jvItm .pc h4 img{width:30px;height:30px;border-radius:50%;object-fit:cover}
+#jvItm .sl{display:flex;align-items:center;gap:6px;font-size:14px;margin:3px 0;min-height:34px}#jvItm .sl .nm{flex:1;min-width:0}#jvItm .sl .btn{padding:4px 8px;min-height:32px}
+#jvItm .capt{font-size:13px;color:#5a4a34}#jvItm .gold{color:#a8740c;font-weight:bold}#jvItm .tag{font-size:12px;padding:1px 5px;border-radius:5px;background:#efe2c4;border:1px solid #b89c64;margin-right:3px}
+`;document.head.appendChild(s);}
+function open(t,p,cb,w){css();tab=t||'bag';port=p||null;onClose=cb||null;if(w)pw=w;sel=null;norm();if(!box){box=document.createElement('div');box.id='jvItm';document.body.appendChild(box);box.addEventListener('click',click);}box.style.display='flex';draw();}
+function close(){if(box)box.style.display='none';if(onClose){const c=onClose;onClose=null;c();}}
+function tbtn(k,t){return `<button class="btn sm${tab===k?' main':''}" data-it="${k}">${t}</button>`;}
+function draw(){const s=S(),Q=st();let h=`<div class="iw"><header><h3>🎒 장비·소지품</h3>${tbtn('bag',`가진 것 ${Q.bag.length}`)}${tbtn('ppl','🧍 인물 장비')}${tbtn('ship','⛵ 배 장비')}${port?tbtn('shop','🏪 가게'):''}<span class="capt">돈 <b>${J().NY(s.gold)}</b></span><button class="btn sm ix" data-it="x">✕ 닫기</button></header><div class="ib">`;
+ if(tab==='bag')h+=bagHTML();if(tab==='ppl')h+=pplHTML();if(tab==='ship')h+=shipHTML();if(tab==='shop'&&port)h+=shopHTML(port);
+ box.innerHTML=h+'</div></div>';}
+function row(x,btn){const t=IT[x.id];return `<div class="irow${x.q===3?' leg':''}">${icon(x,1)}<div class="t"><b>${nm(x)}</b> <span class="tag">${SLOTN[t.slot]}</span><small>${t.slot==='carry'||t.slot==='ship'?t.desc+(t.fx.fut?` · <i>⌛ ${t.fx.fut}년 무렵 물건</i>`:''):fxText(x)+(t.fx.uq||t.fx.pre||t.fx.storm||t.fx.gauge?` · <i>${t.desc}</i>`:'')}</small><small>📍 ${where(x)}</small></div><div class="bt">${btn||''}</div></div>`;}
+function bagHTML(){const Q=st();if(!Q.bag.length)return `<p>아직 아무것도 없어요. 항구 「🏪 가게」에서 사거나, 조합 의뢰(✨에픽)·이야기 의뢰 보상으로 얻어요.</p>`;
+ const ord={weapon:0,armor:1,tool:2,acc:3,ship:4,carry:5};const L2=Q.bag.slice().sort((a,b)=>(b.q===3)-(a.q===3)||ord[IT[a.id].slot]-ord[IT[b.id].slot]);
+ let h=``;
+ for(const x of L2){const t=IT[x.id];let b='';
+  if(sel===x.u){if(t.slot==='ship')b=fleetKeys().map((f,i)=>`<button class="btn sm main" data-ion="${x.u}:${i}">${i+1}번 ${J().SHIP[f.id].ko}</button>`).join('');else b=party().map(w=>`<button class="btn sm main" data-ion="${x.u}:${w}">${nameOf(w).split(' ')[0]}</button>`).join('');b+=`<button class="btn sm" data-isel="0">취소</button>`;}
+  else{if(t.slot!=='carry')b+=x.on?`<button class="btn sm" data-ioff="${x.u}">빼기</button>`:`<button class="btn sm main" data-isel="${x.u}">끼우기</button>`;if(port&&!t.leg&&t.price)b+=`<button class="btn sm" data-isell="${x.u}">팔기 ${J().NY(Math.round(priceOf(x)*.5))}</button>`;}
+  h+=row(x,b);}
+ return h;}
+function pplHTML(){let h=`<p class="capt">칸을 누르면 물건을 골라요.</p><div class="ppl">`;
+ for(const w of party()){const e=eqOf(w),b=stB(w),k=skB(w);const face=`${A0}portraits/jv_pt_${w==='hero'?S().hero:w}.webp`;
+  h+=`<div class="pc${pw===w?' on':''}"><h4><img src="${face}" onerror="this.style.visibility='hidden'">${nameOf(w)}</h4>`;
+  for(const sl of ['weapon','armor','tool','acc']){const x=e[sl];h+=`<div class="sl">${x?icon(x):`<span class="iic e" style="width:34px;height:34px;opacity:.45">${SLOTI[sl]}</span>`}<span class="nm">${x?nm(x):`<i style="color:#8a7a60">${SLOTN[sl]} 빔</i>`}</span>${x?`<button class="btn sm" data-ioff="${x.u}">빼기</button>`:''}<button class="btn sm" data-ipick="${w}:${sl}">바꾸기</button></div>`;}
+  const bs=b.map((v,i)=>v?`${ST[i]} +${v}`:'').filter(Boolean).concat(Object.keys(k).map(s=>`${SKN[s]} +${k[s]}`));h+=`<small class="capt">${bs.length?bs.join(' · '):'보너스 없음'}</small>`;
+  if(pick&&pick[0]===w){const L2=st().bag.filter(x=>IT[x.id].slot===pick[1]&&!(x.on&&x.on.w===w));h+=`<div style="margin-top:4px">${L2.length?L2.map(x=>`<button class="btn sm main" style="margin:2px" data-ion="${x.u}:${w}">${nm(x)}${x.on?' (다른 사람)':''}</button>`).join(''):`<small>가진 ${SLOTN[pick[1]]}이(가) 없어요</small>`}</div>`;}
+  h+='</div>';}
+ return h+'</div>';}
+let pick=null;
+function shipHTML(){const fl=fleetKeys(),SH=J().SHIP;let h=``;
+ fl.forEach((f,i)=>{const sh=SH[f.id];const on=st().bag.filter(x=>x.on&&x.on.k===f.k);const {fx,raw}=shipFx(i);
+  h+=`<div class="pc" style="margin:6px 0"><h4><img src="${A0}ships/jv_ship_${f.id}_top.webp" style="border-radius:4px;object-fit:contain;background:#d9e6ee" onerror="this.style.visibility='hidden'">${i+1}번 배 ${sh.ko} <small class="capt">장비칸 ${on.length}/${sh.slots||3}</small></h4>`;
+  h+=on.map(x=>`<div class="sl">${icon(x)}<span class="nm">${nm(x)} <small class="capt">${fxText(x)}</small></span><button class="btn sm" data-ioff="${x.u}">빼기</button></div>`).join('')||'<small class="capt">끼운 장비 없음</small>';
+  const can=st().bag.filter(x=>IT[x.id].slot==='ship'&&!x.on);if(can.length&&on.length<(sh.slots||3))h+=`<div>${can.map(x=>`<button class="btn sm main" style="margin:2px" data-ion="${x.u}:${i}">+ ${nm(x)}</button>`).join('')}</div>`;
+  const parts=Object.keys(FXN).filter(k=>raw[k]).map(k=>{const v=fx[k],full=k==='sup'?raw[k]<=CAP.sup:raw[k]>=CAP[k];return `<span class="${full?'gold':''}">${FXN[k]} ${k==='rng'?'+'+v+'칸':pct(v)}${full?` (상한)`:''}</span>`;});
+  h+=`<small class="capt">이 배 합계: ${parts.length?parts.join(' · '):'없음'}</small></div>`;});
+ const cr=carried();if(cr.length)h+=`<div class="pc"><h4>🎒 소지 효과 (함대 모두)</h4>${cr.map(x=>`<div class="sl">${icon(x)}<span class="nm">${IT[x.id].ko} — ${IT[x.id].desc}</span></div>`).join('')}</div>`;
+ return h;}
+function shopHTML(p){const s=S();const yard=J().yardGrade?J().yardGrade(p):1;let h=`<p class="capt">${p.ko} 가게 · 물건은 달마다 바뀌어요 · 사면 그달엔 다시 안 들어와요 · 팔 때는 값의 절반</p>`;
+ const sec=(title,L2)=>{h+=`<h4 style="margin:8px 0 2px">${title}</h4>`;if(!L2.length)h+='<small class="capt">없어요</small>';for(const o of L2){const x={id:o.id,q:o.q,u:0};const t=IT[o.id];const pr=priceOf(x);const so=soldOut(p,o.id,o.q);const have=t.slot==='carry'&&st().bag.some(b=>b.id===o.id);
+  h+=row(x,so?'<span class="tag">다 팔림</span>':have?'<span class="tag">이미 있음</span>':`<button class="btn sm main${s.gold<pr?' dis':''}" data-ibuy="${o.id}:${o.q}">사기 ${J().NY(pr)}</button>`).replace(/<small>📍[^<]*<\/small>/,'');}};
+ sec('🧍 인물 장비·🎒 소지품',shopList(p,false));
+ if(yard>0)sec(`⚓ 배 장비 (조선소 ${yard}등급)`,shopList(p,true));else h+='<p class="capt">⚓ 배 장비는 조선소가 있는 항구에서 팔아요.</p>';
+ return h;}
+function click(e){if(e.target===box)return close();const b=e.target.closest('[data-it],[data-isel],[data-ion],[data-ioff],[data-isell],[data-ibuy],[data-ipick]');if(!b)return;const d=b.dataset;
+ if(d.it){if(d.it==='x')return close();tab=d.it;sel=null;pick=null;J().sfx&&J().sfx('ui_page',.5);}
+ else if(d.isel!=null)sel=+d.isel||null;
+ else if(d.ion){const [u,tg]=d.ion.split(':');equip(+u,tg);sel=null;pick=null;}
+ else if(d.ioff)unequip(+d.ioff);
+ else if(d.isell)sell(+d.isell);
+ else if(d.ibuy){const [id,q]=d.ibuy.split(':');buy(port,id,+q);}
+ else if(d.ipick){const [w,sl]=d.ipick.split(':');pw=w;pick=(pick&&pick[0]===w&&pick[1]===sl)?null:[w,sl];}
+ draw();}
+// 항구 「항구」 탭 카드 · 인물 창 칸
+function portCard(p){const n=shopList(p,false).length;return `<div class="pcard"><button class="btn main sm" data-items="shop" style="float:right">🏪 가게 · 🎒 장비</button><b>🏪 ${p.ko} 가게</b> <small>무기·갑옷·도구·장신구 ${n}가지${(J().yardGrade&&J().yardGrade(p))?' · 배 장비':''}</small></div>`;}
+function charHTML(w){const e=eqOf(w),b=stB(w),k=skB(w);let h=`<div class="csec"><span>🎒 장비</span> <small>무기·갑옷·도구·장신구 4칸 · 보너스는 1대1·백병전·직책 점수에 들어가요</small></div><div class="cchips">`;
+ for(const sl of ['weapon','armor','tool','acc']){const x=e[sl];h+=`<span class="cchip">${SLOTI[sl]} ${x?nm(x):SLOTN[sl]+' 빔'}</span>`;}
+ const bs=b.map((v,i)=>v?`${ST[i]} +${v}`:'').filter(Boolean).concat(Object.keys(k).map(s=>`${SKN[s]} +${k[s]}`));
+ return h+`</div><p style="font-size:13px;margin:4px 0">${bs.length?bs.join(' · '):'장비 보너스 없음'} <button class="btn sm main" data-items="ppl" data-iw="${w}">🎒 장비 바꾸기</button></p>`;}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-items]');if(!b||!S())return;e.stopPropagation();const t=b.dataset.items;const s=S();const p=s.inPort!=null?J().PORTS[s.inPort]:null;
+ const inChar=!!b.closest('#charw');open(t,p,()=>{try{if(inChar){const q=document.querySelector('[data-ct="eq"]');if(q)q.click();}else if(s.inPort!=null&&J().curTab)J().portUI(J().curTab);}catch(x){}},b.dataset.iw);},true);
+window.JVITEM={IT,L,give,reward,stB,skB,eqOf,shipFx,applyFS,stormRed,fatRed,affMul,fameMul,xpMul,morB,preB,melB,priceFx,tradeSrc,duelFx,open,close,portCard,charHTML,shopList,buy,sell,equip,unequip,norm,carried,get ver(){return ver}};
+})();
