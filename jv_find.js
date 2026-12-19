@@ -5019,7 +5019,7 @@ setInterval(()=>{try{tick();}catch(e){}},800);
 // ===== 강제 튜토리얼 (v0.34.0, J 12-19) =====
 // 처음 동료 3명을 모으고 항구 메뉴를 한 번씩 둘러볼 때까지 자유 없음: 눌러야 할 단추만 밝히고 나머지는 막음
 const TABKO={main:'항구',guild:'조합',market:'시장',supply:'보급',yard:'조선소',world:'세계지도',inn:'주막',train:'수련소',save:'저장'};
-const OVL='#jvsum,.hstart,#tutC,#stoneW,.mutw,.rcw,.awask,.warew,.calcw,#qtw,#xpPop,.flwin';
+const OVL='#jvsum,.hstart,#tutC,#stoneW,.mutw,.rcw,.awask,.warew,.calcw,#qtw,#xpPop,.flwin,#jvItm,#jvItd,#jvSOSw,.lskwin,#jvcut';
 const ALLOW_WAIT='#story,#duel,#navw,#cjoin,#evblock,'+OVL;
 let G=null;
 function guiding(){const s=S();const t=s&&s.hero&&TEACH[s.hero]&&T();return !!(t&&t.g&&!t.g.done);}
@@ -5090,7 +5090,7 @@ const gcss=`#tutHL{position:fixed;z-index:8500;pointer-events:none;border:3px so
 #tutHL.nodim{box-shadow:0 0 14px 4px #ffd54a}@keyframes tutP{to{border-color:#fff3b0;box-shadow:0 0 0 9999px #0008,0 0 22px 8px #ffd54a}}#tutHL.nodim{animation:none}
 #tutG{position:fixed;left:50%;transform:translateX(-50%);z-index:8600;width:min(540px,94vw);display:none;gap:10px;align-items:flex-start;background:linear-gradient(#f6ecd2,#e9dbb5);border:2px solid #6b4a22;border-radius:12px;box-shadow:0 6px 24px #000a;padding:9px 12px;color:#2b1d0e;font-size:15px;line-height:1.45}
 #tutG img{width:54px;height:72px;object-fit:cover;border-radius:7px;border:2px solid #6b4a22;flex:none;background:#c9b487}#tutG .gi{width:44px;height:44px;font-size:30px;line-height:44px;text-align:center;flex:none}
-#tutG b.n{display:block;font-size:13px;color:#7a4b12}#tutG .gt{margin:2px 0}#tutG .gs{font-size:11px;color:#7a6a50}#tutG button{float:right;margin-top:4px}
+#tutG b.n{display:block;font-size:13px;color:#7a4b12}#tutG .gt{margin:2px 0}#tutG .gs{font-size:11px;color:#7a6a50}#tutG button{float:right;margin-top:4px}#tutG button[data-gnext]{border:2px solid #ffd54a;box-shadow:0 0 10px 3px #ffd54a;animation:tutB .8s ease-in-out infinite alternate}@keyframes tutB{to{box-shadow:0 0 18px 7px #ffe27a;border-color:#fff3b0;transform:scale(1.06)}}
 @media (max-height:460px){#tutG{font-size:13px;padding:5px 9px}#tutG img{width:40px;height:54px}}`;
 {const e=document.createElement('style');e.textContent=gcss;document.head.appendChild(e);}
 const HL=document.createElement('div');HL.id='tutHL';const GC=document.createElement('div');GC.id='tutG';document.body.appendChild(HL);document.body.appendChild(GC);
@@ -5130,8 +5130,8 @@ function gtick(){if(!guiding()){if(G)G.mode=null;hideG();return;}const s=S(),t=T
  if(el&&G.scrolled!==el){G.scrolled=el;try{el.scrollIntoView({block:'nearest',inline:'nearest'});}catch(e){}}
  G.mode='show';G.el=el;G.noclick=cur.k==='N'&&!G.tabFix;
  hl(el,true);card(cur.who,tx,cur.k==='N'&&!G.tabFix?(cur.btn||'다음 ▶'):'',el);}
-function guard(e){if(!e.isTrusted||!G||!G.mode||!guiding())return;const tg=e.target;if(!(tg instanceof Element))return;if(tg.closest('#tutG'))return;
- if(G.mode==='show'){if(G.el&&!G.noclick&&G.el.contains(tg))return;}
+function guard(e){if(!e.isTrusted||!G||!G.mode||!guiding())return;const tg=e.target;if(!(tg instanceof Element))return;if(tg.closest('#tutG,#jvSOS,#jvSOSw'))return;
+ if(G.mode==='show'){if(G.el&&!G.noclick&&G.el.contains(tg))return;/* J 12-19 멈춤 점검: 반짝이는 곳이 다른 창에 가려져 있으면 막지 않음 */if(G.el){const r=G.el.getBoundingClientRect();const top=r.width?document.elementFromPoint(r.x+r.width/2,r.y+r.height/2):null;if(!G.el.isConnected||!r.width||!top||!G.el.contains(top)&&!top.closest('#tutG'))return;}}
  else if(G.mode==='wait'){if(tg.closest(ALLOW_WAIT))return;}
  e.stopPropagation();e.stopImmediatePropagation();if(e.cancelable)e.preventDefault();}
 ['pointerdown','mousedown','touchstart','pointerup','mouseup','touchend','click','dblclick','contextmenu'].forEach(t=>window.addEventListener(t,guard,{capture:true,passive:false}));

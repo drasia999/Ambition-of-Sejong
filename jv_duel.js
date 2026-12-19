@@ -147,7 +147,7 @@ function end(win){const s=JV.S;try{JV.sfx(win?'duel_win':'duel_lose',.8);}catch(
  $('dHint').textContent=`겨루기 기록: ${s.duel.win}승 ${s.duel.lose}패 · 필살기로 끝냄 ${s.duel.spFinish} · 상쇄 ${s.duel.cancel}`;
  snd(win?'jingle_title':'ui_wrong',.8);D.busy=false;try{if(JV.onDuelEnd)JV.onDuelEnd(D.foeId,win);}catch(err){}try{if(JV.addFB)JV.addFB(win?3:1,win?'1대1 승리':'1대1 패배');}catch(err){}btns(D.tut?[['back','← 주막으로','겨루기 끝']]:D.onBack?[['back','⚔ 백병전으로',win?'기세를 몰아!':'다시 싸움터로']]:[['again','↻ 다시','같은 상대와'],['back','← 주막으로','겨루기 끝']]);}
 scr.addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b||!D)return;const k=b.dataset.d;snd('ui_click',.6);
- if(k==='back'){const cb=D.onBack,w=D.result==='win';D=null;if(cb)return cb(w);return JV.portUI(JV.curTab||'inn');}if(k==='again')return start(D.foeId);if(D.result||D.busy)return;play(k);});
+ if(k==='back'){const cb=D.onBack,w=D.result==='win';D=null;if(cb){scr.classList.remove('on');return cb(w);}return JV.portUI(JV.curTab||'inn');}if(k==='again')return start(D.foeId);if(D.result||D.busy)return;play(k);});
 // J 12-19: 선장보다 무력이 높은 동료가 있으면 「대신 나서기」를 물어봄 (S.dsubOff = 늘 내가)
 function subBest(fo){const s=JV.S;if(!window.JVSTAT||!window.JVCOMP)return null;const hv=JVSTAT.st('hero')[1];let b=null;
  for(const m of (s.party||[])){const w=m&&m.id||m;if(!w||m.home||m.fl||!JVCOMP.C[w])continue;if(fo&&(fo.id===w||String(fo.id).endsWith('_'+w)))continue;const v=JVSTAT.st(w)[1];if(v>hv&&(!b||v>b.v))b={w,v};}return b?{...b,hv}:null;}
@@ -172,5 +172,6 @@ function start(foeId,opt){if(!(opt&&opt.nav)&&window.sceneWait&&window.navOn&&na
 function listHTML(){const s=JV.S;const d=s.duel||{win:0,lose:0};const src=DH[s.hero]||DH.haeram;
  return `<div class="pcard"><b>⚔ 겨루기 — 1대1 연습</b><small> 기록 ${d.win}승 ${d.lose}패</small>${window.XP?XP('공격은 상·중·하단이에요.<br>막을 땐 같은 높이로 막으면 피해 0.<br>게이지가 차면 막을 수 없는 필살기!'):''}<div style="height:4px"></div><small style="display:block;margin:-2px 0 6px">내 1대1 특성: ${(s.traits||src.tr).filter(k=>TR[k]&&TR[k][1]!=='—').map(k=>`「${TR[k][0]}」 ${TR[k][1]}`).join(' · ')||'없음'}</small><div class="glist">${FOES.map(f=>`<div class="grow"><div class="gname"><b>${f.ko}</b><small>${f.lv} · 무력 ${f.st[1]} · 체력 ${f.st[4]}${f.tr.length?' · '+f.tr.filter(k=>TR[k]&&TR[k][1]!=='—').map(k=>TR[k][0]).join('·'):''}</small></div><div class="gbtn"><button class="btn sm" data-duel="${f.id}">겨루기</button></div></div>`).join('')}</div></div>`;}
 function tutWant(){if(!D||!D.tut||D.busy)return null;if(D.result)return 'back';if(D.turn==='p')return D.p.gauge>=100?'sp':(D.rounds===0?'hi':D.rounds===2?'lo':'mid');return D.pick;}
-window.JVDUEL={tutWant,subBest,start,listHTML,resolve,mk,aiPick,FOES,DH,TR,bonus,get D(){return D}};
+function abort(){if(!D)return false;const cb=D.onBack;D=null;scr.classList.remove('on');try{if(cb)cb(false);}catch(e){console.error(e);}return true;}
+window.JVDUEL={abort,tutWant,subBest,start,listHTML,resolve,mk,aiPick,FOES,DH,TR,bonus,get D(){return D}};
 })();

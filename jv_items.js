@@ -287,13 +287,13 @@ function css(){if(document.getElementById('jvItmCss'))return;const s=document.cr
 #jvItm .sl{display:flex;align-items:center;gap:6px;font-size:14px;margin:3px 0;min-height:34px}#jvItm .sl .nm{flex:1;min-width:0}#jvItm .sl .btn{padding:4px 8px;min-height:32px}
 #jvItm .capt{font-size:13px;color:#5a4a34}#jvItm .gold{color:#a8740c;font-weight:bold}#jvItm .tag{font-size:12px;padding:1px 5px;border-radius:5px;background:#efe2c4;border:1px solid #b89c64;margin-right:3px}
 `;document.head.appendChild(s);}
-function open(t,p,cb,w){css();tab=t||'bag';port=p||null;onClose=cb||null;if(w)pw=w;sel=null;norm();if(!box){box=document.createElement('div');box.id='jvItm';document.body.appendChild(box);box.addEventListener('click',click);}box.style.display='flex';draw();}
+function open(t,p,cb,w){css();css2();tab=t||'bag';port=p||null;onClose=cb||null;if(w)pw=w;sel=null;norm();if(!box){box=document.createElement('div');box.id='jvItm';document.body.appendChild(box);box.addEventListener('click',click);}box.style.display='flex';draw();}
 function close(){if(box)box.style.display='none';if(onClose){const c=onClose;onClose=null;c();}}
 function tbtn(k,t){return `<button class="btn sm${tab===k?' main':''}" data-it="${k}">${t}</button>`;}
 function draw(){const s=S(),Q=st();let h=`<div class="iw"><header><h3>🎒 장비·소지품</h3>${tbtn('bag',`가진 것 ${Q.bag.length}`)}${tbtn('ppl','🧍 인물 장비')}${tbtn('ship','⛵ 배 장비')}${port?tbtn('shop','🏪 가게'):''}<span class="capt">돈 <b>${J().NY(s.gold)}</b></span><button class="btn sm ix" data-it="x">✕ 닫기</button></header><div class="ib">`;
  if(tab==='bag')h+=bagHTML();if(tab==='ppl')h+=pplHTML();if(tab==='ship')h+=shipHTML();if(tab==='shop'&&port)h+=shopHTML(port);
  box.innerHTML=h+'</div></div>';}
-function row(x,btn){const t=IT[x.id];return `<div class="irow${x.q===3?' leg':''}">${icon(x,1)}<div class="t"><b>${nm(x)}</b> <span class="tag">${SLOTN[t.slot]}</span><small>${t.slot==='carry'||t.slot==='ship'?t.desc+(t.fx.fut?` · <i>⌛ ${t.fx.fut}년 무렵 물건</i>`:''):fxText(x)+(t.fx.uq||t.fx.pre||t.fx.storm||t.fx.gauge?` · <i>${t.desc}</i>`:'')}</small><small>📍 ${where(x)}</small></div><div class="bt">${btn||''}</div></div>`;}
+function row(x,btn){const t=IT[x.id];const ik=`${x.u||0}:${x.id}:${x.q}`;return `<div class="irow${x.q===3?' leg':''}"><button class="ii" data-iinfo="${ik}">${icon(x,1)}</button><div class="t"><b>${nm(x)}</b> <span class="tag">${SLOTN[t.slot]}</span><button class="iib" data-iinfo="${ik}" title="자세히">ⓘ</button><small>${t.slot==='carry'||t.slot==='ship'?t.desc+(t.fx.fut?` · <i>⌛ ${t.fx.fut}년 무렵 물건</i>`:''):fxText(x)+(t.fx.uq||t.fx.pre||t.fx.storm||t.fx.gauge?` · <i>${t.desc}</i>`:'')}</small><small>📍 ${where(x)}</small></div><div class="bt">${btn||''}</div></div>`;}
 function bagHTML(){const Q=st();if(!Q.bag.length)return `<p>아직 아무것도 없어요. 항구 「🏪 가게」에서 사거나, 조합 의뢰(✨에픽)·이야기 의뢰 보상으로 얻어요.</p>`;
  const ord={weapon:0,armor:1,tool:2,acc:3,ship:4,carry:5};const L2=Q.bag.slice().sort((a,b)=>(b.q===3)-(a.q===3)||ord[IT[a.id].slot]-ord[IT[b.id].slot]);
  let h=``;
@@ -302,19 +302,63 @@ function bagHTML(){const Q=st();if(!Q.bag.length)return `<p>아직 아무것도 
   else{if(t.slot!=='carry')b+=x.on?`<button class="btn sm" data-ioff="${x.u}">빼기</button>`:`<button class="btn sm main" data-isel="${x.u}">끼우기</button>`;if(port&&!t.leg&&t.price)b+=`<button class="btn sm" data-isell="${x.u}">팔기 ${J().NY(Math.round(priceOf(x)*.5))}</button>`;}
   h+=row(x,b);}
  return h;}
-function pplHTML(){let h=`<p class="capt">칸을 누르면 물건을 골라요.</p><div class="ppl">`;
- for(const w of party()){const e=eqOf(w),b=stB(w),k=skB(w);const face=`${A0}portraits/jv_pt_${w==='hero'?S().hero:w}.webp`;
-  h+=`<div class="pc${pw===w?' on':''}"><h4><img src="${face}" onerror="this.style.visibility='hidden'">${nameOf(w)}</h4>`;
-  for(const sl of ['weapon','armor','tool','acc']){const x=e[sl];h+=`<div class="sl">${x?icon(x):`<span class="iic e" style="width:34px;height:34px;opacity:.45">${SLOTI[sl]}</span>`}<span class="nm">${x?nm(x):`<i style="color:#8a7a60">${SLOTN[sl]} 빔</i>`}</span>${x?`<button class="btn sm" data-ioff="${x.u}">빼기</button>`:''}<button class="btn sm" data-ipick="${w}:${sl}">바꾸기</button></div>`;}
-  const bs=b.map((v,i)=>v?`${ST[i]} +${v}`:'').filter(Boolean).concat(Object.keys(k).map(s=>`${SKN[s]} +${k[s]}`));h+=`<small class="capt">${bs.length?bs.join(' · '):'보너스 없음'}</small>`;
-  if(pick&&pick[0]===w){const L2=st().bag.filter(x=>IT[x.id].slot===pick[1]&&!(x.on&&x.on.w===w));h+=`<div style="margin-top:4px">${L2.length?L2.map(x=>`<button class="btn sm main" style="margin:2px" data-ion="${x.u}:${w}">${nm(x)}${x.on?' (다른 사람)':''}</button>`).join(''):`<small>가진 ${SLOTN[pick[1]]}이(가) 없어요</small>`}</div>`;}
+function pplHTML(){let h=`<p class="capt">칸을 누르면 그 장비의 능력치·효과가 보여요. 빈 칸을 누르면 물건을 골라요.</p><div class="ppl">`;
+ for(const w of party()){const face=`${A0}portraits/jv_pt_${w==='hero'?S().hero:w}.webp`;
+  h+=`<div class="pc${pw===w?' on':''}"><h4><img src="${face}" onerror="this.style.visibility='hidden'">${nameOf(w)}</h4>${bodyHTML(w)}`;
+  if(pick&&pick[0]===w){const L2=st().bag.filter(x=>IT[x.id].slot===pick[1]&&!(x.on&&x.on.w===w));h+=`<div style="margin-top:4px"><small class="capt">${SLOTN[pick[1]]} 고르기:</small> ${L2.length?L2.map(x=>`<button class="btn sm main" style="margin:2px" data-ion="${x.u}:${w}">${nm(x)}${x.on?' (다른 사람)':''}</button>`).join(''):`<small>가진 ${SLOTN[pick[1]]}이(가) 없어요</small>`}</div>`;}
   h+='</div>';}
  return h+'</div>';}
+// ---------- 몸통 모양 장비판 · 장비 자세히 보기 ----------
+const BPOS={acc:[50,27],armor:[50,55],weapon:[15,62],tool:[85,62]};
+const BODY=`<svg class="bsil" viewBox="0 0 200 220" aria-hidden="true"><g fill="#d9c79f" stroke="#7a5c30" stroke-width="2.5" stroke-linejoin="round">
+<path d="M58 80 Q100 62 142 80 L160 92 Q172 98 174 112 L182 162 Q184 172 176 174 L166 176 Q160 176 158 168 L150 120 L146 214 L54 214 L50 120 L42 168 Q40 176 34 176 L24 174 Q16 172 18 162 L26 112 Q28 98 40 92 Z"/>
+<rect x="88" y="54" width="24" height="20" rx="6"/><ellipse cx="100" cy="36" rx="22" ry="25"/></g>
+<path d="M54 170 L146 170" stroke="#7a5c30" stroke-width="2" stroke-dasharray="6 4" fill="none"/></svg>`;
+function bonusTxt(w){const b=stB(w),k=skB(w);const bs=b.map((v,i)=>v?`${ST[i]} +${v}`:'').filter(Boolean).concat(Object.keys(k).map(s=>`${SKN[s]} +${k[s]}`));return bs.length?bs.join(' · '):'장비 보너스 없음';}
+function bodyHTML(w){const e=eqOf(w);let h=`<div class="jvbody"><div class="bfig">${BODY}`;
+ for(const sl of ['acc','armor','weapon','tool']){const x=e[sl],[l,t]=BPOS[sl];
+  h+=`<button class="bsl${x?' f':''}${x&&x.q===3?' leg':''}" style="left:${l}%;top:${t}%" data-islot="${w}:${sl}" title="${SLOTN[sl]}">${x?icon(x,1):`<span class="iic e" style="width:44px;height:44px;font-size:22px">${SLOTI[sl]}</span>`}<em>${x?nm(x):SLOTN[sl]+' 빔'}</em></button>`;}
+ return h+`</div><div class="btot"><b>장비로 오른 능력치</b><br>${bonusTxt(w)}</div></div>`;}
+function css2(){if(document.getElementById('jvItmCss2'))return;const s=document.createElement('style');s.id='jvItmCss2';s.textContent=`
+.jvbody{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.jvbody .bfig{position:relative;width:230px;height:250px;flex:none;background:radial-gradient(ellipse at 50% 45%,#fff6e0,#ead9b4 70%);border:1px solid #b89c64;border-radius:10px}
+.jvbody .bsil{position:absolute;left:15px;top:12px;width:200px;height:220px;opacity:.9}
+.jvbody .bsl{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:1px;background:none;border:0;padding:0;cursor:pointer;width:76px}
+.jvbody .bsl em{font-style:normal;font-size:11px;line-height:1.15;color:#3b2a14;background:#fffaf0e0;border:1px solid #c9b48c;border-radius:5px;padding:0 3px;max-width:76px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jvbody .bsl:not(.f) em{color:#8a7a60;border-style:dashed}.jvbody .bsl:not(.f) .iic{opacity:.5;border-style:dashed}
+.jvbody .bsl:hover .iic,.jvbody .bsl:focus .iic{outline:3px solid #2c5d8a}
+.jvbody .btot{flex:1;min-width:120px;font-size:13px;color:#4a3a24}
+.jvbody .iic,#jvItd .iic{display:inline-flex;align-items:center;justify-content:center;flex:none;border-radius:8px;background-color:#e8dcc0;border:1px solid #a88d5c;background-repeat:no-repeat}
+.jvbody .iic.leg,.jvbody .iic.q2,#jvItd .iic.leg,#jvItd .iic.q2{border:2px solid #c99a2e;box-shadow:0 0 6px #e8b84a}.jvbody .iic.q1,#jvItd .iic.q1{border:2px solid #4f7fb0}
+#jvItm .ii{cursor:pointer;border:0;background:none;padding:0}#jvItm .iib{font-size:12px;padding:1px 6px;margin-left:3px;border-radius:50%;border:1px solid #8a6d3e;background:#fff6e0;cursor:pointer}
+#jvItd{position:fixed;inset:0;z-index:9000;background:rgba(20,14,8,.5);display:flex;align-items:center;justify-content:center}
+#jvItd .dw{width:min(420px,92vw);max-height:90vh;overflow:auto;background:linear-gradient(#f8efda,#ecdcb8);border:2px solid #6b4a22;border-radius:12px;padding:12px 14px;color:#2b1d0e;box-shadow:0 6px 24px #000a}
+#jvItd .dh{display:flex;gap:10px;align-items:center}#jvItd .dh b{font-size:17px}#jvItd .dg{font-size:12px;color:#6b5636}
+#jvItd ul{margin:8px 0;padding-left:20px;font-size:15px;line-height:1.5}#jvItd .dd{font-size:13px;color:#4a3a24;margin:4px 0}#jvItd .db{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap;margin-top:8px}
+#jvItd.leg .dw{border-color:#c99a2e;box-shadow:0 0 18px #e8b84a}
+`;document.head.appendChild(s);}
+function infoHTML(x){const t=IT[x.id];const L2=fxText(x).split(' · ').filter(Boolean);const grade=x.q===3?'전설':QN[x.q]||'보통';
+ return `<div class="dh">${icon(x,1)}<div><b>${nm(x)}</b><div class="dg">${grade} · ${SLOTN[t.slot]}${t.price&&!t.leg?` · 값 ${J().NY(priceOf(x))}`:''}</div></div></div>
+ <ul>${L2.length?L2.map(v=>`<li>${v}</li>`).join(''):'<li>능력치 변화 없음</li>'}</ul>${t.desc?`<p class="dd">${t.desc}</p>`:''}${x.u?`<p class="dd">📍 ${where(x)}</p>`:''}`;}
+let ictx=null;
+function showInfo(x,ctx){css();css2();ictx=ctx||{};let d=document.getElementById('jvItd');if(!d){d=document.createElement('div');d.id='jvItd';document.body.appendChild(d);
+  d.addEventListener('click',e=>{e.stopPropagation();if(e.target===d)return hideInfo();const b=e.target.closest('[data-id]');if(!b)return;const k=b.dataset.id,c=ictx||{};hideInfo();
+   if(k==='off'&&c.u){unequip(c.u);}else if(k==='chg'&&c.w){if(box&&box.style.display==='flex'){pw=c.w;pick=[c.w,c.sl];tab='ppl';}else{pick=[c.w,c.sl];open('ppl',S().inPort!=null?J().PORTS[S().inPort]:null,c.back,c.w);pick=[c.w,c.sl];}}
+   if(box&&box.style.display==='flex')draw();else if(c.redraw)c.redraw();});}
+ d.className=x.q===3?'leg':'';const worn=ctx&&ctx.w&&x.on&&x.on.w===ctx.w;
+ d.innerHTML=`<div class="dw">${infoHTML(x)}<div class="db">${worn?`<button class="btn sm" data-id="off">빼기</button><button class="btn sm" data-id="chg">바꾸기</button>`:''}<button class="btn sm main" data-id="x">닫기</button></div></div>`;d.style.display='flex';try{J().sfx&&J().sfx('ui_click',.4);}catch(e){}}
+function hideInfo(){const d=document.getElementById('jvItd');if(d)d.style.display='none';}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-islot],[data-iinfo]');if(!b||!S())return;e.stopPropagation();e.preventDefault();
+ if(b.dataset.iinfo){const [u,id,q]=b.dataset.iinfo.split(':');const x=+u?st().bag.find(v=>v.u===+u):{id,q:+q,u:0};if(x&&IT[x.id])showInfo(x,{});return;}
+ const [w,sl]=b.dataset.islot.split(':');const x=eqOf(w)[sl];const inItm=!!b.closest('#jvItm');
+ const redraw=()=>{try{const q=document.querySelector('[data-ct="eq"]');if(q)q.click();}catch(z){}};
+ if(x)return showInfo(x,{w,sl,u:x.u,redraw,back:inItm?null:redraw});
+ if(inItm){pw=w;pick=(pick&&pick[0]===w&&pick[1]===sl)?null:[w,sl];draw();}
+ else{open('ppl',S().inPort!=null?J().PORTS[S().inPort]:null,redraw,w);pick=[w,sl];draw();}},true);
 let pick=null;
 function shipHTML(){const fl=fleetKeys(),SH=J().SHIP;let h=``;
  fl.forEach((f,i)=>{const sh=SH[f.id];const on=st().bag.filter(x=>x.on&&x.on.k===f.k);const {fx,raw}=shipFx(i);
   h+=`<div class="pc" style="margin:6px 0"><h4><img src="${A0}ships/jv_ship_${f.id}_top.webp" style="border-radius:4px;object-fit:contain;background:#d9e6ee" onerror="this.style.visibility='hidden'">${i+1}번 배 ${sh.ko} <small class="capt">장비칸 ${on.length}/${sh.slots||3}</small></h4>`;
-  h+=on.map(x=>`<div class="sl">${icon(x)}<span class="nm">${nm(x)} <small class="capt">${fxText(x)}</small></span><button class="btn sm" data-ioff="${x.u}">빼기</button></div>`).join('')||'<small class="capt">끼운 장비 없음</small>';
+  h+=on.map(x=>`<div class="sl"><button class="ii" data-iinfo="${x.u}:${x.id}:${x.q}">${icon(x)}</button><span class="nm">${nm(x)} <small class="capt">${fxText(x)}</small></span><button class="btn sm" data-ioff="${x.u}">빼기</button></div>`).join('')||'<small class="capt">끼운 장비 없음</small>';
   const can=st().bag.filter(x=>IT[x.id].slot==='ship'&&!x.on);if(can.length&&on.length<(sh.slots||3))h+=`<div>${can.map(x=>`<button class="btn sm main" style="margin:2px" data-ion="${x.u}:${i}">+ ${nm(x)}</button>`).join('')}</div>`;
   const parts=Object.keys(FXN).filter(k=>raw[k]).map(k=>{const v=fx[k],full=k==='sup'?raw[k]<=CAP.sup:raw[k]>=CAP[k];return `<span class="${full?'gold':''}">${FXN[k]} ${k==='rng'?'+'+v+'칸':pct(v)}${full?` (상한)`:''}</span>`;});
   h+=`<small class="capt">이 배 합계: ${parts.length?parts.join(' · '):'없음'}</small></div>`;});
@@ -337,11 +381,8 @@ function click(e){if(e.target===box)return close();const b=e.target.closest('[da
  draw();}
 // 항구 「항구」 탭 카드 · 인물 창 칸
 function portCard(p){const n=shopList(p,false).length;return `<div class="pcard"><button class="btn main sm" data-items="shop" style="float:right">🏪 가게 · 🎒 장비</button><b>🏪 ${p.ko} 가게</b> <small>무기·갑옷·도구·장신구 ${n}가지${(J().yardGrade&&J().yardGrade(p))?' · 배 장비':''}</small></div>`;}
-function charHTML(w){const e=eqOf(w),b=stB(w),k=skB(w);let h=`<div class="csec"><span>🎒 장비</span> <small>무기·갑옷·도구·장신구 4칸 · 보너스는 1대1·백병전·직책 점수에 들어가요</small></div><div class="cchips">`;
- for(const sl of ['weapon','armor','tool','acc']){const x=e[sl];h+=`<span class="cchip">${SLOTI[sl]} ${x?nm(x):SLOTN[sl]+' 빔'}</span>`;}
- const bs=b.map((v,i)=>v?`${ST[i]} +${v}`:'').filter(Boolean).concat(Object.keys(k).map(s=>`${SKN[s]} +${k[s]}`));
- return h+`</div><p style="font-size:13px;margin:4px 0">${bs.length?bs.join(' · '):'장비 보너스 없음'} <button class="btn sm main" data-items="ppl" data-iw="${w}">🎒 장비 바꾸기</button></p>`;}
+function charHTML(w){css();css2();return `<div class="csec"><span>🎒 장비</span> <small>칸을 누르면 능력치·효과가 보여요 · 보너스는 1대1·백병전·직책 점수에 들어가요</small></div>${bodyHTML(w)}<p style="font-size:13px;margin:4px 0"><button class="btn sm main" data-items="ppl" data-iw="${w}">🎒 장비 바꾸기</button></p>`;}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-items]');if(!b||!S())return;e.stopPropagation();const t=b.dataset.items;const s=S();const p=s.inPort!=null?J().PORTS[s.inPort]:null;
  const inChar=!!b.closest('#charw');open(t,p,()=>{try{if(inChar){const q=document.querySelector('[data-ct="eq"]');if(q)q.click();}else if(s.inPort!=null&&J().curTab)J().portUI(J().curTab);}catch(x){}},b.dataset.iw);},true);
-window.JVITEM={IT,onShip,L,give,reward,stB,skB,eqOf,shipFx,applyFS,stormRed,fatRed,affMul,fameMul,xpMul,morB,preB,melB,priceFx,tradeSrc,duelFx,open,close,portCard,charHTML,shopList,buy,sell,equip,unequip,norm,carried,get ver(){return ver}};
+window.JVITEM={IT,onShip,L,give,reward,stB,skB,eqOf,shipFx,applyFS,stormRed,fatRed,affMul,fameMul,xpMul,morB,preB,melB,priceFx,tradeSrc,duelFx,open,close,portCard,charHTML,showInfo,hideInfo,bodyHTML,shopList,buy,sell,equip,unequip,norm,carried,get ver(){return ver}};
 })();

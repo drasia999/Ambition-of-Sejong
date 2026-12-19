@@ -288,7 +288,7 @@ addEventListener('scroll',close,true);addEventListener('resize',close);window.XP
 <button class="btn sm" id="aFB">⚔ 전투 명성 +250</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.35.8 · 2026-12-19</div>
+<div id="ver">v0.35.12 · 2026-12-19</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -571,7 +571,10 @@ function seaMenuOn(){return [...document.querySelectorAll('.scr.on')].length>0;}
 function stopSea(){['hud','hudR','hudB'].forEach(i=>$(i).classList.remove('on'));document.querySelectorAll('.edge').forEach(b=>b.classList.remove('on'));}
 function setTarget(gx,gy,portI,exit){S.out=null;const rid=S.sea;const [sx,sy]=toGrid(rid,S.lon,S.lat);const s=nearestSea(rid,sx,sy,6);const t=nearestSea(rid,gx,gy,30);if(!s||!t){toast('그곳으로는 갈 수 없어요');return;}
  const p=astar(rid,s[0],s[1],t[0],t[1]);if(!p){toast('바닷길이 막혀 있어요');return;}
- path=p.map(q=>fromGrid(rid,q[0]+.5,q[1]+.5));target={portI,exit};}
+ path=p.map(q=>fromGrid(rid,q[0]+.5,q[1]+.5));target={portI,exit};
+ // J 12-19 「가다가 목표 바꾸면 배가 빙글 돌다가 방향 잡음」: 배 뒤쪽에 남은 출발 칸 꼭짓점을 버리고, 배에서 곧장 보이는(뭍 없는) 가장 먼 꼭짓점부터 감
+ if(path.length>1){let best=0;const lim=Math.min(path.length-1,40);for(let k=lim;k>=1;k--){const [ex,ey]=toGrid(rid,path[k][0],path[k][1]);if(seaLine(rid,sx,sy,ex,ey)){best=k;break;}}if(best>0)path.splice(0,best);}}
+function seaLine(rid,x0,y0,x1,y1){const n=Math.ceil(Math.hypot(x1-x0,y1-y0)*2);for(let i=1;i<=n;i++){const t=i/n;if(!isSea(rid,x0+(x1-x0)*t,y0+(y1-y0)*t))return false;}return true;}
 // 해역 경계: 가장자리를 누르거나 「→ 다음 바다」 단추를 누르면 경계까지 가서 그대로 넘어감
 function edgeDir(gx,gy){const b=2.6;const d=[[gy,0],[GW-1-gx,90],[GH-1-gy,180],[gx,270]].filter(a=>a[0]<b).sort((a,b2)=>a[0]-b2[0]);return d.length?d[0][1]:null;}
 function neighborOf(dir,all){const [x0,y0,x1,y1]=REG[S.sea].bbox;const pts=[];for(let k=1;k<8;k++){const t=k/8;const e=.25;
@@ -595,9 +598,13 @@ function goEdge(dir){const m=edgeMode(dir);if(m&&m.lock)return sfx('ui_locked',.
 function seaRun(){const r=new Set(S.runR||[]);if(S.sea!=null)r.add(S.sea);return Math.max(1,r.size);}
 function xpMom(){const n=seaRun();return [0,.6,.9,1.2,1.5,1.8][Math.min(5,n)];}
 function xpMul(){if(!S)return 1;if(S.inPort!=null)return .5*.3;return .5*xpMom()*(S.sea<=3?.7:1);}
-function enterRegion(rid,announce=true){const old=S.sea;if(!S.runR)S.runR=[];for(const x of [old,rid])if(x!=null&&!S.runR.includes(x))S.runR.push(x);followShip();S.sea=rid;subHold=null;for(const [sb,pa] of SUBR)if(pa===rid&&old===sb)subHold=sb;path=null;S.out=null;target=null;const [gx,gy]=toGrid(rid,S.lon,S.lat);if(!isSea(rid,gx,gy)){const n=nearestSea(rid,gx,gy,25);if(n){const [lo,la]=fromGrid(rid,n[0]+.5,n[1]+.5);S.lon=lo;S.lat=la;}}
+function enterRegion(rid,announce=true){const old=S.sea;const tpI=target&&target.portI!=null?target.portI:null;const goOn=S.out!=null||(path&&path.length>0)||(target&&target.exit!=null);if(old!=null&&old!==rid&&REG[old]){XF={rid:old,t0:performance.now(),dur:1100,zm:(REG[rid].bbox[2]-REG[rid].bbox[0])/(REG[old].bbox[2]-REG[old].bbox[0])};}if(!S.runR)S.runR=[];for(const x of [old,rid])if(x!=null&&!S.runR.includes(x))S.runR.push(x);followShip();S.sea=rid;subHold=null;for(const [sb,pa] of SUBR)if(pa===rid&&old===sb)subHold=sb;path=null;S.out=null;target=null;const [gx,gy]=toGrid(rid,S.lon,S.lat);if(!isSea(rid,gx,gy)){const n=nearestSea(rid,gx,gy,25);if(n){const [lo,la]=fromGrid(rid,n[0]+.5,n[1]+.5);S.lon=lo;S.lat=la;}}
  if(!S.visited.includes(rid)){S.visited.push(rid);if(announce){toast(`새 바다 발견! 「${REG[rid].ko}」<br>세계지도에 정확한 해안선이 그려졌어요`,3200);sfx('ui_discover');}}else if(announce)toast(`「${REG[rid].ko}」에 들어섰습니다`);
- img(MAPF(REG[rid]));playBgm(rid);autosave();updEdges();}
+ img(MAPF(REG[rid]));playBgm(rid);autosave();updEdges();
+ // J 12-19 「둔문에 못 들어가」: 항구로 가다 바다 경계를 넘으면 목표가 지워져 멈췄음 → 새 바다에 그 항구 부두가 있으면 이어서 감
+ if(tpI!=null&&!S.auto){const q=PORTS[tpI],d=q&&q.dock.find(d=>d[0]===rid);if(d){setTarget(d[1],d[2],tpI);return;}}
+ // J 12-19 「바다 지도 하나로 (방법 1)」: 넘어간 뒤 멈추지 않고 가던 쪽으로 조금 더 들어감 (자동 항해는 autoStep이 이어 감)
+ if(goOn&&!S.auto){const [gx,gy]=toGrid(rid,S.lon,S.lat),h=S.head*Math.PI/180;for(const k of [14,10,7,4]){const t=nearestSea(rid,gx+Math.sin(h)*k,gy-Math.cos(h)*k,3);if(t&&compOf(rid).lb[t[1]*GW+t[0]]===compOf(rid).lb[(Math.round(gy)|0)*GW+(Math.round(gx)|0)]){setTarget(t[0],t[1]);if(path)break;}}}}
 function tryLeave(nlon,nlat){// returns true if switched
  const cand=[];for(const r of G.regions){if(r.id===S.sea)continue;if(inBox(r.id,nlon,nlat,0.02))cand.push(r);}
  const pick=cand.filter(r=>S.open.includes(r.id));
@@ -635,7 +642,8 @@ function stepSea(dt){if(S.inPort!=null)return;if(stormT>0){stormT-=dt;if(stormT<
  if(S.mut)moving=false;
  if(moving){const w=windAt(S.sea,S.day);const v=degPerDay(ship)*crewF(ship,S.crew)*fatSpd()*speedFactor(S.head,w,ship)/10*dt*(path?S.align||1:1);S.spd=v/dt*10;
   const h=S.head*Math.PI/180;const nlat=S.lat+v*Math.cos(h),nlon=S.lon+v*Math.sin(h)/r.c;
-  if(!inBox(S.sea,nlon,nlat,0.012)){if(!tryLeave(nlon,nlat)){path=null;S.out=null;S.spd=0;}return;}
+  const pe=path&&path.length&&path[path.length-1];const toDockHere=!!pe&&!(target&&target.exit!=null)&&inBox(S.sea,pe[0],pe[1],0)&&(!(target&&target.portI!=null)||PORTS[target.portI].dock.some(d=>d[0]===S.sea))&&inBox(S.sea,nlon,nlat,0);// 이 바다 안 항구로 가는 중이면 가장자리 근처에서 다른 바다로 넘어가지 않음 (J 12-19 둔문)
+  if(!toDockHere&&!inBox(S.sea,nlon,nlat,0.012)){if(!tryLeave(nlon,nlat)){path=null;S.out=null;S.spd=0;}return;}
   const [gx,gy]=toGrid(S.sea,nlon,nlat);if(isSea(S.sea,gx,gy)){S.lon=nlon;S.lat=nlat;}else{ // slide along coast
    let moved=false;for(const dd of [20,-20,40,-40,60,-60,85,-85]){const h2=(S.head+dd)*Math.PI/180;const la=S.lat+v*.8*Math.cos(h2),lo=S.lon+v*.8*Math.sin(h2)/r.c;const [ax,ay]=toGrid(S.sea,lo,la);if(isSea(S.sea,ax,ay)){S.lon=lo;S.lat=la;moved=true;break;}}
    if(!moved){S.spd=0;S.stuck=(S.stuck||0)+1;if(S.out!=null&&S.stuck>15){S.out=null;S.stuck=0;toast('뭍에 막혀 경계를 못 넘었어요. 다른 곳을 눌러 보세요');}if(path&&S.stuck>20){S.stuck=0;const end=path[path.length-1];const [ex,ey]=toGrid(S.sea,end[0],end[1]);const tp=target;const [sx,sy]=toGrid(S.sea,S.lon,S.lat);const n=nearestSea(S.sea,sx,sy,4);if(n){const [lo,la]=fromGrid(S.sea,n[0]+.5,n[1]+.5);S.lon=lo;S.lat=la;}setTarget(ex,ey,tp&&tp.portI);}}else S.stuck=0;}}
@@ -1331,7 +1339,7 @@ function drawWind(){const c=$('wind'),x=c.getContext('2d'),w=windAt(S.sea,S.day)
  x.fillStyle='#2b2118';x.font='bold 21px sans-serif';x.textAlign='center';x.fillText((w.storm?'⚠':'')+w.note,84,150);
  const f=speedFactor(S.head,w,FS());x.font='bold 20px sans-serif';x.fillStyle=f>=1.05?'#1f3f66':f<=.85?'#9b2d20':'#2b2118';x.fillText((f>=1.05?'뒷바람 ':f<=.85?'맞바람 ':'옆바람 ')+Math.round(f*100)+'%',84,124);}
 // ---------- render ----------
-let cam={x:0,y:0,s:1,free:false,fx:0,fy:0};
+let cam={x:0,y:0,s:1,free:false,fx:0,fy:0};let XF=null;// 바다 넘어갈 때 앞 바다 그림을 겹쳐 흐리게 지우고, 축척도 천천히 맞춤
 function followShip(){cam.free=false;$('bFollow').style.display='none';}
 // ---------- 안개 지도 (v0.35.0, J 12-19) ----------
 // 해역마다 칸(해역 지도 4×4칸 = 안개 1칸)을 덮어 두고, 배 시야 안 칸이 지나가면 걷힘. 바다 칸 70%를 걷으면 해역 전체 공개.
@@ -1345,12 +1353,23 @@ function fogDone(rid){return !S.fog||!!(S.fogDone||{})[rid];}
 function fogGet(rid){if(fogM[rid])return fogM[rid];const a=new Uint8Array(FW*FH);const s=S.fog&&S.fog[rid];if(s){const b=atob(s);for(let i=0;i<a.length;i++)a[i]=(b.charCodeAt(i>>3)>>(i&7))&1;}return fogM[rid]=a;}
 function fogSave(rid){const a=fogM[rid];if(!a)return;let s='';for(let i=0;i<a.length;i+=8){let v=0;for(let j=0;j<8;j++)if(a[i+j])v|=1<<j;s+=String.fromCharCode(v);}S.fog[rid]=btoa(s);}
 function fogOpenAt(rid,gx,gy){if(fogDone(rid))return true;const a=fogGet(rid);const x=(gx/FOG.K)|0,y=(gy/FOG.K)|0;return x>=0&&y>=0&&x<FW&&y<FH&&!!a[y*FW+x];}
-function fogReveal(rid,gx,gy,R){if(!fogOn()||fogDone(rid))return 0;const a=fogGet(rid),r=R/FOG.K,cx=gx/FOG.K,cy=gy/FOG.K;let n=0;
+// J 12-19 「걷은 구름이 다음 해역 겹친 곳에 남음」: 한 바다에서 걷은 안개를 실제 경위도로 바꿔 겹치는 이웃 바다에도 걷음
+function fogSpread(rid,gx,gy,R){const [lo,la]=fromGrid(rid,gx,gy);const rd=R*(REG[rid].bbox[3]-REG[rid].bbox[1])/GH;
+ for(const r of G.regions){const b=r.id;if(b===rid||fogDone(b))continue;const [x0,y0,x1,y1]=r.bbox,c=r.c||Math.cos(la*Math.PI/180);if(la<y0-rd||la>y1+rd||lo<x0-rd/c||lo>x1+rd/c)continue;const [bx,by]=toGrid(b,lo,la);fogReveal(b,bx,by,rd/((y1-y0)/GH),1);}}
+// 옛 저장·다 걷힌 바다: 바다마다 안개 칸 가운데 자리가 이웃 바다에서 걷혀 있으면 같이 걷음 (불러올 때·바다 하나가 다 걷힐 때 한 번)
+let fogSyncFor=null;function fogSyncAll(){if(!fogOn())return;fogSyncFor=S;const RG=G.regions;
+ for(const rb of RG){const b=rb.id;if(fogDone(b))continue;const A=fogGet(b);let n=0;const [x0,y0,x1,y1]=rb.bbox;
+  const nb=RG.filter(ra=>ra.id!==b&&ra.bbox[0]<x1&&ra.bbox[2]>x0&&ra.bbox[1]<y1&&ra.bbox[3]>y0);if(!nb.length)continue;
+  for(let y=0;y<FH;y++)for(let x=0;x<FW;x++){const k=y*FW+x;if(A[k])continue;const [lo,la]=fromGrid(b,(x+.5)*FOG.K,(y+.5)*FOG.K);
+   for(const ra of nb){if(!inBox(ra.id,lo,la,0))continue;if(fogDone(ra.id)){A[k]=1;n++;break;}const [ax,ay]=toGrid(ra.id,lo,la);const ak=((ay/FOG.K)|0)*FW+((ax/FOG.K)|0);if(fogGet(ra.id)[ak]){A[k]=1;n++;break;}}}
+  if(n){fogDirty[b]=1;fogSave(b);}}
+ for(const r of RG)if(!fogDone(r.id))fogCheck(r.id);}
+function fogReveal(rid,gx,gy,R,nos){if(!nos&&fogOn())fogSpread(rid,gx,gy,R);if(!fogOn()||fogDone(rid))return 0;const a=fogGet(rid),r=R/FOG.K,cx=gx/FOG.K,cy=gy/FOG.K;let n=0;
  for(let y=Math.max(0,Math.floor(cy-r));y<=Math.min(FH-1,Math.ceil(cy+r));y++)for(let x=Math.max(0,Math.floor(cx-r));x<=Math.min(FW-1,Math.ceil(cx+r));x++){if(a[y*FW+x])continue;if((x+.5-cx)**2+(y+.5-cy)**2<=r*r){a[y*FW+x]=1;n++;}}
  if(n){fogDirty[rid]=1;fogSave(rid);fogCheck(rid);}return n;}
 function fogPct(rid){if(fogDone(rid))return 1;const a=fogGet(rid),sc=fogSeaCells(rid);let n=0;for(let i=0;i<a.length;i++)if(a[i]&&sc.a[i])n++;return sc.n?n/sc.n:1;}
 function fogCheck(rid){if(fogDone(rid))return;if(fogPct(rid)>=FOG.done){S.fogDone=S.fogDone||{};S.fogDone[rid]=1;delete S.fog[rid];fogM[rid]=null;fogDirty[rid]=1;S.fameX=(S.fameX||0)+20;
-  try{sfx('fog_done',.9);}catch(e){}fogStamp(rid);for(const p of PORTS)if(p.region===rid&&p.kind!=='find')fogKnow(p);}}
+  try{sfx('fog_done',.9);}catch(e){}fogStamp(rid);for(const p of PORTS)if(p.region===rid&&p.kind!=='find')fogKnow(p);fogSyncFor=null;}}
 function fogStamp(rid){const d=document.createElement('div');d.className='fogstamp';d.innerHTML=`<div class="fsv" style="background-image:url(${A}fog/fog_view.webp)"><img class="fs1" src="${A}fog/fog_stamp.webp" alt=""></div><div class="fs2">「${REG[rid].ko}」 측량 완료!</div><div class="fs3">바다를 ${Math.round(FOG.done*100)}% 넘게 돌아봐서 해역 지도가 모두 열렸어요 · 명성 +20</div>`;document.body.appendChild(d);setTimeout(()=>d.classList.add('out'),3600);setTimeout(()=>d.remove(),4300);}
 function knownP(p){return S.seenPorts.includes(p.i)||(S.fknown||[]).includes(p.i);}
 function fogKnow(p){if(knownP(p))return false;S.fknown=S.fknown||[];S.fknown.push(p.i);return true;}
@@ -1366,7 +1385,7 @@ function sightInfo(){const w=obsWho(),o={base:FOG.base,eye:0,scope:0,surv:0,stor
  try{if(w&&window.JVITEM&&JVITEM.onShip(0,'crowsnest'))o.nest=FOG.nestP;}catch(e){}
  o.r=Math.round(FOG.base*(1+o.eye+o.scope+o.surv+(o.nest||0))*(o.storm?FOG.storm:1));return o;}
 function sightR(){return sightInfo().r;}
-function fogTick(){if(!fogOn()||scene!=='sea'&&scene!=='port')return;const rid=S.sea;let gx,gy;if(S.inPort!=null){const p=PORTS[S.inPort];const d=p.dock.find(d=>d[0]===rid);if(!d)return;gx=d[1]+.5;gy=d[2]+.5;}else [gx,gy]=toGrid(rid,S.lon,S.lat);
+function fogTick(){if(!fogOn()||scene!=='sea'&&scene!=='port')return;if(fogSyncFor!==S)fogSyncAll();const rid=S.sea;let gx,gy;if(S.inPort!=null){const p=PORTS[S.inPort];const d=p.dock.find(d=>d[0]===rid);if(!d)return;gx=d[1]+.5;gy=d[2]+.5;}else [gx,gy]=toGrid(rid,S.lon,S.lat);
  fogReveal(rid,gx,gy,S.inPort!=null?Math.max(FOG.portR,sightR()):sightR());
  // 새 항구 발견
  for(const p of PORTS){if(p.kind==='find'||knownP(p)||!inBox(rid,p.lon,p.lat,0))continue;const [a,b]=toGrid(rid,p.lon,p.lat);if(fogOpenAt(rid,a,b)&&fogKnow(p)){try{sfx('fog_port',.8)}catch(e){}toast(`<img class="fogpb" src="${A}fog/fog_port.webp" alt="">⚓ 새 항구 발견! 「${p.ko}」<br><small>이제 자동항해로 갈 수 있어요</small>`,2800);}}}
@@ -1396,10 +1415,11 @@ function fogNew(pi){S.fog={};S.fogDone={};S.fknown=[];const p=PORTS[pi];const d=
 @keyframes fogS{to{opacity:1;transform:translate(-50%,-50%) scale(1)}}`;document.head.appendChild(st);}
 
 function render(){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#1c2a36';ctx.fillRect(0,0,CW,CH);if(!S||scene!=='sea'&&scene!=='port')return;
- const r=REG[S.sea];const im=img(MAPF(r));const IW=1672,IH=941;const fit=Math.max(CW/IW,CH/IH);cam.s=fit*zoom;
- const [gx,gy]=toGrid(S.sea,S.lon,S.lat);const px=gx/GW*IW,py=gy/GH*IH;const ccx=cam.free?cam.fx:px,ccy=cam.free?cam.fy:py;let cx=ccx*cam.s-(document.body.classList.contains('seaview')&&!cam.free?CW*.16:CW/2),cy=ccy*cam.s-CH/2;cx=Math.max(0,Math.min(IW*cam.s-CW,cx));cy=Math.max(0,Math.min(IH*cam.s-CH,cy));cam.x=cx;cam.y=cy;if(cam.free){cam.fx=(cx+CW/2)/cam.s;cam.fy=(cy+CH/2)/cam.s;}
+ const r=REG[S.sea];const im=img(MAPF(r));const IW=1672,IH=941;const fit=Math.max(CW/IW,CH/IH);let xt=1;if(XF){xt=Math.min(1,(performance.now()-XF.t0)/XF.dur);if(xt>=1||S.inPort!=null)XF=null;}const ez=XF?1-Math.pow(1-xt,3):1;cam.s=fit*zoom*(XF?XF.zm+(1-XF.zm)*ez:1);
+ const [gx,gy]=toGrid(S.sea,S.lon,S.lat);const px=gx/GW*IW,py=gy/GH*IH;const ccx=cam.free?cam.fx:px,ccy=cam.free?cam.fy:py;let cx=ccx*cam.s-(document.body.classList.contains('seaview')&&!cam.free?CW*.16:CW/2),cy=ccy*cam.s-CH/2;cx=IW*cam.s<CW?(IW*cam.s-CW)/2:Math.max(0,Math.min(IW*cam.s-CW,cx));cy=IH*cam.s<CH?(IH*cam.s-CH)/2:Math.max(0,Math.min(IH*cam.s-CH,cy));cam.x=cx;cam.y=cy;if(cam.free){cam.fx=(cx+CW/2)/cam.s;cam.fy=(cy+CH/2)/cam.s;}
  ctx.save();ctx.translate(-cx,-cy);ctx.scale(cam.s,cam.s);
  if(im.ok)ctx.drawImage(im,0,0,IW,IH);else{ctx.imageSmoothingEnabled=false;ctx.drawImage(maskCanvas(S.sea),0,0,IW,IH);ctx.imageSmoothingEnabled=true;}
+ if(XF){const oi=img(MAPF(REG[XF.rid]));if(oi.ok){const ob=REG[XF.rid].bbox,[ax,ay]=toGrid(S.sea,ob[0],ob[3]),[bx,by]=toGrid(S.sea,ob[2],ob[1]);ctx.globalAlpha=Math.max(0,1-ez);ctx.drawImage(oi,ax/GW*IW,ay/GH*IH,(bx-ax)/GW*IW,(by-ay)/GH*IH);ctx.globalAlpha=1;}}
  // path
  if(path&&path.length){ctx.strokeStyle='#9b2d20';ctx.lineWidth=2.2/cam.s*1.6;ctx.setLineDash([8/cam.s*1.5,6/cam.s*1.5]);ctx.beginPath();ctx.moveTo(px,py);for(const [lo,la] of path){const [a,b]=toGrid(S.sea,lo,la);ctx.lineTo(a/GW*IW,b/GH*IH);}ctx.stroke();ctx.setLineDash([]);}
  // ports
@@ -1457,7 +1477,38 @@ requestAnimationFrame(loop);
 // 멈춤 막기 (J 12-19 「항구 근처에서 아무것도 안 되고 시간도 안 감」): 항구에 든 상태(S.inPort)인데 항구 화면이 닫혀 바다만 보이면
 // 바다 시간이 멈추고 끼임 탈출도 안 됨 → 1.5초 넘게 그러면 항구 화면을 다시 엶
 // 해전 화면이 가려진 채 해전이 남아 있으면(JVNAV.B) 바다 시간이 멈춤 → 1.5초 넘게 그러면 해전 화면을 다시 보여 줌
-let stuckNavT=0;setInterval(()=>{try{const nv=document.getElementById('navw');if(!S||!window.JVNAV||!JVNAV.B||JVNAV.B.over&&!nv||(nv&&nv.classList.contains('on'))||document.querySelector('#story.on')){stuckNavT=0;return;}if(++stuckNavT>=3){stuckNavT=0;console.warn('해전 화면 다시 보이기 (멈춤 막기)');if(nv){document.querySelectorAll('.scr').forEach(e=>e.classList.remove('on'));nv.classList.add('on');}}}catch(e){}},500);
+let stuckNavT=0;setInterval(()=>{try{const nv=document.getElementById('navw');if(!S||!window.JVNAV||!JVNAV.B||JVNAV.B.over&&!nv||(nv&&nv.classList.contains('on'))||document.querySelector('#story.on,#duel.on')||(window.JVDUEL&&JVDUEL.D)){stuckNavT=0;return;}if(++stuckNavT>=3){stuckNavT=0;console.warn('해전 화면 다시 보이기 (멈춤 막기)');if(nv){document.querySelectorAll('.scr').forEach(e=>e.classList.remove('on'));nv.classList.add('on');}}}catch(e){}},500);
+// J 12-19 「1대1 하다 멈춤」: 1대1이 진행 중인데 화면이 가려졌으면 1대1 화면을 다시 보임
+setInterval(()=>{try{const D=window.JVDUEL&&JVDUEL.D,d=document.getElementById('duel');if(!D||!d||d.classList.contains('on')||document.querySelector('#story.on')){stuckDuelT=0;return;}if(++stuckDuelT>=3){stuckDuelT=0;console.warn('1대1 화면 다시 보이기');document.querySelectorAll('.scr').forEach(e=>e.classList.toggle('on',e===d));}}catch(e){}},500);var stuckDuelT=0;
+// J 12-19 「어떤 경우든 멈추면 빠져나갈 수단」: 🆘 단추 — 막힌 화면이 30초 넘게 그대로이거나, 눌러도 아무 변화 없는 일이 3번이거나, 오류가 나면 나타남
+(function(){const SOS={sig:'',t:Date.now(),dead:0,deadT:0,err:''};
+ const css=document.createElement('style');css.textContent=`#jvSOS{position:fixed;left:8px;bottom:26px;z-index:9800;display:none;background:#8a1f12;color:#fff;border:2px solid #ffd54a;border-radius:10px;padding:6px 10px;font-size:14px;font-weight:bold;box-shadow:0 2px 10px #000a;cursor:pointer;}#jvSOS.hot{animation:sosP 1s ease-in-out infinite alternate}@keyframes sosP{to{box-shadow:0 0 14px 4px #ffd54a}}
+#jvSOSw{position:fixed;inset:0;z-index:9900;background:#0009;display:none;align-items:center;justify-content:center}#jvSOSw .bx{width:min(420px,92vw);background:linear-gradient(#f8efda,#ecdcb8);border:2px solid #6b4a22;border-radius:12px;padding:14px;color:#2b1d0e;font-size:15px;line-height:1.5}#jvSOSw .rw{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap}#jvSOSw small{color:#7a5a2a}`;document.head.appendChild(css);
+ const btn=document.createElement('button');btn.id='jvSOS';btn.textContent='🆘 멈췄나요?';document.body.appendChild(btn);
+ const w=document.createElement('div');w.id='jvSOSw';document.body.appendChild(w);
+ function blocking(){return !!((window.JVNAV&&JVNAV.B)||(window.JVDUEL&&JVDUEL.D)||(window.JVSTORY&&JVSTORY.running)||document.querySelector('#duel.on,#navw.on,#story.on,#jvsum,.awask,.dsub,.mutw,#cjoin[style*="flex"],#evblock[style*="flex"]')||window._scnP>0||(window.JVTUT&&JVTUT.guiding&&JVTUT.guiding()&&JVTUT.G&&JVTUT.G.mode));}
+ function sig(){const B=window.JVNAV&&JVNAV.B,D=window.JVDUEL&&JVDUEL.D,G=window.JVTUT&&JVTUT.G;const vb=[...document.querySelectorAll('button')].filter(b=>b.offsetParent).length;
+  return JSON.stringify([[...document.querySelectorAll('.scr.on')].map(e=>e.id),B&&[B.turn,B.phase,B.over,!!B.board,B.sel&&1,(B.ships||[]).map(x=>x.q+','+x.r+','+Math.round(x.hp||0)).join(';')],D&&[D.rounds,D.turn,D.result,D.busy,D.p&&D.p.hp,D.e&&D.e.hp],window.JVSTORY&&JVSTORY.running,document.querySelector('#story .jvs-t,#story')?.textContent?.length,G&&G.cur&&G.cur.id,S&&S.day,S&&S.inPort,vb,window._scnP]);}
+ function show(why,hot){btn.classList.toggle('hot',!!hot||btn.classList.contains('hot')&&btn.style.display==='block');if(btn.style.display==='block')return;btn.style.display='block';btn.title=why||'';}
+ setInterval(()=>{try{if(!S){btn.style.display='none';return;}const g=sig();if(g!==SOS.sig){SOS.sig=g;SOS.t=Date.now();if(!SOS.err&&w.style.display!=='flex')btn.style.display='none';SOS.dead=0;return;}
+  if(blocking()&&Date.now()-SOS.t>30000)show('30초 넘게 그대로예요');}catch(e){}},1000);
+ addEventListener('pointerup',e=>{if(!e.isTrusted||!S||e.target.closest('#jvSOS,#jvSOSw'))return;if(!blocking())return;const before=sig();setTimeout(()=>{try{if(sig()===before){if(Date.now()-SOS.deadT>12000)SOS.dead=0;SOS.deadT=Date.now();if(++SOS.dead>=3)show('눌러도 반응이 없어요',1);}else SOS.dead=0;}catch(x){}},1500);},true);
+ function onErr(m){try{if(!S)return;SOS.err=String(m||'').slice(0,120);show('오류가 났어요',1);}catch(e){}}
+ addEventListener('error',e=>{if(e&&e.message)onErr(e.message);});addEventListener('unhandledrejection',e=>onErr(e&&e.reason));
+ btn.addEventListener('click',e=>{e.stopPropagation();const B=window.JVNAV&&JVNAV.B;
+  w.innerHTML=`<div class="bx"><b>🆘 화면이 멈췄나요?</b><p>${SOS.err?'게임에 오류가 났어요. ':''}지금 화면(이야기·1대1·해전·안내 창)을 닫고 ${S.inPort!=null?'항구 화면으로':'바다로'} 돌아가요.${B&&!B.over?'<br><small>진행 중인 해전은 물러난 것으로 쳐요.</small>':''}${window.JVTUT&&JVTUT.guiding&&JVTUT.guiding()?'<br><small>튜토리얼은 지금 단계를 건너뛰고 다음 단계로 가요.</small>':''}</p><div class="rw"><button class="btn" data-sos="no">계속 기다리기</button><button class="btn main" data-sos="go">빠져나가기</button></div></div>`;w.style.display='flex';},true);
+ w.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-sos]');if(!b)return;w.style.display='none';if(b.dataset.sos==='go')rescue();else{btn.style.display='none';SOS.t=Date.now();SOS.dead=0;}},true);
+ function rescue(){const T=(f)=>{try{f();}catch(e){console.error(e);}};console.warn('🆘 빠져나가기');
+  T(()=>{if(window.JVTUT&&JVTUT.guiding&&JVTUT.guiding()&&JVTUT.G&&JVTUT.G.cur){JVTUT.T().g.seen[JVTUT.G.cur.id]=1;JVTUT.G.cur=null;}});
+  T(()=>{window._scnQ.length=0;window._scnP=0;});
+  T(()=>{window.JVDUEL&&JVDUEL.abort&&JVDUEL.abort();});
+  T(()=>{window.JVSTORY&&JVSTORY.abort&&JVSTORY.abort();});
+  T(()=>{window.JVNAV&&JVNAV.abort&&JVNAV.abort();});
+  T(()=>{closePops();document.querySelectorAll('.dsub,.mutw,#jvsum,#jvItd').forEach(e=>e.remove());const cj=$('cjoin');if(cj&&cj.style.display==='flex')cj.style.display='none';const eb=$('evblock');if(eb)eb.style.display='none';});
+  setTimeout(()=>T(()=>{document.querySelectorAll('#duel.on,#navw.on,#story.on').forEach(e=>e.classList.remove('on'));if(S.inPort!=null)portUI(curTab||'main');else{startSea(true);seaFix();}autosave();SOS.err='';btn.style.display='none';SOS.t=Date.now();toast('화면을 닫고 돌아왔어요',1800);}),350);}
+ window.jvRescue=rescue;})();
+// J 12-19 멈춤 점검: 「항구 소식 확인 중」 가림막이 6초 넘게 남으면 걷음 (뒤 일이 오류로 끊긴 경우)
+let evbT=0;setInterval(()=>{try{const b=document.getElementById('evblock');if(!b||b.style.display!=='flex'){evbT=0;return;}if(++evbT>=12){evbT=0;b.style.display='none';portEvents.live=0;console.warn('소식 가림막 걷기');}}catch(e){}},500);
 let stuckPortT=0;setInterval(()=>{try{if(!S||S.inPort==null||scene!=='sea'||worldOn||document.querySelector('.scr.on,#story.on,.awask,.encw,.smenu,.fdpop,.warew,#evblock[style*="flex"]')||(window.JVNAV&&JVNAV.B&&!JVNAV.B.over)||(window.JVSTORY&&JVSTORY.running)){stuckPortT=0;return;}if(++stuckPortT>=3){stuckPortT=0;console.warn('항구 화면 다시 열기 (멈춤 막기)');portUI(curTab||'main');}}catch(e){}},500);
 document.addEventListener('visibilitychange',()=>{paused=document.hidden;if(AU.bgm){if(document.hidden)AU.bgm.pause();else AU.bgm.play().catch(()=>{});}});
 // ---------- input ----------
@@ -1592,9 +1643,9 @@ setInterval(()=>{if(worldOn&&$('panel').classList.contains('on')&&$('wcv'))drawW
 window.SFX=SFX;window.JV={evWait:()=>evBusy()||!!portEvents.live,estWarn,estR,estTxt,estShort,estWho,portMusic,get AU(){return AU},voyEst,hereLL,supDays,marketGoods,awAsk,useDay,dateStr,priceOf,capOf:()=>cap(FS()),FS,tradeQ,maxBuy,maxSell,calcUI,prot,protInfo,pirOn,softFoes,merchOnly,YARD_REG,route,regAdj,enterRegion,regUnlock,regNext,newDay,FAR,subCheck,autoGo,REG,GOODS,SPEC,specOf,portUI:(...a)=>portUI(...a),portByName,natOf,sfxLoop,sfxHas:n=>!!sfxFind(n),addFB,rkB,fameB,fameT,supCost,shipPrice,shipSell,marketGoods,marketExtra,supMul,hireMul,canBuyShip,PORTS,SHIP,portRevenue,monthIdx,npcList,invOf,invLv,yardBase,tradeFx,priceOf:(...a)=>priceOf(...a),yardGrade,portAff,natOf,goEdge,neighborOf,updEdges,HEROES,portKey,playBgm,NY,sfx,toast,autosave,get curTab(){return curTab},cargoUsed,cap:()=>cap(FS()),useDayF:()=>useDay(),supMax:()=>supMax(FS()),get cam(){return cam},get keys(){return keys},get S(){return S},set S(v){S=v},PORTS,REG,newGame,stepSea,setTarget,enterPort,portUI,openWorld,windAt,speedFactor,astar,toGrid,fromGrid,isSea,tryLeave,toTitle,load,save,get path(){return path},get scene(){return scene},startSea};
 </script>
 <script src="jv_traits.js?v=3"></script>
-<script src="jv_duel.js?v=19"></script><script src="jv_naval.js?v=35"></script>
+<script src="jv_duel.js?v=20"></script><script src="jv_naval.js?v=37"></script>
 <script src="jv_char.js?v=16"></script><script src="jv_tgain.js?v=10"></script><script src="jv_skill.js?v=8"></script>
-<script src="jv_story.js?v=36"></script><script src="jv_quest.js?v=11"></script><script src="jv_items.js?v=8"></script><script src="jv_flags.js?v=1"></script><script src="jv_find.js?v=192"></script><script src="jv_supply.js?v=5"></script><script src="jv_comp.js?v=27"></script><script src="jv_post.js?v=16"></script>
+<script src="jv_story.js?v=37"></script><script src="jv_quest.js?v=11"></script><script src="jv_items.js?v=9"></script><script src="jv_flags.js?v=1"></script><script src="jv_find.js?v=195"></script><script src="jv_supply.js?v=5"></script><script src="jv_comp.js?v=27"></script><script src="jv_post.js?v=16"></script>
 <script>document.addEventListener('click',e=>{if(e.target.closest('[data-fame]')&&typeof S!=='undefined'&&S)fameUI();});</script>
 <script>document.addEventListener('click',e=>{if(e.target.closest('[data-prot]')&&typeof S!=='undefined'&&S)protInfo();});</script>
 <div id="holdB" style="display:none">⏸ 멈춤 · 스페이스바로 다시 · 배를 눌러 말 걸기</div>

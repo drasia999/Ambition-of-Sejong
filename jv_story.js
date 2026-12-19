@@ -571,5 +571,6 @@ function adminList(){const ks=Object.keys(SC).filter(k=>k!=='_dyn');document.que
 function preAff(id){return st().aff[id]||0;}
 function dyn(sc,chars,done){for(const k in chars)CH[k]=chars[k];SC._dyn=sc;play(['_dyn'],done);}
 BG.sea_talk=['scene/jv_bg_deck_day',''];BG.sea_talk_p=['scene/jv_bg_deck_day','brightness(.7) saturate(.7) sepia(.3)'];BG.sea_talk_n=['scene/jv_bg_deck_night',''];
-window.JVSTORY={charImg,dyn,SC,CH,BG,OPEN,play,opening,joinScene,onPort,adminList,preAff,get running(){return !!run;}};
+function abort(){if(!run)return false;document.getElementById('jvsum')?.remove();run.wait=false;run.noSum=1;try{finish();}catch(e){console.error(e);run=null;el.classList.remove('on');}return true;}
+window.JVSTORY={abort,charImg,dyn,SC,CH,BG,OPEN,play,opening,joinScene,onPort,adminList,preAff,get running(){return !!run;}};
 })();
