@@ -8,7 +8,7 @@
 
 GitHub Pages가 켜져 있으면 아래 주소로 열립니다.
 
-**https://harsion82.github.io/Ambition-of-Sejong/**
+**https://drasia999.github.io/Ambition-of-Sejong/**
 
 폰에서는 주소를 연 뒤 브라우저 메뉴의 「홈 화면에 추가」를 누르면 앱처럼 쓸 수 있습니다.
 
