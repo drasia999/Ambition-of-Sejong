@@ -334,7 +334,10 @@ function drawRope(t){const r=B.rope;if(!r)return;const k=Math.min(1,(t-r.t0)/600
 async function board(a,b,auto){// a가 b에 붙음
  busy=true;sfx('melee_cry',.8);const p=a.side==='p'?a:b,e=a.side==='p'?b:a;let stopMel=null;
  B.board={p,e,t0:performance.now(),units:null,phase:'start',pm:B.nextPm||1,em:B.nextEm||1,att:a.side,half:B.nextHalf||0};B.nextPm=0;B.nextEm=0;B.nextHalf=0;
- if(a.side==='p'&&!B.fast&&!B.auto&&!B.lskBd&&window.JVDUEL&&!e.noCap){const ch=await askDuel(e);if(ch==='duel'){const w=await duel(e);if(w){B.board.pm=1.35;B.board.em=.6;log('⚔ 1대1 승리! 적 선원들이 겁을 먹었어요');}else{B.board.pm=.75;log('💢 1대1 패배… 우리 선원들 기세가 꺾였어요');}}}
+ const hot=(!B.fast&&!B.auto&&window.JVDUEL&&!e.noCap)?hotOn(p):null;
+ if(a.side==='p'&&hot&&!B.lskBd&&Math.random()<HOT_P){await hotNote(hot,e,0);const w=await duel(e,hot);if(w){B.board.pm=1.35;B.board.em=.6;log(`⚔ ${iga(hotKo(hot))} 멋대로 나가 1대1을 이겼어요!`);}else{B.board.pm=.75;log(`💢 ${iga(hotKo(hot))} 멋대로 나갔다가 1대1에서 졌어요…`);}}
+ else if(a.side==='p'&&!B.fast&&!B.auto&&!B.lskBd&&window.JVDUEL&&!e.noCap){const ch=await askDuel(e);if(ch==='duel'){const w=await duel(e);if(w){B.board.pm=1.35;B.board.em=.6;log('⚔ 1대1 승리! 적 선원들이 겁을 먹었어요');}else{B.board.pm=.75;log('💢 1대1 패배… 우리 선원들 기세가 꺾였어요');}}}
+ else if(a.side==='e'&&!B.fast&&!B.auto&&window.JVDUEL&&!e.noCap&&Math.random()<foeDuelP(e)){const ch=hot?(await hotNote(hot,e,1),'hot'):await askFoeDuel(e);if(ch==='hot'){const w=await duel(e,hot);if(w){B.board.pm=1.35;B.board.em=.6;log(`⚔ ${iga(hotKo(hot))} 걸어온 1대1을 받아 이겼어요!`);}else{B.board.pm=.75;log(`💢 ${iga(hotKo(hot))} 걸어온 1대1을 받았다가 졌어요…`);}}else if(ch==='duel'){const w=await duel(e);if(w){B.board.pm=1.35;B.board.em=.6;log('⚔ 걸어온 1대1을 이겼어요! 적 선원들이 겁을 먹었어요');}else{B.board.pm=.75;log('💢 걸어온 1대1에서 졌어요… 우리 선원들 기세가 꺾였어요');}}else{B.board.pm*=.9;B.board.em*=1.1;log('😤 1대1을 피했어요. 적 기세가 조금 올랐어요');}}
  if(b===p&&p.id==='yeoldu')B.board.em*=.8;
  B.board.off={p:offOf(p),e:offOf(e)};const fb=(J().fameB?J().fameB():0);
  B.board.mor={p:Math.min(95,60+Math.min(15,fb/100)+(B.board.pm>1?25:B.board.pm<1?-20:0)+(p.crew>e.crew*1.5?8:p.crew*1.5<e.crew?-8:0)),e:Math.min(95,55+(e.capt&&/검은 닻/.test(e.capt)?8:0)+(B.board.em<1?-20:0)+(e.crew>p.crew*1.5?8:e.crew*1.5<p.crew?-8:0))};
@@ -360,10 +363,23 @@ async function board(a,b,auto){// a가 b에 붙음
  else if(res==='e'){p.gone='captured';sfx('ui_wrong',.7);log(`💀 ${p.ko}를 적에게 빼앗겼어요…`);}
  else if(res==='repel')log(`⚔ 승부가 안 나 배를 떼어 냈어요 (선원 우리 ${p.crew} : 적 ${e.crew})`);else log(`🛡 적의 승선을 막아 냈어요 (선원 우리 ${p.crew} : 적 ${e.crew})`);
  B.st.melee=1;busy=false;checkEnd();}
+// 적이 먼저 붙으면 적 선장이 1대1을 걸어옴 (J 12-19) ★ 확률: 보통 40%, 검은 닻·두목 70%
+function foeDuelP(e){return (e.capt&&/검은 닻|두목/.test(e.capt))?.7:.4;}
+function askFoeDuel(e){return new Promise(res=>{sfx('melee_cry',.6);pop(`<b>🤺 ${iga(e.capt||'적 선장')} 1대1을 걸어왔어요!</b><p>${e.ko}의 지휘관이 우리 배에 올라 외칩니다. 「바다는 우리 것이다! 나와라!」<br><small>받아서 이기면 우리 힘 ×1.35·적 ×0.6, 지면 우리 힘 ×0.75. 피하면 우리 힘 ×0.9·적 힘 ×1.1.</small></p><div class="row" style="justify-content:center;gap:6px"><button class="btn main" data-bd="duel">🤺 받는다</button><button class="btn" data-bd="go">🛡 피하고 막는다</button></div>`);
+ const h=ev=>{const t=ev.target.closest('[data-bd]');if(!t)return;scr.removeEventListener('click',h);pop('');res(t.dataset.bd);};scr.addEventListener('click',h);});}
+// 호전적인 동료 (J 12-19): 그 배 직책에 있으면 명령을 기다리지 않고 1대1에 나섬 ★ 확률 60%, 적이 걸어오면 무조건 받음. 성격은 사료의 용맹·다혈 기록 바탕(일부 각색)
+const HOT=['cheokjungyeong','choeyeong','yeongaesomun','gyebaek','barbarossa','turgutreis','stortebeker','madoseok','bidam','kunjali'],HOT_P=.6;
+function hotOn(sh){const s=S();if(!sh||sh.side!=='p')return null;const f=(s.fleet||[])[sh.fi||0]||{};const ids=Object.values(f.posts||{}).concat(sh.fi?[]:Object.values(s.fpost||{}));let b=null;
+ for(const id of ids){if(!HOT.includes(id)||!(window.JVCOMP&&JVCOMP.C[id]))continue;const v=window.JVSTAT?JVSTAT.st(id)[1]:0;if(!b||v>b.v)b={id,v};}return b?b.id:null;}
+function hotKo(id){return (window.JVCOMP&&JVCOMP.C[id]&&JVCOMP.C[id].ko)||id;}
+function iga(n){const c=(n||'').charCodeAt((n||'').length-1);return n+((c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28)?'이':'가');}
+const HOTL={cheokjungyeong:'혼자 가겠소. 따라오지 마시오!',choeyeong:'황금 보기를 돌같이! 저놈 목은 내가 가져가오!',yeongaesomun:'칼 다섯 자루가 운다. 비켜라!',gyebaek:'물러설 자리는 없다. 내가 나간다!',barbarossa:'하하! 이런 재미를 남에게 줄 수야 없지!',turgutreis:'명령은 나중에 들으리다!',stortebeker:'신과 친구, 바다의 적! 나와라!',madoseok:'선장님, 이건 내 몫이오!',bidam:'기다리는 건 질색이오.',kunjali:'바다의 칼은 기다리지 않소!'};
+function hotNote(id,e,foe){return new Promise(res=>{sfx('melee_cry',.7);pop(`<b>🔥 ${iga(hotKo(id))} 명령을 기다리지 않아요!</b><p>${foe?`${iga(e.capt||'적 선장')} 1대1을 걸어오자`:`${e.ko}에 붙자마자`} ${iga(hotKo(id))} 앞으로 뛰쳐나갑니다.<br>「${HOTL[id]||'내가 나간다!'}」</p><div class="row" style="justify-content:center"><button class="btn main" data-bd="ok">⚔ 지켜본다</button></div>`);
+ const h=ev=>{const t=ev.target.closest('[data-bd]');if(!t)return;scr.removeEventListener('click',h);pop('');res();};scr.addEventListener('click',h);});}
 function askDuel(e){return new Promise(res=>{pop(`<b>⚔ 백병전 — ${e.ko}에 붙었어요</b><p>적 선원 ${e.crew}명. 바로 돌격할까요, 적 지휘관에게 1대1을 걸까요?<br><small>1대1에서 이기면 적 기세가 크게 꺾이고(우리 힘 ×1.35, 적 ×0.6), 지면 우리 힘이 ×0.75가 돼요.</small></p><div class="row" style="justify-content:center;gap:6px"><button class="btn main" data-bd="go">⚔ 돌격</button><button class="btn" data-bd="duel">🤺 1대1 신청</button></div>`);
  const h=ev=>{const t=ev.target.closest('[data-bd]');if(!t)return;scr.removeEventListener('click',h);pop('');res(t.dataset.bd);};scr.addEventListener('click',h);});}
-function duel(e){return new Promise(res=>{const foe={id:'nav_'+(e.unit||'ba'),ko:e.capt||'적 선장',st:(e.cap.st||[e.cap.tong||57,e.cap.mu||57,40,36,52]),tr:['fire'],sheet:e.duelSheet||'ba_wako',pt:e.pt||'ba_wako',line:'바다는 우리 것이다!'};
- scr.classList.remove('on');try{JVDUEL.start(null,{foe,nav:1,onBack:w=>{scr.classList.add('on');res(!!w);}});}catch(err){scr.classList.add('on');res(false);}});}
+function duel(e,sub){return new Promise(res=>{const foe={id:'nav_'+(e.unit||'ba'),ko:e.capt||'적 선장',st:(e.cap.st||[e.cap.tong||57,e.cap.mu||57,40,36,52]),tr:['fire'],sheet:e.duelSheet||'ba_wako',pt:e.pt||'ba_wako',line:'바다는 우리 것이다!'};
+ scr.classList.remove('on');try{JVDUEL.start(null,{foe,nav:1,...(sub?{sub}:{}),onBack:w=>{scr.classList.add('on');res(!!w);}});}catch(err){scr.classList.add('on');res(false);}});}
 // ---------- 백병전 v2 (v0.6.0, J 12-16) ----------
 // 선원 10명 = 유닛 1명(한쪽 최대 24명, 넘으면 1명이 더 많은 선원). 한 합: 달려듦 → 챙챙 → 먼지구름 → 구름이 걷히면 몇몇이 쓰러져 있음. 최대 4합.
 // 힘 = 선원 × 백병 숙련 × 지휘(선장 무력·통솔, 갑판장 무력) × 사기 ★. 사기 15 아래로 떨어지면 항복·도주.
@@ -671,5 +687,5 @@ const RULES=`• <b>⭐ 전설 스킬</b>: 함대에 전설 동료가 있으면 
 • <b>🪝 갈고리</b>(이웃 칸): 갈고리가 걸려야 백병전이 시작됨. 걸릴 확률 약 55% (백병 숙련이 높고 선원이 많으면 ↑, 적 배가 더 빠르면 ↓, 15~90%). 빗나가면 그 차례는 끝.<br>• <b>⚔ 백병전</b>: 최대 3합. 선원 수 × 백병 숙련 × 선장 무력·통솔로 겨룸. 우리가 붙을 때는 <b>1대1</b>을 걸 수 있음. 이기면 배를 <b>나포</b>.<br>
 • <b>🐉 화염</b>(거북선·열두 척만): 뱃머리 앞 2칸 부채꼴의 적 모두에게 불길. 선원 큰 피해 + 내구 조금, 60% 확률로 불붙음. 3턴에 한 번.<br>• <b>⛵ 이탈</b>: 가장자리 칸에서 전장을 빠져나감. 모든 배가 빠지면 싸움이 끝남(전리품 없음).<br>
 • 배가 상하면 상한 만큼 실은 짐 일부가 바다에 떨어짐.<br>• 이기면 전리품(돈·짐)과 나포한 배(함대에 넣거나 30% 값에 팖). 지면 짐을 모두 잃고 돈 30%를 잃음. 상한 배는 항구 조선소에서 수리. ★ 수치는 짱쌤 확인 전`;
-window.JVNAV={start,get B(){return B},_lsk:lskUse,lskOk,lskShip,_hook:hookChance,_pow:(x)=>powerOf(x,1),_ePhase:enemyPhase,WP,WD,TR,_useW:(a,k,b)=>useW(a,k,b),wTargets:(a,k)=>wTargets(a,k),_fire:(a,b)=>fire(a,b),_board:(a,b)=>board(a,b,true),dragonFire,dfTargets,reach,canFire,mpOf,hdist,RULES};
+window.JVNAV={start,_foeDuelP:foeDuelP,_hotOn:hotOn,HOT,get B(){return B},_lsk:lskUse,lskOk,lskShip,_hook:hookChance,_pow:(x)=>powerOf(x,1),_ePhase:enemyPhase,WP,WD,TR,_useW:(a,k,b)=>useW(a,k,b),wTargets:(a,k)=>wTargets(a,k),_fire:(a,b)=>fire(a,b),_board:(a,b)=>board(a,b,true),dragonFire,dfTargets,reach,canFire,mpOf,hdist,RULES};
 })();
