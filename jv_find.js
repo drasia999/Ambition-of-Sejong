@@ -4096,7 +4096,7 @@ const TT=[
  {who:'drake',it:'골든 하인드 호 놋 나침반',r:14,lo:-6.2,la:49.9,d:'영국 앞바다에 금빛 사슴이 새겨진 나침반이 있대요.'},
  {who:'matteoricci',it:'세계지도(곤여만국전도) 조각',r:4,lo:122.3,la:30.6,d:'한자로 온 세상을 그린 지도 한 장이 영파 앞바다에 있대요.'},
  {who:'zhengchenggong',it:'초토대장군 인장',r:5,lo:120.1,la:23.1,d:'대만 해협 바닥에 「초토대장군」 도장이 있대요.'}];
-const FIRST={kanggamchan:'금꽃이 여기 있구나. 그런데 여기는 귀주가 아니군.',euljimundeok:'시가 돌아왔소? 그럼 이 시를 받을 적장도 있겠군.',yeongaesomun:'다섯 번째 칼이다. 이제야 다 찼군. 여기는 어디냐?',kimyusin:'칼에 다시 빛이 드는구나. 여기는 어느 나라 바다요?',gyebaek:'황산벌이 아니구나… 나는 분명 그 들판에서 쓰러졌는데.',seondeok:'모란 그림이로군. 향기 없는 꽃이 나를 불렀구려.',cheokjungyeong:'칼이 돌아왔구나. 그런데 이 몸은… 왜 다시 젊어졌소?',choemuseon:'여기가… 진포 앞바다가 아니구나. 내 화통은 어디 갔느냐?',choeyeong:'왜구는 어디 있소? 칼을 찾았으니 다시 싸워야지.',gajahmada:'맹세는 아직 끝나지 않았는데… 여기는 어느 해요?',magellan:'바다 한가운데였는데… 내 배들은 어디 있소?',pirireis:'내 지도! 이 조각이 없으면 지도가 끝나지 않소.',kunjali:'캘리컷 깃발이 아직 바다 위에 있구나. 여기가 어느 바다요?',yudayou:'칼 쓰는 법은 책으로 남겨 두었는데… 어찌 내가 다시 서 있는가.',kukiyoshitaka:'쇠판이 떠 있다니. 내 배는 가라앉지 않았던가?'};
+const FIRST={kanggamchan:'금꽃이 여기 있구나. 그런데 여기는 귀주가 아니군.',euljimundeok:'시가 돌아왔소? 그럼 이 시를 받을 적장도 있겠군.',yeongaesomun:'다섯 번째 칼이다. 이제야 다 찼군. 여기는 어디냐?',kimyusin:'칼에 다시 빛이 드는구나. 여기는 어느 나라 바다요?',gyebaek:'황산벌이 아니구나… 나는 분명 그 들판에서 쓰러졌는데.',seondeok:'모란 그림이로군. 향기 없는 꽃이 나를 불렀구려.',cheokjungyeong:'칼이 돌아왔구나. 그런데 이 몸은… 왜 다시 젊어졌소?',choemuseon:'여기가… 진포 앞바다가 아니구나. 내 화통은 어디 갔느냐?',choeyeong:'왜구는 어디 있소? 칼을 찾았으니 다시 싸워야지.',gajahmada:'맹세는 아직 끝나지 않았는데… 여기는 어느 해요?',magellan:'막탄 바닷가에서 쓰러졌는데… 내 배들은 어디 있소?',pirireis:'내 지도! 이 조각이 없으면 지도가 끝나지 않소.',kunjali:'캘리컷 깃발이 아직 바다 위에 있구나. 여기가 어느 바다요?',yudayou:'칼 쓰는 법은 책으로 남겨 두었는데… 어찌 내가 다시 서 있는가.',kukiyoshitaka:'쇠판 조각이 여기 있다니. 내 쇠 배들은 다 어디 갔소?'};
 function T(){const s=S();s.tt=s.tt||{};return s.tt;}
 function got(id){return !!(S()&&S().tt&&S().tt[id]!=null);}
 function ttOf(who){return TT.find(x=>x.who===who);}
@@ -4906,6 +4906,108 @@ Q('grace_s','graceomalley','main_graceomalley','o1_bordeaux','보르도','포도
  '보르도 조선소. 목수가 갤리 노를 세어 본다.',['tibbot','선장, 노가 모자랍니다. 바람이 죽으면 갤리는 노로 가야죠.'],
  ['st_shipwright_eu','노를 더 달고 선체판도 두껍게 하겠소. 조준 깃대도 하나 꽂아 드리리다.'],['H','좋아. 이제 누가 쫓아와도 노로 따돌린다.']],SHIPK.graceomalley);
 window.JVSTARTER={GEAR,SHIPK};
+})();
+// 튜토리얼 (v0.33.0, 2026-12-19, J 요청)
+// - 처음 동료 3명이 나눠 가르침: 항해(첫 입항) · 교역(시장 탭) · 해전(첫 해전)
+// - 기능이 처음 열릴 때 그 일을 맡은 동료가 2~3줄 설명
+// - 세 가지를 모두 배우면 보상: 유니크 「전설 소환석」 1개 (튜토리얼에서만)
+//   뽑기 대상 = 전설 등급 중 능력치 합 400 미만 (주인공·적 두목·이미 동료인 사람 제외)
+//   화면엔 이름·초상만, 다시 뽑기 20번(남은 횟수 표시), 끝나면 나온 사람 중 한 명 고르기
+(function(){
+const J=()=>window.JV,S=()=>window.JV&&JV.S;
+// 주인공별 선생님: [항해, 교역, 해전]
+const TEACH={haeram:['madoseok','hyeonildo','choiyeon'],akane:['kurobe','oritsu','dogen'],lin:['pengxiulan','hasan','cailong'],
+ gileanes:['afonso','beatriz','diogo'],niccolo:['vijayan','zainab','yusuf'],graceomalley:['maeve','tibbot','hugh']};
+const NAV=0,TRD=1,WAR=2;
+// 수업: key → [누가(0~2), 제목, 줄들]
+const LS={
+ nav:[NAV,'⛵ 항해 배우기',['바다에 나가기 전에 「보급」 탭에서 물과 식량을 채워야 해요. 떨어지면 선원이 지쳐요.','「🗺 세계지도」에서 항구를 누르면 며칠 걸리는지 보여 줘요. 그 일수보다 넉넉하게 실으세요.','바다에서는 배를 끌어 움직이고, 항구 가까이 가면 「입항」 단추가 나와요.']],
+ trd:[TRD,'💰 교역 배우기',['싸게 파는 항구에서 사서, 비싸게 사 주는 항구에 파는 게 기본이에요.','값 옆 ▲는 비싸게, ▼는 싸게 사고판다는 뜻이에요. 그 항구 특산품은 특히 싸요.','배 짐칸이 차면 더 못 사요. 짐칸은 큰 배를 사거나 배를 늘려서 넓혀요.']],
+ war:[WAR,'⚔ 해전 배우기',['우리 배를 누르고 갈 칸을 누르면 움직여요. 포는 배 옆구리 쪽으로 쏘는 게 가장 세요.','적 배에 붙으면 갈고리를 걸어 백병전을 할 수 있어요. 선원이 많은 쪽이 유리해요.','어려우면 「⚙ 자동」을 눌러도 돼요. 질 것 같으면 가장자리로 빠져 달아날 수 있어요.']],
+ // 기능이 처음 열릴 때
+ guild:[TRD,'📜 조합',['조합에서는 의뢰를 맡을 수 있어요. 한 번에 3개까지예요.','돈이 모이면 「투자」로 항구를 키워요. 새 바다를 여는 길이기도 해요.']],
+ market:[TRD,'🏪 시장',['사고팔 물건을 누르고 개수를 정하면 돼요.','같은 물건도 항구마다 값이 달라요. 「🔍 물품 찾기」로 어디서 파는지 찾을 수 있어요.']],
+ supply:[NAV,'🧺 보급',['물·식량은 날마다 줄어요. 「최대 보급」을 누르면 실을 수 있는 만큼 채워요.','다친 선원(🩹)도 여기서 치료해요.']],
+ yard:[WAR,'⚓ 조선소',['조선소에서 배를 고치고, 새 배를 사거나 팔 수 있어요.','「🔧 전체 수리」를 누르면 모든 배를 한 번에 고쳐요. 싸우기 전에 꼭 고치세요.']],
+ inn:[TRD,'🍶 주막',['주막에서는 동료를 만나고 소문을 들어요.','동료를 고용하면 품삯이 들어요. 배 자리에 맞는 사람을 고르세요.']],
+ train:[WAR,'🥋 수련소',['수련소에서 돈을 내고 능력치를 올릴 수 있어요.','1대1 겨루기에 나갈 사람은 무력과 체력을 먼저 올리세요.']],
+ world:[NAV,'🗺 세계지도',['가 본 바다와 항구가 지도에 표시돼요.','항구를 누르면 예상 일수와 필요한 보급을 알려 줘요.']],
+ duel:[WAR,'🤺 1대1 겨루기',['상단은 세지만 막히면 빈틈이 생기고, 하단은 약하지만 맞으면 상대가 휘청여요.','필살 막대가 차면 「💥 필살기」를 쓸 수 있어요. 상대가 무엇을 노리는지 아래 글을 보세요.']],
+ fleet:[NAV,'🚢 편대',['배가 두 척이 되었어요. 배마다 맡을 동료를 「편대」에서 정할 수 있어요.','선장 자리 동료의 통솔이 높을수록 그 배가 잘 싸워요.']],
+ tier:[NAV,'🌊 새 바다',['투자 덕분에 새 바다가 열렸어요.','먼 바다일수록 보급을 넉넉히 싣고, 항해사 말을 잘 들으세요.']]
+};
+const CORE=['nav','trd','war'];
+function T(){const s=S();if(!s)return null;if(!s.tut){s.tut={d:{},stone:0,got:0};if((s.day||0)>60){CORE.forEach(k=>s.tut.d[k]=1);s.tut.old=1;}}return s.tut;}
+function busy(){return (window.storyOn&&storyOn())||(window.JV&&JV.evWait&&JV.evWait()&&!(window.navOn&&navOn()))||!!document.querySelector('.awask,#jvsum.on,#tutC,#stoneW');}
+// 핵심 수업 3개는 그 일을 맡은 동료가 합류할 때까지 기다림(20일 지나면 다른 처음 동료가 대신). 나머지는 있는 처음 동료가.
+function teacher(k){const s=S(),L=TEACH[s.hero]||[],i=LS[k][0];const has=id=>window.JVCOMP&&JVCOMP.has(id);
+ if(L[i]&&has(L[i]))return L[i];if(CORE.includes(k)&&(s.day||0)<20)return null;return L.find(has)||null;}
+function img(id){const c=(JVCOMP.C||{})[id];if(!c)return '';const fc=c.fc?` data-fc="${c.fc[0]}:${c.fc[1]}"`:'';let u='';try{u=c.fc?JVRC.srcOf(c):JVRC.srcOf({pt:JVRC.ptOf(id)});}catch(e){}return `<img src="${u}"${fc} alt="">`;}
+const css=`#tutC{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9000;width:min(560px,94vw);display:flex;gap:12px;align-items:flex-start;background:linear-gradient(#f6ecd2,#e9dbb5);border:2px solid #6b4a22;border-radius:12px;box-shadow:0 6px 24px #0008;padding:10px 12px;color:#2b1d0e;font-size:15px;line-height:1.45}
+#tutC img{width:64px;height:84px;object-fit:cover;border-radius:8px;border:2px solid #6b4a22;flex:none;background:#c9b487}
+#tutC b{display:block;font-size:13px;color:#7a4b12}#tutC .tt{font-weight:700;margin-bottom:2px}#tutC p{margin:2px 0}#tutC button{margin-top:6px;float:right}
+#stoneW{position:fixed;inset:0;z-index:9100;background:#000b;display:flex;align-items:center;justify-content:center}
+#stoneW .box{width:min(720px,96vw);max-height:92vh;overflow:auto;background:#f3e7c8;border:3px solid #8a5a1c;border-radius:14px;padding:14px;color:#2b1d0e}
+#stoneW h3{margin:0 0 4px}#stoneW .pool{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}#stoneW .pool div{width:62px;text-align:center;font-size:11px;line-height:1.2}
+#stoneW .pool img,#stoneW .got img{width:58px;height:76px;object-fit:cover;border-radius:6px;border:2px solid #b08a3a;background:#c9b487}
+#stoneW .pool .seen img{border-color:#e0a500;box-shadow:0 0 6px #e0a500}#stoneW .big{display:flex;gap:14px;align-items:center;margin:10px 0;padding:10px;border-radius:10px;background:#fff6dc}
+#stoneW .big img{width:120px;height:160px;object-fit:cover;border-radius:10px;border:3px solid #e0a500}#stoneW .got{display:flex;flex-wrap:wrap;gap:8px}#stoneW .got div{text-align:center;font-size:12px;cursor:pointer}
+#stoneW .got .sel img{outline:3px solid #c0392b}#stoneW .row{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap}
+#tutStone{position:fixed;right:12px;bottom:88px;z-index:8000;display:none}`;
+const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
+let q=[],showing=0;
+function show(k,who){const t=T(),L=LS[k];if(!t||t.d[k]||!who)return;t.d[k]=1;
+ const c=JVCOMP.C[who];const d=document.createElement('div');d.id='tutC';showing=1;
+ d.innerHTML=`${img(who)}<div><b>${c.ko} · ${c.role||''}</b><div class="tt">${L[1]}</div>${L[2].map(x=>`<p>${x}</p>`).join('')}<button class="btn">알겠어요</button></div>`;
+ document.body.appendChild(d);try{J().sfx('ui_think',.5);}catch(e){}
+ d.querySelector('button').onclick=()=>{d.remove();showing=0;after();try{J().autosave&&J().autosave();}catch(e){}};}
+function after(){const t=T();if(!t||t.got)return;if(CORE.every(k=>t.d[k])){t.got=1;t.stone=(t.stone||0)+1;
+ setTimeout(()=>{try{J().toast(`🎓 기초 배우기를 모두 마쳤어요!<br>보상: <b>💎 전설 소환석</b> (유니크) 1개 — 항구 화면 오른쪽 아래 단추로 써요.`,5200);J().sfx('gear_get',.8);}catch(e){}},400);}}
+function want(k){const t=T();if(!t||t.d[k]||q.includes(k))return;q.push(k);}
+// 상황 보기 (0.8초마다)
+let lastTab='',lastTier=null,lastFleet=null;
+function tick(){const s=S();if(!s||!s.hero||!TEACH[s.hero])return;const t=T();if(!t)return;
+ if(window.JVSTORY&&JVSTORY.running){btn();return;}
+ const inPort=s.inPort!=null,nav=window.navOn&&navOn(),duel=window.duelOn&&duelOn();
+ if(inPort&&!nav&&!duel)want('nav');
+ const tab=J().curTab;if(inPort&&tab&&tab!==lastTab){if(tab==='market'){want('trd');want('market');}else if(LS[tab])want(tab);}lastTab=inPort?tab:'';
+ if(nav)want('war');if(duel)want('duel');
+ const fl=(s.fleet||[]).length;if(lastFleet!=null&&fl>=2&&lastFleet<2)want('fleet');lastFleet=fl;
+ const tr=s.tier||0;if(lastTier!=null&&tr>lastTier)want('tier');lastTier=tr;
+ if(!showing&&q.length){q=q.filter(k=>!t.d[k]);
+   // 해전·겨루기 수업은 그 화면 위에서, 나머지는 조용할 때. 가르칠 동료가 아직 없으면 기다림.
+   for(const k of q){const who=teacher(k);if(!who)continue;const okNow=k==='war'?nav:k==='duel'?duel:(!nav&&!duel&&!busy());if(okNow){q=q.filter(x=>x!==k);show(k,who);break;}}}
+ btn();}
+// 💎 단추
+function btn(){let b=document.getElementById('tutStone');const s=S(),t=s&&T();const on=t&&t.stone>0&&s.inPort!=null&&!(window.navOn&&navOn())&&!(window.duelOn&&duelOn())&&!(window.storyOn&&storyOn());
+ if(!b){b=document.createElement('button');b.id='tutStone';b.className='btn';b.innerHTML='💎 전설 소환석';b.onclick=()=>openStone();document.body.appendChild(b);}
+ b.style.display=on?'block':'none';}
+// 전설 소환석
+const MAXR=20,TOP=400;
+function heroIds(){return ['niccolo','gileanes','graceomalley','haeram','akane','lin'];}
+function pool(){const C=JVCOMP.C,out=[];for(const id of JVCOMP.LEGEND){const c=C[id];if(!c||heroIds().includes(id))continue;if((c.who||'').split('·').map(x=>x.trim()).includes('적'))continue;
+  if(JVCOMP.grade(id)!=='L')continue;if(c.st.reduce((a,b)=>a+b,0)>=TOP)continue;if(JVCOMP.has(id))continue;out.push(id);}return out;}
+function openStone(){const t=T();if(!t||t.stone<1)return;const P=pool();if(!P.length){J().toast('지금은 소환할 수 있는 전설이 없어요.',2600);return;}
+ if(!t.gacha)t.gacha={left:MAXR,seen:[],cur:null};const g=t.gacha;g.seen=g.seen.filter(id=>P.includes(id));if(g.cur&&!P.includes(g.cur))g.cur=null;
+ const w=document.createElement('div');w.id='stoneW';document.body.appendChild(w);
+ const nm=id=>JVCOMP.C[id].ko;
+ function roll(){if(g.left<=0)return;const rest=P.filter(id=>id!==g.cur);const id=rest[Math.floor(Math.random()*rest.length)]||P[0];g.cur=id;g.left--;if(!g.seen.includes(id))g.seen.push(id);try{J().sfx('tide_summon',.7)||J().sfx('gear_get',.7);}catch(e){}draw();}
+ let pick=null;
+ function draw(){const done=g.left<=0;
+  w.innerHTML=`<div class="box"><h3>💎 전설 소환석</h3><div style="font-size:13px">나올 수 있는 전설 ${P.length}명 중 한 명이 동료로 와요. 결과가 마음에 안 들면 다시 뽑을 수 있어요. 다시 뽑기를 다 쓰면, 지금까지 나온 사람 중에서 골라요.</div>
+  ${g.cur?`<div class="big">${img(g.cur)}<div><div style="font-size:13px">이번에 나온 전설</div><div style="font-size:22px;font-weight:700">${nm(g.cur)}</div><div style="font-size:13px">${(JVCOMP.C[g.cur].who||'').replace(/·?\s*특기.*$/,'')}</div><div style="margin-top:6px">${JVCOMP.C[g.cur].line||''}</div></div></div>`:''}
+  <div style="font-weight:700">남은 다시 뽑기: ${g.left} / ${MAXR}</div>
+  ${done&&g.seen.length?`<div style="margin:8px 0 4px">나온 사람 중 한 명을 고르세요.</div><div class="got">${g.seen.map(id=>`<div data-p="${id}" class="${pick===id?'sel':''}">${img(id)}<br>${nm(id)}</div>`).join('')}</div>`:''}
+  <div class="row"><button class="btn" data-x="close">나중에</button>${!g.cur?`<button class="btn" data-x="roll">💎 소환하기</button>`:''}${g.cur&&!done?`<button class="btn" data-x="roll">🔄 다시 뽑기</button><button class="btn" data-x="take">✅ ${nm(g.cur)} 데려오기</button>`:''}${done?`<button class="btn" data-x="takep"${pick?'':' disabled'}>✅ ${pick?nm(pick):'고른 사람'} 데려오기</button>`:''}</div>
+  <div style="font-size:13px;margin-top:10px">나올 수 있는 사람 (빛나는 테두리 = 이미 나온 사람)</div>
+  <div class="pool">${P.map(id=>`<div class="${g.seen.includes(id)?'seen':''}">${img(id)}<br>${nm(id)}</div>`).join('')}</div></div>`;}
+ function take(id){if(!id)return;t.stone--;t.gacha=null;t.used=(t.used||[]).concat(id);w.remove();btn();try{J().autosave&&J().autosave();}catch(e){}JVCOMP.join(id,70,'소환석');}
+ w.onclick=e=>{const x=e.target.closest('[data-x]'),p=e.target.closest('[data-p]');if(p){pick=p.dataset.p;draw();return;}if(!x)return;const k=x.dataset.x;
+  if(k==='close'){w.remove();try{J().autosave&&J().autosave();}catch(e){}}else if(k==='roll'){if(!g.cur){g.cur=null;const id=P[Math.floor(Math.random()*P.length)];g.cur=id;if(!g.seen.includes(id))g.seen.push(id);try{J().sfx('tide_summon',.7);}catch(e){}draw();}else roll();}
+  else if(k==='take')take(g.cur);else if(k==='takep')take(pick);};
+ draw();}
+setInterval(()=>{try{tick();}catch(e){}},800);
+window.JVTUT={T,LS,TEACH,pool,openStone,show,want,get q(){return q}};
 })();
 // 「세종의 야망」 전설 액티브 스킬 v0.1 (J 12-18) — 전설(grade L)마다 1개. 전투 = 해전당 1회(jv_naval 이 씀), 항해 = 30일에 1번(바다·항구).
 // 표: 문서 「세종의 야망 — 전설 액티브 스킬 목록 v0.1」 https://claude.ai/artifact/FsDnh8LYodBNHxFGfUPKbE  (★ 수치 J 확인 전)
