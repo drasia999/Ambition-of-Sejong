@@ -568,15 +568,18 @@ const ROLES=[['선장',0],['항해사',2],['갑판장',1],['포수',2],['측량�
 const RSKN={'선장':['nav'],'항해사':['nav','sur'],'갑판장':['mel','rep'],'포수':['gun'],'측량사':['sur'],'기함 교역상':['trd','dip'],'기함 선의':['med'],'관측수':['sur']};
 function eyeTr(role){const x=Math.random();if(role==='관측수')return [x<.2?'eye2':'eye1'];if((role==='측량사'||role==='항해사')&&x<.15)return ['eye1'];return [];} // ★ J 12-19 노멀 관측 특기 확률
 function cul(region){return region===1?'joseon':region===2?'japan':region<=6?'ming':region<=10?'south':region<=12?'arab':'euro';}
+const OBSPT={joseon:'n_obs_joseon',japan:'n_obs_japan',euro:'n_obs_euro'}; // v4.9 관측수 반신 (명·남양·아랍은 측량사 그림)
 function ptFor(cu,role){const E=['joseon','japan','ming'].includes(cu),side=E?'east':'west';
- if(role==='갑판장')return `n_${side}_boatswain`;if(role==='포수')return `n_${side}_gunner`;if(role==='측량사'||role==='관측수')return `n_${side}_surveyor`;
+ if(role==='갑판장')return `n_${side}_boatswain`;if(role==='포수')return `n_${side}_gunner`;if(role==='관측수'&&OBSPT[cu])return OBSPT[cu];if(role==='측량사'||role==='관측수')return `n_${side}_surveyor`;
  if(role==='항해사')return E?`n_${cu}_navigator`:'n_pirate_navigator';if(role==='기함 교역상')return E||cu==='euro'?`n_${cu}_merchant`:'n_guild_master';
  if(role==='기함 선의')return `n_tavern_${cu==='south'?'south':cu==='arab'?'arab':cu==='euro'?'europe':cu}`;
  return {joseon:'n_joseon_captain',japan:'n_japan_captain',ming:'n_ming_captain',south:'n_south_captain',arab:'n_arab_captain',euro:'n_euro_captain'}[cu];}
-function mkNorm(p){const r=R(),cu=cul(p.region);const [role,mi]=pick(ROLES);const T=rnd(150,250);let w=[1,1,1,1,1];w[mi]=1.8;if(role==='갑판장')w[4]=1.3;const ws=w.reduce((a,b)=>a+b,0);
+function mkNorm(p){return obsFix(mkNorm0(p));}
+function mkNorm0(p){const r=R(),cu=cul(p.region);const [role,mi]=pick(ROLES);const T=rnd(150,250);let w=[1,1,1,1,1];w[mi]=1.8;if(role==='갑판장')w[4]=1.3;const ws=w.reduce((a,b)=>a+b,0);
  let st=w.map(x=>Math.round(T*x/ws*(0.85+Math.random()*.3)));st=st.map(v=>Math.max(15,Math.min(75,v)));const d=T-st.reduce((a,b)=>a+b,0);st[mi]=Math.max(15,Math.min(75,st[mi]+d));
  const used=new Set(Object.values(C()).map(c=>c.ko));const [sh,ix]=FC[cu];const fi=pick(ix);const sex=FEM[sh].includes(fi)?'f':'m';let ko=pick(NM[cu][sex]);for(let i=0;i<5&&used.has(ko);i++)ko=pick(NM[cu][sex]);
  r.seq=(r.seq||0)+1;return {id:'nm_'+r.seq,ko,role,st,nat:cu,sex,age:rnd(20,50),pt:ptFor(cu,role),hue:rnd(0,330),fc:[sh,fi],tr:eyeTr(role)};}
+function obsFix(n){if(n.role==='관측수'&&OBSPT[n.nat]){n.fc=null;n.hue=0;if(n.sex!=='m'){n.sex='m';n.ko=pick(NM[n.nat].m);}}return n;}
 function cost(n){return Math.round(n.st.reduce((a,b)=>a+b,0)*HIRE_K*(J().fameHire?J().fameHire():1)/10)*10;}
 function pool(p){const r=R(),mo=Math.floor(S().day/30);let q=r.pool[p.i];if(!q||q[0]!==mo){const L=[];const n0=rnd(2,4);for(let t=0;L.length<n0&&t<40;t++){const n=mkNorm(p);if(L.some(x=>x.ko===n.ko||(x.fc&&n.fc&&x.fc[1]===n.fc[1])))continue;L.push(n);}q=[mo,L];r.pool[p.i]=q;}return q[1];}
 function hireHTML(p){const L=pool(p).filter(n=>!has(n.id));if(!L.length)return `<div class="pcard"><b>👥 일꾼 구하기</b> <small>이번 달엔 더 없어요</small></div>`;const s=S();
@@ -588,7 +591,7 @@ function hire(id){const s=S(),r=R(),p=J().PORTS[s.inPort];const n=pool(p).find(x
  r.norm.push(n);regOne(n);s.cskill=s.cskill||{};const sk={nav:60,sur:40,gun:40,mel:60,trd:40,dip:40,rep:40,med:20};for(const k of RSKN[n.role])sk[k]=rnd(200,350);s.cskill[id]=sk;
  J().sfx('port_coins');JVCOMP.join(id,80,`${J().NY(v)}에 고용했어요.`);J().portUI(J().curTab);}
 // ---------- 편대용 노멀 자동 고용 (12-18 J) ----------
-function mkRole(p,role){const ri=ROLES.findIndex(x=>x[0]===role);let b=null;for(let k=0;k<6;k++){const n=mkNorm(p);const R0=ROLES[ri];n.role=R0[0];n.pt=ptFor(n.nat,n.role);n.tr=eyeTr(n.role);const mi=R0[1];const mx=Math.max(...n.st);const j=n.st.indexOf(mx);if(j!==mi){const t=n.st[mi];n.st[mi]=mx;n.st[j]=t;}if(!b||n.st[mi]>b.st[mi])b=n;else R().seq--;}return b;}
+function mkRole(p,role){const ri=ROLES.findIndex(x=>x[0]===role);let b=null;for(let k=0;k<6;k++){const n=mkNorm(p);const R0=ROLES[ri];n.role=R0[0];n.pt=ptFor(n.nat,n.role);n.tr=eyeTr(n.role);obsFix(n);const mi=R0[1];const mx=Math.max(...n.st);const j=n.st.indexOf(mx);if(j!==mi){const t=n.st[mi];n.st[mi]=mx;n.st[j]=t;}if(!b||n.st[mi]>b.st[mi])b=n;else R().seq--;}return b;}
 function roleCost(role){const t=230;return Math.round(t*HIRE_K*(J().fameHire?J().fameHire():1)/10)*10;}
 function hireRole(p,role){const s=S(),r=R();const n=mkRole(p,role);const v=cost(n);if(s.gold<v)return null;s.gold-=v;r.norm.push(n);regOne(n);s.cskill=s.cskill||{};const sk={nav:60,sur:40,gun:40,mel:60,trd:40,dip:40,rep:40,med:20};for(const k of RSKN[n.role])sk[k]=rnd(250,400);s.cskill[n.id]=sk;s.party=s.party||[];s.party.push({id:n.id,aff:80});return n.id;}
 // ---------- 친분: 이야기·선물·호감 영입 (12-18 J) ----------
