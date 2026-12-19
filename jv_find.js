@@ -440,10 +440,15 @@ function duelSheetForNation(nat){
  if(/남양|믈라카|류큐|참파|자바|향료|대월/.test(nat))return 'gen_south';
  if(/^(명|중국)/.test(nat))return 'gen_ming';return 'gen_euro';
 }
-const HERO_SHEET={haeram:'haeram',akane:'akane',lin:'lin',gileanes:'gen_euro',niccolo:'gen_euro',graceomalley:'graceomalley'};
-const FEMALE_SHEETS=new Set(['gen_woman','akane','graceomalley','hanseol','sari','laila','soun','ushi']);
+const HERO_SHEET={haeram:'haeram',akane:'akane',lin:'lin',gileanes:'gileanes',niccolo:'niccolo',graceomalley:'graceomalley'};
+// v0.35.14 새 결투 그림 10종(시온 12-20): 고유 그림이 있으면 그것 먼저, 없으면 아래 공용 그림
+const DS2={cheokjungyeong:'gen_old_joseon',kanggamchan:'gen_old_joseon',euljimundeok:'gen_old_joseon',kimyusin:'gen_old_joseon',yeongaesomun:'gen_old_joseon',gyebaek:'gen_old_joseon',bidam:'gen_old_joseon',choeyeong:'gen_old_joseon',henrique:'gen_euro_noble',davinci:'gen_euro_noble',columbus:'gen_euro_captain',vascodagama:'gen_euro_captain',drake:'gen_euro_captain',magellan:'gen_euro_captain',albuquerque:'gen_euro_captain',
+ tsukishimarei:'gen_japan_woman',minaseshino:'gen_japan_woman',oritsu:'gen_japan_woman',luqingying:'gen_ming_woman',suyao:'gen_ming_woman',xulan:'gen_ming_woman',pengxiulan:'gen_ming_woman',elenabardi:'gen_euro_woman',ingrid:'gen_euro_woman',beatriz:'gen_euro_woman',maeve:'gen_euro_woman',amina:'gen_arab_woman',zainab:'gen_arab_woman',nuraini:'gen_south_woman',tranthihoa:'gen_south_woman',nakandakarichiru:'gen_south_woman'};
+// 노멀 여자: 나라별 여자 그림(조선은 gen_woman 그대로)
+function womanSheetForNation(nat){if(/일본|^왜$/.test(nat))return 'gen_japan_woman';if(/^(명|중국)/.test(nat))return 'gen_ming_woman';if(/아라비아|아랍|아프리카|페르시아|오스만|구자라트|벵골|스와힐리|인도/.test(nat))return 'gen_arab_woman';if(/남양|믈라카|류큐|참파|자바|향료|대월/.test(nat))return 'gen_south_woman';if(/조선|고구려|신라|백제|고려/.test(nat))return 'gen_woman';return 'gen_euro_woman';}
+const FEMALE_SHEETS=new Set(['gen_woman','gen_japan_woman','gen_ming_woman','gen_euro_woman','gen_arab_woman','gen_south_woman','akane','graceomalley','hanseol','sari','laila','soun','ushi']);
 function personSex(id,c=C()[id]){const s=c?.sex||window.JV?.HEROES?.find(x=>x.id===id)?.sex;if(s==='f'||s==='여')return 'f';if(s==='m'||s==='남')return 'm';const k=(c?.who||'').match(/(?:^| · )(여|남)(?=\s*\d|\s*(?:·|$))/)?.[1];return k==='여'?'f':k==='남'?'m':null;}
-function duelSheetForPerson(id){const c=C()[id],sheet=HERO_SHEET[id]||DS[id];if(personSex(id,c)==='f')return FEMALE_SHEETS.has(sheet)?sheet:'gen_woman';return sheet||duelSheetForNation(c?natW(id):'');}
+function duelSheetForPerson(id){const c=C()[id],own=HERO_SHEET[id]||DS[id],sheet=(own&&!/^gen_/.test(own))?own:(DS2[id]||own);if(personSex(id,c)==='f')return FEMALE_SHEETS.has(sheet)?sheet:(c&&c.gr==='N'?womanSheetForNation(natW(id)):'gen_woman');if(sheet)return sheet;const ns=duelSheetForNation(c?natW(id):'');return (ns==='gen_euro'&&c&&c.gr==='N'&&c.role==='선장')?'gen_euro_captain':ns;}
 const R=()=>{const s=S();if(!s.rc)s.rc={at:{},mv:{},met:{},heard:{},ev:{},norm:[],pool:{},rum:-1,seq:0,q:{}};const r=s.rc;['at','mv','met','heard','ev','pool','q'].forEach(k=>{if(!r[k])r[k]={};});if(!r.norm)r.norm=[];return r;};
 const has=id=>window.JVCOMP&&JVCOMP.has(id);
 function sum(id){const c=C()[id];return c?c.st.reduce((a,b)=>a+b,0):300;}
@@ -3993,6 +3998,18 @@ function addFund(k,v){const s=S(),f=st()[k];if(!f)return;if(s.gold<v)return J().
 // ----- 화면 -----
 function rn(r){return String(r).padStart(2,'0')+' '+J().REG[r].ko.replace(/\s*\(.*\)/,'');}
 function face(w){const c=C()[w];return window.JVRC&&c&&c.fc?JVRC.srcOf(c):`assets/portraits/jv_pt_${(c&&c.pt)||w}.webp`;}
+// v0.35.14 J 12-20: 임명 전에 후보별 능력치와 지금 적용값을 보고 정렬. 자리마다 기본 정렬 = 그 자리 숙련(편대장 교역·항해 부장 항해·호위 부장 백병) 내림차순
+const FCOL=[['sc','적용값'],['trd','교역'],['cha','매력'],['nav','항해'],['int','지력'],['mel','백병'],['mu','무력'],['aff','호감']];const FDEF=['trd','nav','mel'];
+function fval(w,k,i){const t=stat(w);const v=k==='sc'?score(w,i):k==='cha'?t[3]:k==='int'?t[2]:k==='mu'?t[1]:k==='aff'?aff(w):sk(w,k);return (typeof v==='number'&&isFinite(v))?v:null;}
+function candSort(L,i,k){return L.slice().sort((a,b)=>{const x=fval(a,k,i),y=fval(b,k,i);if(x==null&&y==null)return nm(a).localeCompare(nm(b),'ko');if(x==null)return 1;if(y==null)return -1;if(y!==x)return y-x;const sx=fval(a,'sc',i)||0,sy=fval(b,'sc',i)||0;if(sy!==sx)return sy-sx;return nm(a).localeCompare(nm(b),'ko');});}
+function candHTML(fp){const i=D.slot!=null?D.slot:(!D.ld?0:!D.sb[0]?1:!D.sb[1]?2:0);const k=D.sort&&D.sort[i]||FDEF[i];const L=candSort(fp,i,k);const cur=i===0?D.ld:D.sb[i-1];
+ const f=v=>v==null?'—':Math.round(v);
+ let h=`<div class="flcand"><div class="flch">${[0,1,2].map(j=>`<button class="btn sm ${j===i?'main':''}" data-flslot="${j}">${ROLEK[j][0]}(${ROLEK[j][2]})</button>`).join('')}</div>`;
+ h+=`<small>${ROLEK[i][0]} 후보 ${L.length}명 · 정렬:</small> <span class="flch">${FCOL.map(([c,t])=>`<button class="btn sm ${c===k?'main':''}" data-flsort="${i}:${c}">${t}${c===k?' ▼':''}</button>`).join('')}</span>`;
+ h+=`<div style="max-height:220px;overflow:auto"><table class="flct" style="width:100%;font-size:12px;border-collapse:collapse"><tr><th style="text-align:left">이름</th>${FCOL.map(([c,t])=>`<th>${t}</th>`).join('')}<th></th></tr>`;
+ if(cur)h+=`<tr style="background:#efe3c4"><td>📌 ${nm(cur)} <small>(지금)</small></td>${FCOL.map(([c])=>`<td style="text-align:center">${f(fval(cur,c,i))}</td>`).join('')}<td><button class="btn sm" data-flx="${i}">비우기</button></td></tr>`;
+ h+=L.map(w=>`<tr><td>${nm(w)}</td>${FCOL.map(([c])=>`<td style="text-align:center${c===k?';font-weight:700':''}">${f(fval(w,c,i))}</td>`).join('')}<td><button class="btn sm main" data-flap="${w}:${i}">임명</button></td></tr>`).join('')||`<tr><td colspan="${FCOL.length+2}"><small>남는 동료 없음 — 비워 두면 노멀 일꾼을 자동 고용해요</small></td></tr>`;
+ return h+`</table></div><small>적용값 = 그 자리 점수(능력·숙련 평균 × 호감 발휘율)</small></div>`;}
 function pick(w,i){const ld=w?`<img src="${face(w)}" alt="" onerror="this.style.visibility='hidden'"><b>${nm(w)}</b> <small>${Math.round(score(w,i))}</small>`:`<i>비어 있음 → 노멀 자동 고용 ${J().NY(hireCost(i))}</i>`;return `<div class="flp"><small>${ROLEK[i][0]} · ${ROLEK[i][2]}</small><div>${ld}</div></div>`;}
 function info(f){const L=f.leg,dl=Math.max(0,L.d1-S().day);const nt=Math.max(0,TRIB-(S().day-f.last));
  return `<div class="pcard flc"><b>🚩 ${f.n}</b> <small>${f.sh.map(x=>J().SHIP[x.id].ko).join('·')} · 짐칸 ${capF(f)}</small>${window.XP?XP(`편대장 ${nm(f.ld)} (교역 ${Math.round(score(f.ld,0))}) · 부장 ${nm(f.sb[0])} (항해 ${Math.round(score(f.sb[0],1))}) · ${nm(f.sb[1])} (호위 ${Math.round(score(f.sb[1],2))})<br>교역 솜씨 ×${eff(f).toFixed(2)} · 선원 ${f.crew}명(하루 ${J().NY(f.crew*DAYC)}) · 군함 ${warN(f)}척<br>자금은 언제든 「💰 받기」로 뽑을 수 있어요. 자금이 줄면 한 번에 사는 양도 줄어요. 자동 상납을 켜면 90일마다 처음 지원금을 넘는 돈을 보내요`):''}
@@ -4003,7 +4020,7 @@ function info(f){const L=f.leg,dl=Math.max(0,L.d1-S().day);const nt=Math.max(0,T
 function formHTML(){const s=S(),fp=freeP().filter(w=>w!==D.ld&&!D.sb.includes(w));const R=regsOK();
  let h=`<div class="pcard flform"><b>새 편대 꾸리기</b>${window.XP?XP('편대장은 매력·교역, 항해 부장은 지력·항해(빨리 오감), 호위 부장은 무력·백병(해적 막음)을 봐요. 빈 자리는 노멀 일꾼을 그 역할로 알아서 고용해요. 배의 선원은 지원금과 따로 한 명에 5냥으로 채워요 ★'):''}
  <div class="flps">${[0,1,2].map(i=>pick(i===0?D.ld:D.sb[i-1],i)).join('')}</div>`;
- h+=`<small>동료 바꾸기:</small> <div class="flch">${fp.map(w=>`<button class="btn sm" data-flw="${w}">${nm(w)}</button>`).join('')||'<small>남는 동료 없음</small>'}</div>${[0,1,2].map(i=>(i===0?D.ld:D.sb[i-1])?`<button class="btn sm" data-flx="${i}">${ROLEK[i][0]} 비우기</button>`:'').join('')}`;
+ h+=candHTML(fp)+`${[0,1,2].map(i=>(i===0?D.ld:D.sb[i-1])?`<button class="btn sm" data-flx="${i}">${ROLEK[i][0]} 비우기</button>`:'').join('')}`;
  h+=`<div><small>배 (주인공 함대에 한 척은 남겨요 · ⚓ = 조선소에 맡긴 배):</small><div class="flch">${s.fleet.map((x,i)=>x.escort?'':`<button class="btn sm ${D.sh.includes('f'+i)?'main':''}" data-fls="f${i}">${i===0?'⚑ ':''}${J().SHIP[x.id].ko}</button>`).join('')}${dock().map((x,i)=>`<button class="btn sm ${D.sh.includes('d'+i)?'main':''}" data-fls="d${i}">⚓ ${J().SHIP[x.id].ko}</button>`).join('')}</div></div>`;
  h+=`<div><small>도는 해역 ${D.regs.length}/3 (2~3개):</small><div class="flch">${R.map(r=>`<button class="btn sm ${D.regs.includes(r)?'main':''}" data-flr="${r}">${rn(r)}</button>`).join('')}</div></div>`;
  h+=`<div><small>지원금:</small> <b>${J().NY(D.fund)}</b> ${[5000,10000,30000,50000].map(v=>`<button class="btn sm ${D.fund===v?'main':''}" data-flm="${v}">${J().NY(v)}</button>`).join('')}</div>`;
@@ -4021,10 +4038,13 @@ function win(){const s=S();if(!s)return;let w=document.querySelector('.flwin');i
 let D0=null;function close(){D=null;const w=document.querySelector('.flwin');if(w)w.remove();try{const s=S();const p=s.inPort!=null?JV.PORTS[s.inPort]:null;JV.playBgm(p&&JV.portMusic?JV.portMusic(p):(D0!=null?D0:s.sea));}catch(e){}}
 function line(){const s=S();if(!s||!s.fl||!s.fl.length)return '';return `<p>🚩 편대 ${s.fl.length}개 · 자금 ${J().NY(s.fl.reduce((a,f)=>a+f.fund,0))} · 지금까지 상납 ${J().NY(s.fl.reduce((a,f)=>a+f.paid,0))}</p>`;}
 function card(p){const s=S();return `<div class="pcard"><button class="btn sm main" data-flopen="1" style="float:right">🚩 편대</button><b>🚩 편대 자동 교역</b> <small>${opened()?(s.fl||[]).length+'/'+MAXF:'🔒 '+cond().filter(x=>x[1]>=x[2]).length+'/3'}</small></div>`;}
-document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-flopen],[data-flnew],[data-flout],[data-flauto],[data-fladd],[data-dkout],[data-dkin],[data-dkfl],[data-flw],[data-flx],[data-fls],[data-flr],[data-flm],[data-flgo],[data-flcancel],[data-flclose],[data-flf],[data-fld]');if(!t||!S())return;e.stopPropagation();const d=t.dataset;try{J().sfx('ui_click',.4);}catch(x){}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-flslot],[data-flsort],[data-flap],[data-flopen],[data-flnew],[data-flout],[data-flauto],[data-fladd],[data-dkout],[data-dkin],[data-dkfl],[data-flw],[data-flx],[data-fls],[data-flr],[data-flm],[data-flgo],[data-flcancel],[data-flclose],[data-flf],[data-fld]');if(!t||!S())return;e.stopPropagation();const d=t.dataset;try{J().sfx('ui_click',.4);}catch(x){}
  if(d.flopen)return win();if(d.flclose)return close();if(d.flnew)return form();if(d.flcancel){D=null;return win();}if(d.flgo)return make();
  if(d.flf){const [k,v]=d.flf.split(':');return addFund(+k,+v);}if(d.flout){const [k,v]=d.flout.split(':');return takeOut(+k,v);}if(d.flauto){const f=st()[+d.flauto];f.auto=f.auto?0:1;f.last=S().day;return win();}if(d.fladd){const [k,i]=d.fladd.split(':').map(Number);return addShip(k,i);}
  if(d.dkout!=null&&d.dkout!==''){return dockOut(+d.dkout);}if(d.dkin!=null&&d.dkin!==''){return dockIn(+d.dkin);}if(d.dkfl){const [i,k]=d.dkfl.split(':').map(Number);addShip(k,i,1);return;}if(d.fld)return disband(+d.fld);if(!D)return;
+ if(d.flslot!=null&&d.flslot!==''){D.slot=+d.flslot;return win();}
+ if(d.flsort){const [i,c]=d.flsort.split(':');D.sort=D.sort||{};D.sort[+i]=c;return win();}
+ if(d.flap){const [w,i0]=d.flap.split(':');const i=+i0;if(i===0)D.ld=w;else D.sb[i-1]=w;D.slot=null;return win();}
  if(d.flw){const w=d.flw;const i=!D.ld?0:!D.sb[0]?1:!D.sb[1]?2:0;if(i===0)D.ld=w;else D.sb[i-1]=w;return win();}
  if(d.flx){const i=+d.flx;if(i===0)D.ld=null;else D.sb[i-1]=null;return win();}
  if(d.fls){const i=d.fls;const k=D.sh.indexOf(i);if(k>=0)D.sh.splice(k,1);else D.sh.push(i);return win();}

@@ -288,7 +288,7 @@ addEventListener('scroll',close,true);addEventListener('resize',close);window.XP
 <button class="btn sm" id="aFB">⚔ 전투 명성 +250</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.35.14-sion.6 · 2026-12-19</div>
+<div id="ver">v0.35.15 · 2026-12-20</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -818,7 +818,9 @@ function npcTgt(n,chase){if(n.qid){n.tgt=[n.lon,n.lat];n.wp=null;return;}for(let
 function npcNew(k,far){const rid=S.sea,me=[S.lon,S.lat];let pos=null;
  if(k==='m'){const pool=MERCH[rid]||MERCH[1];if(!pool.length)return null;const [nat,id]=pool[Math.random()*pool.length|0];const ps=rPorts(rid);if(ps.length&&Math.random()<.6){const p=ps[Math.random()*ps.length|0];const [gx,gy]=toGrid(rid,p.lon,p.lat);const s=nearestSea(rid,gx|0,gy|0,6);if(s){pos=fromGrid(rid,s[0]+.5,s[1]+.5);if(ddR(rid,pos,me)<regH(rid)*.06)pos=null;}}pos=pos||randSea(rid,me,regH(rid)*.08);if(!pos)return null;const n={k,nat,id,lon:pos[0],lat:pos[1],head:Math.random()*360,spd:degPerDay(SHIP[id])*(.75+Math.random()*.15)};npcTgt(n);return n;}
  pos=randSea(rid,me,regH(rid)*(far?.35:.25));if(!pos)return null;const foes=mkFoes(rid);const id=foes[0].id;const n={k:'p',nat:'검은 닻',id,foes,lon:pos[0],lat:pos[1],head:Math.random()*360,spd:degPerDay(SHIP[id])*.95,chase:0,paid:0,cool:0};npcTgt(n);return n;}
-function npcWant(rid){const d=DANGER[rid]||1;const t=pTier();const base=[[1,1],[1,2],[2,3],[3,5]][t];return {m:(MERCH[rid]&&!MERCH[rid].length)?0:2+Math.round(Math.random()*2)+((MERCH[rid]||[]).length>3?1:0),p:S.noEnc?0:Math.max(1,Math.round((base[0]+Math.random()*(base[1]-base[0]))*Math.min(1.3,d)))};}
+function npcWant(rid){const d=DANGER[rid]||1;const t=pTier();const base=[[1,1],[1,2],[2,3],[3,5]][t];return {m:(MERCH[rid]&&!MERCH[rid].length)?0:2+Math.round(Math.random()*2)+((MERCH[rid]||[]).length>3?1:0),p:S.noEnc?0:pirHalf(Math.max(1,Math.round((base[0]+Math.random()*(base[1]-base[0]))*Math.min(1.3,d))))};}
+// v0.35.14 J 12-20: 일반 검은 닻의 무작위 출현을 절반으로 (기대값 ½, 홀수는 확률로 반올림). 의뢰 토벌·붉은 돛(qid)·이야기 해전은 이 수에 안 들어감
+const PIR_RATE=.5;function pirHalf(x){const v=x*PIR_RATE,f=Math.floor(v);return f+(Math.random()<v-f?1:0);}
 function npcFill(init){if(!S||S.inPort!=null)return;if(npcR!==S.sea){npcs=[];npcR=S.sea;init=true;}const w=npcWant(S.sea);if(!npcs._w||init)npcs._w=w;
  while(npcs.filter(n=>n.k==='m').length<npcs._w.m){const n=npcNew('m');if(!n)break;npcs.push(n);}
  // J(12-16): 명성이 어느 정도 될 때까지 해적은 바다에 안 보임 ★ 명성 250(쫓기 시작하는 값과 같음)
@@ -936,7 +938,7 @@ function shipMenu(n,priorTrip=null){document.querySelector('.smenu')?.remove();c
    sfx('town_coins',.6);updHud();return shipMenu(n,priorTrip);}
   if(k==='pay'){const tc=tributeCost(n.foes);if(S.gold<tc)return;S.gold-=tc;n.paid=S.day+30;n.chase=0;npcTgt(n);w.remove();toast(`💰 상납금 ${NY(tc)}을 건넸어요. 30일 동안 건드리지 않아요`,2400);sfx('town_coins');updHud();return;}
   if(k==='fight'){const trip=captureBattleVoyage()||priorTrip;w.remove();encNpc=n;let foes=n.foes;
-   if(!pir){const sh2=SHIP[n.id];foes=[{id:n.id,crew:Math.round((sh2.crew*8+4)*4*.55),gun:150+Math.random()*120|0,mel:200+Math.random()*120|0,cap:{tong:40,mu:40},capt:`${n.nat} 상선 선장`,pt:npcCap(n).pt,duelSheet:window.JVRC?JVRC.duelSheetForNation(n.nat):'gen_euro',flag:FLAGK[n.nat]&&FLAG_HAVE.has(FLAGK[n.nat])?FLAGK[n.nat]:null,unit:/조선/.test(n.nat)?'joseon':/일본/.test(n.nat)?'japan':/명|류큐/.test(n.nat)?'ming':/아랍|페르시아|구자라트|벵골|스와힐리/.test(n.nat)?'arab':/포르투갈|카스티야|한자|잉글랜드|베네치아|제노바|아라곤/.test(n.nat)?'euro':'south'}];
+   if(!pir){const sh2=SHIP[n.id];foes=[{id:n.id,crew:Math.round((sh2.crew*8+4)*4*.55),gun:150+Math.random()*120|0,mel:200+Math.random()*120|0,cap:{tong:40,mu:40},capt:`${n.nat} 상선 선장`,pt:npcCap(n).pt,duelSheet:window.JVRC?(s=>s==='gen_euro'?'gen_euro_captain':s)(JVRC.duelSheetForNation(n.nat)):'gen_euro_captain',flag:FLAGK[n.nat]&&FLAG_HAVE.has(FLAGK[n.nat])?FLAGK[n.nat]:null,unit:/조선/.test(n.nat)?'joseon':/일본/.test(n.nat)?'japan':/명|류큐/.test(n.nat)?'ming':/아랍|페르시아|구자라트|벵골|스와힐리/.test(n.nat)?'arab':/포르투갈|카스티야|한자|잉글랜드|베네치아|제노바|아라곤/.test(n.nat)?'euro':'south'}];
     S.fameX=(S.fameX||0)-30;S.fameBX=(S.fameBX||0)+10;for(const p of PORTS)if(natOf(p)===n.nat)addAff(p,-10);toast(`⚠ ${n.nat} 상선을 습격해요! 상업 명성 −30 · 전투 명성 +10 · ${n.nat} 항구 호감 −10`,2600);}
    foes=famFoes(n,foes);if(pir)foes=softFoes(foes);
    startSeaBattle({foes,first:'p',title:pir?(n.qname?'⚔ '+n.qname+' 함대 토벌':'⚔ 검은 닻 함대를 먼저 쳤어요!'):`⚔ ${n.nat} 상선을 습격해요`},trip);}});}
@@ -1671,9 +1673,9 @@ setInterval(()=>{if(worldOn&&$('panel').classList.contains('on')&&$('wcv'))drawW
 window.SFX=SFX;window.JV={fleetMax:FLEET_MAX,crewMax,evWait:()=>evBusy()||!!portEvents.live,estWarn,estR,estTxt,estShort,estWho,portMusic,get AU(){return AU},voyEst,hereLL,supDays,marketGoods,awAsk,useDay,dateStr,priceOf,capOf:()=>cap(FS()),FS,tradeQ,maxBuy,maxSell,calcUI,prot,protInfo,pirOn,softFoes,merchOnly,YARD_REG,route,regAdj,enterRegion,regUnlock,regNext,newDay,FAR,subCheck,autoGo,REG,GOODS,SPEC,specOf,portUI:(...a)=>portUI(...a),portByName,natOf,sfxLoop,sfxHas:n=>!!sfxFind(n),addFB,rkB,fameB,fameT,supCost,shipPrice,shipSell,marketGoods,marketExtra,supMul,hireMul,canBuyShip,PORTS,SHIP,portRevenue,monthIdx,npcList,invOf,invLv,yardBase,tradeFx,priceOf:(...a)=>priceOf(...a),yardGrade,portAff,natOf,goEdge,neighborOf,updEdges,HEROES,portKey,playBgm,NY,sfx,toast,autosave,get curTab(){return curTab},cargoUsed,cap:()=>cap(FS()),useDayF:()=>useDay(),supMax:()=>supMax(FS()),get cam(){return cam},get keys(){return keys},get S(){return S},set S(v){S=v},PORTS,REG,newGame,stepSea,setTarget,enterPort,portUI,openWorld,windAt,speedFactor,astar,toGrid,fromGrid,isSea,tryLeave,toTitle,load,save,get path(){return path},get scene(){return scene},startSea};
 </script>
 <script src="jv_traits.js?v=3"></script>
-<script src="jv_duel.js?v=23"></script><script src="jv_naval.js?v=39"></script>
+<script src="jv_duel.js?v=24"></script><script src="jv_naval.js?v=40"></script>
 <script src="jv_char.js?v=16"></script><script src="jv_tgain.js?v=11"></script><script src="jv_skill.js?v=8"></script>
-<script src="jv_story.js?v=37"></script><script src="jv_quest.js?v=12"></script><script src="jv_items.js?v=10"></script><script src="jv_flags.js?v=1"></script><script src="jv_find.js?v=198"></script><script src="jv_supply.js?v=5"></script><script src="jv_comp.js?v=27"></script><script src="jv_post.js?v=16"></script>
+<script src="jv_story.js?v=37"></script><script src="jv_quest.js?v=12"></script><script src="jv_items.js?v=10"></script><script src="jv_flags.js?v=1"></script><script src="jv_find.js?v=199"></script><script src="jv_supply.js?v=5"></script><script src="jv_comp.js?v=27"></script><script src="jv_post.js?v=16"></script>
 <script>document.addEventListener('click',e=>{if(e.target.closest('[data-fame]')&&typeof S!=='undefined'&&S)fameUI();});</script>
 <script>document.addEventListener('click',e=>{if(e.target.closest('[data-prot]')&&typeof S!=='undefined'&&S)protInfo();});</script>
 <div id="holdB" style="display:none">⏸ 멈춤 · 스페이스바로 다시 · 배를 눌러 말 걸기</div>
