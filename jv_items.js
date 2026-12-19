@@ -290,10 +290,10 @@ function css(){if(document.getElementById('jvItmCss'))return;const s=document.cr
 function open(t,p,cb,w){css();css2();tab=t||'bag';port=p||null;onClose=cb||null;if(w)pw=w;sel=null;norm();if(!box){box=document.createElement('div');box.id='jvItm';document.body.appendChild(box);box.addEventListener('click',click);}box.style.display='flex';draw();}
 function close(){if(box)box.style.display='none';if(onClose){const c=onClose;onClose=null;c();}}
 function tbtn(k,t){return `<button class="btn sm${tab===k?' main':''}" data-it="${k}">${t}</button>`;}
-function draw(){const s=S(),Q=st();let h=`<div class="iw"><header><h3>🎒 장비·소지품</h3>${tbtn('bag',`가진 것 ${Q.bag.length}`)}${tbtn('ppl','🧍 인물 장비')}${tbtn('ship','⛵ 배 장비')}${port?tbtn('shop','🏪 가게'):''}<span class="capt">돈 <b>${J().NY(s.gold)}</b></span><button class="btn sm ix" data-it="x">✕ 닫기</button></header><div class="ib">`;
- if(tab==='bag')h+=bagHTML();if(tab==='ppl')h+=pplHTML();if(tab==='ship')h+=shipHTML();if(tab==='shop'&&port)h+=shopHTML(port);
+function draw(){const s=S(),Q=st();let h=`<div class="iw"><header><h3>🎒 장비·소지품</h3>${tbtn('bag',`가진 것 ${Q.bag.length}`)}${tbtn('ppl','🧍 인물 장비')}${tbtn('ship','⛵ 배 장비')}${port?tbtn('shop','🏪 가게'):''}${tbtn('legend','🏺 전설 보구')}<span class="capt">돈 <b>${J().NY(s.gold)}</b></span><button class="btn sm ix" data-it="x">✕ 닫기</button></header><div class="ib">`;
+ if(tab==='bag')h+=bagHTML();if(tab==='ppl')h+=pplHTML();if(tab==='ship')h+=shipHTML();if(tab==='legend')h+=legendHTML();if(tab==='shop'&&port)h+=shopHTML(port);
  box.innerHTML=h+'</div></div>';}
-function row(x,btn){const t=IT[x.id];const ik=`${x.u||0}:${x.id}:${x.q}`;return `<div class="irow${x.q===3?' leg':''}"><button class="ii" data-iinfo="${ik}">${icon(x,1)}</button><div class="t"><b>${nm(x)}</b> <span class="tag">${SLOTN[t.slot]}</span><button class="iib" data-iinfo="${ik}" title="자세히">ⓘ</button><small>${t.slot==='carry'||t.slot==='ship'?t.desc+(t.fx.fut?` · <i>⌛ ${t.fx.fut}년 무렵 물건</i>`:''):fxText(x)+(t.fx.uq||t.fx.pre||t.fx.storm||t.fx.gauge?` · <i>${t.desc}</i>`:'')}</small><small>📍 ${where(x)}</small></div><div class="bt">${btn||''}</div></div>`;}
+function row(x,btn,loc=true){const t=IT[x.id];const ik=`${x.u||0}:${x.id}:${x.q}`;return `<div class="irow${x.q===3?' leg':''}"><button class="ii" data-iinfo="${ik}">${icon(x,1)}</button><div class="t"><b>${nm(x)}</b> <span class="tag">${SLOTN[t.slot]}</span><button class="iib" data-iinfo="${ik}" title="자세히">ⓘ</button><small>${t.slot==='carry'||t.slot==='ship'?t.desc+(t.fx.fut?` · <i>⌛ ${t.fx.fut}년 무렵 물건</i>`:''):fxText(x)+(t.fx.uq||t.fx.pre||t.fx.storm||t.fx.gauge?` · <i>${t.desc}</i>`:'')}</small>${loc?`<small>📍 ${where(x)}</small>`:''}</div><div class="bt">${btn||''}</div></div>`;}
 function bagHTML(){const Q=st();if(!Q.bag.length)return `<p>아직 아무것도 없어요. 항구 「🏪 가게」에서 사거나, 조합 의뢰(✨에픽)·이야기 의뢰 보상으로 얻어요.</p>`;
  const ord={weapon:0,armor:1,tool:2,acc:3,ship:4,carry:5};const L2=Q.bag.slice().sort((a,b)=>(b.q===3)-(a.q===3)||ord[IT[a.id].slot]-ord[IT[b.id].slot]);
  let h=``;
@@ -302,6 +302,14 @@ function bagHTML(){const Q=st();if(!Q.bag.length)return `<p>아직 아무것도 
   else{if(t.slot!=='carry')b+=x.on?`<button class="btn sm" data-ioff="${x.u}">빼기</button>`:`<button class="btn sm main" data-isel="${x.u}">끼우기</button>`;if(port&&!t.leg&&t.price)b+=`<button class="btn sm" data-isell="${x.u}">팔기 ${J().NY(Math.round(priceOf(x)*.5))}</button>`;}
   h+=row(x,b);}
  return h;}
+function legendHTML(){
+ const defs=Object.values(IT).filter(t=>t.leg),owned=new Map(st().bag.filter(x=>IT[x.id]?.leg).map(x=>[x.id,x]));
+ const rows=defs.filter(t=>owned.has(t.id)).map(t=>row(owned.get(t.id))).join('');
+ const other=defs.filter(t=>!owned.has(t.id));
+ const unowned=other.map(t=>row({id:t.id,u:0,q:3},'<small class="capt">미획득</small>',false)).join('');
+ const times=Object.entries(S().tt||{}).filter(([,day])=>day!=null);
+ const timeRows=times.map(([id,day])=>{const person=window.JVCOMP?.C?.[id]?.ko||'관련 인물 미등록',name=window.JVTT?.nameOf(id)||'이름 미등록 보구';return '<div class="sl"><span class="nm"><b>'+name+'</b><br><small class="capt">'+person+' · '+J().dateStr(day)+' 발견</small></span></div>';}).join('');
+ return '<div class="pc"><h4>🏺 전설 장비·보물 <small class="capt">보유 '+owned.size+'/'+defs.length+'</small></h4><p class="capt">장착한 인물·배와 창고 위치를 보여줘요. 이름 옆 ⓘ를 누르면 효과를 볼 수 있어요.</p>'+(rows||'<p>아직 얻은 전설 장비·보물이 없어요.</p>')+(other.length?'<details class="legend-more"><summary>미획득 목록 '+other.length+'개</summary>'+unowned+'</details>':'')+'</div><div class="pc"><h4>⏳ 시간의 보구 <small class="capt">발견 '+times.length+'개</small></h4><p class="capt">동료의 인연 이야기에 쓰여요. 장착하거나 팔 수 있는 물건이 아니에요.</p>'+(timeRows||'<p>아직 발견한 시간의 보구가 없어요.</p>')+'</div>';}
 function pplHTML(){let h=`<p class="capt">칸을 누르면 그 장비의 능력치·효과가 보여요. 빈 칸을 누르면 물건을 골라요.</p><div class="ppl">`;
  for(const w of party()){const face=`${A0}portraits/jv_pt_${w==='hero'?S().hero:w}.webp`;
   h+=`<div class="pc${pw===w?' on':''}"><h4><img src="${face}" onerror="this.style.visibility='hidden'">${nameOf(w)}</h4>${bodyHTML(w)}`;
@@ -329,7 +337,7 @@ function css2(){if(document.getElementById('jvItmCss2'))return;const s=document.
 .jvbody .btot{flex:1;min-width:120px;font-size:13px;color:#4a3a24}
 .jvbody .iic,#jvItd .iic{display:inline-flex;align-items:center;justify-content:center;flex:none;border-radius:8px;background-color:#e8dcc0;border:1px solid #a88d5c;background-repeat:no-repeat}
 .jvbody .iic.leg,.jvbody .iic.q2,#jvItd .iic.leg,#jvItd .iic.q2{border:2px solid #c99a2e;box-shadow:0 0 6px #e8b84a}.jvbody .iic.q1,#jvItd .iic.q1{border:2px solid #4f7fb0}
-#jvItm .ii{cursor:pointer;border:0;background:none;padding:0}#jvItm .iib{font-size:12px;padding:1px 6px;margin-left:3px;border-radius:50%;border:1px solid #8a6d3e;background:#fff6e0;cursor:pointer}
+#jvItm .legend-more{margin-top:10px}#jvItm .legend-more summary{cursor:pointer;font-weight:700;padding:6px 0}#jvItm .ii{cursor:pointer;border:0;background:none;padding:0}#jvItm .iib{font-size:12px;padding:1px 6px;margin-left:3px;border-radius:50%;border:1px solid #8a6d3e;background:#fff6e0;cursor:pointer}
 #jvItd{position:fixed;inset:0;z-index:9000;background:rgba(20,14,8,.5);display:flex;align-items:center;justify-content:center}
 #jvItd .dw{width:min(420px,92vw);max-height:90vh;overflow:auto;background:linear-gradient(#f8efda,#ecdcb8);border:2px solid #6b4a22;border-radius:12px;padding:12px 14px;color:#2b1d0e;box-shadow:0 6px 24px #000a}
 #jvItd .dh{display:flex;gap:10px;align-items:center}#jvItd .dh b{font-size:17px}#jvItd .dg{font-size:12px;color:#6b5636}
@@ -380,7 +388,7 @@ function click(e){if(e.target===box)return close();const b=e.target.closest('[da
  else if(d.ipick){const [w,sl]=d.ipick.split(':');pw=w;pick=(pick&&pick[0]===w&&pick[1]===sl)?null:[w,sl];}
  draw();}
 // 항구 「항구」 탭 카드 · 인물 창 칸
-function portCard(p){const n=shopList(p,false).length;return `<div class="pcard"><button class="btn main sm" data-items="shop" style="float:right">🏪 가게 · 🎒 장비</button><b>🏪 ${p.ko} 가게</b> <small>무기·갑옷·도구·장신구 ${n}가지${(J().yardGrade&&J().yardGrade(p))?' · 배 장비':''}</small></div>`;}
+function portCard(p){const n=shopList(p,false).length;return `<div class="pcard"><button class="btn main sm" data-items="shop" style="float:right">🏪 가게 · 🎒 장비</button><button class="btn sm" data-items="legend" style="float:right;margin-right:4px">🏺 전설 보구</button><b>🏪 ${p.ko} 가게</b> <small>무기·갑옷·도구·장신구 ${n}가지${(J().yardGrade&&J().yardGrade(p))?' · 배 장비':''}</small></div>`;}
 function charHTML(w){css();css2();return `<div class="csec"><span>🎒 장비</span> <small>칸을 누르면 능력치·효과가 보여요 · 보너스는 1대1·백병전·직책 점수에 들어가요</small></div>${bodyHTML(w)}<p style="font-size:13px;margin:4px 0"><button class="btn sm main" data-items="ppl" data-iw="${w}">🎒 장비 바꾸기</button></p>`;}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-items]');if(!b||!S())return;e.stopPropagation();const t=b.dataset.items;const s=S();const p=s.inPort!=null?J().PORTS[s.inPort]:null;
  const inChar=!!b.closest('#charw');open(t,p,()=>{try{if(inChar){const q=document.querySelector('[data-ct="eq"]');if(q)q.click();}else if(s.inPort!=null&&J().curTab)J().portUI(J().curTab);}catch(x){}},b.dataset.iw);},true);

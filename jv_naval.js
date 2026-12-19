@@ -130,9 +130,9 @@ async function onTap(ev){if(!B||busy||B.board||B.phase!=='p'||B.over)return;cons
  if(o&&o.side==='e'){if(sel&&sel.side==='p'&&!sel.acted&&canFire(sel,o)){await fire(sel,o);done(sel);return;}if(sel&&sel.side==='p'&&!sel.acted&&hdist(sel,o)===1){await grapple(sel,o);done(sel);return;}B.sel=o;B.reach=null;info();return;}
  if(sel&&sel.side==='p'&&!sel.acted&&B.reach){const t=B.reach[key(h.q,h.r)];if(t&&t.path.length){await moveAlong(sel,t.path);sel.mp-=t.c;B.reach=reach(sel);info();}}}
 async function onBtn(ev){const t=ev.target.closest('[data-n]');if(!t||!B)return;const k=t.dataset.n;
+ if(B.over){if(!B.result)return;if(k==='finish')finish();else prizeClick(t,k);return;}
  if(k==='rules'){pop(`<b>⚔ 해전 규칙</b><div style="font-size:13px;line-height:1.5">${RULES}</div><div class="row" style="justify-content:center"><button class="btn main" data-n="popx">닫기</button></div>`);return;}
  if(k==='popx'){pop('');return;}
- if(k==='finish'){finish();return;}
  if(busy||B.phase!=='p')return;const sh=B.sel;
  if(k==='lsk'){lskPop();return;}
  if(k==='lskuse'){const id=t.dataset.k,T0=LT()[id];pop('');const why=lskOk(id);if(why)return toast(why);if(T0.tg){B.aim='L:'+id;toast(`${T0.ic} ${T0.ko} — 주황 점선 적을 누르세요`);info();return;}await lskUse(id);return;}
@@ -651,15 +651,60 @@ function over(res){if(B)B.ships=B.ships.filter(x=>!x.bought&&!x.temp);B.over=res
  s.navy=s.navy||{win:0,lose:0,flee:0,cap:0,sunk:0};s.navy[res==='win'?'win':res==='lose'?'lose':'flee']++;s.navy.cap+=st.cap.length;s.navy.sunk+=st.sunk;
  try{const fb=(res==='win'?10:res==='lose'?2:-3)+st.cap.length*3+st.sunk;J().addFB(fb,res==='win'?'해전 승리':res==='lose'?'해전 패배':'싸움에서 달아남');}catch(e){}
  try{if(window.JVSK){JVSK.battle('naval',res==='win');if(st.melee)JVSK.battle('melee',res==='win');}}catch(e){}
- B.result={res,gold,gtxt,lostShips,cap:st.cap};
- const capRoom=5-s.fleet.length;const capList=st.cap.map((e,i)=>`<button class="btn sm${capRoom>0?' main':' dis'}" data-n="take" data-ci="${i}">⚓ ${e.ko} 함대에 넣기</button>`).join(' ');
- sfx(res==='win'?'jingle_legend':res==='lose'?'ui_wrong':'sea_sail',.8);
- pop(`<b style="font-size:19px">${res==='win'?'🏆 승리!':res==='lose'?'💀 패배…':'⛵ 빠져나왔어요'}</b><p>${res==='win'?`가라앉힘 ${st.sunk}척 · 나포 ${st.cap.length}척 · 포격 명중 ${st.hits}/${st.shots}<br>💰 전리품 ${J().NY(gold)}${gtxt?` · 📦 ${gtxt.replace(/ · $/,'')}`:''}`:res==='lose'?`배를 잃고 겨우 살아남았어요. 짐을 모두 빼앗기고 돈 ${J().NY(-gold)}을 잃었어요.`:'적을 따돌리고 바다로 빠져나왔어요.'}${lostShips.length?`<br>⚠ 잃은 배: ${lostShips.join(', ')}`:''}${dropTxt}<br><small>남은 선원 ${s.crew}명${wnN?` · 🩹 부상병 ${wnN}명(항구에서 치료)`:''} · 배가 상한 만큼 항구 조선소에서 고칠 수 있어요.</small></p>
- ${st.cap.length?`<p>나포한 배 <small>(함대 빈자리 ${Math.max(0,capRoom)}척 · 안 넣은 배는 값의 30%에 팔아요)</small><br>${capList}</p>`:''}<div class="row" style="justify-content:center"><button class="btn main" data-n="finish">바다로 돌아가기</button></div>`);
- scr.addEventListener('click',takeH);}
-function takeH(ev){const t=ev.target.closest('[data-n=take]');if(!t||!B||!B.result)return;const s=S();const e=B.result.cap[+t.dataset.ci];if(!e||e.taken)return;if(s.fleet.length>=5)return toast('함대는 5척까지');e.taken=1;s.fleet.push({id:e.id,hp:Math.max(.2,e.hp/e.hpMax),posts:{}});t.classList.add('dis');t.textContent=`✓ ${e.ko} 함대에 들어옴`;sfx('ui_levelup',.6);}
+
+ B.result={res,gold,gtxt,lostShips,cap:st.cap,dropTxt,added:new Set(),choice:null};
+ sfx(res==='win'?'jingle_legend':res==='lose'?'ui_wrong':'sea_sail',.8);battleResult();}
+function fleetLimit(){return J().fleetMax||5;}
+function trophyShip(e,old){return {id:e.id,hp:Math.max(.2,Math.min(1,e.hp/e.hpMax||0)),posts:{...(old?.posts||{})},food:0,water:0};}
+function battleResult(){
+ const s=S(),r=B.result,st=B.st,{res,gold,gtxt,lostShips,dropTxt}=r,room=fleetLimit()-s.fleet.length;
+ const wins=res==='win',out=wins?'🏆 승리!':res==='lose'?'💀 패배…':'⛵ 빠져나왔어요';
+ const summary=wins?'가라앉힘 '+st.sunk+'척 · 나포 '+st.cap.length+'척 · 포격 명중 '+st.hits+'/'+st.shots+'<br>💰 전리품 '+J().NY(gold)+(gtxt?' · 📦 '+gtxt.replace(/ · $/,''):''):res==='lose'?'배를 잃고 겨우 살아남았어요. 짐을 모두 빼앗기고 돈 '+J().NY(-gold)+'을 잃었어요.':'적을 따돌리고 바다로 빠져나왔어요.';
+ const capList=r.cap.map((e,i)=>'<div class="pcard" style="margin:6px 0"><b>'+e.ko+'</b> · <small>내구 '+Math.round(trophyShip(e).hp*100)+'%</small><div class="row">'+(e.taken?'<small>✓ 함대에 편입했어요</small>':(room>0?'<button class="btn sm main" data-n="take" data-ci="'+i+'">함대에 넣기</button>':'')+(wins?'<button class="btn sm'+(room<=0?' main':'')+'" data-n="swap" data-ci="'+i+'">기존 배와 교체</button>':''))+'</div></div>').join('');
+ pop('<b style="font-size:19px">'+out+'</b><p>'+summary+(lostShips.length?'<br>⚠ 잃은 배: '+lostShips.join(', '):'')+dropTxt+'<br><small>남은 선원 '+s.crew+'명'+(s.wnd?' · 🩹 부상병 '+s.wnd+'명':'')+'</small></p>'+(capList?'<b>나포한 배</b> <small>함대 빈자리 '+Math.max(0,room)+'척 · 반영하지 않은 나포선은 값의 30%에 팔아요.</small>'+capList:'')+'<div class="row" style="justify-content:center"><button class="btn main" data-n="finish">바다로 돌아가기</button></div>');
+}
+function swapFit(e,i){
+ const s=S(),r=B.result,old=s.fleet[i];
+ if(!old||!J().SHIP[old.id]||!J().SHIP[e.id]||old.escort||r.added.has(old))return {why:'교체할 수 없는 배예요.'};
+ // FS와 직책 계산은 표본 함대의 키/직책도 정리하므로 복사본으로만 미리 계산한다.
+ const fleet=s.fleet,p=s.fpost,ship=s.ship,itm=s.itm,n=itm?.n;
+ const next=fleet.map((f,j)=>j===i?{...trophyShip(e,f),k:'captured-preview:'+i+':'+e.id}:{...f,posts:{...(f.posts||{})}});
+ let storage,crew,sup;
+ try{s.fleet=next;s.fpost={...p};const fs=J().FS();storage=J().cap(fs);crew=J().crewMax(fs);sup=window.JVSUP?next.reduce((t,x)=>t+JVSUP.capOf(x),0):J().supMax(fs);}
+ finally{s.fleet=fleet;s.fpost=p;s.ship=ship;if(itm)itm.n=n;else if(s.itm)delete s.itm;}
+ const problems=[];if(J().cargoUsed()>storage)problems.push('짐 '+(J().cargoUsed()-storage)+'개를 더 실을 공간이 없어요');
+ if(s.crew+(s.wnd||0)>crew)problems.push('선원·부상병을 모두 태울 공간이 없어요');
+ if(Math.max(s.food||0,s.water||0)>sup+1e-6)problems.push('식량과 물을 모두 옮길 공간이 없어요');
+ return {why:problems.join(' · '),storage,crew,sup};
+}
+function prizeSwap(e,ci,i=null){
+ const r=B.result,s=S(),label=(f,j)=>(j===0?'기함 · ':(j+1)+'번 배 · ')+J().SHIP[f.id].ko;
+ const old=i==null?null:s.fleet[i],fit=old?swapFit(e,i):null;
+ const rows=s.fleet.map((f,j)=>{
+  const why=f.escort?'왕명 호위선':r.added.has(f)?'이번 전투의 나포선':'';
+  return '<div class="row" style="margin:5px 0"><b>'+label(f,j)+'</b> <small>내구 '+Math.round((f.hp??1)*100)+'%</small> '+(why?'<small>'+why+' · 교체 불가</small>':'<button class="btn sm" data-n="swapPick" data-ci="'+ci+'" data-fi="'+j+'">이 배 선택</button>')+'</div>';
+ }).join('');
+ r.choice=old?{ci,i,old}:null;
+ pop('<b style="font-size:18px">⚓ '+e.ko+'로 기존 배 교체</b><p><small>기존 배는 포기하고 보상금은 받지 않아요. 배에 끼운 장비는 창고로 돌리고, 선원과 직책은 새 배로 옮겨요.</small></p>'+rows+
+  (old?'<p><b>'+label(old,i)+' → '+e.ko+'</b><br><small>교체 후 짐칸 '+(fit.storage??'—')+' · 선원 정원 '+(fit.crew??'—')+'</small></p>'+(fit.why?'<p class="warnT">'+fit.why+'</p>':''):'<p><small>포기할 배를 선택하세요.</small></p>')+
+  '<div class="row" style="justify-content:center">'+(old&&!fit.why?'<button class="btn main" data-n="swapConfirm">이 배를 포기하고 교체</button>':'')+'<button class="btn" data-n="swapCancel">취소</button></div>');
+}
+function prizeClick(t,k){
+ const s=S(),r=B.result;if(k==='swapCancel'){r.choice=null;battleResult();return;}
+ if(k==='swapConfirm'){
+  const pick=r.choice;if(r.res!=='win'||!pick||s.fleet[pick.i]!==pick.old)return;
+  const e=r.cap[pick.ci];if(!e||e.taken)return;const fit=swapFit(e,pick.i);if(fit.why)return prizeSwap(e,pick.ci,pick.i);
+  if(window.JVSUP)JVSUP.sync();
+  const f=trophyShip(e,pick.old);s.fleet[pick.i]=f;e.taken=1;r.added.add(f);r.choice=null;
+  if(window.JVSUP){s.supSig=null;JVSUP.sync();}if(window.JVITEM)JVITEM.norm();if(window.JVPOST)JVPOST.norm();J().FS();
+  toast(J().SHIP[pick.old.id].ko+' 대신 '+e.ko+'를 함대에 넣었어요',2200);sfx('ui_levelup',.6);battleResult();return;
+ }
+ if(!['take','swap','swapPick'].includes(k))return;const ci=Number(t.dataset.ci),e=r.cap[ci];if(!e||e.taken)return;
+ if(k==='take'){if(s.fleet.length>=fleetLimit())return;const f=trophyShip(e);e.taken=1;s.fleet.push(f);r.added.add(f);sfx('ui_levelup',.6);battleResult();}
+ else if(r.res==='win')prizeSwap(e,ci,k==='swapPick'?Number(t.dataset.fi):null);
+}
 function finish(){if(!B)return;const s=S();const r=B.result||{};let sold=0;for(const e of (r.cap||[]))if(!e.taken)sold+=Math.round(J().shipPrice(e.s)*.3);if(sold){s.gold+=sold;toast(`나포한 배를 팔아 ${J().NY(sold)}을 받았어요`,2600);}
- scr.removeEventListener('click',takeH);cancelAnimationFrame(raf);scr.classList.remove('on');const cb=onDoneCb;const res=B.over;B=null;pop('');
+ cancelAnimationFrame(raf);scr.classList.remove('on');const cb=onDoneCb;const res=B.over;B=null;pop('');
  try{J().autosave();}catch(e){}if(cb)cb(res,r);}
 // ---------- 시작 ----------
 // opt: {foes:[{id,crew?,capt?,unit?,pt?,duelSheet?,cap?}], first:'p'|'e', title, fast, onDone(res,result)}
