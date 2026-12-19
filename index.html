@@ -1333,9 +1333,9 @@ function drawWind(){const c=$('wind'),x=c.getContext('2d'),w=windAt(S.sea,S.day)
 let cam={x:0,y:0,s:1,free:false,fx:0,fy:0};
 function followShip(){cam.free=false;$('bFollow').style.display='none';}
 // ---------- 안개 지도 (v0.35.0, J 12-19) ----------
-// 해역마다 칸(해역 지도 4×4칸 = 안개 1칸)을 덮어 두고, 배 시야 안 칸이 지나가면 걷힘. 바다 칸 80%를 걷으면 해역 전체 공개.
+// 해역마다 칸(해역 지도 4×4칸 = 안개 1칸)을 덮어 두고, 배 시야 안 칸이 지나가면 걷힘. 바다 칸 70%를 걷으면 해역 전체 공개.
 // 시야 = 기본 + 배 크기 + 관측수(돛대 망루). 폭풍이면 줄어듦. ★ 수치 J 확인 전
-const FOG={scopeP:.5,K:4,base:22,shipMax:8,obsMax:16,storm:.65,done:.8,start:30,portR:14};
+const FOG={scopeP:.5,K:4,base:22,shipMax:8,obsMax:16,storm:.65,done:.7,start:30,portR:14};
 const FW=Math.ceil(GW/FOG.K),FH=Math.ceil(GH/FOG.K);
 const fogM={},fogC={},fogSeaN={};let fogDirty={};
 function fogSeaCells(rid){if(fogSeaN[rid])return fogSeaN[rid];const m=MASK[rid],a=new Uint8Array(FW*FH);let n=0;for(let y=0;y<GH;y++)for(let x=0;x<GW;x++)if(m[y*GW+x]===1){const k=((y/FOG.K)|0)*FW+((x/FOG.K)|0);if(!a[k]){a[k]=1;n++;}}return fogSeaN[rid]={a,n};}
