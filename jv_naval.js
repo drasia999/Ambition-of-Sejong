@@ -378,7 +378,7 @@ function hotNote(id,e,foe){return new Promise(res=>{sfx('melee_cry',.7);pop(`<b>
  const h=ev=>{const t=ev.target.closest('[data-bd]');if(!t)return;scr.removeEventListener('click',h);pop('');res();};scr.addEventListener('click',h);});}
 function askDuel(e){return new Promise(res=>{pop(`<b>⚔ 백병전 — ${e.ko}에 붙었어요</b><p>적 선원 ${e.crew}명. 바로 돌격할까요, 적 지휘관에게 1대1을 걸까요?<br><small>1대1에서 이기면 적 기세가 크게 꺾이고(우리 힘 ×1.35, 적 ×0.6), 지면 우리 힘이 ×0.75가 돼요.</small></p><div class="row" style="justify-content:center;gap:6px"><button class="btn main" data-bd="go">⚔ 돌격</button><button class="btn" data-bd="duel">🤺 1대1 신청</button></div>`);
  const h=ev=>{const t=ev.target.closest('[data-bd]');if(!t)return;scr.removeEventListener('click',h);pop('');res(t.dataset.bd);};scr.addEventListener('click',h);});}
-function duel(e,sub){return new Promise(res=>{const foe={id:'nav_'+(e.unit||'ba'),ko:e.capt||'적 선장',st:(e.cap.st||[e.cap.tong||57,e.cap.mu||57,40,36,52]),tr:['fire'],sheet:e.duelSheet||'ba_wako',pt:e.pt||'ba_wako',line:'바다는 우리 것이다!'};
+function duel(e,sub){return new Promise(res=>{const foe={id:'nav_'+(e.unit||'ba'),ko:e.capt||'적 선장',st:(e.cap.st||[e.cap.tong||57,e.cap.mu||57,40,36,52]),tr:['fire'],sheet:e.duelSheet||'ba_wako',pt:e.pt||'ba_wako',who:e.duelWho,line:'바다는 우리 것이다!'};
  scr.classList.remove('on');try{JVDUEL.start(null,{foe,nav:1,...(sub?{sub}:{}),onBack:w=>{scr.classList.add('on');res(!!w);}});}catch(err){scr.classList.add('on');res(false);}});}
 // ---------- 백병전 v2 (v0.6.0, J 12-16) ----------
 // 선원 10명 = 유닛 1명(한쪽 최대 24명, 넘으면 1명이 더 많은 선원). 한 합: 달려듦 → 챙챙 → 먼지구름 → 구름이 걷히면 몇몇이 쓰러져 있음. 최대 4합.

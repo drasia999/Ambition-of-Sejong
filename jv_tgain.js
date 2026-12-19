@@ -93,9 +93,77 @@ function ser(t){const m=SER.exec(t);return m?[m[1],+m[2]]:null;}
 function init(){const s=S();if(!s)return null;if(!s.traits)s.traits=((window.JV_TSTART||{})[s.hero]||[]).slice();if(!s.tbook)s.tbook=[];if(!s.ctr)s.ctr={};if(!s.trm)s.trm={};if(!s.tlearn)s.tlearn=[];
  if(!s.ach){s.ach={};for(const t of s.traits){const x=ser(t);if(x)s.ach[x[0]]=Math.max(s.ach[x[0]]||0,x[1]);}}if(s.tday==null)s.tday=s.day;return s;}
 // 그 사람의 특성칸: [특성, 고정?, 수련 중이면 그 수련 기록]  who = 'hero' 또는 동료 id
+// 시온: 역할별 보완용 기본 특성. 기존 전용 특성·플레이어 세이브에는 쓰지 않는다.
+const BASE_ROLE={
+ '선장':['fleet1','wind1','pilot','lead1','seaborn','storm1','wall','sword1','vanguard'],
+ '항해사':['wind1','pilot','seaborn','storm1','mapmem','survey1','stars','ocean'],
+ '갑판장':['sword1','wall','drill','vanguard','seaborn','lead1','braveman','gise1'],
+ '포수':['gun1','carpenter','fire_atk','fleet1','drill','seaborn','formation','wall'],
+ '측량사':['survey1','mapmem','pilot','finder','stars','eye1','wind1','seaborn'],
+ '관측수':['eye1','mapmem','survey1','pilot','seaborn','wind1','storm1'],
+ '기함 교역상':['trade1','haggle','appraise','market','diplo1','interp','mapmem','lead1'],
+ '기함 외교관':['diplo1','interp','charm','lang','lead1','fame','trade1','mapmem'],
+ '기함 선의':['medic','cook','wall','seaborn','lead1','scholar','pilot','storm1'],
+ '기함 군사':['formation','lead1','drill','fleet1','mapmem','wall','read','vanguard']
+};
+const BASE_PEOPLE={
+ gajahmada:['fleet2','lead2','diplo1','formation','pilot','vanguard','seaborn'],
+ cheokjungyeong:['sword2','gise2','vanguard','braveman','wall','drill','lead1'],
+ kanggamchan:['formation','lead2','read','mapmem','scholar','diplo1','wall'],
+ euljimundeok:['read','formation','lead2','mapmem','wall','drill','diplo1'],
+ kimyusin:['lead2','formation','sword2','drill','wall','fame','vanguard'],
+ yeongaesomun:['sword2','gise2','vanguard','wall','braveman','lead1','read'],
+ choeyeong:['sword2','fleet1','anchor1','drill','wall','lead1','seaborn'],
+ turgutreis:['fleet2','gun1','pilot','wind1','storm1','anchor1','vanguard'],
+ yudayou:['sword2','formation','drill','fleet1','wall','vanguard','lead1'],
+ albuquerque:['fleet2','gun1','carpenter','formation','ocean','diplo1','lead1'],
+ shohashi:['pilot','trade1','diplo2','lead1','wind1','seaborn','charm'],
+ kunjali:['pilot','wind2','fleet1','storm1','fire_atk','vanguard','seaborn'],
+ kukiyoshitaka:['fleet2','gun1','formation','carpenter','pilot','wall','vanguard'],
+ stortebeker:['wind1','seaborn','sword1','gise1','pilot','haggle','storm1'],
+ choemuseon:['gun2','carpenter','fire_atk','scholar','drill','fleet1','survey1'],
+ goeunhae:['seaborn','sword1','vanguard','pilot','wall'],
+ hansodam:['medic','scholar','cook','lead1','wall'],
+ minaseshino:['formation','read','mapmem','drill','lead1'],
+ tranthihoa:['gun1','fire_atk','carpenter','seaborn','drill'],
+ gyebaek:['sword1','wall','drill','vanguard','lead1'],
+ bidam:['lead1','sword1','read','wall','fleet1'],
+ yiye:['diplo1','interp','lang','pilot','lead1'],
+ parkmujin:['sword1','drill','wall','carpenter','lead1'],
+ danbi:['gun1','fire_atk','drill','carpenter','seaborn'],
+ iwaisosuke:['trade1','haggle','appraise','diplo1','read'],
+ xulan:['medic','cook','scholar','seaborn','lead1'],
+ lequang:['pilot','wind1','mapmem','survey1','seaborn'],
+ nuraini:['interp','diplo1','charm','trade1','lead1'],
+ vikram:['gun1','fire_atk','carpenter','pilot','wall'],
+ amina:['trade1','haggle','market','interp','appraise'],
+ elenabardi:['trade1','market','haggle','appraise','charm'],
+ ingrid:['wind1','storm1','pilot','mapmem','seaborn']
+};
+function baseTraits(who){
+ const c=window.JVCOMP&&JVCOMP.C[who],t=T();
+ const base=((CT[who]||{}).tr||(c&&c.tr)||[]).filter(k=>Object.hasOwn(t,k));
+ if(!c)return [...new Set(base)];
+ const g=JVCOMP.grade(who), n=g==='L'?(base.length?6:7):g==='N'?2:(BASE_PEOPLE[who]?5:4);
+ const out=[...new Set(base)], pool=(BASE_PEOPLE[who]||[]).concat(BASE_ROLE[c.role]||BASE_ROLE['선장']);
+ for(const k of pool){if(out.length>=n)break;const x=ser(k);
+  if(!Object.hasOwn(t,k)||out.includes(k)||(x&&out.some(y=>ser(y)?.[0]===x[0])))continue;out.push(k);}
+ return out;
+}
 function list(who){const s=init();if(!s)return[];let r;if(who==='hero')r=s.traits.map(t=>[t,(T()[t]||[])[1]==='고유',null]);
- else{const base=(CT[who]||{tr:((window.JVCOMP&&JVCOMP.C[who])||{}).tr||[]}).tr,given=s.ctr[who]||[];const gs=given.map(ser).filter(Boolean);
-  r=base.filter(t=>{const x=ser(t);return !(x&&gs.some(g=>g[0]===x[0]&&g[1]>x[1]));}).map(t=>[t,true,null]).concat(given.map(t=>[t,false,null]));}
+ else{
+  const c=window.JVCOMP&&JVCOMP.C[who],original=new Set((CT[who]||{tr:(c&&c.tr)||[]}).tr);
+  const given=s.ctr[who]||[], active=s.tlearn.filter(l=>l.who===who);
+  const gs=given.map(ser).filter(Boolean), occupied=given.concat(active.map(l=>l.t));
+  let addedRoom=Math.max(0,15-given.length-active.length-original.size);
+  const selected=baseTraits(who).filter(t=>{
+   const x=ser(t);
+   if(original.has(t))return !given.includes(t)&&!(x&&gs.some(g=>g[0]===x[0]&&g[1]>=x[1]));
+   if(!addedRoom||occupied.some(k=>k===t||(x&&ser(k)?.[0]===x[0])))return false;
+   addedRoom--;return true;
+  });
+  r=selected.map(t=>[t,true,null]).concat(given.map(t=>[t,false,null]));
+ }
  return r.concat(s.tlearn.filter(l=>l.who===who).map(l=>[l.t,false,l]));}
 function learned(who){return list(who).filter(x=>!x[2]);}
 // 넣을 수 있나: 반환 [오류, 바꿀 낮은 특성]
@@ -148,5 +216,5 @@ document.addEventListener('click',e=>{const s=S();if(!s)return;init();
  const m0=e.target.closest('[data-trm]');if(m0){const m=MASTERS.find(x=>x[1]===m0.dataset.trm);if(!m||s.trm[m[1]])return;const x=T()[m[1]]||[];const si=CATST[x[1]]??2;const [bn,bv]=bestStat(si);
   if(bv<MTH){JV.toast(`아직 자격이 없어요 — ${STN[si]} ${MTH} 이상인 사람이 필요해요`);JV.sfx('ui_wrong',.6);return;}s.trm[m[1]]=1;gain(m[1],`${m[2]}의 시험을 ${bn}이(가) 통과`);JV.autosave();JV.portUI(JV.curTab);}});
 function adminBoost(){const s=init();s.storms=(s.storms||0)+3;s.traded=(s.traded||0)+20;s.day+=10;check();}
-window.JVTR={CT,list,give,take,gain,check,achHTML,innHTML,compSkill,MASTERS,ACH,ser,init,adminBoost,tier,NEED,price,nm};
+window.JVTR={CT,baseTraits,list,give,take,gain,check,achHTML,innHTML,compSkill,MASTERS,ACH,ser,init,adminBoost,tier,NEED,price,nm};
 })();

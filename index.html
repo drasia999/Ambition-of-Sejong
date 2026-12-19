@@ -288,7 +288,7 @@ addEventListener('scroll',close,true);addEventListener('resize',close);window.XP
 <button class="btn sm" id="aFB">⚔ 전투 명성 +250</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.35.13 · 2026-12-19</div>
+<div id="ver">v0.35.14-sion.1 · 2026-12-19</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -700,7 +700,7 @@ function mkFoes(rid,tier){const P=FOE_POOL.find(x=>x[0].includes(rid))||FOE_POOL
 function merchOnly(){return (S.fleet&&S.fleet.length?S.fleet:[{id:S.ship}]).every(f=>!WARR.has(SHIP[f.id].role));}
 function softFoes(foes){if(!foes||!foes.length)return foes;const pr=prot(),mo=merchOnly();if(!pr&&!mo)return foes;const k=pr?.7:1,kc=pr?.7:.8,kg=pr?.7:.85;
  return foes.slice(0,mo&&foes.length>=2?foes.length-1:foes.length).map(f=>Object.assign({},f,{crew:Math.max(8,Math.round(f.crew*kc)),gun:Math.round(f.gun*kg),mel:Math.round(f.mel*kg)}));}
-function famFoes(n,foes){const cp=n&&window.JVCOMP?npcCap(n):null;if(cp&&cp.fam&&JVCOMP.C[cp.pt]&&foes[0]){const st=JVCOMP.C[cp.pt].st;foes=foes.slice();foes[0]=Object.assign({},foes[0],{capt:cp.ko,pt:cp.pt,cap:{tong:st[0],mu:st[1],st}});}return foes;}
+function famFoes(n,foes){const cp=n&&window.JVCOMP?npcCap(n):null;if(cp&&cp.fam&&JVCOMP.C[cp.pt]&&foes[0]){const st=JVCOMP.C[cp.pt].st;foes=foes.slice();foes[0]=Object.assign({},foes[0],{capt:cp.ko,pt:cp.pt,duelWho:cp.pt,duelSheet:window.JVRC?JVRC.dsheet(cp.pt):foes[0].duelSheet,cap:{tong:st[0],mu:st[1],st}});}return foes;}
 let encNpc=null;function encounter(force,npc){if(!window.JVNAV||JVNAV.B||document.querySelector('.encw')||S.inPort!=null)return;encNpc=npc||null;const foes=softFoes(npc?famFoes(npc,npc.foes):mkFoes(S.sea));const tc=tributeCost(foes);path=null;target=null;S.auto=null;
  const mySpd=FS().spd*fatSpd(),es=Math.max(...foes.map(f=>SHIP[f.id].spd));const esc=Math.max(.1,Math.min(.9,.35+(mySpd-es)*.12+escB()));sfx('ui_warn');sfx('melee_drum',.6);
  const list=foes.map(f=>SHIP[f.id].ko).join(', ');
@@ -916,7 +916,7 @@ function shipMenu(n){document.querySelector('.smenu')?.remove();const near=npcNe
    sfx('town_coins',.6);updHud();return shipMenu(n);}
   if(k==='pay'){const tc=tributeCost(n.foes);if(S.gold<tc)return;S.gold-=tc;n.paid=S.day+30;n.chase=0;npcTgt(n);w.remove();toast(`💰 상납금 ${NY(tc)}을 건넸어요. 30일 동안 건드리지 않아요`,2400);sfx('town_coins');updHud();return;}
   if(k==='fight'){w.remove();encNpc=n;path=null;target=null;S.auto=null;let foes=n.foes;
-   if(!pir){const sh2=SHIP[n.id];foes=[{id:n.id,crew:Math.round((sh2.crew*8+4)*4*.55),gun:150+Math.random()*120|0,mel:200+Math.random()*120|0,cap:{tong:40,mu:40},capt:`${n.nat} 상선 선장`,flag:FLAGK[n.nat]&&FLAG_HAVE.has(FLAGK[n.nat])?FLAGK[n.nat]:null,unit:/조선/.test(n.nat)?'joseon':/일본/.test(n.nat)?'japan':/명|류큐/.test(n.nat)?'ming':/아랍|페르시아|구자라트|벵골|스와힐리/.test(n.nat)?'arab':/포르투갈|카스티야|한자|잉글랜드|베네치아|제노바|아라곤/.test(n.nat)?'euro':'south'}];
+   if(!pir){const sh2=SHIP[n.id];foes=[{id:n.id,crew:Math.round((sh2.crew*8+4)*4*.55),gun:150+Math.random()*120|0,mel:200+Math.random()*120|0,cap:{tong:40,mu:40},capt:`${n.nat} 상선 선장`,pt:npcCap(n).pt,duelSheet:window.JVRC?JVRC.duelSheetForNation(n.nat):'gen_euro',flag:FLAGK[n.nat]&&FLAG_HAVE.has(FLAGK[n.nat])?FLAGK[n.nat]:null,unit:/조선/.test(n.nat)?'joseon':/일본/.test(n.nat)?'japan':/명|류큐/.test(n.nat)?'ming':/아랍|페르시아|구자라트|벵골|스와힐리/.test(n.nat)?'arab':/포르투갈|카스티야|한자|잉글랜드|베네치아|제노바|아라곤/.test(n.nat)?'euro':'south'}];
     S.fameX=(S.fameX||0)-30;S.fameBX=(S.fameBX||0)+10;for(const p of PORTS)if(natOf(p)===n.nat)addAff(p,-10);toast(`⚠ ${n.nat} 상선을 습격해요! 상업 명성 −30 · 전투 명성 +10 · ${n.nat} 항구 호감 −10`,2600);}
    foes=famFoes(n,foes);if(pir)foes=softFoes(foes);
    JVNAV.start({foes,first:'p',title:pir?'⚔ 검은 닻 함대를 먼저 쳤어요!':`⚔ ${n.nat} 상선을 습격해요`,onDone:navDone});}});}
@@ -1645,9 +1645,9 @@ setInterval(()=>{if(worldOn&&$('panel').classList.contains('on')&&$('wcv'))drawW
 window.SFX=SFX;window.JV={evWait:()=>evBusy()||!!portEvents.live,estWarn,estR,estTxt,estShort,estWho,portMusic,get AU(){return AU},voyEst,hereLL,supDays,marketGoods,awAsk,useDay,dateStr,priceOf,capOf:()=>cap(FS()),FS,tradeQ,maxBuy,maxSell,calcUI,prot,protInfo,pirOn,softFoes,merchOnly,YARD_REG,route,regAdj,enterRegion,regUnlock,regNext,newDay,FAR,subCheck,autoGo,REG,GOODS,SPEC,specOf,portUI:(...a)=>portUI(...a),portByName,natOf,sfxLoop,sfxHas:n=>!!sfxFind(n),addFB,rkB,fameB,fameT,supCost,shipPrice,shipSell,marketGoods,marketExtra,supMul,hireMul,canBuyShip,PORTS,SHIP,portRevenue,monthIdx,npcList,invOf,invLv,yardBase,tradeFx,priceOf:(...a)=>priceOf(...a),yardGrade,portAff,natOf,goEdge,neighborOf,updEdges,HEROES,portKey,playBgm,NY,sfx,toast,autosave,get curTab(){return curTab},cargoUsed,cap:()=>cap(FS()),useDayF:()=>useDay(),supMax:()=>supMax(FS()),get cam(){return cam},get keys(){return keys},get S(){return S},set S(v){S=v},PORTS,REG,newGame,stepSea,setTarget,enterPort,portUI,openWorld,windAt,speedFactor,astar,toGrid,fromGrid,isSea,tryLeave,toTitle,load,save,get path(){return path},get scene(){return scene},startSea};
 </script>
 <script src="jv_traits.js?v=3"></script>
-<script src="jv_duel.js?v=20"></script><script src="jv_naval.js?v=37"></script>
-<script src="jv_char.js?v=16"></script><script src="jv_tgain.js?v=10"></script><script src="jv_skill.js?v=8"></script>
-<script src="jv_story.js?v=37"></script><script src="jv_quest.js?v=11"></script><script src="jv_items.js?v=9"></script><script src="jv_flags.js?v=1"></script><script src="jv_find.js?v=195"></script><script src="jv_supply.js?v=5"></script><script src="jv_comp.js?v=27"></script><script src="jv_post.js?v=16"></script>
+<script src="jv_duel.js?v=21"></script><script src="jv_naval.js?v=38"></script>
+<script src="jv_char.js?v=16"></script><script src="jv_tgain.js?v=11"></script><script src="jv_skill.js?v=8"></script>
+<script src="jv_story.js?v=37"></script><script src="jv_quest.js?v=11"></script><script src="jv_items.js?v=9"></script><script src="jv_flags.js?v=1"></script><script src="jv_find.js?v=196"></script><script src="jv_supply.js?v=5"></script><script src="jv_comp.js?v=27"></script><script src="jv_post.js?v=16"></script>
 <script>document.addEventListener('click',e=>{if(e.target.closest('[data-fame]')&&typeof S!=='undefined'&&S)fameUI();});</script>
 <script>document.addEventListener('click',e=>{if(e.target.closest('[data-prot]')&&typeof S!=='undefined'&&S)protInfo();});</script>
 <div id="holdB" style="display:none">⏸ 멈춤 · 스페이스바로 다시 · 배를 눌러 말 걸기</div>
