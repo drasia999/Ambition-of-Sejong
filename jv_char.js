@@ -49,6 +49,12 @@ const css=`#charw{background:#14202c url(${A0}maps/jv_map_world_oldview.webp) ce
 .cpick{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:1px;background:#f7efd9;border:2px solid #b9a77f;border-radius:6px;padding:2px 3px;cursor:pointer;font:700 11px/1.1 inherit;color:#2b2118;min-width:46px}
 .cpick img{width:36px;height:44px;object-fit:cover;object-position:top;border-radius:3px}.cpick.on{border-color:#9b2d20;background:#fff3d6;box-shadow:0 0 0 2px #9b2d2055}
 .cmate{cursor:pointer}.cmate.on{border-color:#9b2d20}
+.cpbar,.csort{display:flex;align-items:center;flex-wrap:wrap;gap:4px;padding:3px 4px}
+.cpbar{border-bottom:1px solid #b9a77f}.cpbar .btn{min-height:32px;margin:0;padding:3px 8px}.cpbar .cpwhy{width:100%;color:#7b2921;font-size:12px}
+.csort{font-size:13px}.csort details{position:relative;z-index:1}.csort summary,.csort button{display:inline-flex;align-items:center;color:#2b2118;background:#f7efd9;border:1px solid #a38a58;border-radius:5px;font:inherit;padding:3px 6px;min-height:29px;cursor:pointer}.csort summary{list-style:none}.csort summary::-webkit-details-marker{display:none}.csort button:disabled{opacity:.55;cursor:default}
+.csort .choices{position:absolute;top:100%;left:0;display:grid;grid-template-columns:repeat(2,minmax(64px,1fr));gap:3px;width:min(210px,65vw);max-height:min(230px,62vh);overflow:auto;padding:5px;border:1px solid #a38a58;border-radius:5px;background:#fff4dc;box-shadow:0 4px 14px #0006}.csort .choices [aria-pressed="true"]{background:#203852;color:#fff;border-color:#203852}
+.cpick small{font-size:10px;font-weight:800}.cmetric{color:#5b381a}
+@media(max-height:420px){.cpbar,.csort{padding:2px;gap:3px}.cpbar .btn,.csort summary,.csort button{min-height:26px;font-size:12px}.cpbar .cchip{padding:2px 5px;font-size:12px}}
 .tslot.mv,.tslot.gv{cursor:pointer}#charw .tslot.lrn{position:relative;background-image:url(${A0}ui/jv_ui_trait_slot_empty.webp);color:#2b2118!important;opacity:1}#charw .tslot.lrn i{position:absolute;left:15%;right:auto;bottom:6px;height:4px;background:#1f3f66;max-width:70%}.tslot.gv{outline:2px dashed #1f3f66;outline-offset:-4px}
 .tnew{background:#9b2d20;color:#fff;border-radius:8px;padding:0 5px;font-size:12px}
 .tach{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:4px}.trow{position:relative;border:1.5px solid #b9a77f;border-radius:5px;padding:3px 6px;font-size:12px;background:#f7efd9;overflow:hidden}
@@ -59,9 +65,18 @@ const css=`#charw{background:#14202c url(${A0}maps/jv_map_world_oldview.webp) ce
 @media (orientation:portrait) and (max-width:700px){.cwrap{flex-direction:column;align-items:center;height:100%}.cbust{height:26vh;max-width:none;flex:0 0 auto}.cmain{width:100%;flex:1;min-height:0;border-width:16px;border-image-width:16px}.crow{grid-template-columns:96px 1fr 34px}.csec{flex-wrap:wrap}}`;
 const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 const scr=document.createElement('div');scr.id='charw';scr.className='scr';document.body.appendChild(scr);
-let tab='stat',back=null,who='hero',pick=null,ppOpen=false;
-// v0.35.17 J 12-20: 어느 탭이든 지금 직책과 [직책 편성]을 늘 보임 → 이 창 안에서 배정·바꾸기·해제
-function postBar(){if(!window.JVPOST||!JVPOST.panelHTML)return '';const w=who==='hero'?'hero':who;return `<div class="cpbar"><span class="cchip">⚓ 지금 직책: <b>${JVPOST.roleOf(w)}</b></span><button class="btn sm ${ppOpen?'':'main'}" data-cpp="1">${ppOpen?'직책 편성 닫기':'⚓ 직책 편성'}</button></div>${ppOpen?JVPOST.panelHTML(w):''}`;}
+let tab='stat',back=null,who='hero',cSort='default',cDir=1;
+const CSORT=[['default','기본'],['name','이름'],['grade','등급'],...ST.map((label,i)=>['st'+i,label]),...SK.map(([label,id])=>[id,label])];
+const sdir=k=>k==='name'||k==='default'?1:-1;
+function postBar(){
+ if(!window.JVPOST?.open)return '';
+ const lk=JVPOST.combatLock(),able=(JV.S.fleet||[]).length;
+ return `<div class="cpbar"><span class="cchip">지금 직책: <b>${JVPOST.roleOf(who)}</b></span><button class="btn sm main" data-cpost="1" ${lk||!able?'disabled':''}>⚓ 직책 배치</button><button class="btn sm" data-cauto="1" ${lk||!able?'disabled':''}>직책 자동 분배</button>${lk?`<small class="cpwhy">${lk}</small>`:''}</div>`;
+}
+function sortBar(){
+ const keyLabel=CSORT.find(([k])=>k===cSort)?.[1]||'기본';
+ return `<div class="csort"><span>인물 정렬</span><details><summary data-csort-menu aria-label="인물 정렬 기준: ${keyLabel}">${keyLabel} ▾</summary><div class="choices">${CSORT.map(([k,n])=>`<button data-csort-key="${k}" aria-pressed="${k===cSort}">${n}</button>`).join('')}</div></details><button data-cdir aria-label="정렬 방향: ${cSort==='default'?'기본':cDir===1?'오름차순':'내림차순'}" ${cSort==='default'?'disabled':''}>${cSort==='default'?'기본':cDir===1?'▲ 오름':'▼ 내림'}</button></div>`;
+}
 function hrate(a){if(a>=100)return 120;if(a>=96)return 115;if(a>=91)return 110;if(a>=86)return 105;if(a>=80)return 100;return 100-5*(Math.floor((79-a)/10)+1);}
 function hero(){const S=JV.S;const H=JV.HEROES.find(h=>h.id===S.hero)||JV.HEROES[0];const D=window.JVDUEL&&JVDUEL.DH[S.hero];
  if(!S.traits)S.traits=((window.JV_TSTART||{})[S.hero]||[]).slice();
@@ -112,22 +127,62 @@ function body(){const S=JV.S,c=hero(),T=window.JV_TRAITS||{},TR=window.JVTR;let 
   <p style="font-size:13px;margin:4px 0">🧑‍🏫 <b>스승의 시험</b>(상급·희귀): ${TR?TR.MASTERS.map(m=>`${m[0].split('(')[0]} 「${(T[m[1]]||[m[1]])[0]}」${S.trm&&S.trm[m[1]]?'✓':''}`).join(' · '):''} — 그 항구 주막에서, 일행 중 누군가 해당 능력치 75 이상이면 통과.</p>`;}
  if(tab==='eq'&&window.JVITEM)h+=JVITEM.charHTML(c.isH?'hero':c.id);
  if(tab==='rec'){const d=S.duel||{win:0,lose:0,spFinish:0,cancel:0};
-  if(c.isH)h+=`<div class="csec"><span>${ic(14)}직책</span></div><div class="cchips"><span class="cchip">⚓ ${window.JVPOST?JVPOST.roleOf('hero'):'기함 선장'}</span><button class="btn sm" data-cpost="1">⚓ 직책 배치</button><span class="cchip">호감도 — (주인공) · 발휘율 100%</span></div>
+  if(c.isH)h+=`<div class="csec">직책 기록</div><div class="cchips"><span class="cchip">호감도 — (주인공) · 발휘율 100%</span></div>
   <div class="csec">기록</div><div class="cchips"><span class="cchip">항해 ${S.day}일</span><span class="cchip">가 본 바다 ${S.visited.length}/16</span><span class="cchip">들른 항구 ${S.seenPorts.length}</span><span class="cchip">1대1 ${d.win}승 ${d.lose}패</span><span class="cchip">필살기 마무리 ${d.spFinish}</span><span class="cchip">맞필살 상쇄 ${d.cancel}</span><span class="cchip">폭풍 ${S.storms||0}번</span><span class="cchip">거래 ${S.traded||0}번</span></div>`;
-  else h+=`<div class="csec"><span>${ic(14)}직책</span></div><div class="cchips"><span class="cchip">⚓ ${window.JVPOST?JVPOST.roleOf(c.id):c.role}</span><button class="btn sm" data-cpost="1">⚓ 직책 배치</button><span class="cchip">호감도 ${c.aff} · 발휘율 ${hrate(c.aff)}%</span></div><p style="font-size:13px">${c.line2}</p>`;
+  else h+=`<div class="csec">직책 기록</div><div class="cchips"><span class="cchip">호감도 ${c.aff} · 발휘율 ${hrate(c.aff)}%</span></div><p style="font-size:13px">${c.line2}</p>`;
   h+=`<div class="csec">고유 능력</div><p style="font-size:14px">${c.skill}</p>`;
-  h+=`<div class="csec">함께하는 사람 <small>${(S.party||[]).length+1}명 · 누르면 그 사람 창으로</small></div><div class="tgrid">${mates().map(([id,nm,sub,src])=>`<div class="cmate${id===who?' on':''}" data-cw="${id}"><img src="${src}" alt=""><div><b>${nm}</b><small>${sub}</small></div></div>`).join('')}</div>`;}
+  h+=`<div class="csec">함께하는 사람 <small>${(S.party||[]).length+1}명 · 누르면 그 사람 창으로</small></div><div class="tgrid">${mates().map(([id,nm,sub,src,metric])=>`<button class="cmate${id===who?' on':''}" data-cw="${id}"><img src="${src}" alt=""><div><b>${nm}</b><small>${sub}</small>${metric?`<small class="cmetric">${metric}</small>`:''}</div></button>`).join('')}</div>`;}
  return h;}
-function mates(){const S=JV.S;const H=JV.HEROES.find(h=>h.id===S.hero)||JV.HEROES[0];const r=[['hero',H.ko,'주인공 · 기함 선장',`${A0}portraits/jv_pt_${H.id}.webp`]];
- for(const m of (S.party||[])){const c=window.JVCOMP&&JVCOMP.C[m.id];if(c)r.push([m.id,c.ko,`${window.JVPOST?JVPOST.roleOf(m.id):c.role} · 호감 ${m.aff}`,`${A0}portraits/jv_pt_${m.id}.webp`]);}return r;}
+function mates(){
+ const S=JV.S,H=JV.HEROES.find(h=>h.id===S.hero)||JV.HEROES[0];
+ const r=[['hero',H.ko,'주인공 · '+(window.JVPOST?JVPOST.roleOf('hero'):'기함 선장'),`${A0}portraits/jv_pt_${H.id}.webp`]];
+ for(const m of (S.party||[])){const c=window.JVCOMP&&JVCOMP.C[m.id];if(c)r.push([m.id,c.ko,`${window.JVPOST?JVPOST.roleOf(m.id):c.role} · 호감 ${m.aff}`,`${A0}portraits/jv_pt_${m.id}.webp`]);}
+ if(cSort==='default')return r;
+ const label=CSORT.find(([k])=>k===cSort)?.[1]||'';
+ const rows=r.map((row,index)=>{
+  const [w,name]=row;let value,detail='';
+  if(cSort==='name')value=name;
+  else if(cSort==='grade'){
+   const g=window.JVCOMP?.grade?.(w)||'E';value=({L:3,E:2,N:1})[g]||0;
+   detail=w==='hero'?'주인공':({L:'전설',E:'에픽',N:'노멀'})[g];
+  }else if(cSort.startsWith('st')){
+   const st=window.JVSTAT?.st(w)||(w==='hero'?window.JVDUEL?.DH?.[S.hero]?.st:window.JVCOMP?.C?.[w]?.st)||[];
+   value=st[Number(cSort.slice(2))]||0;detail=label+' '+value;
+  }else{
+   const skill=w==='hero'?(S.skill||HSK[S.hero]):(S.cskill?.[w]||window.JVTR?.compSkill(w));
+   value=(skill?.[cSort]||0)+(window.JVITEM?.skB?.(w)?.[cSort]||0)*10;detail=label+' '+Math.floor(value);
+  }
+  return {row,index,value,detail};
+ });
+ rows.sort((a,b)=>(cSort==='name'?a.value.localeCompare(b.value,'ko'):a.value-b.value)*cDir||a.index-b.index);
+ return rows.map(({row,detail})=>[...row,detail]);
+}
 function draw(){const c=hero();const S=JV.S;const nb=(S.tbook||[]).length;
- const sel=mates().map(([id,nm,,src])=>`<button class="cpick${id===who?' on':''}" data-cw="${id}" title="${nm}"><img src="${src}" alt=""><span>${nm.split(' ')[0]}</span></button>`).join('');
+ const sel=mates().map(([id,nm,,src,metric])=>`<button class="cpick${id===who?' on':''}" data-cw="${id}" title="${nm}${metric?' · '+metric:''}" aria-label="${nm}${metric?', '+metric:''}"><img src="${src}" alt=""><span>${nm.split(' ')[0]}</span>${metric?`<small class="cmetric">${metric}</small>`:''}</button>`).join('');
  scr.innerHTML=`<div class="cwrap"><div class="cbust"><img class="img ${c.isH||!window.JVCOMP||!JVCOMP.grade?'':'g'+JVCOMP.grade(c.id)}" src="${c.bust}" onerror="this.onerror=null;this.src='${c.alt}'"><img class="frm" src="${A0}ui/jv_ui_char_frame.webp" alt=""><div class="plate"><b>${c.ko}</b><small>${c.line1}</small><small>${c.line2}</small></div></div>
- <section class="cmain"><div class="cpicks">${sel}</div><header class="chead"><button class="btn sm${tab==='stat'?' main':''}" data-ct="stat">능력·숙련</button><button class="btn sm${tab==='trait'?' main':''}" data-ct="trait">특성 ${c.tr.length}/15${nb?` <span class="tnew">📜${nb}</span>`:''}</button><button class="btn sm${tab==='rec'?' main':''}" data-ct="rec">직책·기록</button>${window.JVITEM?`<button class="btn sm${tab==='eq'?' main':''}" data-ct="eq">🎒 장비</button>`:''}<span class="sp"></span><button class="btn sm" data-ct="close">✕ 닫기</button></header>
- <div class="cbody">${postBar()}${body()}</div></section></div>`;}
-scr.addEventListener('click',e=>{const S=JV.S,TR=window.JVTR;
- {const a=e.target.closest('[data-cpp],[data-pp],[data-ppx]');if(a&&window.JVPOST){e.stopPropagation();if(a.disabled)return;const d=a.dataset;if(d.cpp)ppOpen=!ppOpen;else if(d.ppx)JVPOST.release(d.ppx);else{const [w,i,k]=d.pp.split('|');JVPOST.assign(w,+i,k);}const y=scr.querySelector('.cbody');const sy=y?y.scrollTop:0;draw();const y2=scr.querySelector('.cbody');if(y2)y2.scrollTop=sy;return;}}
- if(e.target.closest('[data-cpost]')&&window.JVPOST){const t0=tab,b0=back;JVPOST.open(()=>open(t0,b0));return;}
+ <section class="cmain">${sortBar()}<div class="cpicks">${sel}</div><header class="chead"><button class="btn sm${tab==='stat'?' main':''}" data-ct="stat">능력·숙련</button><button class="btn sm${tab==='trait'?' main':''}" data-ct="trait">특성 ${c.tr.length}/15${nb?` <span class="tnew">📜${nb}</span>`:''}</button><button class="btn sm${tab==='rec'?' main':''}" data-ct="rec">직책·기록</button>${window.JVITEM?`<button class="btn sm${tab==='eq'?' main':''}" data-ct="eq">🎒 장비</button>`:''}<span class="sp"></span><button class="btn sm" data-ct="close">✕ 닫기</button></header>
+ ${postBar()}<div class="cbody">${body()}</div></section></div>`;}
+function scrollY(){return scr.querySelector('.cbody')?.scrollTop||0;}
+function restore(focus,top){const box=scr.querySelector('.cbody');if(box)box.scrollTop=top;scr.querySelector(focus)?.focus();}
+scr.addEventListener('keydown',e=>{
+ e.stopPropagation();
+ if(e.key==='Escape'&&scr.querySelector('.csort details[open]')){
+  e.preventDefault();scr.querySelector('.csort details').open=false;scr.querySelector('[data-csort-menu]')?.focus();
+ }
+});
+scr.addEventListener('click',e=>{const TR=window.JVTR;
+ const role=e.target.closest('[data-cpost],[data-cauto]');
+ if(role&&window.JVPOST){if(role.disabled)return;
+  const t0=tab,b0=back,w0=who,top=scrollY(),isAuto=role.hasAttribute('data-cauto');
+  JVPOST.open(()=>{open(t0,b0,w0);restore(isAuto?'[data-cauto]':'[data-cpost]',top);},JVPOST.shipOf(w0)??0,{preview:isAuto});return;
+ }
+ const sk=e.target.closest('[data-csort-key]');
+ if(sk){
+  const next=sk.dataset.csortKey,top=scrollY();cDir=next===cSort&&next!=='default'?-cDir:sdir(next);cSort=next;
+  draw();restore('[data-csort-menu]',top);return;
+ }
+ if(!e.target.closest('.csort details')){const menu=scr.querySelector('.csort details[open]');if(menu)menu.open=false;}
+ if(e.target.closest('[data-cdir]')){if(cSort==='default')return;cDir=-cDir;const top=scrollY();draw();restore('[data-cdir]',top);return;}
  const w=e.target.closest('[data-cw]');if(w){who=w.dataset.cw;try{sfx('ui_page',.6);}catch(x){}const y=scr.querySelector('.cbody');draw();return;}
  const ts=e.target.closest('[data-tsel]');if(ts&&TR&&tab==='trait'){tpop(ts.dataset.tsel,ts.classList.contains('gv')?'gv':ts.classList.contains('mv')?'mv':'');return;}
  const b=e.target.closest('[data-ct]');if(!b)return;try{sfx('ui_page',.6);}catch(x){}const k=b.dataset.ct;

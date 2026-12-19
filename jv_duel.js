@@ -87,7 +87,7 @@ const css=`#duel{background:#14202c center/cover no-repeat;flex-direction:column
 .dhint{font-size:13px;color:#1f3f66;min-height:18px}
 .dbtns{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
 .dauto{display:flex;justify-content:center;margin-top:6px}.dauto .btn.on{background:#2b5d4a;color:#fff;border-color:#9fe0c0}
-.dbtns .btn{min-width:92px}.dbtns .btn.sp{background:#9b2d20;color:#fff;border-color:#5a160e}
+.dbtns .btn[aria-disabled="true"]{opacity:.55;cursor:help}.dbtns .btn{min-width:92px}.dbtns .btn.sp{background:#9b2d20;color:#fff;border-color:#5a160e}
 .dbtns .btn small{display:block;font-size:11px;font-weight:400;opacity:.85}
 .dbtns .btn{flex-direction:column;gap:0;line-height:1.15}
 .dslash,.dnum{z-index:2}
@@ -115,7 +115,8 @@ function frame(el,f,i){el.style.backgroundImage=`url(${A0}duel/jv_duel_${f.sheet
  el.style.filter=['','grayscale(.3) brightness(.9) contrast(1.05)','sepia(.35) brightness(.85)','grayscale(.55) brightness(.7) contrast(1.2)'][f.hue||0];}
 const wait=ms=>new Promise(r=>setTimeout(r,D&&D.fast?1:ms));
 function snd(n,v){try{window.sfx&&sfx(n,v);}catch(e){}}
-function btns(list){$('dBtns').innerHTML=list.map(([k,t,s,cl])=>`<button class="btn ${cl||''}" data-d="${k}" title="${s}">${t}<small>${s}</small></button>`).join('');}
+function btns(list){const want=tutWant();$('dBtns').innerHTML=list.map(([k,t,help,cl])=>{const other=want&&k!==want,why=other?'연습에서는 안내하는 동작을 선택하세요':help;
+ return `<button class="btn ${cl||''}${want===k?' main':''}" data-d="${k}"${other?' aria-disabled="true"':''} title="${why}">${t}<small>${other?'연습 중 사용 불가':help}</small></button>`;}).join('');}
 function turnUI(){const a=D.turn==='p';if(D.tut){if(a&&D.rounds>=4)D.p.gauge=100;D.e.gauge=Math.min(D.e.gauge,50);}draw();$('dHint').textContent='';
  if(a){$('dMsg').textContent='⚔ 공격 차례 — 어디를 벨까?';
   const l=[['hi','⬆ 상단','세게 ×1.3 · 막히면 빈틈'],['mid','➡ 중단','보통 · 막혀도 기세↑'],['lo','⬇ 하단','약하게 · 맞히면 휘청']];
@@ -160,7 +161,7 @@ function end(win){const s=JV.S;try{JV.sfx(win?'duel_win':'duel_lose',.8);}catch(
  $('dHint').textContent=`겨루기 기록: ${s.duel.win}승 ${s.duel.lose}패 · 필살기로 끝냄 ${s.duel.spFinish} · 상쇄 ${s.duel.cancel}`;
  snd(win?'jingle_title':'ui_wrong',.8);D.busy=false;clearTimeout(D.akT);autoBtn();try{if(JV.onDuelEnd)JV.onDuelEnd(D.foeId,win);}catch(err){}try{if(JV.addFB)JV.addFB(win?3:1,win?'1대1 승리':'1대1 패배');}catch(err){}btns(D.tut?[['back','← 주막으로','겨루기 끝']]:inNavalMelee()?[['back','⚔ 백병전으로',win?'기세를 몰아!':'다시 싸움터로']]:[['again','↻ 다시','같은 상대와'],['back','겨루기 종료','원래 화면으로']]);}
 scr.addEventListener('click',e=>{if(e.target.closest('#dAuto')&&D){if(D.result||D.tut)return;D.autoOn=!D.autoOn;if(D.nav&&window.JVNAV&&JVNAV.B)JVNAV.B.melAuto=D.autoOn;snd('ui_click',.6);if(!D.autoOn)clearTimeout(D.akT);autoBtn();autoKick();return;}const b=e.target.closest('[data-d]');if(!b||!D)return;const k=b.dataset.d;snd('ui_click',.6);
- if(k==='back'){const cb=D.onBack,w=D.result==='win';D=null;scr.classList.remove('on');if(cb)return cb(w);return JV.S.inPort==null?JV.startSea(true):JV.portUI(JV.curTab||'inn');}if(k==='again')return start(D.foeId);if(D.result||D.busy)return;play(k);});
+ if(k==='back'){const cb=D.onBack,w=D.result==='win';D=null;scr.classList.remove('on');if(cb)return cb(w);return JV.S.inPort==null?JV.startSea(true):JV.portUI(JV.curTab||'inn');}if(k==='again')return start(D.foeId);if(D.result||D.busy)return;const expected=tutWant();if(expected&&k!==expected){const el=$('dBtns').querySelector(`[data-d="${expected}"]`);if(el)el.focus();$('dMsg').textContent='연습에서는 강조된 동작을 선택하세요';return;}play(k);});
 // J 12-19: 선장보다 무력이 높은 동료가 있으면 「대신 나서기」를 물어봄 (S.dsubOff = 늘 내가)
 function subBest(fo){const s=JV.S;if(!window.JVSTAT||!window.JVCOMP)return null;const hv=JVSTAT.st('hero')[1];let b=null;
  for(const m of (s.party||[])){const w=m&&m.id||m;if(!w||m.home||m.fl||!JVCOMP.C[w])continue;if(fo&&(fo.id===w||String(fo.id).endsWith('_'+w)))continue;const v=JVSTAT.st(w)[1];if(v>hv&&(!b||v>b.v))b={w,v};}return b?{...b,hv}:null;}

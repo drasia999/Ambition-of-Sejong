@@ -3722,47 +3722,82 @@ function items(){const s=S();if(!s)return [];const out=[];
 // 지도에서 반짝일 항구: 번호 → 2(지금 갈 곳) / 1(기다리는 이야기 항구)
 function targets(){const m={};try{for(const it of items())for(const i of it.go){const v=it.state==='go'?2:it.state==='wait'?1:0;if(v>(m[i]||0))m[i]=v;}}catch(e){}return m;}
 function count(){return items().length;}
-function win(){const s=S();if(!s)return;try{window.JV&&JV.sfx&&JV.sfx('quest_log',.6);}catch(e){}let w=document.querySelector('.sgwin');if(w)w.remove();w=document.createElement('div');w.className='sgwin warew jvlog';
- const L=items(),CAT=[['story','📖 본 이야기'],['tie','💞 동료 이야기'],['comp','👥 동료 만나기'],['quest','📜 의뢰'],['court','🏯 왕명']],TABS=[['all','전체'],['story','📖 본 이야기'],['mate','💞 동료'],['job','📜 의뢰·왕명']],TC={story:'story',tie:'mate',comp:'mate',quest:'job',court:'job'},tb=window._jvLogTab||'all';
+function completedLog(){
+ const s=S(),counts=s.qs?.done||0,seen=new Set(),rows=[];
+ for(const q of (window.JVCOMP?.qs?.()||[])){
+  if(!JVCOMP.has(q.id)||seen.has(q.id))continue;
+  const c=JVCOMP.C[q.id];if(!c)continue;
+  seen.add(q.id);rows.push(`<div class="sgrow">👥 <b>${c.ko}</b> <small>합류</small></div>`);
+ }
+ const sg=window.JVSAGA?.SG||{};
+ for(const [id,info] of Object.entries(sg)){
+  const g=s.sg?.[id];
+  if(info.pre&&info.who&&(g?.other||g?.done||JVSAGA.has(info.who))){
+   const c=window.JVCOMP?.C?.[info.who];
+   if(c&&!seen.has(info.who)){seen.add(info.who);rows.push(`<div class="sgrow">👥 <b>${c.ko}</b> <small>합류</small></div>`);}
+  }else if(g?.done&&!g.skip)rows.push(`<div class="sgrow">📖 <b>${info.ko}</b> <small>이야기 완료</small></div>`);
+ }
+ return `${counts?`<p>완료한 조합 의뢰: <b>${counts}건</b></p>`:'완료한 조합 의뢰가 없어요.'}${rows.join('')}`;
+}
+let logTab='all',logReturn=null;
+function win(launch){const s=S();if(!s)return;try{window.JV&&JV.sfx&&JV.sfx('quest_log',.6);}catch(e){}let w=document.querySelector('.sgwin.jvlog');if(w)w.remove();if(launch)logReturn=launch;w=document.createElement('div');w.className='sgwin warew jvlog';
+ const L=items(),CAT=[['story','📖 본 이야기'],['tie','💞 동료 이야기'],['comp','👥 동료 만나기'],['quest','📜 의뢰'],['court','🏯 왕명']],TABS=[['all','전체'],['story','📖 본 이야기'],['mate','💞 동료'],['job','📜 의뢰·왕명'],['done','✓ 완료']];
  const tag=it=>it.state==='go'?'<b class="go">지금 가능</b>':it.state==='wait'?'<b class="wt">기다리는 중</b>':it.state==='need'?'<b class="dn">조건 필요</b>':'<b class="wt">진행 중</b>';
  const where=it=>{if(!it.go.length)return it.sea?`📍 ${RG(it.sea)}`:'';return '📍 '+it.go.map(i=>{const p=P(i);const here=p&&p.region===s.sea;return `<b>${p?p.ko:'-'}</b>${here?' <span class="lhere">이 바다 ✨</span>':` <small>(${RG(p.region)})</small>`}`;}).join(' · ');};
  const row=(it,i)=>`<div class="sgrow${it.rb?' qrb':''}"><div>${it.ico} <b>${it.title}</b> <small>${it.step}</small> ${tag(it)}</div>${it.goal?`<div>🎯 ${it.goal}</div>`:''}${where(it)?`<div>${where(it)}</div>`:''}<div><small>${it.note}</small></div>${it.act?`<button class="btn sm main lgo" data-lgo="${i}">▶ 바로 가기</button>`:''}</div>`;
  const COLS=[['story','📖 본 이야기',['story']],['job','📜 의뢰·왕명',['quest','court']],['mate','💞 동료 이야기',['tie','comp']]];
- let h='<div class="lcols">'+COLS.map(([k,t,cs])=>{const g=L.filter(x=>cs.includes(x.cat));let b='';for(const [c,tt] of CAT){if(!cs.includes(c))continue;const gg=g.filter(x=>x.cat===c);if(gg.length)b+=`<div class="lgrp lg_${c}">${cs.length>1?`<h5 class="lsub">${tt} <small>${gg.length}</small></h5>`:''}`+gg.map(x=>row(x,L.indexOf(x))).join('')+'</div>';}
+ let h='<div class="lcols"'+(logTab==='all'?'':' style="grid-template-columns:minmax(0,1fr)"')+'>'+COLS.filter(([k])=>logTab==='all'||logTab===k).map(([k,t,cs])=>{const g=L.filter(x=>cs.includes(x.cat));let b='';for(const [c,tt] of CAT){if(!cs.includes(c))continue;const gg=g.filter(x=>x.cat===c);if(gg.length)b+=`<div class="lgrp lg_${c}">${cs.length>1?`<h5 class="lsub">${tt} <small>${gg.length}</small></h5>`:''}`+gg.map(x=>row(x,L.indexOf(x))).join('')+'</div>';}
   return `<div class="lcol lc_${k}"><h4 class="lcat">${t} <small>${g.length}</small></h4>${b||'<p class="lnone">없어요</p>'}</div>`;}).join('')+'</div>';
- w.innerHTML=`<div class="pcard wbox" style="display:block"><b>📜 진행 중인 일</b> <small>오늘 ${J().dateStr(s.day)}</small>${window.XP?XP('바다 지도에서 <b>반짝이는 금빛 고리</b>가 지금 갈 항구예요.<br>흐린 고리는 며칠 기다리면 이야기가 시작되는 항구예요.<br>이야기 한 단계를 마치면 다음 단계는 며칠 뒤부터 열려요.'):''}${L.length?h:'<p>지금 진행 중인 일이 없어요. 항구 조합에서 의뢰를 받아 보세요.</p>'}<button class="btn sm" data-lgx="1">닫기</button></div>`;
- document.body.appendChild(w);w.onclick=e=>{const b=e.target.closest('[data-lgo]');if(b){const it=L[+b.dataset.lgo];if(it&&it.act){w.remove();goAct(it.act,it.title);}return;}if(e.target===w||e.target.closest('[data-lgx]'))w.remove();};}
+ w.innerHTML=`<div class="pcard wbox" style="display:block"><b>📜 항해일지</b> <small>오늘 ${J().dateStr(s.day)}</small>${window.XP?XP('바다 지도에서 <b>반짝이는 금빛 고리</b>가 지금 갈 항구예요.<br>흐린 고리는 며칠 기다리면 이야기가 시작되는 항구예요.<br>이야기 한 단계를 마치면 다음 단계는 며칠 뒤부터 열려요.'):''}<div class="row" style="gap:4px;flex-wrap:wrap;margin:6px 0">${TABS.map(([k,t])=>`<button class="btn sm${logTab===k?' main':''}" data-logtab="${k}" aria-pressed="${logTab===k}">${t}</button>`).join('')}</div>${logTab==='done'?completedLog():L.length?h:'<p>지금 진행 중인 일이 없어요. 항구 조합에서 의뢰를 받아 보세요.</p>'}<button class="btn sm" data-lgx="1">닫기</button></div>`;
+ const close=()=>{w.remove();logReturn?.focus();logReturn=null;};
+ document.body.appendChild(w);w.querySelector(`[data-logtab="${logTab}"]`)?.focus();
+ w.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();close();}});
+ w.onclick=e=>{const a=e.target.closest('[data-logtab]');if(a){logTab=a.dataset.logtab;win();return;}const b=e.target.closest('[data-lgo]');if(b){const it=L[+b.dataset.lgo];if(it&&it.act){close();goAct(it.act,it.title);}return;}if(e.target===w||e.target.closest('[data-lgx]'))close();};}
 // ▶ 바로 가기: 자동 항해 → 도착하면 그 탭 열기(사야 하면 계산기까지)
 function bestBuyPort(g){const s=S(),j=J();const [lo,la,rid]=j.hereLL();let best=null,bd=1e9;
  for(const p of j.PORTS){if(p.kind==='find'||!s.seenPorts.includes(p.i))continue;let gs;try{gs=j.marketGoods(p);}catch(e){continue;}if(!gs.some(x=>x.n===g))continue;
   if(s.inPort===p.i)return p.i;const e=j.voyEst(lo,la,rid,p);if(e&&e.days<bd){bd=e.days;best=p.i;}}return best;}
 function goAct(a,title){const s=S(),j=J();let pi=a.pi;
  if(a.buy&&!a.fix){const b=bestBuyPort(a.buy);if(b!=null)pi=b;if(pi==null){j.toast(`🛒 가 본 항구 중에 「${a.buy}」를 파는 곳이 없어요. 주막에서 수소문해 보세요`,3200);return;}}
- const q=j.PORTS[pi];if(!q)return;window._jvGo={pi,tab:a.buy?'market':a.tab,buy:a.buy||null,t:Date.now()};
- if(s.inPort===pi){doAct();return;}
- if(!s.seenPorts.includes(pi)){window._jvGo=null;j.toast(`🧭 「${q.ko}」는 아직 안 가 본 항구라 자동 항해를 할 수 없어요. 직접 몰고 가 보세요`,3400);try{j.openWorld(true);}catch(e){}return;}
- const [lo,la,rid]=j.hereLL();const e=j.voyEst(lo,la,rid,q);if(!e){window._jvGo=null;j.toast(`🧭 「${q.ko}」로 가는 바닷길을 찾지 못했어요 (아직 닫힌 바다를 지나야 할 수 있어요)`,3400);return;}
- goAsk(a,title,q,e);}
+ const q=j.PORTS[pi];if(!q)return;const pending={pi,tab:a.buy?'market':a.tab,buy:a.buy||null,t:Date.now()};
+ if(s.inPort===pi){window._jvGo=pending;doAct();return;}
+ if(!s.seenPorts.includes(pi)&&!(s.fknown||[]).includes(pi)){j.toast(`🧭 「${q.ko}」는 아직 안 가 본 항구라 자동 항해를 할 수 없어요. 직접 몰고 가 보세요`,3400);try{j.openWorld(true);}catch(e){}return;}
+ goAsk(a,title,q,pending);}
 // J 12-19: 바로 가기 → 예상 일수 + 「보급하고 바로」/「최대 보급으로 갈 수 있는 가장 먼 항구까지」 고르기
 function viaPort(q,maxD){const s=S(),j=J();const [lo,la,rid]=j.hereLL();let best=null,bd=1e9;
- for(const v of j.PORTS){if(v.kind==='find'||v.i===q.i||v.i===s.inPort||!s.seenPorts.includes(v.i))continue;const e1=j.voyEst(lo,la,rid,v);if(!e1||Math.ceil(e1.days*1.2)>maxD)continue;
+ for(const v of j.PORTS){if(v.kind==='find'||v.i===q.i||v.i===s.inPort||(!s.seenPorts.includes(v.i)&&!(s.fknown||[]).includes(v.i)))continue;const e1=j.voyEst(lo,la,rid,v);if(!e1||Math.ceil(e1.days*1.2)>maxD)continue;
   const e2=j.voyEst(v.lon,v.lat,v.region,q);if(!e2)continue;if(e2.days<bd){bd=e2.days;best={p:v,d1:e1.days,d2:e2.days};}}return best;}
-function goAsk(a,title,q,e){const s=S(),j=J(),inP=s.inPort!=null;const er=j.estR(e.days,q.i),need=er.ok?er.need:0,now=j.supDays(false),full=j.supDays(inP),have=inP?full:now;
- const via=viaPort(q,have);document.querySelector('.goask')?.remove();
- const fx=window.XP?'':'';const ok=have>=need;
- const h=`<div class="awask goask" style="z-index:9800"><div class="pcard" style="max-width:520px"><b style="font-size:18px">🧭 「${q.ko}」${a.buy?` (${a.buy} 파는 곳)`:''}로 갈까요?</b>
-  <p>📜 ${title}<br>예상 <b>${j.estTxt(er)}</b>${er.ok?` · 도착 ${j.dateStr(s.day+er.mid)}쯤`:''}<br>${er.ok?`필요한 보급 약 <b>${need}일 치</b>`:'보급은 넉넉히'} / ${inP?'가득 채우면':'지금'} <b>${have}일 치</b>${inP&&now<have?` <small>(지금 ${now}일 치)</small>`:''}<br>${j.estWho(er)}</p>
-  ${ok?'':j.estWarn(er,have)}
+function goAsk(a,title,q,pending){const s=S(),j=J(),pre=j.voyagePreview(q);
+ const via=pre.e?viaPort(q,pre.have):null,ok=pre.ok&&!pre.low,opener=document.activeElement,port=s.inPort,region=s.sea;
+ const safe=v=>String(v).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+ document.querySelector('.goask')?.remove();
+ const h=`<div class="awask goask" style="z-index:9800" role="dialog" aria-modal="true" aria-label="의뢰 항구 정보"><div class="pcard" style="width:min(520px,94vw);max-height:88vh;overflow:auto"><b style="font-size:18px">의뢰 항구 정보</b>
+  <p>📜 ${safe(title||'의뢰')}${a.buy?` · 살 물품: <b>${safe(a.buy)}</b>`:''}</p>${pre.html}
   <div class="row" style="justify-content:center;gap:6px;flex-wrap:wrap">
-   ${ok?`<button class="btn main" data-gogo="1">⛵ ${inP?'보급하고 ':''}바로 가기</button>`:''}
-   ${via?`<button class="btn${ok?'':' main'}" data-govia="${via.p.i}">⚓ ${via.p.ko}까지 먼저 (${j.estTxt(j.estR(via.d1,via.p.i))}, 남은 길 ${j.estTxt(j.estR(via.d2,q.i+'v'+via.p.i))})</button>`:(!ok?'<span class="warnT">들를 수 있는 가 본 항구가 없어요</span>':'')}
-   <button class="btn" data-gono="1">아니오</button></div>
-  ${via?'<small>먼저 간 항구에 닿으면 다시 물어봐요</small>':''}</div></div>`;
+   ${ok?`<button class="btn main" data-gogo="1">⛵ ${j.voyageLabel(pre)}</button>`:''}
+   ${via?`<button class="btn${ok?'':' main'}" data-govia="${via.p.i}">⚓ ${via.p.ko}까지 먼저 (${j.estTxt(j.estR(via.d1,via.p.i))})</button>`:''}
+   <button class="btn" data-gono="1">닫기</button></div>
+  ${via?'<small>중간 항구에 닿으면 다음 출항을 다시 물어요.</small>':''}</div></div>`;
  document.body.insertAdjacentHTML('beforeend',h);const w=document.querySelector('.goask');
- w.onclick=ev=>{const t=ev.target.closest('[data-gogo],[data-govia],[data-gono]');if(!t)return;w.remove();
-  if(t.dataset.gono){window._jvGo=null;return;}
-  if(t.dataset.gogo){j.toast(`▶ 「${title}」 — ${q.ko}로 갈게요`,2400);j.autoGo(q.i);return;}
-  const v=+t.dataset.govia;window._jvGo=null;window._jvVia={v,a,title,t:Date.now()};j.toast(`⚓ ${j.PORTS[v].ko}에 들러 보급한 뒤 「${q.ko}」로 가요`,2600);j.autoGo(v);};}
+ function close(){w.remove();if(opener?.isConnected)opener.focus();}
+ w.querySelector('[data-gono]').focus();
+ w.onkeydown=ev=>{if(ev.key==='Escape'){ev.preventDefault();close();return;}if(ev.key!=='Tab')return;
+  const nodes=w.querySelectorAll('button:not([disabled])'),first=nodes[0],last=nodes[nodes.length-1];
+  if(ev.shiftKey&&document.activeElement===first){ev.preventDefault();last.focus();}
+  else if(!ev.shiftKey&&document.activeElement===last){ev.preventDefault();first.focus();}
+ };
+ w.onclick=ev=>{const t=ev.target.closest('[data-gogo],[data-govia],[data-gono]');if(ev.target===w||t?.dataset.gono){close();return;}if(!t)return;
+  if(S()!==s||s.inPort!==port||s.sea!==region||window.JVNAV?.B||window.JVDUEL?.D){close();return;}
+  if(t.dataset.gogo){close();window._jvVia=null;window._jvGo={...pending,t:Date.now()};j.autoGo(q.i);return;}
+  // 중간 항구 역시 항구 정보와 출항 확정을 분리하고, 선택만으로 이동하지 않음.
+  const v=+t.dataset.govia,dest=j.PORTS[v],mid=j.voyagePreview(dest),card=w.querySelector('.pcard');
+  card.innerHTML=`<b style="font-size:18px">중간 항구 정보</b>${mid.html}<div class="row" style="justify-content:center;gap:6px;flex-wrap:wrap">${mid.ok?`<button class="btn main" data-vialater="1">⛵ ${j.voyageLabel(mid)}</button>`:''}<button class="btn" data-gono="1">닫기</button></div>`;
+  card.querySelector('[data-gono]').focus();
+  card.querySelector('[data-vialater]')?.addEventListener('click',()=>{close();
+   if(S()!==s||s.inPort!==port||s.sea!==region||window.JVNAV?.B||window.JVDUEL?.D)return;
+   window._jvGo=null;window._jvVia={v,a,title,t:Date.now()};j.autoGo(v);
+  });
+ };}
 // 들르는 항구에 닿으면 다시 묻기
 setInterval(()=>{const g=window._jvVia,s=S();if(!g||!s)return;if(s.inPort==null)return;if(s.inPort!==g.v){if(!s.auto)window._jvVia=null;return;}
  const bl=document.getElementById('evblock');if(bl&&bl.style.display==='flex')return;if(window.JVSTORY&&JVSTORY.running)return;if(document.querySelector('.encw,#navw.on,.cjbox,.awask'))return;
@@ -3773,7 +3808,7 @@ setInterval(()=>{const g=window._jvGo,s=S();if(!g||!s)return;if(s.inPort==null)r
  if(s.inPort!==g.pi){if(!s.auto)window._jvGo=null;return;}
  const bl=document.getElementById('evblock');if(bl&&bl.style.display==='flex')return;if(window.JVSTORY&&JVSTORY.running)return;if(document.querySelector('.encw,#navw.on,.cjbox'))return;
  doAct();},500);
-document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('[data-jvlog]')&&S()){try{J().sfx('ui_page',.6);}catch(x){}win();}});
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-jvlog]');if(b&&S()){try{J().sfx('ui_page',.6);}catch(x){}win(b);}});
 const css=document.createElement('style');css.textContent=`.qrb{position:relative;border:3px solid transparent!important;border-radius:8px;background:linear-gradient(#fffaf0,#fffaf0) padding-box,linear-gradient(var(--qa,0deg),#ff4d4d,#ffb347,#fff35c,#5ce67a,#4dc3ff,#8a6bff,#ff5ce1,#ff4d4d) border-box!important;animation:qrbSpin 2.4s linear infinite;box-shadow:0 0 10px #ffd86b99}@property --qa{syntax:'<angle>';inherits:false;initial-value:0deg}@keyframes qrbSpin{to{--qa:360deg}}.qrb::after{content:'✨ 보고 가능';position:absolute;right:8px;top:6px;font-size:12px;font-weight:700;color:#b5179e;text-shadow:0 0 4px #fff}.jvlog .wbox{max-height:88vh;overflow:auto;width:min(96vw,1180px);max-width:none}.jvlog .lcols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:8px 0;align-items:start}.jvlog .lcol{background:#0000000d;border-radius:8px;padding:4px 8px 8px;min-height:80px}.jvlog .lcol .lcat{margin-top:4px}.jvlog .lsub{margin:6px 0 2px;font-size:13px;opacity:.85}.jvlog .lnone{opacity:.6;font-size:13px}.jvlog .lc_story{border-top:4px solid #8a6a3a}.jvlog .lc_job{border-top:4px dotted #3d6e8f}.jvlog .lc_mate{border-top:4px dashed #c0507a}@media (max-width:760px){.jvlog .lcols{grid-template-columns:1fr}}.jvlog .ltabs{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}.jvlog .lgrp{border-left:5px solid #8a6a3a;padding-left:7px;margin:6px 0}.jvlog .lg_tie,.jvlog .lg_comp{border-left:5px dashed #c0507a}.jvlog .lg_tie .lcat,.jvlog .lg_comp .lcat{color:#a03565}.jvlog .lg_quest,.jvlog .lg_court{border-left:5px dotted #3d6e8f}.jvlog .lg_quest .lcat,.jvlog .lg_court .lcat{color:#2d5875}.jvlog .lcat{margin:10px 0 2px;border-bottom:1.5px solid #b9a77f;font-size:15px}.jvlog .lgo{margin-top:4px}.jvlog .lhere{background:#f3c86a;color:#3a2610;border-radius:5px;padding:0 5px;font-size:12px;font-weight:700}`;document.head.appendChild(css);
 window.JVLOG={items,targets,count,win,goAct,bestBuyPort};
 })();
@@ -5005,7 +5040,7 @@ const LS={
  yard:[WAR,'⚓ 조선소',['조선소에서 배를 고치고, 새 배를 사거나 팔 수 있어요.','「🔧 전체 수리」를 누르면 모든 배를 한 번에 고쳐요. 싸우기 전에 꼭 고치세요.']],
  inn:[TRD,'🍶 주막',['주막에서는 동료를 만나고 소문을 들어요.','동료를 고용하면 품삯이 들어요. 배 자리에 맞는 사람을 고르세요.']],
  train:[WAR,'🥋 수련소',['수련소에서 돈을 내고 능력치를 올릴 수 있어요.','1대1 겨루기에 나갈 사람은 무력과 체력을 먼저 올리세요.']],
- world:[NAV,'🗺 세계지도',['가 본 바다와 항구가 지도에 표시돼요.','항구를 누르면 예상 일수와 필요한 보급을 알려 줘요.']],
+ world:[NAV,'🗺 세계지도',['가 본 바다와 항구가 지도에 표시돼요.','항구를 누르면 특산품과 보급, 예상 도착일을 볼 수 있어요. 「출항」을 눌러야 출발해요.']],
  duel:[WAR,'🤺 1대1 겨루기',['상단은 세지만 막히면 빈틈이 생기고, 하단은 약하지만 맞으면 상대가 휘청여요.','필살 막대가 차면 「💥 필살기」를 쓸 수 있어요. 상대가 무엇을 노리는지 아래 글을 보세요.']],
  fleet:[NAV,'🚢 편대',['배가 두 척이 되었어요. 배마다 맡을 동료를 「편대」에서 정할 수 있어요.','선장 자리 동료의 통솔이 높을수록 그 배가 잘 싸워요.']],
  tier:[NAV,'🌊 새 바다',['투자 덕분에 새 바다가 열렸어요.','먼 바다일수록 보급을 넉넉히 싣고, 항해사 말을 잘 들으세요.']]
@@ -5087,7 +5122,7 @@ setInterval(()=>{try{tick();}catch(e){}},800);
 // ===== 강제 튜토리얼 (v0.34.0, J 12-19) =====
 // 처음 동료 3명을 모으고 항구 메뉴를 한 번씩 둘러볼 때까지 자유 없음: 눌러야 할 단추만 밝히고 나머지는 막음
 const TABKO={main:'항구',guild:'조합',market:'시장',supply:'보급',yard:'조선소',world:'세계지도',inn:'주막',train:'수련소',save:'저장'};
-const OVL='#jvsum,.hstart,#tutC,#stoneW,.mutw,.rcw,.awask,.warew,.calcw,#qtw,#xpPop,.flwin,#jvItm,#jvItd,#jvSOSw,.lskwin,#jvcut';
+const OVL='#charw.on,#postw.on,#jvsum,.hstart,#tutC,#stoneW,.mutw,.rcw,.awask,.warew,.calcw,#qtw,#xpPop,.flwin,#jvItm,#jvItd,#jvSOSw,.lskwin,#jvcut';
 const ALLOW_WAIT='#story,#duel,#navw,#cjoin,#evblock,'+OVL;
 let G=null;
 function guiding(){const s=S();const t=s&&s.hero&&TEACH[s.hero]&&T();return !!(t&&t.g&&!t.g.done);}
@@ -5121,15 +5156,17 @@ function travelSteps(q){const pi=PI(q.port);const p=J().PORTS[pi];const s=()=>S(
  return [
  C_('go_btn_'+pi,'#panelIn #bSailAuto',`이제 가까운 「${q.port}」${jo(q.port,'으로','로')} 가요. 「🧭 자동항해」를 누르세요.`,{pre:()=>{const S0=s();if(!S0.seenPorts.includes(pi)){S0.seenPorts.push(pi);G.opened=q.port;}},done:()=>away()||!!q$('#autoBox [data-awr]')}),
  C_('go_reg_'+pi,()=>`#autoBox [data-awr="${p.region}"]`,()=>`${G.opened===q.port?`「${q.port}」${jo(q.port,'은','는')} 아직 가 본 적 없는 항구지만, 처음이니 특별히 자동항해를 열어 줬어요.<br>`:''}가려는 항구가 있는 바다를 골라요. 반짝이는 단추를 누르세요.`,{done:()=>away()||!!q$(`#autoBox [data-awp="${pi}"]`)}),
- C_('go_port_'+pi,()=>`#autoBox [data-awp="${pi}"]`,`「${q.port}」${jo(q.port,'을','를')} 누르세요. 걸리는 날수도 함께 보여 줘요.`,{done:()=>away()||!!q$(`[data-ago="${pi}"]`)}),
- C_('go_go_'+pi,()=>q$(`.awask [data-ago="${pi}"]`)||q$(`#autoBox [data-ago="${pi}"]`),'예상 날수와 필요한 보급이 나왔어요. 출발할 때 식량·물·선원을 자동으로 채워요.<br>「자동 항해」 단추를 누르세요.',{done:away}),
+ C_('go_port_'+pi,()=>`#autoBox [data-awp="${pi}"]`,`「${q.port}」${jo(q.port,'을','를')} 누르세요. 아직 출항하지 않아요. 항구 정보가 열려요.`,{done:()=>away()||!!q$(`[data-ago="${pi}"]`)}),
+ C_('go_go_'+pi,()=>q$(`.awask [data-ago="${pi}"]`)||q$(`#autoBox [data-ago="${pi}"]`),'특산품, 예상 도착일, 필요한 보급과 비용을 확인할 수 있어요.<br>준비됐으면 「출항」 단추를 누르세요.',{done:away}),
  W_('go_arr_'+pi,{done:gone,tx:`⛵ 「${q.port}」${jo(q.port,'으로','로')} 가는 중이에요. 닿을 때까지 기다려요.`})];}
 function questSteps(q){const id=q.id,a=q.acts[0][0].split(':'),k0=a[0];const joined=()=>hasC(id);const out=[];
  if(q.need)out.push(W_('need_'+id,{done:()=>joined()||((S().story||{}).f||{})[q.need],idle:2500,poke:()=>{try{JVSTORY.onPort(S().inPort);}catch(e){}},force:()=>{const s=S();s.story=s.story||{f:{}};s.story.f=s.story.f||{};s.story.f[q.need]=1;}}));
  if(q.near)out.push(...travelSteps(q));
  const cardSel=k=>`#panelIn [data-cq="${id}|${k}"]`;const nm=(JVCOMP.C[id]||{}).ko||'';
- if(k0==='give'){const n=+a[2];out.push(...buySteps('buy_'+id,a[1],n,()=>joined()||((S().cargo[a[1]]||{}).n||0)>=n));
-  out.push(C_('do_'+id,cardSel(q.acts[0][0]),`${a[1]} ${n}개를 샀어요! 이제 「✅ 완료」 단추를 눌러 ${nm}에게 건네세요.`,{tab:q.tab,done:joined}));}
+ if(k0==='give'){const n=+a[2],bought=()=>joined()||(S().cargo[a[1]]?.n||0)>=n;
+  out.push(C_('buy_'+id+'_tab',()=>q$(`#panelIn [data-ptask-tab="${q.tab}"]`)||q$(`#panelIn .ptab[data-tab="${q.tab}"]`),`먼저 ${nm}에게 건넬 ${a[1]} ${n}개를 사요. 시장을 여세요.`,{done:()=>domTab()===q.tab||bought()}));
+  out.push(C_('buy_'+id+'_quick',`#panelIn [data-mission-buy="comp:${id}"]`,`시장에서 필요한 ${a[1]} 수량과 가격을 확인하세요. 「사기」를 누르면 짐칸에 실어요.`,{tab:q.tab,done:bought,marketRecovery:true}));
+  out.push(C_('do_'+id,cardSel(q.acts[0][0]),`${a[1]} ${n}개가 있어요. 「✅ 완료」를 눌러 ${nm}에게 건네세요.`,{tab:q.tab,done:joined}));}
  else if(k0==='trade'){const good=()=>{const t=T();if(t.g.tg)return t.g.tg;const p=J().PORTS[S().inPort];let best=null,bp=1e9;for(const c of document.querySelectorAll('#panelIn .wcell[data-wbuy]')){const g=J().GOODS.find(x=>x.n===c.dataset.wbuy);if(!g)continue;const pr=J().priceOf(g,p,S().day);if(pr.buy&&pr.buy<bp&&J().maxBuy(g,p,pr)>=5){bp=pr.buy;best=g.n;}}if(best)t.g.tg=best;return best||'';};
   const done=()=>joined()||(S().traded||0)>0;out.push(...buySteps('buy_'+id,good,5,done));
   out.push(C_('do_'+id,cardSel('trade'),`거래를 해 봤어요! 이제 「📦 거래했어요」를 눌러 ${nm}의 이야기를 들어요.`,{tab:q.tab,done:joined}));}
@@ -5149,7 +5186,7 @@ function build(hero){const L=(JVCOMP.Q||{})[hero]||[];const ord=L.filter(q=>!q.n
   st.push(N_('tour_'+k,`<b>${L2[1]}</b><br>${L2[2].join('<br>')}`,{tab:k,who:()=>teachOf(L2[0]),tabTx:`「${TABKO[k]}」 탭을 누르세요.`}));}
  st.push(N_('tour_sail','「🧭 자동항해」는 가 본 항구를 골라 알아서 가요.<br>옆의 「출항」은 배를 직접 몰고 바다로 나가요.',{sel:'#panelIn .sailbtns',who:()=>teachOf(0)}));
  st.push(N_('tour_obs','바다는 처음에 안개로 덮여 있어요. 배가 지나가면 둘레 안개가 걷혀요.<br>「⚓ 직책」 화면의 돛대 위 「관측수」 칸에 👁 관측 특기가 있는 동료를 두면 더 멀리 봐서, 안개가 넓게 걷혀요.<br>한 해역의 바다를 70% 열면 그 해역 지도가 모두 열려요.',{who:()=>teachOf(2)}));
- st.push(N_('tour_log','「📜」 진행 창에는 본 이야기, 의뢰, 동료 일이 모여 있어요. 할 일을 잊으면 여기를 보세요.',{sel:'#panelIn [data-jvlog]',who:()=>teachOf(1)}));
+ st.push(N_('tour_log','「항해일지」에는 본 이야기, 의뢰, 동료 일이 모여 있어요. 할 일을 잊으면 여기를 보세요.',{sel:'#panelIn [data-jvlog]',who:()=>teachOf(1)}));
  st.push(N_('reward','기초를 모두 배웠어요! 보상으로 <b>💎 전설 소환석</b>(유니크) 1개를 받았어요.<br>오른쪽 아래 단추로 언제든 쓸 수 있어요.',{sel:'#tutStone',pre:()=>{const t=T();if(!t.got){t.got=1;t.stone=(t.stone||0)+1;try{J().sfx('gear_get',.8);}catch(e){}}btn();},who:()=>teachOf(2)}));
  st.push(N_('end','이제부터는 자유롭게 해 보세요! ⛵<br>어디로 갈지, 무엇을 사고팔지 모두 선장님 마음이에요.',{who:'hero',btn:'자유롭게 시작!'}));
  return st;}
@@ -5194,13 +5231,14 @@ function gtick(){if(!guiding()){if(G)G.mode=null;hideG();return;}const s=S(),t=T
  if(cur.k==='W'){G.mode='wait';HL.style.display='none';
   if(s.inPort!=null){G.idle+=250;if(cur.poke&&!G.poked&&G.idle>=(cur.idle||3000)){G.poked=1;cur.poke();}if(cur.force&&G.idle>=(cur.idle||3000)+40000){G.idle=0;cur.force();}}
   if(cur.tx)card(null,cur.tx,'',null);else GC.style.display='none';return;}
+ if(cur.marketRecovery&&domTab()===cur.tab&&(!el||el.getAttribute('aria-disabled')==='true')){G.mode='wait';HL.style.display='none';card(null,'지금은 필요한 물건을 살 수 없어요. 시장의 재고, 짐칸, 돈을 확인해 주세요.','',null);return;}
  if(!el&&cur.k==='C'){G.mode='wait';hideG();G.miss+=250;if(G.miss>25000){g.seen[cur.id]=1;G.cur=null;}return;}
  if(el&&G.scrolled!==el){G.scrolled=el;try{el.scrollIntoView({block:'nearest',inline:'nearest'});}catch(e){}}
  G.mode='show';G.el=el;G.noclick=cur.k==='N'&&!G.tabFix;
  hl(el,true);card(cur.who,tx,cur.k==='N'&&!G.tabFix?(cur.btn||'다음 ▶'):'',el);}
 function guard(e){if(!e.isTrusted||!G||!G.mode||!guiding())return;const tg=e.target;if(!(tg instanceof Element))return;if(tg.closest('#tutG,#jvSOS,#jvSOSw'))return;
  if(G.mode==='show'){if(G.el&&!G.noclick&&G.el.contains(tg))return;/* J 12-19 멈춤 점검: 반짝이는 곳이 다른 창에 가려져 있으면 막지 않음 */if(G.el){const r=G.el.getBoundingClientRect();const top=r.width?document.elementFromPoint(r.x+r.width/2,r.y+r.height/2):null;if(!G.el.isConnected||!r.width||!top||!G.el.contains(top)&&!top.closest('#tutG'))return;}}
- else if(G.mode==='wait'){if(tg.closest(ALLOW_WAIT))return;}
+ else if(G.mode==='wait'){if(tg.closest(ALLOW_WAIT)||G.cur?.marketRecovery&&domTab()==='market'&&tg.closest('#panelIn .pbody'))return;}
  e.stopPropagation();e.stopImmediatePropagation();if(e.cancelable)e.preventDefault();}
 ['pointerdown','mousedown','touchstart','pointerup','mouseup','touchend','click','dblclick','contextmenu'].forEach(t=>window.addEventListener(t,guard,{capture:true,passive:false}));
 window.addEventListener('keydown',e=>{if(!e.isTrusted||!G||!G.mode||!guiding())return;if((window.storyOn&&storyOn())||(window.navOn&&navOn()))return;if(G.mode==='wait'&&document.querySelector('#cjoin[style*="flex"],.hstart,#jvsum'))return;e.stopPropagation();e.stopImmediatePropagation();e.preventDefault();},true);

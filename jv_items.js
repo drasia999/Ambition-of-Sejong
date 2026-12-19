@@ -243,14 +243,26 @@ function soldOut(p,id,q){const s=S();const k=p.ko+'|'+id+'|'+q;return s.itmSold&
 function sell(u){const Q=st();const x=Q.bag.find(b=>b.u===u);if(!x)return;const t=IT[x.id];if(t.leg)return J().toast('전설 아이템은 팔 수 없어요');
  const v=Math.round(priceOf(x)*.5);Q.bag=Q.bag.filter(b=>b!==x);S().gold+=v;ver++;norm();J().toast(`💰 ${nm(x)} 팔기 +${J().NY(v)}`,2000);J().autosave();}
 // ---------- 끼우기 ----------
-function slotsOf(fi){const f=fleetKeys()[fi];const sh=f&&J().SHIP[f.id];return sh?(sh.slots||3):0;}
+function slotsOf(fi){const f=S().fleet?.[fi];const sh=f&&J().SHIP[f.id];return sh?(sh.slots||3):0;}
 function onShip(fi,id){const f=fleetKeys()[fi];return !!(f&&st().bag.some(b=>b.id===id&&b.on&&b.on.k===f.k));}
-function canShip(t,fi){const f=fleetKeys()[fi];const sh=J().SHIP[f.id];if(t.id==='highdeck'&&sh.guns<6)return '화포 6문 이상 배만';if(t.id==='cargo2'&&sh.slots<6)return '장비칸 6칸 이상 배만';return '';}
-function equip(u,tgt){const Q=st();const x=Q.bag.find(b=>b.u===u);if(!x)return;const t=IT[x.id];
- if(t.slot==='ship'){const fi=+tgt;const f=fleetKeys()[fi];if(!f)return;const why=canShip(t,fi);if(why)return J().toast(why);const used=Q.bag.filter(b=>b.on&&b.on.k===f.k).length;if(used>=slotsOf(fi))return J().toast('장비칸이 가득 찼어요');x.on={k:f.k};}
- else if(t.slot==='carry')return;
- else{const old=Q.bag.find(b=>b.on&&b.on.w===tgt&&b.on.s===t.slot);if(old)old.on=null;x.on={w:tgt,s:t.slot};}
- ver++;norm();J().sfx&&J().sfx('ui_click',.6);J().autosave();}
+function canShip(t,fi){const f=S().fleet?.[fi],sh=f&&J().SHIP[f.id];if(!sh)return '이 배를 찾을 수 없어요';if(t.id==='highdeck'&&sh.guns<6)return '화포 6문 이상 배만';if(t.id==='cargo2'&&sh.slots<6)return '장비칸 6칸 이상 배만';return '';}
+function equip(u,tgt,replaceU=0){const Q=st();const x=Q.bag.find(b=>b.u===u),t=x&&IT[x.id];if(!t)return false;
+ const fail=why=>{J().toast(why);return false;};
+ if(t.slot==='ship'){
+  // 모든 조건을 확인한 뒤 한 번에 옮겨야 실패했을 때 양쪽 장비가 그대로 남아요.
+  const fi=+tgt,f=(S().fleet||[])[fi];if(!f)return false;
+  const why=canShip(t,fi);if(why)return fail(why);
+  const old=replaceU?Q.bag.find(b=>b.u===replaceU&&b!==x&&f.k&&b.on?.k===f.k&&IT[b.id]?.slot==='ship'):null;
+  if(replaceU&&!old)return fail('이 배의 장비가 바뀌었어요. 다시 골라 주세요');
+  if(f.k&&x.on?.k===f.k)return fail('이미 이 배에 장착되어 있어요');
+  const used=f.k?Q.bag.filter(b=>b.on?.k===f.k).length:0;
+  if(used-(old?1:0)>=slotsOf(fi))return fail('장비칸이 가득 찼어요');
+  fleetKeys();
+  if(old)old.on=null;
+  x.on={k:f.k};
+ }else if(t.slot==='carry'||!party().includes(tgt))return false;
+ else{const old=Q.bag.find(b=>b.on?.w===tgt&&b.on.s===t.slot);if(old===x)return false;if(old)old.on=null;x.on={w:tgt,s:t.slot};}
+ ver++;norm();J().sfx&&J().sfx('ui_click',.6);J().autosave();return true;}
 function unequip(u){const x=st().bag.find(b=>b.u===u);if(x){x.on=null;ver++;norm();J().autosave();}}
 // ---------- 글 ----------
 function pct(v){return (v>0?'+':'−')+Math.round(Math.abs(v)*100)+'%';}
@@ -299,7 +311,7 @@ function bagHTML(){const Q=st();if(!Q.bag.length)return `<p>아직 아무것도 
  let h=``;
  for(const x of L2){const t=IT[x.id];let b='';
   if(sel===x.u){if(t.slot==='ship')b=fleetKeys().map((f,i)=>`<button class="btn sm main" data-ion="${x.u}:${i}">${i+1}번 ${J().SHIP[f.id].ko}</button>`).join('');else b=party().map(w=>`<button class="btn sm main" data-ion="${x.u}:${w}">${nameOf(w).split(' ')[0]}</button>`).join('');b+=`<button class="btn sm" data-isel="0">취소</button>`;}
-  else{if(t.slot!=='carry')b+=x.on?`<button class="btn sm" data-ioff="${x.u}">빼기</button>`:`<button class="btn sm main" data-isel="${x.u}">끼우기</button>`;if(port&&!t.leg&&t.price)b+=`<button class="btn sm" data-isell="${x.u}">팔기 ${J().NY(Math.round(priceOf(x)*.5))}</button>`;}
+  else{if(t.slot!=='carry')b+=(x.on?`<button class="btn sm" data-ioff="${x.u}">빼기</button>`:'')+`<button class="btn sm main" data-isel="${x.u}">${x.on?'옮기기':'끼우기'}</button>`;if(port&&!t.leg&&t.price)b+=`<button class="btn sm" data-isell="${x.u}">팔기 ${J().NY(Math.round(priceOf(x)*.5))}</button>`;}
   h+=row(x,b);}
  return h;}
 function legendHTML(){
@@ -313,7 +325,7 @@ function legendHTML(){
 function pplHTML(){let h=`<p class="capt">칸을 누르면 그 장비의 능력치·효과가 보여요. 빈 칸을 누르면 물건을 골라요.</p><div class="ppl">`;
  for(const w of party()){const face=`${A0}portraits/jv_pt_${w==='hero'?S().hero:w}.webp`;
   h+=`<div class="pc${pw===w?' on':''}"><h4><img src="${face}" onerror="this.style.visibility='hidden'">${nameOf(w)}</h4>${bodyHTML(w)}`;
-  if(pick&&pick[0]===w){const L2=st().bag.filter(x=>IT[x.id].slot===pick[1]&&!(x.on&&x.on.w===w));h+=`<div style="margin-top:4px"><small class="capt">${SLOTN[pick[1]]} 고르기:</small> ${L2.length?L2.map(x=>`<button class="btn sm main" style="margin:2px" data-ion="${x.u}:${w}">${nm(x)}${x.on?' (다른 사람)':''}</button>`).join(''):`<small>가진 ${SLOTN[pick[1]]}이(가) 없어요</small>`}</div>`;}
+  if(pick&&pick[0]===w){const L2=st().bag.filter(x=>IT[x.id].slot===pick[1]&&!(x.on&&x.on.w===w));h+=`<div style="margin-top:4px"><small class="capt">${SLOTN[pick[1]]} 고르기:</small> ${L2.length?L2.map(x=>`<button class="btn sm main" style="margin:2px" data-ion="${x.u}:${w}">${nm(x)}${x.on?' · '+nameOf(x.on.w)+' 장착 중':''}</button>`).join(''):`<small>가진 ${SLOTN[pick[1]]}이(가) 없어요</small>`}</div>`;}
   h+='</div>';}
  return h+'</div>';}
 // ---------- 몸통 모양 장비판 · 장비 자세히 보기 ----------
@@ -350,7 +362,7 @@ function infoHTML(x){const t=IT[x.id];const L2=fxText(x).split(' · ').filter(Bo
 let ictx=null;
 function showInfo(x,ctx){css();css2();ictx=ctx||{};let d=document.getElementById('jvItd');if(!d){d=document.createElement('div');d.id='jvItd';document.body.appendChild(d);
   d.addEventListener('click',e=>{e.stopPropagation();if(e.target===d)return hideInfo();const b=e.target.closest('[data-id]');if(!b)return;const k=b.dataset.id,c=ictx||{};hideInfo();
-   if(k==='off'&&c.u){unequip(c.u);}else if(k==='chg'&&c.w){if(box&&box.style.display==='flex'){pw=c.w;pick=[c.w,c.sl];tab='ppl';}else{pick=[c.w,c.sl];open('ppl',S().inPort!=null?J().PORTS[S().inPort]:null,c.back,c.w);pick=[c.w,c.sl];}}
+   if(k==='off'&&c.u){const lk=lockWhy();if(lk)return J().toast('🔒 '+lk,2400);unequip(c.u);}else if(k==='chg'&&c.w){if(box&&box.style.display==='flex'){pw=c.w;pick=[c.w,c.sl];tab='ppl';}else{pick=[c.w,c.sl];open('ppl',S().inPort!=null?J().PORTS[S().inPort]:null,c.back,c.w);pick=[c.w,c.sl];}}
    if(box&&box.style.display==='flex')draw();else if(c.redraw)c.redraw();});}
  d.className=x.q===3?'leg':'';const worn=ctx&&ctx.w&&x.on&&x.on.w===ctx.w;
  d.innerHTML=`<div class="dw">${infoHTML(x)}<div class="db">${worn?`<button class="btn sm" data-id="off">빼기</button><button class="btn sm" data-id="chg">바꾸기</button>`:''}<button class="btn sm main" data-id="x">닫기</button></div></div>`;d.style.display='flex';try{J().sfx&&J().sfx('ui_click',.4);}catch(e){}}
@@ -378,6 +390,7 @@ function shopHTML(p){const s=S();const yard=J().yardGrade?J().yardGrade(p):1;let
  if(yard>0)sec(`⚓ 배 장비 (조선소 ${yard}등급)`,shopList(p,true));else h+='<p class="capt">⚓ 배 장비는 조선소가 있는 항구에서 팔아요.</p>';
  return h;}
 function click(e){if(e.target===box)return close();const b=e.target.closest('[data-it],[data-isel],[data-ion],[data-ioff],[data-isell],[data-ibuy],[data-ipick]');if(!b)return;const d=b.dataset;
+ if((d.ion||d.ioff||d.isel||d.isell)&&lockWhy())return J().toast('🔒 '+lockWhy(),2400);
  if(d.it){if(d.it==='x')return close();tab=d.it;sel=null;pick=null;J().sfx&&J().sfx('ui_page',.5);}
  else if(d.isel!=null)sel=+d.isel||null;
  else if(d.ion){const [u,tg]=d.ion.split(':');equip(+u,tg);sel=null;pick=null;}
@@ -431,16 +444,16 @@ function ivCmp(w,cur,sel){// 지금 → 고른 것 끼운 뒤 (실제 계산 경
  const rows=[];b0.forEach((v,i)=>{if(b1[i]!==v)rows.push([ST[i],v,b1[i]]);});const ks=new Set(Object.keys(k0).concat(Object.keys(k1)));for(const k of ks){const a=k0[k]||0,c=k1[k]||0;if(a!==c)rows.push([SKN[k]+' 숙련',a,c]);}
  return rows;}
 function ivHTML(){const w=IV.w,e=eqOf(w),cur=e[IV.sl];const L=st().bag.filter(x=>IT[x.id].slot===IV.sl&&x!==cur).sort((a,b)=>(!!a.on)-(!!b.on)||(b.q===3)-(a.q===3)||b.q-a.q||a.u-b.u);
- const sel=L.find(x=>x.u===IV.sel&&!x.on)||null;const lk=lockWhy();const face=`${A0}portraits/jv_pt_${w==='hero'?S().hero:w}.webp`;
+ const sel=L.find(x=>x.u===IV.sel)||null;const lk=lockWhy();const face=`${A0}portraits/jv_pt_${w==='hero'?S().hero:w}.webp`;
  let h=`<div class="jv-inv"><header class="mast"><img src="${face}" alt="" onerror="this.style.visibility='hidden'"><div><div class="eyebrow">${gradeKo(w)} · ${window.JVPOST?JVPOST.roleOf(w):''}</div><h2>${nameOf(w)}의 장비</h2></div><span class="sp"></span><button class="b" data-ivx="1">✕ 닫기</button>
  <div class="ppl">${party().map(p=>`<button class="${p===w?'on':''}" data-ivw="${p}">${nameOf(p).split(' ')[0]}</button>`).join('')}</div></header><div class="sheet">`;
  h+=`<section class="pane"><div class="kicker">장비 칸</div><h3>${nameOf(w).split(' ')[0]}</h3>${SL4.map(sl=>{const x=e[sl];return `<button class="slot" data-ivslot="${sl}" aria-pressed="${IV.sl===sl}">${x?icon(x):`<span class="iic e" style="width:34px;height:34px">${SLOTI[sl]}</span>`}<span><small>${SLOTN[sl]}</small><b>${x?nm(x):'빈 칸'}</b>${x?`<small>${fxText(x)}</small>`:''}</span><span class="side">${x?'교체 / 해제':'장착'}</span></button>`;}).join('')}<p class="kicker">해제하거나 바꾼 장비는 창고(공용 보관함)로 돌아가요.</p></section>`;
- const free=L.filter(x=>!x.on).length;
- h+=`<section class="pane"><div class="kicker">공용 보관함</div><h3>${SLOTN[IV.sl]} 고르기</h3><p class="kicker">끼울 수 있는 것 ${free}개 · 이 칸에 맞는 장비만 보여요</p>${L.map(x=>`<button class="item" data-ivitem="${x.u}" aria-pressed="${sel===x}" ${x.on?'disabled':''}>${icon(x)}<span><b>${nm(x)}</b> <small>${x.q===3?'전설':QN[x.q]}${x.on?' · '+where(x)+' 착용 중':''}</small><small>${fxText(x)||'능력치 변화 없음'}</small></span></button>`).join('')||`<p>가진 ${SLOTN[IV.sl]}이(가) 없어요. 항구 가게에서 사거나 보상으로 얻어요.</p>`}</section>`;
+ h+=`<section class="pane"><div class="kicker">장착 후보</div><h3>${SLOTN[IV.sl]} 고르기</h3><p class="kicker">이 칸에 맞는 장비 ${L.length}개 · 다른 동료의 장비도 옮길 수 있어요</p>${L.map(x=>`<button class="item" data-ivitem="${x.u}" aria-pressed="${sel===x}">${icon(x)}<span><b>${nm(x)}</b> <small>${x.q===3?'전설':QN[x.q]}${x.on?.w?' · '+nameOf(x.on.w)+' 장착 중':''}</small><small>${fxText(x)||'능력치 변화 없음'}</small></span></button>`).join('')||`<p>가진 ${SLOTN[IV.sl]}이(가) 없어요. 항구 가게에서 사거나 보상으로 얻어요.</p>`}</section>`;
  h+=`<section class="pane compare"><div class="kicker">끼우기 전에 미리 보기</div><h3>능력치 비교</h3><p class="kicker">${cur?nm(cur):'빈 칸'}${sel?' → '+nm(sel):' · 가운데에서 장비를 고르세요'}</p>`;
+ if(sel?.on?.w)h+=`<p class="kicker">이 장비는 ${nameOf(sel.on.w)}에게서 가져와요.${cur?' 지금 장비는 창고로 돌아가요.':''}</p>`;
  if(sel){const rows=ivCmp(w,cur,sel);h+=`<div class="cmp">${rows.map(([k,a,b])=>`<div><b>${k}</b><span>${a} → <b>${b}</b> <span class="${b>a?'pos':b<a?'neg':''}">${b>a?'+':''}${b-a}</span></span></div>`).join('')||'<div><span>숫자로 바뀌는 능력치는 없어요 (특수 효과만)</span></div>'}</div>`;}
  h+=lk?`<p class="lock">🔒 ${lk}</p>`:'';
- h+=`<div class="act">${sel?`<button class="b pri" data-ivdo="eq" ${lk?'disabled':''}>${cur?'교체':'장착'}</button>`:''}${cur?`<button class="b" data-ivdo="off" ${lk?'disabled':''}>해제</button>`:''}</div></section></div>`;
+ h+=`<div class="act">${sel?`<button class="b pri" data-ivdo="eq" ${lk?'disabled':''}>${sel.on?'옮겨 장착':cur?'교체':'장착'}</button>`:''}${cur?`<button class="b" data-ivdo="off" ${lk?'disabled':''}>해제</button>`:''}</div></section></div>`;
  h+=`<section class="fleet"><b>빈 칸 자동장착</b> <span class="kicker" style="color:#e0d5bd">대상 장수 등급:</span><button class="b" data-ivauto="L" ${lk?'disabled':''}>전설만</button><button class="b" data-ivauto="E" ${lk?'disabled':''}>에픽만</button><button class="b" data-ivauto="LE" ${lk?'disabled':''}>전설 + 에픽</button><span style="width:10px"></span><button class="b" data-ivauto="ship" ${lk?'disabled':''}>⚓ 배 빈 칸 자동장착</button><small style="color:#e0d5bd">이미 낀 장비는 그대로 두고, 아무도 안 쓰는 장비만 빈 칸에 넣어요. 장수 등급 기준이고 장비 등급으로 거르지 않아요 (주인공은 에픽에 들어가요).</small></section>`;
  return h+`<p class="status" role="status" aria-live="polite">${IV.msg||''}</p></div>`;}
 function ivDraw(){let d=document.getElementById('jvInv');if(!d){invCss();css2();d=document.createElement('div');d.id='jvInv';document.body.appendChild(d);d.addEventListener('click',ivClick);}d.innerHTML=ivHTML();d.style.display='flex';}
@@ -453,9 +466,11 @@ function ivClick(e){e.stopPropagation();const d=document.getElementById('jvInv')
  else if(t.ivitem){IV.sel=+t.ivitem;}
  else if(t.ivdo){const lk=lockWhy();if(lk)IV.msg='🔒 '+lk;else{const w=IV.w,cur=eqOf(w)[IV.sl];
    if(t.ivdo==='off'){if(cur){unequip(cur.u);IV.msg=`${nm(cur)} 해제 · 창고로 돌아갔어요`;}}
-   else{const x=st().bag.find(v=>v.u===IV.sel);// 끼우기 직전 다시 검사: 있는지·칸·아무도 안 쓰는지·일행인지
-    if(!x)IV.msg='그 장비가 없어요';else if(IT[x.id].slot!==IV.sl)IV.msg='이 칸에 맞지 않는 장비예요';else if(x.on)IV.msg=`${where(x)}에서 쓰는 중이라 끼울 수 없어요`;else if(!party().includes(w))IV.msg='지금 일행이 아니에요';
-    else{equip(x.u,w);IV.msg=`${nm(x)} ${cur?'교체':'장착'}${cur?` · ${jo(nm(cur),'은','는')} 창고로`:''}`;}}
+   else{const x=st().bag.find(v=>v.u===IV.sel);
+    if(!x)IV.msg='그 장비가 없어요';else if(IT[x.id]?.slot!==IV.sl)IV.msg='이 칸에 맞지 않는 장비예요';else if(!party().includes(w))IV.msg='지금 일행이 아니에요';
+    else{const from=x.on?.w&&nameOf(x.on.w);
+     if(equip(x.u,w))IV.msg=`${nm(x)} ${from?from+'에게서 옮겨 장착':cur?'교체':'장착'}${cur?` · ${jo(nm(cur),'은','는')} 창고로`:''}`;
+     else IV.msg='그 장비를 지금 끼울 수 없어요';}}
    IV.sel=null;try{J().FS&&J().FS();}catch(z){}}}
  else if(t.ivauto){const lk=lockWhy();if(lk)IV.msg='🔒 '+lk;else if(t.ivauto==='ship'){const r=autoShips();IV.msg=r.length?'⚓ '+r.map(([fi,x])=>`${fiKo(fi)} ${J().SHIP[fleetKeys()[fi].id].ko}: ${nm(x)}`).join(' · '):'⚓ 넣을 배 장비가 없거나 빈 칸이 없어요 (바뀐 것 없음)';}
   else{const r=autoPeople(t.ivauto);IV.msg=r.length?'🧍 '+r.map(([w,x])=>`${nameOf(w).split(' ')[0]}: ${SLOTN[IT[x.id].slot]} ${nm(x)}`).join(' · '):'🧍 바뀐 것 없음 — 빈 칸에 맞는 안 쓰는 장비가 없어요';}}
@@ -482,28 +497,30 @@ function autoShips(){if(lockWhy())return [];norm();const fl=fleetKeys(),out=[];c
  for(const x of items()){let bf=-1,bg=0;for(let fi=1;fi<fl.length;fi++){if(free(fi)<=0||canShip(IT[x.id],fi))continue;const g=gainShip(fi,x);if(g>bg+1e-9){bg=g;bf=fi;}}if(bf>0){x.on={k:fl[bf].k};out.push([bf,x]);}}
  if(out.length){ver++;norm();J().autosave();}return out;}
 // 배 정보 창 안 「⚓ 배 장비」: 칸마다 장착 / 교체·해제, 맞는 물건과 이 배 수치 변화
-let SG=null; // {fi,slot}
+let SG=null; // {k,slot}
 function fxDiff(fi,ch){const b=shipFx(fi).fx,a=sim(ch,()=>shipFx(fi).fx);const r=[];for(const k in FXN){if(Math.abs(a[k]-b[k])<1e-9)continue;const f=v=>k==='rng'?'+'+v+'칸':pct(v||0).replace('−0%','0%');r.push(`${FXN[k]} ${b[k]?f(b[k]):'0'} → <b>${a[k]?f(a[k]):'0'}</b>`);}return r.join(' · ');}
 function shipGearHTML(fi){invCss();const fl=fleetKeys(),f=fl[fi];if(!f)return '';const sh=J().SHIP[f.id];const on=st().bag.filter(x=>x.on&&x.on.k===f.k);const n=sh.slots||3;const lk=lockWhy();
- let h=`<div class="jv-inv sgear" data-sgfi="${fi}"><div class="sgh"><b>⚓ 배 장비</b> <small>${on.length}/${n}칸 · ${fi===0?'기함':(fi+1)+'번 배'}</small></div>`;
- for(let i=0;i<n;i++){const x=on[i];const pk=SG&&SG.fi===fi&&SG.slot===i;
+ let h=`<div class="jv-inv sgear" data-sgfi="${fi}" data-sgkey="${f.k}"><div class="sgh"><b>⚓ 배 장비</b> <small>${on.length}/${n}칸 · ${fi===0?'기함':(fi+1)+'번 배'}</small></div>`;
+ for(let i=0;i<n;i++){const x=on[i];const pk=SG&&SG.k===f.k&&SG.slot===i;
   h+=x?`<div class="slot" style="cursor:default">${icon(x)}<span><b>${nm(x)}</b><small>${fxText(x)||IT[x.id].desc}</small></span><span><button class="b" data-sgpick="${fi}:${i}" ${lk?'disabled':''}>교체</button> <button class="b" data-sgoff="${fi}:${x.u}" ${lk?'disabled':''}>해제</button></span></div>`
    :`<div class="slot" style="cursor:default"><span class="iic e" style="width:34px;height:34px">⚓</span><span><b>빈 칸</b><small>${i+1}번째 칸</small></span><button class="b pri" data-sgpick="${fi}:${i}" ${lk?'disabled':''}>장착</button></div>`;
-  if(pk&&!lk){const L=st().bag.filter(y=>IT[y.id].slot==='ship'&&y!==x).sort((a,b)=>(!!a.on)-(!!b.on)||IT[b.id].price-IT[a.id].price||a.u-b.u);
-   h+=`<div style="margin:0 0 8px 14px">${L.map(y=>{const why=y.on?where(y)+'에 끼워져 있음':canShip(IT[y.id],fi);const ch=x?[[x,null],[y,{k:f.k}]]:[[y,{k:f.k}]];
-    return `<button class="item" data-sgeq="${fi}:${y.u}:${x?x.u:0}" ${why?'disabled':''}>${icon(y)}<span><b>${nm(y)}</b><small>${why?'🔒 '+why:(fxDiff(fi,ch)||IT[y.id].desc)}</small></span></button>`;}).join('')||'<p class="kicker">가진 배 장비가 없어요. 조선소 있는 항구 가게에서 사요.</p>'}<button class="b" data-sgpick="-1:-1">닫기</button></div>`;}}
+  if(pk&&!lk){const L=st().bag.filter(y=>IT[y.id].slot==='ship'&&y.on?.k!==f.k).sort((a,b)=>(!!a.on)-(!!b.on)||IT[b.id].price-IT[a.id].price||a.u-b.u);
+   h+=`<div style="margin:0 0 8px 14px">${L.map(y=>{const why=canShip(IT[y.id],fi);const ch=x?[[x,null],[y,{k:f.k}]]:[[y,{k:f.k}]];
+    return `<button class="item" data-sgeq="${fi}:${y.u}:${x?x.u:0}" ${why?'disabled':''}>${icon(y)}<span><b>${nm(y)}</b>${y.on?.k?`<small>${where(y)} 장착 중 · 옮겨 장착</small>`:''}<small>${why?'🔒 '+why:(fxDiff(fi,ch)||IT[y.id].desc)}</small></span></button>`;}).join('')||'<p class="kicker">가진 배 장비가 없어요. 조선소 있는 항구 가게에서 사요.</p>'}<button class="b" data-sgpick="-1:-1">닫기</button></div>`;}}
  if(lk)h+=`<p class="lock">🔒 ${lk}</p>`;
  const {fx,raw}=shipFx(fi);const parts=Object.keys(FXN).filter(k=>raw[k]).map(k=>`${FXN[k]} ${k==='rng'?'+'+fx[k]+'칸':pct(fx[k])}`);
  return h+`<small class="kicker">이 배 합계: ${parts.length?parts.join(' · '):'없음'}</small></div>`;}
 function sgRedraw(fi){const c=document.querySelector(`.jv-inv.sgear[data-sgfi="${fi}"]`);if(c)c.outerHTML=shipGearHTML(fi);}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-sgpick],[data-sgeq],[data-sgoff]');if(!b||!S())return;e.stopPropagation();if(b.disabled)return;const d=b.dataset;const fi0=+(b.closest('[data-sgfi]')||{dataset:{sgfi:0}}).dataset.sgfi;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-sgpick],[data-sgeq],[data-sgoff]');if(!b||!S())return;e.stopPropagation();if(b.disabled)return;const d=b.dataset;const panel=b.closest('[data-sgfi]');if(!panel)return;const fi0=+panel.dataset.sgfi;
+ if(S().fleet?.[fi0]?.k!==panel.dataset.sgkey)return sgRedraw(fi0);
  const lk=lockWhy();if(lk&&!d.sgpick){J().toast('🔒 '+lk,2400);return sgRedraw(fi0);}
- if(d.sgpick){const [fi,i]=d.sgpick.split(':').map(Number);SG=fi<0?null:(SG&&SG.fi===fi&&SG.slot===i?null:{fi,slot:i});return sgRedraw(fi0);}
- if(d.sgoff){const [fi,u]=d.sgoff.split(':').map(Number);const x=st().bag.find(v=>v.u===u);if(x&&x.on&&x.on.k===fleetKeys()[fi].k){unequip(u);J().toast(`${nm(x)} 해제 · 창고로`,1800);}SG=null;try{J().FS();}catch(z){}return sgRedraw(fi);}
- if(d.sgeq){const [fi,u,ou]=d.sgeq.split(':').map(Number);const f=fleetKeys()[fi];const x=st().bag.find(v=>v.u===u),old=ou?st().bag.find(v=>v.u===ou):null;
-  // 끼우기 직전 다시 검사
-  if(!f||!x||IT[x.id].slot!=='ship'||x.on){J().toast('그 장비는 지금 끼울 수 없어요',1800);SG=null;return sgRedraw(fi);}const why=canShip(IT[x.id],fi);if(why){J().toast(why);return sgRedraw(fi);}
-  if(old&&old.on&&old.on.k===f.k)old.on=null;equip(u,fi);J().toast(`⚓ ${nm(x)} ${old?'교체 · '+jo(nm(old),'은','는')+' 창고로':'장착'}`,2000);SG=null;try{J().FS();}catch(z){}return sgRedraw(fi);}},true);
+ if(d.sgpick){const [fi,i]=d.sgpick.split(':').map(Number);const f=fleetKeys()[fi];SG=!f||(SG&&SG.k===f.k&&SG.slot===i)?null:{k:f.k,slot:i};return sgRedraw(fi0);}
+ if(d.sgoff){const [fi,u]=d.sgoff.split(':').map(Number);const x=st().bag.find(v=>v.u===u),f=fleetKeys()[fi];if(f&&x&&x.on?.k===f.k){unequip(u);J().toast(`${nm(x)} 해제 · 창고로`,1800);}SG=null;try{J().FS();}catch(z){}return sgRedraw(fi);}
+ if(d.sgeq){const [fi,u,ou]=d.sgeq.split(':').map(Number);const f=S().fleet?.[fi];const x=st().bag.find(v=>v.u===u),old=ou?st().bag.find(v=>v.u===ou):null;
+  if(!f||!x||IT[x.id]?.slot!=='ship'){J().toast('그 장비는 지금 끼울 수 없어요',1800);return sgRedraw(fi);}
+  const from=x.on?.k&&where(x);
+  if(!equip(u,fi,ou))return sgRedraw(fi);
+  J().toast(`⚓ ${nm(x)} ${from?from+'에서 옮겨 장착':old?'교체':'장착'}${old?' · '+jo(nm(old),'은','는')+' 창고로':''}`,2000);SG=null;try{J().FS();}catch(z){}return sgRedraw(fi);}},true);
 try{invCss();}catch(e){}
-window.JVITEM={openInv,closeInv,autoPeople,autoShips,shipGearHTML,lockWhy,fit,gainShip,IT,onShip,L,give,reward,stB,skB,eqOf,shipFx,applyFS,stormRed,fatRed,affMul,fameMul,xpMul,morB,preB,melB,priceFx,tradeSrc,duelFx,open,close,portCard,charHTML,showInfo,hideInfo,bodyHTML,shopList,buy,sell,equip,unequip,norm,carried,get ver(){return ver}};
+window.JVITEM={fleetKeys,openInv,closeInv,autoPeople,autoShips,shipGearHTML,lockWhy,fit,gainShip,IT,onShip,L,give,reward,stB,skB,eqOf,shipFx,applyFS,stormRed,fatRed,affMul,fameMul,xpMul,morB,preB,melB,priceFx,tradeSrc,duelFx,open,close,portCard,charHTML,showInfo,hideInfo,bodyHTML,shopList,buy,sell,equip,unequip,norm,carried,get ver(){return ver}};
 })();
