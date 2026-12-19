@@ -568,7 +568,7 @@ const ROLES=[['선장',0],['항해사',2],['갑판장',1],['포수',2],['측량�
 const RSKN={'선장':['nav'],'항해사':['nav','sur'],'갑판장':['mel','rep'],'포수':['gun'],'측량사':['sur'],'기함 교역상':['trd','dip'],'기함 선의':['med'],'관측수':['sur']};
 function eyeTr(role){const x=Math.random();if(role==='관측수')return [x<.2?'eye2':'eye1'];if((role==='측량사'||role==='항해사')&&x<.15)return ['eye1'];return [];} // ★ J 12-19 노멀 관측 특기 확률
 function cul(region){return region===1?'joseon':region===2?'japan':region<=6?'ming':region<=10?'south':region<=12?'arab':'euro';}
-const OBSPT={joseon:'n_obs_joseon',japan:'n_obs_japan',euro:'n_obs_euro'}; // v4.9 관측수 반신 (명·남양·아랍은 측량사 그림)
+const OBSPT={joseon:'n_obs_joseon',japan:'n_obs_japan',euro:'n_obs_euro',ming:'n_obs_ming',south:'n_obs_south',arab:'n_obs_arab'}; // v4.9 관측수 반신 + 시온 12-19 명·남양·아랍
 function ptFor(cu,role){const E=['joseon','japan','ming'].includes(cu),side=E?'east':'west';
  if(role==='갑판장')return `n_${side}_boatswain`;if(role==='포수')return `n_${side}_gunner`;if(role==='관측수'&&OBSPT[cu])return OBSPT[cu];if(role==='측량사'||role==='관측수')return `n_${side}_surveyor`;
  if(role==='항해사')return E?`n_${cu}_navigator`:'n_pirate_navigator';if(role==='기함 교역상')return E||cu==='euro'?`n_${cu}_merchant`:'n_guild_master';
