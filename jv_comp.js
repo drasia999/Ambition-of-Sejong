@@ -229,8 +229,26 @@ function cards(p,tab){const s=S();if(!s||!JV.HEROES)return '';let h='';const lis
    const where=!needOk(q)?'이야기를 따라가면 만나요':here?(q.tab==='main'?'이 화면':`「${{inn:'주막',train:'수련소',save:'저장',market:'시장',supply:'보급'}[q.tab]}」 탭`):`「${q.port}」 항구${q.near?' (가까움)':''}`;
    return `<div class="cqs${d?' ok':''}"><img class="g${grade(q.id)}" src="${A0}portraits/jv_pt_${C[q.id].pt||q.id}.webp" alt=""><span><b>${c.ko}</b>${grTag(q.id)} <small>${c.role}</small><br><small>${d?'✅ 합류':`📍 ${where} — ${q.t}`}</small></span>${!d&&here&&q.tab!=='main'?`<button class="btn sm" data-tab="${q.tab}">가기</button>`:''}</div>`;}).join('')+'</div>';}}
  return h;}
+// J 12-19: 합류할 때 장비를 들고 옴 — 에픽 1개(앞의 것), 전설 2개 (인물·시대·직책에 맞춰 고름, 망원경은 주지 않음)
+const JGEAR={madoseok:['dujeong','hwando'],choiyeon:['pyeonjeon'],hyeonildo:['abacus'],goeunhae:['eomsim'],hansodam:['medbook'],yunharin:['sogan'],parkmujin:['hwando'],danbi:['pyeonjeon'],hanseol:['ssanggeom'],yeomunhui:['norigae'],
+ jangyeongsil:['sogan','hyangnang'],icheon:['sogan','dujeong'],yisunji:['sogan','hyangnang'],jeonginji:['norigae','sogan'],yijongmu:['dujeong','hwando'],kimjongseo:['jangeom','dujeong'],yisunsin:['ssanggeom','dujeong'],
+ jangbogo:['jangeom','abacus'],kanggamchan:['chart','dujeong'],euljimundeok:['jangeom','dujeong'],kimyusin:['jangeom','eomsim'],yeongaesomun:['ssanggeom','dujeong'],gyebaek:['jangeom','eomsim'],seondeok:['sogan','norigae'],bidam:['jangeom','eomsim'],
+ choeyeong:['jangeom','dujeong'],choemuseon:['ladle','eomsim'],yiye:['chart','norigae'],cheokjungyeong:['jangeom','dujeong'],
+ kurobe:['sounding'],dogen:['medbook'],oritsu:['abacus'],tsukishimarei:['wakizashi'],minaseshino:['katana'],iwaisosuke:['abacus'],murakami:['katana','domaru'],sosadamori:['beads','abacus'],kukiyoshitaka:['katana','domaru'],
+ nakandakarichiru:['chart'],shohashi:['pearl','abacus'],ushi:['talisman'],soun:['ladle'],
+ cailong:['miaodao'],pengxiulan:['sounding'],suyao:['abacus'],luqingying:['miaodao'],xulan:['hyangnang'],zhenghe:['chart','talisman'],mahuan:['chart','pearl'],wangjinghong:['sounding','talisman'],qijiguang:['miaodao','myeongap'],
+ zhengchenggong:['katana','myeongap'],yudayou:['miaodao','myeongap'],chenzuyi:['miaodao','tigerband'],wangzhi:['abacus','wakizashi'],matteoricci:['chart','beads'],
+ tranthihoa:['ladle'],lequang:['sounding'],gajahmada:['kris','pearl'],parameswara:['kris','pearl'],sari:['knotbook'],nuraini:['pearl'],
+ ibnbattuta:['chart','jambiya'],ibnmajid:['astrolabe','jambiya'],laila:['medbook'],hasan:['coral'],zainab:['abacus'],yusuf:['jambiya'],amina:['knotbook'],vikram:['ladle'],vijayan:['sounding'],
+ kunjali:['jambiya','chain'],turgutreis:['jambiya','chain'],barbarossa:['jambiya','chain'],pirireis:['chart','jambiya'],
+ diogo:['arming'],beatriz:['astrolabe'],afonso:['chart'],tibbot:['maingauche'],maeve:['talisman'],hugh:['ladle'],elenabardi:['abacus'],ingrid:['sounding'],
+ gileanes:['astrolabe','arming'],niccolo:['abacus','pearl'],graceomalley:['arming','pearl'],columbus:['astrolabe','arming'],vascodagama:['astrolabe','arming'],drake:['arming','chart'],davinci:['carptools','arming'],
+ albuquerque:['arming','chain'],magellan:['astrolabe','arming'],stortebeker:['arming','talisman'],henrique:['chart','arming']};
+function joinGear(id){try{const c=C[id];if(!c||c.gr==='N'||!window.JVITEM)return '';const S0=S();S0.jgear=S0.jgear||{};if(S0.jgear[id])return '';S0.jgear[id]=1;
+ const L=(JGEAR[id]||[]).slice(0,grade(id)==='L'?2:1);const got=[];for(const it of L){const x=JVITEM.give(it,0,1);if(!x)continue;JVITEM.equip(x.u,id);got.push((JVITEM.IT[it]||{}).ko||it);}
+ return got.length?`🎒 들고 온 장비: ${got.join(', ')} (이미 끼고 있어요)`:'';}catch(e){return '';}}
 function join(id,aff,extra){try{window.JV&&JV.sfx&&JV.sfx('join_party',.8);}catch(e){}if(has(id))return;const go=()=>join0(id,aff,extra);if(window.JVSTORY&&!/관리자/.test(extra||''))JVSTORY.joinScene(id,go);else go();}
-function join0(id,aff,extra){const c=C[id];if(window.JVSTORY)aff=Math.max(20,Math.min(100,aff+JVSTORY.preAff(id)));party().push({id,aff});JV.sfx('ui_levelup',.8);JV.autosave();
+function join0(id,aff,extra){const c=C[id];if(window.JVSTORY)aff=Math.max(20,Math.min(100,aff+JVSTORY.preAff(id)));party().push({id,aff});{const g=joinGear(id);if(g)extra=(extra?extra+'<br>':'')+g;}JV.sfx('ui_levelup',.8);JV.autosave();
  const o=document.getElementById('cjoin');o.innerHTML=`<div class="cjbox"><img class="g${grade(id)}" src="${A0}portraits/jv_pt_${C[id].pt||id}.webp" alt=""><div><small>동료 합류</small><h3>${c.ko}</h3><p class="cjr">${c.role} · ${c.who}</p><p class="cjl">「${C[id].line||Qline(id)||'잘 부탁하오. 함께 바다로 나가 봅시다.'}」</p>${extra?`<p class="cjx">${extra}</p>`:''}<p class="cjs">통솔 ${c.st[0]} · 무력 ${c.st[1]} · 지력 ${c.st[2]} · 매력 ${c.st[3]} · 체력 ${c.st[4]} (합 ${c.st.reduce((a,b)=>a+b,0)})<br>${c.skill}<br>호감도 ${aff}</p><button class="btn main" data-cjok="1">좋아요</button></div></div>`;o.style.display='flex';}
 function Qline(id){for(const h in Q)for(const q of Q[h])if(q.id===id)return q.line;return '';}
 function act(key){const s=S();const [id,k]=key.split('|');const q=qs().find(x=>x.id===id);if(!q||has(id))return;const a=k.split(':');const c=C[id];

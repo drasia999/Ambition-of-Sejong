@@ -56,9 +56,12 @@ const CT={
  chenzuyi:{tr:["sword2", "fleet1", "vanguard", "fire"],lang:["중국어(광동어)", "말레이어"]},
  wangzhi:{tr:["trade2", "fleet1", "charm", "haggle", "read"],lang:["중국어(관화)", "일본어"]},
  barbarossa:{tr:["u_barb", "fleet2", "sword2", "fire", "braveman", "vanguard", "storm1"],lang:["튀르크어", "아랍어", "이탈리아어"]}};
+// J 12-19: 관측 특기(👁) — 역사에서 멀리 보고 잘 찾아낸 인물 (보는 거리는 특기·도구로만 정함)
+{const EYE={eye3:['yisunji','ibnmajid','seondeok'],eye2:['jangyeongsil','pirireis','columbus','magellan','yunharin','beatriz','nakandakarichiru'],eye1:['mahuan','gileanes','vascodagama','matteoricci','henrique','ushi','laila','ibnbattuta']};
+ for(const k in EYE)for(const id of EYE[k]){const c=CT[id]=CT[id]||{tr:[]};if(!c.tr.includes(k))c.tr.push(k);}}
 // 직책별 처음 숙련
 const LEGSK={yisunsin:{nav:70,gun:75,mel:65,rep:40}}; // ★ 이순신 숙련 시작값
-const RSK={'선장':{nav:40,mel:30,gun:25},'측량사':{sur:45,nav:25},'갑판장':{mel:40,rep:30,nav:15},'포수':{gun:45,rep:20},'항해사':{nav:45,sur:25},'기함 교역상':{trd:45,dip:20},'기함 선의':{med:50,mel:20},'기함 외교관':{dip:45,trd:25}};
+const RSK={'선장':{nav:40,mel:30,gun:25},'측량사':{sur:45,nav:25},'갑판장':{mel:40,rep:30,nav:15},'포수':{gun:45,rep:20},'항해사':{nav:45,sur:25},'기함 교역상':{trd:45,dip:20},'기함 선의':{med:50,mel:20},'기함 외교관':{dip:45,trd:25},'관측수':{sur:35,nav:20}};
 function compSkill(id){const c=window.JVCOMP&&JVCOMP.C[id];const b={nav:10,sur:8,gun:8,mel:10,trd:8,dip:8,rep:8,med:5};const o=Object.assign(b,(c&&RSK[c.role])||{},LEGSK[id]||{});for(const k in o)o[k]*=10;return o;} // 숙련 0~1000
 // 업적: 계열, 무엇을 세나, 문턱 ★/★★/★★★ (★ 짱쌤 확인 전)
 const ACH=[
@@ -85,13 +88,13 @@ function price(t){const x=ser(t);return x?(x[1]===1?500:3000):600;}
 function hsh(str){let h=7;for(const c of str)h=(h*31+c.charCodeAt(0))>>>0;return h;}
 function stockAt(p){const all=Object.keys(T());const lo=all.filter(t=>tier(t)==='하'),mid=all.filter(t=>tier(t)==='중');const g=(JV.yardGrade?JV.yardGrade(p):2);if(!g)return[];
  const pick=(arr,n,k)=>arr.slice().sort((a,b)=>hsh(p.ko+a+k)-hsh(p.ko+b+k)).slice(0,n);return pick(lo,g>=3?12:g>=2?9:6,'l').concat(g>=3?pick(mid,6,'m'):g>=2?pick(mid,2,'m'):[]);}
-const SER=/^(survey|wind|storm|gun|fleet|sword|gise|anchor|trade|diplo|lead)([123])$/;
+const SER=/^(eye|survey|wind|storm|gun|fleet|sword|gise|anchor|trade|diplo|lead)([123])$/;
 function ser(t){const m=SER.exec(t);return m?[m[1],+m[2]]:null;}
 function init(){const s=S();if(!s)return null;if(!s.traits)s.traits=((window.JV_TSTART||{})[s.hero]||[]).slice();if(!s.tbook)s.tbook=[];if(!s.ctr)s.ctr={};if(!s.trm)s.trm={};if(!s.tlearn)s.tlearn=[];
  if(!s.ach){s.ach={};for(const t of s.traits){const x=ser(t);if(x)s.ach[x[0]]=Math.max(s.ach[x[0]]||0,x[1]);}}if(s.tday==null)s.tday=s.day;return s;}
 // 그 사람의 특성칸: [특성, 고정?, 수련 중이면 그 수련 기록]  who = 'hero' 또는 동료 id
 function list(who){const s=init();if(!s)return[];let r;if(who==='hero')r=s.traits.map(t=>[t,(T()[t]||[])[1]==='고유',null]);
- else{const base=(CT[who]||{tr:[]}).tr,given=s.ctr[who]||[];const gs=given.map(ser).filter(Boolean);
+ else{const base=(CT[who]||{tr:((window.JVCOMP&&JVCOMP.C[who])||{}).tr||[]}).tr,given=s.ctr[who]||[];const gs=given.map(ser).filter(Boolean);
   r=base.filter(t=>{const x=ser(t);return !(x&&gs.some(g=>g[0]===x[0]&&g[1]>x[1]));}).map(t=>[t,true,null]).concat(given.map(t=>[t,false,null]));}
  return r.concat(s.tlearn.filter(l=>l.who===who).map(l=>[l.t,false,l]));}
 function learned(who){return list(who).filter(x=>!x[2]);}
