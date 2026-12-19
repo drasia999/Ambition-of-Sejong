@@ -148,9 +148,7 @@ op_haeram_6:{bg:'gyeonggang',bgm:'tavern_east',s:[
  ['thug','뭐야, 관복이네? 관상감 나리는 별이나 볼 것이지.'],
  ['madoseok','……나리, 물러나시오. 이건 뱃놈들 일이오.'],
  ['haeram:a','내 배에서 노 저을 사람들이오. 그럼 내 일이지.'],
- {ch:[{t:'⚔ 왈패 우두머리와 겨룬다',end:'act:madoseok|duel:thug'},
-      {t:'💰 품삯 50냥을 대신 내 준다',end:'act:madoseok|pay:50'},
-      {t:'…… 지금은 물러난다 (주막에서 다시)',end:'later'}]}]},
+ {ch:[{t:'⚔ 왈패 우두머리와 겨룬다',end:'act:madoseok|duel:thug'}]}]},
 // ----- 해람 동료 합류 -----
 join_madoseok:{bg:'tavern_joseon',bgm:'tavern_east',s:[
  ['madoseok','(이마의 피를 소매로 훔친다) 하, 관상감 나리가 생각보다 배짱이 있구려.'],
@@ -289,9 +287,7 @@ op_akane_5:{bg:'tavern_japan',bgm:'tavern_east',s:[
  ['dogen','그럼 이기되 죽이지는 마시오. 그럴 수 있겠소?'],
  ['akane','……중이 칼 쓰는 법을 아는 것처럼 말하네.'],
  ['dogen','(희미하게 웃는다) 예전엔 나도 칼을 썼소.'],
- {ch:[{t:'⚔ 떠돌이 검객과 겨룬다 (베지 않고)',end:'act:dogen|duel:ronin'},
-      {t:'💰 다친 사람들 약값 80냥을 낸다',end:'act:dogen|pay:80'},
-      {t:'…… 지금은 지나친다 (주막에서 다시)',end:'later'}]}]},
+ {ch:[{t:'⚔ 떠돌이 검객과 겨룬다 (베지 않고)',end:'act:dogen|duel:ronin'}]}]},
 join_kurobe:{bg:'akama_dock',bgm:'port_japan',s:[
  ['kurobe','식량, 물, 가득. 이제야 배 같구려.'],
  ['kurobe','아가씨, 출항 전에 하나 말씀드리지요. 아버님 마지막 항해 때, 하카타 상단 배가 뒤를 따라왔소.'],
@@ -361,9 +357,7 @@ op_lin_4:{bg:'quanzhou_dock',bgm:'tavern_east',s:[
  ['cailong','하나는 물에 있소.'],
  ['guard','이놈들, 둘 다 관아로 끌고 가 주마!'],
  ['cailong','대인, 저놈부터 눕히시오. 뒤는 내가 막겠소. ……통사 주먹이 어떤지 늘 궁금했소.'],
- {ch:[{t:'⚔ 졸개와 겨룬다',end:'act:cailong|duel:thug'},
-      {t:'💰 뇌물 100냥으로 돌려보낸다',end:'act:cailong|pay:100'},
-      {t:'…… 지금은 피한다 (주막에서 다시)',end:'later'}]}]},
+ {ch:[{t:'⚔ 졸개와 겨룬다',end:'act:cailong|duel:thug'}]}]},
 join_cailong:{bg:'quanzhou_dock',bgm:'port_ming',s:[
  ['cailong','(졸개를 부두 아래로 굴려 보내며) 통사 주먹, 생각보다 쓸 만하구려.'],
  ['cailong','청화호 해병 차이 룽. 정화 대인 배에서 칠 년. 통사 나리가 아랍 상인들한테 바가지 씌우는 걸 늘 옆에서 봤지.'],

@@ -637,7 +637,8 @@ function pIdx(n){const p=J().PORTS.find(x=>x.ko===n);return p?p.i:null;}
 function bust(id){const c=C()[id];return tkSrc(c)||face(id);}
 function meetWin(id,head,lines,btns){const c=C()[id];document.querySelector('.rcw')?.remove();
  document.body.insertAdjacentHTML('beforeend',`<div class="awask rcw"><div class="pcard rcmeet" style="max-width:560px;max-height:92vh;overflow:auto"><div class="rcmh"><img class="${gcl(id)}" src="${bust(id)}" alt=""><div><b style="font-size:18px">${head}</b><br><b>${c.ko}</b>${gtag(id)} <small>${c.role} · ${c.who.split(' · ')[0]}</small>${lines.map(l=>`<p>${l}</p>`).join('')}</div></div>${btns||''}<div class="row" style="justify-content:center"><button class="btn${btns?'':' main'}" data-rcx="1">${btns?'나중에':'닫기'}</button></div></div></div>`);}
-function onPort(p){const s=S();if(!s||!p)return;tick();const r=R();for(const id of list()){if(has(id)||r.ev[id]!=null)continue;const L=LG[id];if(L.hero||!Object.keys(L.c||{}).length)continue;if(!L.rg.includes(p.region)||!cond(id).ok)continue;
+function onPort(p){const s=S();if(!s||!p)return;if(window.JVTUT&&JVTUT.guiding&&JVTUT.guiding())return; // 강제 튜토리얼 중엔 손님 안 옴
+ tick();const r=R();for(const id of list()){if(has(id)||r.ev[id]!=null)continue;const L=LG[id];if(L.hero||!Object.keys(L.c||{}).length)continue;if(!L.rg.includes(p.region)||!cond(id).ok)continue;
  r.ev[id]=s.day;r.at[id]=p.i;r.met[id]=r.met[id]||s.day;r.mv[id]=s.day+rnd(MOVE[0],MOVE[1]);
  const show=()=>{if(S().inPort!==p.i)return;if(window.JVSTORY&&JVSTORY.running||(J().evWait&&J().evWait()))return setTimeout(show,1500);
   meetWin(id,'🧭 주막에 손님이 왔어요',[`<small>당신 이름을 듣고 ${iga(C()[id].ko)} ${p.ko} 주막으로 찾아왔어요.</small>`,`「${L.l||'함께 가겠소.'}」`],`<div class="row" style="justify-content:center;flex-wrap:wrap">${L.m.map(m=>mBtn(id,m)).join(' ')}</div>`);};
@@ -4937,7 +4938,9 @@ const LS={
  tier:[NAV,'🌊 새 바다',['투자 덕분에 새 바다가 열렸어요.','먼 바다일수록 보급을 넉넉히 싣고, 항해사 말을 잘 들으세요.']]
 };
 const CORE=['nav','trd','war'];
-function T(){const s=S();if(!s)return null;if(!s.tut){s.tut={d:{},stone:0,got:0};if((s.day||0)>60){CORE.forEach(k=>s.tut.d[k]=1);s.tut.old=1;}}return s.tut;}
+function T(){const s=S();if(!s)return null;if(!s.tut){s.tut={d:{},stone:0,got:0};if((s.day||0)>60){CORE.forEach(k=>s.tut.d[k]=1);s.tut.old=1;}}
+ // v0.34 강제 튜토리얼: 새 게임(첫날·동료 없음)만. 옛 저장은 건너뜀
+ if(!s.tut.g)s.tut.g=((s.day||0)<=1&&!(s.party||[]).length&&!s.tut.old)?{seen:{}}:{done:1};return s.tut;}
 function busy(){return (window.storyOn&&storyOn())||(window.JV&&JV.evWait&&JV.evWait()&&!(window.navOn&&navOn()))||!!document.querySelector('.awask,#jvsum.on,#tutC,#stoneW');}
 // 핵심 수업 3개는 그 일을 맡은 동료가 합류할 때까지 기다림(20일 지나면 다른 처음 동료가 대신). 나머지는 있는 처음 동료가.
 function teacher(k){const s=S(),L=TEACH[s.hero]||[],i=LS[k][0];const has=id=>window.JVCOMP&&JVCOMP.has(id);
@@ -4974,6 +4977,7 @@ function tick(){const s=S();if(!s||!s.hero||!TEACH[s.hero])return;const t=T();if
  if(nav)want('war');if(duel)want('duel');
  const fl=(s.fleet||[]).length;if(lastFleet!=null&&fl>=2&&lastFleet<2)want('fleet');lastFleet=fl;
  const tr=s.tier||0;if(lastTier!=null&&tr>lastTier)want('tier');lastTier=tr;
+ if(guiding())q=q.filter(k=>k==='war'); // 안내 중엔 해전 수업만
  if(!showing&&q.length){q=q.filter(k=>!t.d[k]);
    // 해전·겨루기 수업은 그 화면 위에서, 나머지는 조용할 때. 가르칠 동료가 아직 없으면 기다림.
    for(const k of q){const who=teacher(k);if(!who)continue;const okNow=k==='war'?nav:k==='duel'?duel:(!nav&&!duel&&!busy());if(okNow){q=q.filter(x=>x!==k);show(k,who);break;}}}
@@ -5007,7 +5011,130 @@ function openStone(){const t=T();if(!t||t.stone<1)return;const P=pool();if(!P.le
   else if(k==='take')take(g.cur);else if(k==='takep')take(pick);};
  draw();}
 setInterval(()=>{try{tick();}catch(e){}},800);
-window.JVTUT={T,LS,TEACH,pool,openStone,show,want,get q(){return q}};
+// ===== 강제 튜토리얼 (v0.34.0, J 12-19) =====
+// 처음 동료 3명을 모으고 항구 메뉴를 한 번씩 둘러볼 때까지 자유 없음: 눌러야 할 단추만 밝히고 나머지는 막음
+const TABKO={main:'항구',guild:'조합',market:'시장',supply:'보급',yard:'조선소',world:'세계지도',inn:'주막',train:'수련소',save:'저장'};
+const OVL='#jvsum,.hstart,#tutC,#stoneW,.mutw,.rcw,.awask,.warew,.calcw,#qtw,#xpPop,.flwin';
+const ALLOW_WAIT='#story,#duel,#navw,#cjoin,#evblock,'+OVL;
+let G=null;
+function guiding(){const s=S();const t=s&&s.hero&&TEACH[s.hero]&&T();return !!(t&&t.g&&!t.g.done);}
+const hasC=id=>!!(window.JVCOMP&&JVCOMP.has(id));
+function vis(e){if(!e||!e.isConnected)return false;const r=e.getBoundingClientRect();if(r.width<2||r.height<2)return false;const cs=getComputedStyle(e);return cs.visibility!=='hidden'&&cs.display!=='none';}
+const q$=sel=>{if(!sel)return null;if(sel instanceof Element)return vis(sel)?sel:null;return [...document.querySelectorAll(sel)].find(vis)||null;};
+function domTab(){const s=S();if(!s||s.inPort==null)return null;const b=document.querySelector('#panel.on #panelIn .ptab.on');return b?b.dataset.tab:null;}
+const PI=ko=>{const p=J().PORTS.find(x=>x.ko===ko);return p?p.i:-1;};
+function calcVal(){const e=q$('.calcw .calcv');return e?String(parseInt(e.textContent)||''):'';}
+function fullNow(){const s=S();return s.food>=J().supMax()-0.5&&s.water>=J().supMax()-0.5;}
+function teachOf(i){const L=TEACH[S().hero]||[];if(L[i]&&hasC(L[i]))return L[i];return L.find(hasC)||null;}
+function spk(who){if(!who)return {src:'',nm:'📘 길잡이'};const s=S();if(who==='hero'){const h=(J().HEROES||[]).find(x=>x.id===s.hero)||{};return {src:`assets/portraits/jv_pt_${s.hero}.webp`,nm:h.ko||''};}
+ const c=(JVCOMP.C||{})[who];if(!c)return {src:'',nm:'📘 길잡이'};let u='';try{u=c.fc?JVRC.srcOf(c):`assets/portraits/jv_pt_${c.pt||who}.webp`;}catch(e){}return {src:u,nm:c.ko};}
+const jo=(w,a,b)=>{const c=(w||'').charCodeAt((w||'').length-1)-0xAC00;return c>=0&&c<11172&&c%28?a:b;};const eun=w=>w+jo(w,'은','는'),ro=w=>{const c=w.charCodeAt(w.length-1)-0xAC00;return w+(c>=0&&c<11172&&c%28&&c%28!==8?'으로':'로');},eul=w=>w+jo(w,'을','를'),iga=w=>w+jo(w,'이','가');
+const C_=(id,sel,tx,o)=>Object.assign({id,k:'C',sel,tx},o||{});
+const N_=(id,tx,o)=>Object.assign({id,k:'N',tx},o||{});
+const W_=(id,o)=>Object.assign({id,k:'W'},o||{});
+// 시장에서 계산기로 n개 사기
+function buySteps(pf,good,n,bought){const gd=typeof good==='function'?good:()=>good;return [
+ C_(pf+'_tab','#panelIn .ptab[data-tab="market"]',()=>gd()?`「${gd()}」${jo(gd(),'은','는')} 시장에서 사요. 「시장」 탭을 누르세요.`:'물건은 시장에서 사고팔아요. 「시장」 탭을 누르세요.',{done:()=>domTab()==='market'||!!q$('.warew.wbuy')||!!q$('.calcw')||bought()}),
+ C_(pf+'_cell',()=>`#panelIn .wcell[data-wbuy="${gd()}"]`,()=>`이 항구 시장에서 파는 물건들이에요. 「${gd()}」 그림을 누르세요.`,{tab:'market',done:()=>!!q$('.warew.wbuy')||!!q$('.calcw')||bought()}),
+ N_(pf+'_how','살 때는 세 가지 방법이 있어요.<br>① 「1개」·「10개」: 정해진 개수만큼 묶음으로 사기<br>② 「최대」: 지금 살 수 있는 만큼 모두 사기<br>③ 「🧮 계산기」: 원하는 개수를 정확히 넣어 사기',{sel:'.warew .wbtns',done:()=>!!q$('.calcw')||bought()||!q$('.warew.wbuy')}),
+ C_(pf+'_calc','.warew [data-wq="calc"]',`${n}개가 필요하니 계산기를 써요. 「🧮 계산기」를 누르세요.`,{done:()=>!!q$('.calcw')||bought()}),
+ C_(pf+'_num',()=>{const v=calcVal();return v&&v!==String(n)?'.calcw [data-ck="C"]':`.calcw [data-ck="${n}"]`;},()=>{const v=calcVal();return v&&v!==String(n)?'숫자가 달라요. 「C」를 눌러 지우세요.':`숫자 「${n}」${'013678'.includes(String(n).slice(-1))?'을':'를'} 누르세요.`;},{done:()=>calcVal()===String(n)||bought()}),
+ C_(pf+'_buy','.calcw [data-ck="buy"]',`${n}개가 맞아요. 아래 「사기 ${n}개」를 누르세요.`,{done:bought})];}
+function supSteps(){return [
+ C_('sup_tab','#panelIn .ptab[data-tab="supply"]','바다에 나가기 전에 보급을 봐요. 「보급」 탭을 누르세요.',{done:()=>domTab()==='supply'||T().g.seen.sup_how}),
+ C_('sup_auto','#panelIn [data-sup="auto"]','식량·물이 모자라요. 「⚡ 자동 보급」을 누르면 한 번에 채워요.',{tab:'supply',done:()=>fullNow()||T().g.seen.sup_how}),
+ N_('sup_how','바다에서는 날마다 식량과 물이 줄어요. 떨어지면 선원이 지쳐요.<br>「⚡ 자동 보급」을 누르면 모자란 만큼 한 번에 채워요. 지금은 가득 차 있어요.',{sel:'#panelIn [data-sup="auto"]',tab:'supply'})];}
+function travelSteps(q){const pi=PI(q.port);const p=J().PORTS[pi];const s=()=>S();const gone=()=>hasC(q.id)||s().inPort===pi;const away=()=>gone()||s().inPort==null;
+ return [
+ C_('go_btn_'+pi,'#panelIn #bSailAuto',`이제 가까운 「${q.port}」${jo(q.port,'으로','로')} 가요. 「🧭 자동항해」를 누르세요.`,{pre:()=>{const S0=s();if(!S0.seenPorts.includes(pi)){S0.seenPorts.push(pi);G.opened=q.port;}},done:()=>away()||!!q$('#autoBox [data-awr]')}),
+ C_('go_reg_'+pi,()=>`#autoBox [data-awr="${p.region}"]`,()=>`${G.opened===q.port?`「${q.port}」${jo(q.port,'은','는')} 아직 가 본 적 없는 항구지만, 처음이니 특별히 자동항해를 열어 줬어요.<br>`:''}가려는 항구가 있는 바다를 골라요. 반짝이는 단추를 누르세요.`,{done:()=>away()||!!q$(`#autoBox [data-awp="${pi}"]`)}),
+ C_('go_port_'+pi,()=>`#autoBox [data-awp="${pi}"]`,`「${q.port}」${jo(q.port,'을','를')} 누르세요. 걸리는 날수도 함께 보여 줘요.`,{done:()=>away()||!!q$(`[data-ago="${pi}"]`)}),
+ C_('go_go_'+pi,()=>q$(`.awask [data-ago="${pi}"]`)||q$(`#autoBox [data-ago="${pi}"]`),'예상 날수와 필요한 보급이 나왔어요. 출발할 때 식량·물·선원을 자동으로 채워요.<br>「자동 항해」 단추를 누르세요.',{done:away}),
+ W_('go_arr_'+pi,{done:gone,tx:`⛵ 「${q.port}」${jo(q.port,'으로','로')} 가는 중이에요. 닿을 때까지 기다려요.`})];}
+function questSteps(q){const id=q.id,a=q.acts[0][0].split(':'),k0=a[0];const joined=()=>hasC(id);const out=[];
+ if(q.need)out.push(W_('need_'+id,{done:()=>joined()||((S().story||{}).f||{})[q.need],idle:2500,poke:()=>{try{JVSTORY.onPort(S().inPort);}catch(e){}},force:()=>{const s=S();s.story=s.story||{f:{}};s.story.f=s.story.f||{};s.story.f[q.need]=1;}}));
+ if(q.near)out.push(...travelSteps(q));
+ const cardSel=k=>`#panelIn [data-cq="${id}|${k}"]`;const nm=(JVCOMP.C[id]||{}).ko||'';
+ if(k0==='give'){const n=+a[2];out.push(...buySteps('buy_'+id,a[1],n,()=>joined()||((S().cargo[a[1]]||{}).n||0)>=n));
+  out.push(C_('do_'+id,cardSel(q.acts[0][0]),`${a[1]} ${n}개를 샀어요! 이제 「✅ 완료」 단추를 눌러 ${nm}에게 건네세요.`,{tab:q.tab,done:joined}));}
+ else if(k0==='trade'){const good=()=>{const t=T();if(t.g.tg)return t.g.tg;const p=J().PORTS[S().inPort];let best=null,bp=1e9;for(const c of document.querySelectorAll('#panelIn .wcell[data-wbuy]')){const g=J().GOODS.find(x=>x.n===c.dataset.wbuy);if(!g)continue;const pr=J().priceOf(g,p,S().day);if(pr.buy&&pr.buy<bp&&J().maxBuy(g,p,pr)>=5){bp=pr.buy;best=g.n;}}if(best)t.g.tg=best;return best||'';};
+  const done=()=>joined()||(S().traded||0)>0;out.push(...buySteps('buy_'+id,good,5,done));
+  out.push(C_('do_'+id,cardSel('trade'),`거래를 해 봤어요! 이제 「📦 거래했어요」를 눌러 ${nm}의 이야기를 들어요.`,{tab:q.tab,done:joined}));}
+ else if(k0==='full'){out.push(...supSteps());out.push(C_('do_'+id,cardSel('full'),`식량과 물이 가득해요. 「항구」 화면의 「⛵ 가득 채운 배 보여 주기」를 누르세요.`,{tab:q.tab,done:joined}));}
+ else if(k0==='duel'){out.push(C_('do_'+id,cardSel(q.acts[0][0]),`${nm}${jo(nm,'을','를')} 도우려면 1대1로 겨뤄야 해요. 「⚔ 겨루기」를 누르세요.`,{tab:q.tab,done:()=>joined()||(window.duelOn&&duelOn())}));}
+ else{const k=()=>{const g=S().gold;const x=q.acts.find(([kk])=>{const b=kk.split(':');return b[0]==='talk'||+b[1]<=g;});return (x||q.acts[0])[0];};
+  out.push(C_('do_'+id,()=>cardSel(k()),()=>`${nm}${jo(nm,'이','가')} 기다려요. 반짝이는 단추를 누르세요.`,{tab:q.tab,done:joined}));}
+ out.push(W_('join_'+id,{done:joined,idle:45000,force:()=>{try{JVCOMP.join(id,(JVCOMP.C[id]||{}).aff||60);}catch(e){}}}));
+ return out;}
+function build(hero){const L=(JVCOMP.Q||{})[hero]||[];const ord=L.filter(q=>!q.near&&!q.need).concat(L.filter(q=>q.near||q.need));const st=[];
+ st.push(W_('boot',{done:()=>G&&Date.now()-G.t0>2500}));
+ st.push(N_('hello','처음 함께 갈 동료 세 명을 모을 때까지 하나씩 안내할게요.<br>반짝이는 곳을 눌러 따라와 주세요.',{done:()=>(S().party||[]).length>=3}));
+ for(const q of ord)st.push(...questSteps(q));
+ st.push(N_('tour0','동료 세 명이 모두 모였어요! 🎉<br>마지막으로 항구 메뉴를 하나씩 둘러봐요.',{who:()=>teachOf(0)}));
+ const X={main:[0,'🏯 항구',['「항구」 화면에는 이 항구 소식, 동료 의뢰, 지금 할 일이 나와요.','들어온 항구에서는 먼저 이 화면을 보세요.']],save:[0,'💾 저장',['「저장」에서 게임을 저장하고 불러와요.','중요한 일 앞에서는 따로 저장해 두세요.']]};
+ for(const [k] of [['main'],['guild'],['market'],['supply'],['yard'],['world'],['inn'],['train'],['save']]){const L2=X[k]||LS[k];if(!L2)continue;
+  st.push(N_('tour_'+k,`<b>${L2[1]}</b><br>${L2[2].join('<br>')}`,{tab:k,who:()=>teachOf(L2[0]),tabTx:`「${TABKO[k]}」 탭을 누르세요.`}));}
+ st.push(N_('tour_sail','「🧭 자동항해」는 가 본 항구를 골라 알아서 가요.<br>옆의 「출항」은 배를 직접 몰고 바다로 나가요.',{sel:'#panelIn .sailbtns',who:()=>teachOf(0)}));
+ st.push(N_('tour_log','「📜」 진행 창에는 본 이야기, 의뢰, 동료 일이 모여 있어요. 할 일을 잊으면 여기를 보세요.',{sel:'#panelIn [data-jvlog]',who:()=>teachOf(1)}));
+ st.push(N_('reward','기초를 모두 배웠어요! 보상으로 <b>💎 전설 소환석</b>(유니크) 1개를 받았어요.<br>오른쪽 아래 단추로 언제든 쓸 수 있어요.',{sel:'#tutStone',pre:()=>{const t=T();if(!t.got){t.got=1;t.stone=(t.stone||0)+1;try{J().sfx('gear_get',.8);}catch(e){}}btn();},who:()=>teachOf(2)}));
+ st.push(N_('end','이제부터는 자유롭게 해 보세요! ⛵<br>어디로 갈지, 무엇을 사고팔지 모두 선장님 마음이에요.',{who:'hero',btn:'자유롭게 시작!'}));
+ return st;}
+// 화면
+const gcss=`#tutHL{position:fixed;z-index:8500;pointer-events:none;border:3px solid #ffd54a;border-radius:10px;box-shadow:0 0 0 9999px #0008,0 0 14px 4px #ffd54a;animation:tutP 1s ease-in-out infinite alternate;display:none}
+#tutHL.nodim{box-shadow:0 0 14px 4px #ffd54a}@keyframes tutP{to{border-color:#fff3b0;box-shadow:0 0 0 9999px #0008,0 0 22px 8px #ffd54a}}#tutHL.nodim{animation:none}
+#tutG{position:fixed;left:50%;transform:translateX(-50%);z-index:8600;width:min(540px,94vw);display:none;gap:10px;align-items:flex-start;background:linear-gradient(#f6ecd2,#e9dbb5);border:2px solid #6b4a22;border-radius:12px;box-shadow:0 6px 24px #000a;padding:9px 12px;color:#2b1d0e;font-size:15px;line-height:1.45}
+#tutG img{width:54px;height:72px;object-fit:cover;border-radius:7px;border:2px solid #6b4a22;flex:none;background:#c9b487}#tutG .gi{width:44px;height:44px;font-size:30px;line-height:44px;text-align:center;flex:none}
+#tutG b.n{display:block;font-size:13px;color:#7a4b12}#tutG .gt{margin:2px 0}#tutG .gs{font-size:11px;color:#7a6a50}#tutG button{float:right;margin-top:4px}
+@media (max-height:460px){#tutG{font-size:13px;padding:5px 9px}#tutG img{width:40px;height:54px}}`;
+{const e=document.createElement('style');e.textContent=gcss;document.head.appendChild(e);}
+const HL=document.createElement('div');HL.id='tutHL';const GC=document.createElement('div');GC.id='tutG';document.body.appendChild(HL);document.body.appendChild(GC);
+function hideG(){HL.style.display='none';GC.style.display='none';GC._k='';}
+function card(who,tx,nextLbl,el){const w=typeof who==='function'?who():who;const sp=spk(w);const t=T();const n=Math.min(3,(S().party||[]).length);
+ const key=w+'|'+tx+'|'+(nextLbl||'');if(GC._k!==key){GC._k=key;GC.innerHTML=`${sp.src?`<img src="${sp.src}" alt="">`:'<div class="gi">🧭</div>'}<div style="flex:1"><b class="n">${sp.nm}</b><div class="gt">${tx}</div><div class="gs">튜토리얼 · 처음 동료 ${n}/3</div>${nextLbl?`<button class="btn main" data-gnext="1">${nextLbl}</button>`:''}</div>`;}
+ GC.style.display='flex';const r=el&&el.getBoundingClientRect();const H=innerHeight;GC.style.top=GC.style.bottom='';
+ if(!r){GC.style.bottom='14px';return;}const ch=GC.offsetHeight||110;
+ const up=r.top+r.height/2>H*.5;if(window.duelOn&&duelOn()){GC.style.top='6px';return;}
+ if(H<520){if(up)GC.style.top='6px';else GC.style.bottom='6px';return;}
+ if(up){GC.style.top=Math.max(6,r.top-ch-16)+'px';}else{GC.style.top=Math.min(H-ch-6,r.bottom+16)+'px';}}
+function hl(el,dim){if(!el){HL.style.display='none';return;}const r=el.getBoundingClientRect(),m=5;Object.assign(HL.style,{display:'block',left:(r.left-m)+'px',top:(r.top-m)+'px',width:(r.width+2*m)+'px',height:(r.height+2*m)+'px'});HL.classList.toggle('nodim',!dim);}
+GC.addEventListener('click',e=>{if(!e.target.closest('[data-gnext]')||!G||!G.cur)return;T().g.seen[G.cur.id]=1;try{J().sfx('ui_click',.5);J().autosave&&J().autosave();}catch(x){}G.cur=null;GC._k='';gtick();});
+function overlayUp(el){if(window.storyOn&&storyOn())return true;if(window.navOn&&navOn())return true;const cj=document.getElementById('cjoin');if(cj&&cj.style.display==='flex')return true;if(window._scnP>0)return true;
+ const ev=document.getElementById('evblock');if(ev&&ev.style.display==='flex')return true;
+ for(const o of document.querySelectorAll(OVL)){if(!vis(o))continue;if(el&&o.contains(el))continue;return true;}return false;}
+const DTX={hi:'공격 차례예요! 「⬆ 상단」은 가장 세게 베는 공격이에요. 눌러 보세요.',lo:'이번엔 「⬇ 하단」! 약하지만 맞히면 상대가 휘청여서 다음 공격이 약해져요.',mid:'「➡ 중단」을 누르세요. 막혀도 필살 막대가 차요.',sp:'💥 필살 막대가 가득 찼어요! 「💥 필살기」는 막을 수 없어요. 눌러서 끝내세요!',back:'이겼어요! 「← 주막으로」를 눌러 돌아가요.'};
+function duelTx(k,D){if(D.turn!=='p'&&!D.result){const dir={hi:'위로 들렸어요',mid:'허리 높이에 있어요',lo:'아래로 처졌어요'}[k];const hk={hi:'⬆ 상단',mid:'➡ 중단',lo:'⬇ 하단'}[k];return `상대가 공격해요! 아래 「👁 기색」을 보세요. 칼끝이 ${dir}.<br>같은 높이를 막으면 피해가 없어요. 「${hk} 막기」를 누르세요.`;}return DTX[k]||'';}
+let calmT=0;
+function gtick(){if(!guiding()){if(G)G.mode=null;hideG();return;}const s=S(),t=T(),g=t.g;g.seen=g.seen||{};
+ if(!window.JVCOMP||!J().PORTS)return;if(!G||G.hero!==s.hero)G={hero:s.hero,t0:Date.now(),mode:'wait'};G.steps=build(s.hero);
+ // 1대1 안내 (어느 단계든 끼어듦)
+ if(window.duelOn&&duelOn()){const D=JVDUEL.D;G.mode='wait';const k=D&&D.tut?JVDUEL.tutWant():null;const el=k&&q$(`#dBtns [data-d="${k}"]`);
+  if(el&&!(window.storyOn&&storyOn())){G.mode='show';G.el=el;G.noclick=false;G.cur=null;hl(el,true);card(s.cqDuel||null,duelTx(k,D),'',el);}else hideG();return;}
+ let cur=null;for(const st of G.steps){if(g.seen[st.id])continue;let d=false;try{d=!!(st.done&&st.done());}catch(e){}if(d)continue;cur=st;break;}
+ if(!cur){g.done=1;['nav','trd'].concat(['guild','market','supply','yard','inn','train','world','duel']).forEach(k=>t.d[k]=1);hideG();G.mode=null;try{J().autosave();}catch(e){}return;}
+ if(G.cur!==cur){G.cur=cur;G.since=Date.now();G.idle=0;G.poked=0;G.miss=0;GC._k='';try{cur.pre&&cur.pre();}catch(e){}G.scrolled=0;}
+ let el=null,tx=typeof cur.tx==='function'?cur.tx():cur.tx;
+ if(cur.sel){const sl=typeof cur.sel==='function'?cur.sel():cur.sel;el=q$(sl);}
+ if(!el&&cur.tab&&domTab()!==cur.tab&&s.inPort!=null&&!overlayUp(null)){el=q$(`#panelIn .ptab[data-tab="${cur.tab}"]`);tx=cur.tabTx||`먼저 「${TABKO[cur.tab]}」 탭으로 가요. 반짝이는 탭을 누르세요.`;G.tabFix=1;}else G.tabFix=0;
+ if(overlayUp(el)){G.mode='wait';hideG();calmT=Date.now();return;}
+ if(Date.now()-calmT<600){G.mode='wait';hideG();return;}
+ if(cur.k==='W'){G.mode='wait';HL.style.display='none';
+  if(s.inPort!=null){G.idle+=250;if(cur.poke&&!G.poked&&G.idle>=(cur.idle||3000)){G.poked=1;cur.poke();}if(cur.force&&G.idle>=(cur.idle||3000)+40000){G.idle=0;cur.force();}}
+  if(cur.tx)card(null,cur.tx,'',null);else GC.style.display='none';return;}
+ if(!el&&cur.k==='C'){G.mode='wait';hideG();G.miss+=250;if(G.miss>25000){g.seen[cur.id]=1;G.cur=null;}return;}
+ if(el&&G.scrolled!==el){G.scrolled=el;try{el.scrollIntoView({block:'nearest',inline:'nearest'});}catch(e){}}
+ G.mode='show';G.el=el;G.noclick=cur.k==='N'&&!G.tabFix;
+ hl(el,true);card(cur.who,tx,cur.k==='N'&&!G.tabFix?(cur.btn||'다음 ▶'):'',el);}
+function guard(e){if(!e.isTrusted||!G||!G.mode||!guiding())return;const tg=e.target;if(!(tg instanceof Element))return;if(tg.closest('#tutG'))return;
+ if(G.mode==='show'){if(G.el&&!G.noclick&&G.el.contains(tg))return;}
+ else if(G.mode==='wait'){if(tg.closest(ALLOW_WAIT))return;}
+ e.stopPropagation();e.stopImmediatePropagation();if(e.cancelable)e.preventDefault();}
+['pointerdown','mousedown','touchstart','pointerup','mouseup','touchend','click','dblclick','contextmenu'].forEach(t=>window.addEventListener(t,guard,{capture:true,passive:false}));
+window.addEventListener('keydown',e=>{if(!e.isTrusted||!G||!G.mode||!guiding())return;if((window.storyOn&&storyOn())||(window.navOn&&navOn()))return;if(G.mode==='wait'&&document.querySelector('#cjoin[style*="flex"],.hstart,#jvsum'))return;e.stopPropagation();e.stopImmediatePropagation();e.preventDefault();},true);
+addEventListener('resize',()=>{if(G&&G.mode==='show'&&G.el){hl(G.el,true);}});
+setInterval(()=>{try{gtick();}catch(e){console.error(e);}},250);
+setInterval(()=>{try{if(G&&G.mode==='show'&&G.el&&G.el.isConnected)hl(G.el,true);}catch(e){}},60);
+
+window.JVTUT={T,LS,TEACH,pool,openStone,show,want,get q(){return q},guiding,get G(){return G},gsteps:()=>G&&G.steps};
 })();
 // 「세종의 야망」 전설 액티브 스킬 v0.1 (J 12-18) — 전설(grade L)마다 1개. 전투 = 해전당 1회(jv_naval 이 씀), 항해 = 30일에 1번(바다·항구).
 // 표: 문서 「세종의 야망 — 전설 액티브 스킬 목록 v0.1」 https://claude.ai/artifact/FsDnh8LYodBNHxFGfUPKbE  (★ 수치 J 확인 전)

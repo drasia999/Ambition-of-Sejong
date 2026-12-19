@@ -110,13 +110,13 @@ const Q={
  haeram:[
   {id:'madoseok',port:'한양(경강)',tab:'inn',t:'경강 나루의 주먹',
    d:'주막에서 왈패들이 뱃사람들 품삯을 뜯고 있어요. 늙은 뱃사공 마두석이 혼자 맞서는데 수가 많아요.',
-   how:'왈패와 1대1로 겨뤄 이기거나, 품삯 50냥을 대신 내 주세요.',
-   acts:[['duel:thug','⚔ 왈패와 겨루기'],['pay:50','💰 품삯 50냥 대신 내기']],
+   how:'왈패와 1대1로 겨뤄 이기세요.',
+   acts:[['duel:thug','⚔ 왈패와 겨루기']],
    line:'나루에서 노만 젓는 것도 지겨웠소. 이 늙은이가 노는 저어 드리지.'},
   {id:'choiyeon',port:'한양(경강)',tab:'market',t:'화약 장인의 딸',
    d:'시장 한쪽에서 최연이 낡은 총통을 손보다가 말해요. "심지 만들 한지가 모자라요. 한지 5장만 있으면 이 총통, 배에서 쏠 수 있게 고쳐 드리죠."',
    how:'이 시장에서 한지 5개를 사서 건네주세요.',
-   acts:[['give:한지:5','📜 한지 5개 건네기']],
+   acts:[['give:한지:5','✅ 완료 — 한지 5개 건네기']],
    line:'여자라 화통도감엔 못 들어갔지만, 포는 내가 더 잘 쏴요. 데려가요.'},
   {id:'hyeonildo',port:'강화',tab:'main',near:1,need:'errand_ganghwa',t:'송상의 셈',
    d:'강화 포구에서 개성 상인 현일도가 화문석을 쌓아 두고 기다려요. "나리가 재는 새 항구 이야기, 그게 곧 돈이오. 짐칸 한쪽을 내게 주시면 장사는 내가 맡지요."',
@@ -131,8 +131,8 @@ const Q={
    line:'키는 제가 잡지요. 아버님 마지막 항해 이야기도 해 드리겠습니다.'},
   {id:'dogen',port:'아카마가세키',tab:'inn',t:'칼을 버린 스님',
    d:'주막에서 떠돌이 검객이 행패를 부리고, 다친 사람을 스님 도겐이 돌보고 있어요. "저 칼을 멈춰 주시면, 이 중이 배에서 사람을 살리겠소."',
-   how:'떠돌이 검객과 겨뤄 이기거나, 다친 사람들 약값 80냥을 내세요.',
-   acts:[['duel:ronin','⚔ 떠돌이 검객과 겨루기'],['pay:80','💰 약값 80냥 내기']],
+   how:'떠돌이 검객과 겨뤄 이기세요.',
+   acts:[['duel:ronin','⚔ 떠돌이 검객과 겨루기']],
    line:'다친 사람은 이 중이 치료하겠소.'},
   {id:'oritsu',port:'하카타',tab:'main',near:1,t:'장부를 든 여자',
    d:'하카타 포구에서 쫓기던 여자가 배로 뛰어들어요. 하카타 상단의 회계 오리츠 — 상단이 왜구와 손잡고 아마노 가문에 누명을 씌운 장부를 들고 도망쳤대요.',
@@ -147,8 +147,8 @@ const Q={
    line:'왕자님 해도는 내가 읽지요. 보자도르 앞까지는 눈 감고도 가오.'},
   {id:'diogo',port:'세비야',tab:'inn',near:1,t:'두 번 돌아선 갑판장',
    d:'주막에서 부두 건달들이 디오구를 놀려요. "곶 앞에서 두 번이나 도망친 겁쟁이!" 디오구는 술잔만 꽉 쥐고 있어요.',
-   how:'리스본에서 남동쪽 세비야로 가면 만나요(가까워요). 부두 건달과 1대1로 겨뤄 이기거나, 디오구의 술값 빚 60냥을 대신 내 주세요.',
-   acts:[['duel:brawler','⚔ 부두 건달과 겨루기'],['pay:60','💰 술값 빚 60냥 내기']],
+   how:'리스본에서 남동쪽 세비야로 가면 만나요(가까워요). 부두 건달과 1대1로 겨뤄 이기세요.',
+   acts:[['duel:brawler','⚔ 부두 건달과 겨루기']],
    line:'세 번째엔 돌아서지 않겠소. 대신 돌아오면 내 이름을 지도에 적어 주시오.'},
   {id:'beatriz',port:'리스본',tab:'market',t:'지도 공방의 딸',
    d:'리스본 시장에서 베아트리스가 빈칸 많은 해도를 팔고 있어요. "곶 아래 빈칸을 채우러 간다고요? 그럼 저를 데려가요. 직접 보지 않은 해안은 그리지 않아요."',
@@ -163,8 +163,8 @@ const Q={
    line:'장부는 내가 맡을게. 당신은 이름이나 잘 숨기라고.'},
   {id:'yusuf',port:'캘리컷',tab:'inn',t:'다우의 칼',
    d:'주막에서 해안 약탈꾼이 다우 선원들을 협박해요. 예멘 출신 호위 무사 유수프가 앞을 막아서요. "상인 양반, 칼을 쓸 줄 아시오? 모르면 돈이라도."',
-   how:'해안 약탈꾼과 겨뤄 이기거나, 선원들 몫 100냥을 대신 내 주세요.',
-   acts:[['duel:raider','⚔ 약탈꾼과 겨루기'],['pay:100','💰 선원들 몫 100냥 내기']],
+   how:'해안 약탈꾼과 겨뤄 이기세요.',
+   acts:[['duel:raider','⚔ 약탈꾼과 겨루기']],
    line:'당신 다우는 이제 내 칼이 지키오.'},
   {id:'vijayan',port:'코친',tab:'main',near:1,t:'말라바르의 물길잡이',
    d:'코친 앞바다에서 어민 비자얀이 작은 배로 다가와요. "다음 달 바람이 바뀌어요. 아랍 사람들은 모르는 해안 물길을 내가 알아요."',
@@ -179,8 +179,8 @@ const Q={
    line:'아버님 때부터 이 갤리 노는 내가 맞췄소. 선장 구령만 기다리겠소.'},
   {id:'maeve',port:'런던',tab:'inn',t:'클루 만의 딸',
    d:'주막에서 부두 건달이 아일랜드 처녀 메브의 품삯을 빼앗으려 해요. "아일랜드 년이 런던에서 일을 해?"',
-   how:'부두 건달과 겨뤄 이기거나, 빼앗긴 품삯 70냥을 대신 내 주세요.',
-   acts:[['duel:brawler','⚔ 부두 건달과 겨루기'],['pay:70','💰 품삯 70냥 내 주기']],
+   how:'부두 건달과 겨뤄 이기세요.',
+   acts:[['duel:brawler','⚔ 부두 건달과 겨루기']],
    line:'클루 만 바위 사이 물길은 제가 다 알아요. 오말리 배라면 어디든 따라가요.'},
   {id:'hugh',port:'브뤼허',tab:'market',near:1,t:'대포 공방의 웨일스 사람',
    d:'브뤼허 대포 공방에서 일하던 휴가 쫓겨났대요. "공방 주인이 리스본 상인한테 대포를 팔아요. 그 대포로 사람 실은 배를 지킨대요. 그래서 그만둔다고 했죠."',
@@ -190,8 +190,8 @@ const Q={
  lin:[
   {id:'cailong',port:'천주',tab:'inn',t:'부두의 철갑',
    d:'관헌 졸개가 해금을 핑계로 린의 항로 기록을 빼앗으려 해요. 부두 경호꾼 차이 룽이 막아서며 말해요. "대인, 저놈부터 눕히시오. 뒤는 내가 막겠소."',
-   how:'주막 왈패(관헌 졸개)와 겨뤄 이기거나, 뇌물 100냥으로 돌려보내세요.',
-   acts:[['duel:thug','⚔ 졸개와 겨루기'],['pay:100','💰 뇌물 100냥']],
+   how:'주막 왈패(관헌 졸개)와 겨뤄 이기세요.',
+   acts:[['duel:thug','⚔ 졸개와 겨루기']],
    line:'그 기록은 대인이 남기신 거요. 같이 배 탄 정도 있고.'},
   {id:'hasan',port:'천주',tab:'market',t:'향료 상인의 빚',
    d:'회족 상인 하산이 시장에서 린을 알아봐요. "정화 대인 함대에서 진 빚을 갚고 싶소. 먼저 이 시장에서 거래하는 솜씨를 보여 주시오."',
@@ -234,14 +234,14 @@ function join0(id,aff,extra){const c=C[id];if(window.JVSTORY)aff=Math.max(20,Mat
  const o=document.getElementById('cjoin');o.innerHTML=`<div class="cjbox"><img class="g${grade(id)}" src="${A0}portraits/jv_pt_${C[id].pt||id}.webp" alt=""><div><small>동료 합류</small><h3>${c.ko}</h3><p class="cjr">${c.role} · ${c.who}</p><p class="cjl">「${C[id].line||Qline(id)||'잘 부탁하오. 함께 바다로 나가 봅시다.'}」</p>${extra?`<p class="cjx">${extra}</p>`:''}<p class="cjs">통솔 ${c.st[0]} · 무력 ${c.st[1]} · 지력 ${c.st[2]} · 매력 ${c.st[3]} · 체력 ${c.st[4]} (합 ${c.st.reduce((a,b)=>a+b,0)})<br>${c.skill}<br>호감도 ${aff}</p><button class="btn main" data-cjok="1">좋아요</button></div></div>`;o.style.display='flex';}
 function Qline(id){for(const h in Q)for(const q of Q[h])if(q.id===id)return q.line;return '';}
 function act(key){const s=S();const [id,k]=key.split('|');const q=qs().find(x=>x.id===id);if(!q||has(id))return;const a=k.split(':');const c=C[id];
- if(a[0]==='duel'){s.cqDuel=id;JVDUEL.start(a[1]);return;}
+ if(a[0]==='duel'){s.cqDuel=id;JVDUEL.start(a[1],window.JVTUT&&JVTUT.guiding&&JVTUT.guiding()?{tut:1}:undefined);return;}
  if(a[0]==='pay'){const v=+a[1];if(s.gold<v)return JV.toast('돈이 모자라요');s.gold-=v;JV.sfx('port_coins');join(id,c.aff,`${JV.NY(v)}을 냈어요.`);return JV.portUI(JV.curTab);}
  if(a[0]==='give'){const hv=s.cargo[a[1]]?s.cargo[a[1]].n:0;const n=+a[2];if(hv<n)return JV.toast(`${a[1]}이 ${n-hv}개 더 있어야 해요. 이 시장에서 살 수 있어요.`);s.cargo[a[1]].n-=n;if(!s.cargo[a[1]].n)delete s.cargo[a[1]];join(id,c.aff+5,`${a[1]} ${n}개를 건넸어요.`);return JV.portUI(JV.curTab);}
  if(a[0]==='full'){if(s.food<JV.supMax()-0.5||s.water<JV.supMax()-0.5)return JV.toast('식량·물이 아직 가득하지 않아요. ⚡ 자동 보급을 눌러 보세요.');join(id,c.aff);return JV.portUI(JV.curTab);}
  if(a[0]==='trade'){if(!((s.traded||0)>0))return JV.toast('먼저 이 시장에서 물건을 사거나 팔아 보세요.');join(id,c.aff);return JV.portUI(JV.curTab);}
  if(a[0]==='talk'){let aff=+a[1],ex='';if(a[2]==='int'){const st=(JVDUEL.DH[s.hero]||{}).st||[60,60,60,60,60];if(st[2]>=80){aff+=5;ex='조건을 깎는 데 성공했어요! (지력 '+st[2]+')';}else{aff-=10;ex='깎다가 기분이 상했어요… (지력 '+st[2]+')';}}join(id,aff,ex);return JV.portUI(JV.curTab);}
  if(a[0]==='talkpay'){const v=+a[1];if(s.gold<v)return JV.toast('돈이 모자라요');s.gold-=v;JV.sfx('port_coins');join(id,+a[2],`${JV.NY(v)}을 썼어요.`);return JV.portUI(JV.curTab);}}
-function onDuelEnd(foe,win){const s=S();const id=s.cqDuel;if(!id)return;s.cqDuel=null;if(!win){JV.toast('졌어요… 다시 겨루거나 돈으로 해결할 수 있어요.',2600);return;}
+function onDuelEnd(foe,win){const s=S();const id=s.cqDuel;if(!id)return;s.cqDuel=null;if(!win){JV.toast('졌어요… 주막에서 다시 겨룰 수 있어요.',2600);return;}
  if(!has(id)){join(id,C[id].aff+5,'겨루기에서 이겼어요!');}}
 // 시장 거래 표시 (어느 항구에서 거래했는지)
 const css=`.cq{border:2px solid #9b2d20;background:#fff6e6}.cqh{display:flex;gap:8px;align-items:center}.cqh img{width:54px;height:72px;object-fit:cover;border:1.5px solid #2b2118;border-radius:4px}.cqh small{display:block;font-size:12px;color:#6a5a44}

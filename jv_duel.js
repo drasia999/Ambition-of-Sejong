@@ -104,18 +104,18 @@ function frame(el,f,i){el.style.backgroundImage=`url(${A0}duel/jv_duel_${f.sheet
 const wait=ms=>new Promise(r=>setTimeout(r,D&&D.fast?1:ms));
 function snd(n,v){try{window.sfx&&sfx(n,v);}catch(e){}}
 function btns(list){$('dBtns').innerHTML=list.map(([k,t,s,cl])=>`<button class="btn ${cl||''}" data-d="${k}" title="${s}">${t}<small>${s}</small></button>`).join('');}
-function turnUI(){const a=D.turn==='p';draw();$('dHint').textContent='';
+function turnUI(){const a=D.turn==='p';if(D.tut){if(a&&D.rounds>=4)D.p.gauge=100;D.e.gauge=Math.min(D.e.gauge,50);}draw();$('dHint').textContent='';
  if(a){$('dMsg').textContent='⚔ 공격 차례 — 어디를 벨까?';
   const l=[['hi','⬆ 상단','세게 ×1.3 · 막히면 빈틈'],['mid','➡ 중단','보통 · 막혀도 기세↑'],['lo','⬇ 하단','약하게 · 맞히면 휘청']];
   if(D.p.gauge>=100)l.push(['sp','💥 필살기','막을 수 없음 ×2.4','sp']);btns(l);}
  else{$('dMsg').textContent='🛡 막을 차례 — 어디로 올까?';
-  D.pick=aiPick(D.e,D.p,true);
+  D.pick=aiPick(D.e,D.p,true);if(D.tut){D.pick=['hi','lo','mid'][((D.rounds-1)>>1)%3];$('dHint').textContent=`👁 기색: 상대 칼끝이 ${{hi:'위로 들린다',mid:'허리 높이에 머문다',lo:'아래로 처진다'}[D.pick]}…`;}else{
   if(Math.random()<hintChance(D.p,D.e)&&D.pick!=='sp')$('dHint').textContent=`👁 기색: 상대 칼끝이 ${{hi:'위로 들린다',mid:'허리 높이에 머문다',lo:'아래로 처진다'}[D.pick]}…`;
-  if(D.pick==='sp')$('dHint').textContent='⚠ 상대 기운이 끓어오른다!';
+  if(D.pick==='sp')$('dHint').textContent='⚠ 상대 기운이 끓어오른다!';}
   const l=[['hi','⬆ 상단 막기','상단을 막음'],['mid','➡ 중단 막기','중단을 막음'],['lo','⬇ 하단 막기','하단을 막음']];
   if(D.p.gauge>=100)l.push(['sp','💥 맞필살','상대 필살기와 상쇄','sp']);btns(l);}}
 async function play(ch){if(D.busy)return;D.busy=true;$('dBtns').innerHTML='';
- const pA=D.turn==='p';const a=pA?D.p:D.e,d=pA?D.e:D.p;const ah=pA?ch:D.pick,dh=pA?aiPick(D.e,D.p,false):ch;
+ const pA=D.turn==='p';const a=pA?D.p:D.e,d=pA?D.e:D.p;const ah=pA?ch:D.pick;let dh=pA?aiPick(D.e,D.p,false):ch;if(D.tut&&pA)dh=ah==='sp'?'mid':['hi','mid','lo'].find(k=>k!==ah);
  if(pA)D.pick=ch;a.open=a.nextMul||1;a.nextMul=0;
  const aEl=pA?$('dfL'):$('dfR'),dEl=pA?$('dfR'):$('dfL');
  const nm=k=>k==='sp'?'필살기':H[k][0];
@@ -123,6 +123,7 @@ async function play(ch){if(D.busy)return;D.busy=true;$('dBtns').innerHTML='';
  frame(aEl,a,ah==='sp'?6:3);if(ah==='sp'){$('dFl').classList.remove('go');void $('dFl').offsetWidth;$('dFl').classList.add('go');snd('melee_cry',.9);}
  await wait(ah==='sp'?520:300);
  const r=resolve(a,d,ah,dh);
+ if(D.tut){if(pA){if(ah==='sp'){D.e.hp=0;}else D.e.hp=Math.max(D.e.hp,Math.ceil(D.e.max*.3));}else D.p.hp=Math.max(D.p.hp,Math.ceil(D.p.max*.4));}
  aEl.style[pA?'left':'right']='34%';frame(aEl,a,ah==='sp'?7:4);
  const sl=$('dSl');sl.className='dslash'+(ah==='sp'?' sp':'');sl.style.top=ah==='sp'?'45%':HY[ah];void sl.offsetWidth;sl.classList.add('go');
  if(r.cancel){frame(dEl,d,7);snd('melee_clash',1);snd('cannon_hit',.6);num(dEl,'상쇄!','blk');$('dMsg').textContent='💥 필살기끼리 부딪쳐 상쇄!';D.stat.cancel++;}
@@ -144,7 +145,7 @@ function end(win){const s=JV.S;try{JV.sfx(win?'duel_win':'duel_lose',.8);}catch(
  if(win){s.duel.win++;s.duel.spFinish+=D.stat.spFinish;}else s.duel.lose++;s.duel.cancel+=D.stat.cancel;
  D.result=win?'win':'lose';$('dMsg').textContent=win?`🏆 ${D.p.ko} 승리! (${D.rounds+1}합)`:D.onBack?`💢 ${D.p.ko} 패배… 상처를 입고 물러났어요`:`💢 ${D.p.ko} 패배… (다치진 않았어요 — 연습이니까)`;
  $('dHint').textContent=`겨루기 기록: ${s.duel.win}승 ${s.duel.lose}패 · 필살기로 끝냄 ${s.duel.spFinish} · 상쇄 ${s.duel.cancel}`;
- snd(win?'jingle_title':'ui_wrong',.8);D.busy=false;try{if(JV.onDuelEnd)JV.onDuelEnd(D.foeId,win);}catch(err){}try{if(JV.addFB)JV.addFB(win?3:1,win?'1대1 승리':'1대1 패배');}catch(err){}btns(D.onBack?[['back','⚔ 백병전으로',win?'기세를 몰아!':'다시 싸움터로']]:[['again','↻ 다시','같은 상대와'],['back','← 주막으로','겨루기 끝']]);}
+ snd(win?'jingle_title':'ui_wrong',.8);D.busy=false;try{if(JV.onDuelEnd)JV.onDuelEnd(D.foeId,win);}catch(err){}try{if(JV.addFB)JV.addFB(win?3:1,win?'1대1 승리':'1대1 패배');}catch(err){}btns(D.tut?[['back','← 주막으로','겨루기 끝']]:D.onBack?[['back','⚔ 백병전으로',win?'기세를 몰아!':'다시 싸움터로']]:[['again','↻ 다시','같은 상대와'],['back','← 주막으로','겨루기 끝']]);}
 scr.addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b||!D)return;const k=b.dataset.d;snd('ui_click',.6);
  if(k==='back'){const cb=D.onBack,w=D.result==='win';D=null;if(cb)return cb(w);return JV.portUI(JV.curTab||'inn');}if(k==='again')return start(D.foeId);if(D.result||D.busy)return;play(k);});
 // J 12-19: 선장보다 무력이 높은 동료가 있으면 「대신 나서기」를 물어봄 (S.dsubOff = 늘 내가)
@@ -154,13 +155,15 @@ function subAsk(foeId,opt,fo,b){const c=JVCOMP.C[b.w];const d=document.createEle
  d.innerHTML=`<div class="pcard" style="max-width:440px;text-align:center"><b style="font-size:18px">⚔ 1대1 — 누가 나설까요?</b><p>상대: <b>${fo.ko}</b></p><p>🗡 <b>${c.ko}</b> (무력 ${b.v})이(가) 나섭니다.<br>「선장님, 이 싸움은 제가 맡겠습니다.」<br><small>선장 무력 ${b.hv}</small></p><div class="row" style="justify-content:center;gap:6px;flex-wrap:wrap"><button class="btn main" data-dsub="${b.w}">🗡 ${c.ko}에게 맡기기</button><button class="btn" data-dsub="hero">⚔ 내가 나서기</button></div></div>`;
  document.body.appendChild(d);d.addEventListener('click',e=>{const t=e.target.closest('[data-dsub]');if(!t)return;d.remove();start(foeId,{...(opt||{}),sub:t.dataset.dsub});});}
 function start(foeId,opt){if(!(opt&&opt.nav)&&window.sceneWait&&window.navOn&&navOn())return sceneWait(navOn,()=>start(foeId,opt));const s=JV.S;try{window.closePops&&closePops();}catch(e){}const fo=(opt&&opt.foe)||FOES.find(f=>f.id===foeId)||FOES[0];
- if(!(opt&&(opt.sub||opt.fast||opt.auto))){const b=subBest(fo);if(b){subAsk(foeId,opt,fo,b);return;}}
+ if(!(opt&&(opt.sub||opt.fast||opt.auto||opt.tut))){const b=subBest(fo);if(b){subAsk(foeId,opt,fo,b);return;}}
  try{JV.sfx('duel_start',.8);}catch(e){}const hid=s.hero;const src=DH[hid]||DH.haeram;const sw=opt&&opt.sub&&opt.sub!=='hero'&&window.JVCOMP&&JVCOMP.C[opt.sub]?opt.sub:null;
  if(!s.traits)s.traits=src.tr.slice();
  const IB=window.JVITEM?JVITEM.stB('hero'):[0,0,0,0,0];const p=sw?mk({id:sw,ko:JVCOMP.C[sw].ko,st:JVSTAT.st(sw),tr:(JVCOMP.C[sw].dtr||[]),sheet:(window.JVRC&&JVRC.dsheet?JVRC.dsheet(sw):'gen_joseon'),pt:(window.JVRC&&JVRC.ptOf?JVRC.ptOf(sw):sw)},true):mk({id:hid,ko:(JV.HEROES.find(h=>h.id===hid)||{}).ko||hid,st:src.st.map((v,i)=>v+IB[i]),tr:s.traits,sheet:hid,pt:hid},true);
  const other=['lin','haeram','akane'].find(x=>x!==hid);
  const e=mk({id:fo.id,ko:fo.ko,st:fo.st,tr:fo.tr,sheet:fo.sheet||other,hue:fo.hue,pt:fo.pt},false);
  D={p,e,foeId:fo.id,turn:(p.mu>=e.mu)?'p':'e',rounds:0,stat:{spFinish:0,cancel:0},busy:false,result:null,...(opt||{})};
+ // J 12-19 강제 튜토리얼: 내가 먼저, 반격·회피·버팀 없음, 필살기로 반드시 이김
+ if(D.tut){D.turn='p';p.gauge=0;e.gauge=0;for(const f of [p,e]){f.ctr=0;f.evade=0;f.endure=0;}e.guard=0;}
  const port=JV.PORTS[s.inPort];scr.style.backgroundImage='';if(port&&window.PBG)PBG.url(JV.portKey(port)).then(u=>{if(u)scr.style.backgroundImage=`url(${u})`;});
  frame($('dfL'),p,0);frame($('dfR'),e,0);$('dfL').style.left='12%';$('dfR').style.right='12%';
  document.querySelectorAll('.scr').forEach(x=>x.classList.toggle('on',x===scr));try{JV.playBgm('duel');}catch(err){}
@@ -168,5 +171,6 @@ function start(foeId,opt){if(!(opt&&opt.nav)&&window.sceneWait&&window.navOn&&na
  setTimeout(()=>{if(!D)return;turnUI();if(D.auto)play(D.auto(D));},D.fast?1:900);}
 function listHTML(){const s=JV.S;const d=s.duel||{win:0,lose:0};const src=DH[s.hero]||DH.haeram;
  return `<div class="pcard"><b>⚔ 겨루기 — 1대1 연습</b><small> 기록 ${d.win}승 ${d.lose}패</small>${window.XP?XP('공격은 상·중·하단이에요.<br>막을 땐 같은 높이로 막으면 피해 0.<br>게이지가 차면 막을 수 없는 필살기!'):''}<div style="height:4px"></div><small style="display:block;margin:-2px 0 6px">내 1대1 특성: ${(s.traits||src.tr).filter(k=>TR[k]&&TR[k][1]!=='—').map(k=>`「${TR[k][0]}」 ${TR[k][1]}`).join(' · ')||'없음'}</small><div class="glist">${FOES.map(f=>`<div class="grow"><div class="gname"><b>${f.ko}</b><small>${f.lv} · 무력 ${f.st[1]} · 체력 ${f.st[4]}${f.tr.length?' · '+f.tr.filter(k=>TR[k]&&TR[k][1]!=='—').map(k=>TR[k][0]).join('·'):''}</small></div><div class="gbtn"><button class="btn sm" data-duel="${f.id}">겨루기</button></div></div>`).join('')}</div></div>`;}
-window.JVDUEL={subBest,start,listHTML,resolve,mk,aiPick,FOES,DH,TR,bonus,get D(){return D}};
+function tutWant(){if(!D||!D.tut||D.busy)return null;if(D.result)return 'back';if(D.turn==='p')return D.p.gauge>=100?'sp':(D.rounds===0?'hi':D.rounds===2?'lo':'mid');return D.pick;}
+window.JVDUEL={tutWant,subBest,start,listHTML,resolve,mk,aiPick,FOES,DH,TR,bonus,get D(){return D}};
 })();
