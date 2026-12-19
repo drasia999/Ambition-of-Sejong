@@ -81,6 +81,7 @@ const L=[
  ['oars','노 추가','ship',2500,'kr cn eu',{},{},'',{oar:.20},'바람 약할 때 속도 +20%',['c',11]],
  ['anchor','큰 닻','ship',3000,'cn se',{},{},'',{storm:.25},'폭풍 선원 피해 −25%',['c',12]],
  ['sickbay','의무실','ship',3500,'*',{},{},'',{fat:.15},'피로 쌓임 −15%',['c',13]],
+ ['crowsnest','높은 망루','ship',4000,'*',{},{},'',{},'돛대 꼭대기에 사람이 서는 망루를 높이 올림 · 기함에 달고 관측수가 있으면 보는 거리 +25%',['c',4]], // J 12-19 (돛대 위 망루는 중세 배부터 있던 것)
  // 소지품 — 창고에 있기만 해도 함대 전체에 효과 (같은 것은 겹치지 않음) (시트 c 14~21)
  ['mapae','왕의 마패','carry',0,0,{},{},'',{},'조선 항구 우호도 오르는 양 +50%',['c',14]],
  ['gamhap','감합 표찰','carry',6000,'cn',{},{},'',{},'명 항구에서 살 때 −3%',['c',15]],
@@ -233,6 +234,7 @@ function shopList(p,ship){const s=S();const c=cult(p);const mi=J().monthIdx?J().
  const pool=L.filter(r=>r[4]&&(ship?r[2]==='ship':r[2]!=='ship')&&(r[4]==='*'||r[4].split(' ').includes(c)));
  const h=k=>{let v=2166136261;for(const ch of k){v^=ch.charCodeAt(0);v=Math.imul(v,16777619);}return (v>>>0)/4294967296;};
  const sorted=pool.map(r=>[h(p.ko+r[0]+mi),r]).sort((a,b)=>a[0]-b[0]).slice(0,ship?5:8).map(([v,r])=>{const t=IT[r[0]];const qq=(t.slot==='carry'||t.slot==='ship')?0:(v<.08?2:v<.3?1:0);return {id:r[0],q:qq};});
+ if(ship&&!sorted.some(x=>x.id==='crowsnest'))sorted.push({id:'crowsnest',q:0}); // 높은 망루는 조선소마다 늘 팖
  return sorted;}
 function buy(p,id,q){const t=IT[id];const pr=Math.round(t.price*QM[q]);const s=S();if(s.gold<pr)return J().toast('돈이 모자라요');
  if(t.slot==='carry'&&st().bag.some(x=>x.id===id))return J().toast('같은 소지품이 이미 있어요');
@@ -242,6 +244,7 @@ function sell(u){const Q=st();const x=Q.bag.find(b=>b.u===u);if(!x)return;const 
  const v=Math.round(priceOf(x)*.5);Q.bag=Q.bag.filter(b=>b!==x);S().gold+=v;ver++;norm();J().toast(`💰 ${nm(x)} 팔기 +${J().NY(v)}`,2000);J().autosave();}
 // ---------- 끼우기 ----------
 function slotsOf(fi){const f=fleetKeys()[fi];const sh=f&&J().SHIP[f.id];return sh?(sh.slots||3):0;}
+function onShip(fi,id){const f=fleetKeys()[fi];return !!(f&&st().bag.some(b=>b.id===id&&b.on&&b.on.k===f.k));}
 function canShip(t,fi){const f=fleetKeys()[fi];const sh=J().SHIP[f.id];if(t.id==='highdeck'&&sh.guns<6)return '화포 6문 이상 배만';if(t.id==='cargo2'&&sh.slots<6)return '장비칸 6칸 이상 배만';return '';}
 function equip(u,tgt){const Q=st();const x=Q.bag.find(b=>b.u===u);if(!x)return;const t=IT[x.id];
  if(t.slot==='ship'){const fi=+tgt;const f=fleetKeys()[fi];if(!f)return;const why=canShip(t,fi);if(why)return J().toast(why);const used=Q.bag.filter(b=>b.on&&b.on.k===f.k).length;if(used>=slotsOf(fi))return J().toast('장비칸이 가득 찼어요');x.on={k:f.k};}
@@ -340,5 +343,5 @@ function charHTML(w){const e=eqOf(w),b=stB(w),k=skB(w);let h=`<div class="csec">
  return h+`</div><p style="font-size:13px;margin:4px 0">${bs.length?bs.join(' · '):'장비 보너스 없음'} <button class="btn sm main" data-items="ppl" data-iw="${w}">🎒 장비 바꾸기</button></p>`;}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-items]');if(!b||!S())return;e.stopPropagation();const t=b.dataset.items;const s=S();const p=s.inPort!=null?J().PORTS[s.inPort]:null;
  const inChar=!!b.closest('#charw');open(t,p,()=>{try{if(inChar){const q=document.querySelector('[data-ct="eq"]');if(q)q.click();}else if(s.inPort!=null&&J().curTab)J().portUI(J().curTab);}catch(x){}},b.dataset.iw);},true);
-window.JVITEM={IT,L,give,reward,stB,skB,eqOf,shipFx,applyFS,stormRed,fatRed,affMul,fameMul,xpMul,morB,preB,melB,priceFx,tradeSrc,duelFx,open,close,portCard,charHTML,shopList,buy,sell,equip,unequip,norm,carried,get ver(){return ver}};
+window.JVITEM={IT,onShip,L,give,reward,stB,skB,eqOf,shipFx,applyFS,stormRed,fatRed,affMul,fameMul,xpMul,morB,preB,melB,priceFx,tradeSrc,duelFx,open,close,portCard,charHTML,shopList,buy,sell,equip,unequip,norm,carried,get ver(){return ver}};
 })();

@@ -288,7 +288,7 @@ addEventListener('scroll',close,true);addEventListener('resize',close);window.XP
 <button class="btn sm" id="aFB">⚔ 전투 명성 +250</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.35.3 · 2026-12-19</div>
+<div id="ver">v0.35.5 · 2026-12-19</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -317,6 +317,7 @@ const PORTS=G.ports; PORTS.forEach((p,i)=>p.i=i);
 const BGM={};G.regions.forEach(r=>BGM[r.id]=`jv_bgm_sea${String(r.id).padStart(2,'0')}_${r.key}`);
 // v0.9.7 새 바다 17~26 음악(NB1)이 오기 전엔 비슷한 바다 음악을 빌려 씀
 ['title','quarters','court_joseon','court_east','event_sad','event_tense','tavern_east','tavern_west','discover','world','guild','port_joseon','port_japan','port_caribbean','port_ming','port_seasia','port_india','port_arabia','port_africa','port_europe','port_northsea','storm','duel','battle1','battle2'].forEach(k=>BGM[k]='jv_bgm_'+k);
+BGM.port_ryukyu='jv_bgm_port_ryukyu'; // 12-19 시온·J: 나하 항구 전용 곡 (Gemini, 107초 반복용)
 function portMusic(p){const r=p.region;if(r===17)return 'port_japan';if(r===21)return 'port_arabia';if(r===22)return 'port_northsea';if(r===1)return 'port_joseon';if(r===2)return 'port_japan';if(r===16)return 'port_caribbean';if(r<=6)return 'port_ming';if(r<=9)return 'port_seasia';if(r===10)return 'port_india';if(r===11)return 'port_arabia';if(r<=13)return 'port_africa';if(r===14)return p.lat>48?'port_northsea':'port_europe';return 'port_europe';}
 // ---------- sfx (one sound sheet) ----------
 const SFX={ctx:null,sh:[],last:{}};
@@ -1335,7 +1336,7 @@ function followShip(){cam.free=false;$('bFollow').style.display='none';}
 // ---------- 안개 지도 (v0.35.0, J 12-19) ----------
 // 해역마다 칸(해역 지도 4×4칸 = 안개 1칸)을 덮어 두고, 배 시야 안 칸이 지나가면 걷힘. 바다 칸 70%를 걷으면 해역 전체 공개.
 // 시야 = 기본 + 배 크기 + 관측수(돛대 망루). 폭풍이면 줄어듦. ★ 수치 J 확인 전
-const FOG={scopeP:.5,K:4,base:22,shipMax:8,obsMax:16,storm:.65,done:.7,start:30,portR:14};
+const FOG={scopeP:.5,nestP:.25,K:4,base:22,shipMax:8,obsMax:16,storm:.65,done:.7,start:30,portR:14};
 const FW=Math.ceil(GW/FOG.K),FH=Math.ceil(GH/FOG.K);
 const fogM={},fogC={},fogSeaN={};let fogDirty={};
 function fogSeaCells(rid){if(fogSeaN[rid])return fogSeaN[rid];const m=MASK[rid],a=new Uint8Array(FW*FH);let n=0;for(let y=0;y<GH;y++)for(let x=0;x<GW;x++)if(m[y*GW+x]===1){const k=((y/FOG.K)|0)*FW+((x/FOG.K)|0);if(!a[k]){a[k]=1;n++;}}return fogSeaN[rid]={a,n};}
@@ -1362,7 +1363,8 @@ function sightInfo(){const w=obsWho(),o={base:FOG.base,eye:0,scope:0,surv:0,stor
  if(w){for(const t of trOf(w))if(EYE_ADD[t]>o.eye){o.eye=EYE_ADD[t];o.eyeK=t;}try{const e=window.JVITEM&&JVITEM.eqOf(w);if(e&&e.tool&&e.tool.id==='telescope')o.scope=FOG.scopeP;}catch(e){}}
  for(const t of trOf('hero').concat(w?trOf(w):[]))if(SURV_ADD[t]>o.surv)o.surv=SURV_ADD[t];
  try{if(windAt(S.sea,S.day).storm&&o.eyeK!=='eye3')o.storm=1;}catch(e){}
- o.r=Math.round(FOG.base*(1+o.eye+o.scope+o.surv)*(o.storm?FOG.storm:1));return o;}
+ try{if(w&&window.JVITEM&&JVITEM.onShip(0,'crowsnest'))o.nest=FOG.nestP;}catch(e){}
+ o.r=Math.round(FOG.base*(1+o.eye+o.scope+o.surv+(o.nest||0))*(o.storm?FOG.storm:1));return o;}
 function sightR(){return sightInfo().r;}
 function fogTick(){if(!fogOn()||scene!=='sea'&&scene!=='port')return;const rid=S.sea;let gx,gy;if(S.inPort!=null){const p=PORTS[S.inPort];const d=p.dock.find(d=>d[0]===rid);if(!d)return;gx=d[1]+.5;gy=d[2]+.5;}else [gx,gy]=toGrid(rid,S.lon,S.lat);
  fogReveal(rid,gx,gy,S.inPort!=null?Math.max(FOG.portR,sightR()):sightR());
@@ -1592,7 +1594,7 @@ window.SFX=SFX;window.JV={evWait:()=>evBusy()||!!portEvents.live,estWarn,estR,es
 <script src="jv_traits.js?v=3"></script>
 <script src="jv_duel.js?v=19"></script><script src="jv_naval.js?v=34"></script>
 <script src="jv_char.js?v=16"></script><script src="jv_tgain.js?v=10"></script><script src="jv_skill.js?v=8"></script>
-<script src="jv_story.js?v=34"></script><script src="jv_quest.js?v=11"></script><script src="jv_items.js?v=7"></script><script src="jv_flags.js?v=1"></script><script src="jv_find.js?v=191"></script><script src="jv_supply.js?v=5"></script><script src="jv_comp.js?v=27"></script><script src="jv_post.js?v=16"></script>
+<script src="jv_story.js?v=34"></script><script src="jv_quest.js?v=11"></script><script src="jv_items.js?v=8"></script><script src="jv_flags.js?v=1"></script><script src="jv_find.js?v=191"></script><script src="jv_supply.js?v=5"></script><script src="jv_comp.js?v=27"></script><script src="jv_post.js?v=16"></script>
 <script>document.addEventListener('click',e=>{if(e.target.closest('[data-fame]')&&typeof S!=='undefined'&&S)fameUI();});</script>
 <script>document.addEventListener('click',e=>{if(e.target.closest('[data-prot]')&&typeof S!=='undefined'&&S)protInfo();});</script>
 <div id="holdB" style="display:none">⏸ 멈춤 · 스페이스바로 다시 · 배를 눌러 말 걸기</div>
