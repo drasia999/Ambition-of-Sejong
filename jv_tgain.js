@@ -62,7 +62,11 @@ const CT={
 // 직책별 처음 숙련
 const LEGSK={yisunsin:{nav:70,gun:75,mel:65,rep:40}}; // ★ 이순신 숙련 시작값
 const RSK={'선장':{nav:40,mel:30,gun:25},'측량사':{sur:45,nav:25},'갑판장':{mel:40,rep:30,nav:15},'포수':{gun:45,rep:20},'항해사':{nav:45,sur:25},'기함 교역상':{trd:45,dip:20},'기함 선의':{med:50,mel:20},'기함 외교관':{dip:45,trd:25},'관측수':{sur:35,nav:20}};
-function compSkill(id){const c=window.JVCOMP&&JVCOMP.C[id];const b={nav:10,sur:8,gun:8,mel:10,trd:8,dip:8,rep:8,med:5};const o=Object.assign(b,(c&&RSK[c.role])||{},LEGSK[id]||{});for(const k in o)o[k]*=10;return o;} // 숙련 0~1000
+// v0.35.18 J 12-20: 무력·백병 맞추기 — 전투형 이름난 인물(전설·에픽, 무력 muMin 이상, 직책이 선장·갑판장·기함 군사·포수이거나 검술·용맹·선봉 특성)은 처음 백병을 무력×k−off 아래로 두지 않음 ★
+// 더 높은 값(이순신 65·갑판장 40 등)은 그대로, 상인·학자·의원 등 전투 특성 없는 사람은 그대로. 무력을 그대로 베끼지 않음(100→55, 88→48, 80→43, 70→37)
+const MEL_FLOOR={muMin:70,k:.6,off:5,roles:['선장','갑판장','기함 군사','포수'],tr:['sword1','sword2','braveman','vanguard','onehit']};
+function melFloor(id){const c=window.JVCOMP&&JVCOMP.C[id];if(!c||!c.st)return 0;const g=JVCOMP.grade?JVCOMP.grade(id):'E';if(g!=='L'&&g!=='E')return 0;const mu=c.st[1]||0;if(mu<MEL_FLOOR.muMin)return 0;const tr=((CT[id]&&CT[id].tr)||[]).concat(c.dtr||[]);return (MEL_FLOOR.roles.includes(c.role)||tr.some(t=>MEL_FLOOR.tr.includes(t)))?Math.round(mu*MEL_FLOOR.k-MEL_FLOOR.off):0;}
+function compSkill(id,raw){const c=window.JVCOMP&&JVCOMP.C[id];const b={nav:10,sur:8,gun:8,mel:10,trd:8,dip:8,rep:8,med:5};const o=Object.assign(b,(c&&RSK[c.role])||{},LEGSK[id]||{});if(!raw)o.mel=Math.max(o.mel,melFloor(id));for(const k in o)o[k]*=10;return o;} // 숙련 0~1000
 // 업적: 계열, 무엇을 세나, 문턱 ★/★★/★★★ (★ 짱쌤 확인 전)
 const ACH=[
  ['survey','가 본 바다',s=>s.visited.length,[3,6,10]],
@@ -216,5 +220,5 @@ document.addEventListener('click',e=>{const s=S();if(!s)return;init();
  const m0=e.target.closest('[data-trm]');if(m0){const m=MASTERS.find(x=>x[1]===m0.dataset.trm);if(!m||s.trm[m[1]])return;const x=T()[m[1]]||[];const si=CATST[x[1]]??2;const [bn,bv]=bestStat(si);
   if(bv<MTH){JV.toast(`아직 자격이 없어요 — ${STN[si]} ${MTH} 이상인 사람이 필요해요`);JV.sfx('ui_wrong',.6);return;}s.trm[m[1]]=1;gain(m[1],`${m[2]}의 시험을 ${bn}이(가) 통과`);JV.autosave();JV.portUI(JV.curTab);}});
 function adminBoost(){const s=init();s.storms=(s.storms||0)+3;s.traded=(s.traded||0)+20;s.day+=10;check();}
-window.JVTR={CT,baseTraits,list,give,take,gain,check,achHTML,innHTML,compSkill,MASTERS,ACH,ser,init,adminBoost,tier,NEED,price,nm};
+window.JVTR={CT,baseTraits,list,give,take,gain,check,achHTML,innHTML,compSkill,melFloor,MEL_FLOOR,MASTERS,ACH,ser,init,adminBoost,tier,NEED,price,nm};
 })();

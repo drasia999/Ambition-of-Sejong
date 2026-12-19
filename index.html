@@ -286,9 +286,10 @@ addEventListener('scroll',close,true);addEventListener('resize',close);window.XP
 <button class="btn sm" id="aStory">📜 이야기 장면</button>
 <button class="btn sm" id="aPir">🏴 해적 쫓기 시험</button>
 <button class="btn sm" id="aFB">⚔ 전투 명성 +250</button>
+<button class="btn sm" id="aPort">🏯 항구 관리</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.35.17 · 2026-12-20</div>
+<div id="ver">v0.35.18 · 2026-12-20</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -552,10 +553,10 @@ function degPerDay(ship){return (.6+.09*ship.spd)*(1+(ship.spdB||0)+(window.JVTE
 // ---------- new game / save ----------
 function portByName(n){return PORTS.find(p=>p.ko===n);}
 function newGame(hid){const h=HEROES.find(x=>x.id===hid);const p=portByName(h.port);const sh=SHIP[h.ship];setTiers(hid);
- S={v:SAVE_VER,skv:2,fbv:1,hero:hid,day:0,sea:p.region,lon:p.lon,lat:p.lat,head:180,gold:h.gold,crew:crewMax(sh),ship:h.ship,food:supMax(sh),water:supMax(sh),cargo:{},open:TIERS[0].slice(),visited:[p.region],seenPorts:[p.i],inPort:p.i,log:[]};
+ S={melFixV:1,v:SAVE_VER,skv:2,fbv:1,hero:hid,day:0,sea:p.region,lon:p.lon,lat:p.lat,head:180,gold:h.gold,crew:crewMax(sh),ship:h.ship,food:supMax(sh),water:supMax(sh),cargo:{},open:TIERS[0].slice(),visited:[p.region],seenPorts:[p.i],inPort:p.i,log:[]};
  const d=p.dock.find(d=>d[0]===p.region);const [lon,lat]=fromGrid(p.region,d[1]+.5,d[2]+.5);S.lon=lon;S.lat=lat;fogNew(p.i);
  startSea();enterPort(p.i,true);setTimeout(()=>{if(!(window.JVSTORY&&JVSTORY.opening(hid)))heroStart(hid);},300);}
-function migrate(o){if(!o||typeof o!=='object')return null;if(!o.v)o.v=1;if(o.v<2){o.crew=(o.crew||1)*4;o.v=2;}if(!o.fleet)o.fleet=[{id:o.ship}];if(!o.open)o.open=START_OPEN.slice();if(!o.seenPorts)o.seenPorts=[];if(!o.skv){const x=m=>{if(m)for(const k in m)m[k]=Math.min(1000,(m[k]||0)*10);};x(o.skill);if(o.cskill)for(const w in o.cskill)x(o.cskill[w]);o.skx={};o.skv=2;}if(!o.fbv){const n=o.navy||{};o.fameBX=(o.fameBX||0)+(n.win||0)*10+(n.lose||0)*2-(n.flee||0)*3+(n.cap||0)*3+(n.sunk||0);o.fbv=1;o._fb=null;}return o;}
+function migrate(o){if(!o||typeof o!=='object')return null;if(!o.v)o.v=1;if(o.v<2){o.crew=(o.crew||1)*4;o.v=2;}if(!o.fleet)o.fleet=[{id:o.ship}];if(!o.open)o.open=START_OPEN.slice();if(!o.seenPorts)o.seenPorts=[];if(!o.skv){const x=m=>{if(m)for(const k in m)m[k]=Math.min(1000,(m[k]||0)*10);};x(o.skill);if(o.cskill)for(const w in o.cskill)x(o.cskill[w]);o.skx={};o.skv=2;}if(!o.fbv){const n=o.navy||{};o.fameBX=(o.fameBX||0)+(n.win||0)*10+(n.lose||0)*2-(n.flee||0)*3+(n.cap||0)*3+(n.sunk||0);o.fbv=1;o._fb=null;}if(!o.melFixV){o.melFixV=1;if(o.cskill&&window.JVTR&&JVTR.melFloor)for(const w in o.cskill){const d=JVTR.compSkill(w).mel-JVTR.compSkill(w,1).mel;if(d>0&&o.cskill[w])o.cskill[w].mel=Math.min(1000,(o.cskill[w].mel||0)+d);}}/* v0.35.18 J 12-20: 무력·백병 — 옛 저장은 전투형 인물 백병 처음값 차이만 한 번 더함 */return o;}
 function save(key){try{S.saved=Date.now();localStorage.setItem(key,JSON.stringify(S));return true;}catch(e){toast('저장하지 못했어요 (게임은 계속됩니다)');return false;}}
 function load(key){try{const o=migrate(JSON.parse(localStorage.getItem(key)));if(!o)return false;S=o;setTiers(S.hero);startSea();if(S.inPort!=null)enterPort(S.inPort,true);return true;}catch(e){toast('불러오지 못했어요');return false;}}
 function autosave(){save('jv_sejong_auto');}
@@ -685,7 +686,18 @@ function fleetPow(ids,crewF){return ids.reduce((a,id)=>{const s=SHIP[id];return 
 // 검은 닻 무리는 전투 명성 단계로 정함 (J 12-16 ★): 0 약한 상선 1~2척 · 1(250~) 상선 2~4척 · 2(500~) 군함 3~4척 · 3(1000~) 제한 없음 3~5척
 // 0·1단계만 우리 함대 힘에 맞춰 살짝 줄임(처음 협선 한 척으로도 버틸 만하게), 2단계부터는 그대로
 const WARR=new Set(['군','균']);
-function mkFoes(rid,tier){const P=FOE_POOL.find(x=>x[0].includes(rid))||FOE_POOL[0];const t=tier==null?pTier():tier;const near=rid<=6;const out=[];
+// v0.35.18 J 12-20: 무작위 일반 해적만 — 우리가 직접 모는 함대(S.fleet, 왕명 호위선 빼고)의 평균 보정 티어에 해적 평균 티어를 맞춤. 군함(군·균)·탐험선은 티어 그대로, 상선(상)은 티어−1(최소 1), 반올림. 해적 군함은 최대 3척. 의뢰·이야기·붉은 돛은 이 길을 안 씀
+// v0.35.18 J 12-20: 일반(무작위) 해적의 바다 지도 속도는 본래 속도 등급보다 한 등급 느리게(가장 낮은 등급 아래로는 안 내림). 이야기·의뢰·이벤트 해적, 상선, 우리 배, 해전 안 이동력은 그대로 ★
+const PIR_SPD_MIN=Math.min(...SHIPS.map(x=>x.spd));function pirSlow(sh){return Object.assign({},sh,{spd:Math.max(PIR_SPD_MIN,sh.spd-1)});}
+const PIR_TIER={warMax:3,legend:5}; // ★ 군함 상한 · 조선소 등급표에 없는 전설 배(보선·열두 척)를 평균에 넣을 때 값
+function adjTier(id){const g=SHIP_GRADE[id]||PIR_TIER.legend;return SHIP[id]&&SHIP[id].role==='상'?Math.max(1,g-1):g;}
+function myTier(){const L=(S.fleet||[]).filter(f=>!f.escort&&SHIP[f.id]);if(!L.length)return 1;return Math.max(1,Math.min(5,Math.round(L.reduce((a,f)=>a+adjTier(f.id),0)/L.length)));}
+function tierPick(pool,n,T){const out=[];let sum=0,war=0;const all=SHIPS.filter(x=>SHIP_GRADE[x.id]&&x.id!=='cheolli'&&x.id!=='geobukseon').map(x=>x.id);
+ for(let i=0;i<n;i++){const want=Math.max(1,Math.min(5,Math.round(T*(i+1)-sum)));let id=null;
+  for(let d=0;d<=4&&!id;d++)for(const src of [pool,all]){const c=src.filter(x=>SHIP_GRADE[x]&&Math.abs(adjTier(x)-want)===d&&!(war>=PIR_TIER.warMax&&WARR.has(SHIP[x].role)));if(c.length){id=c[Math.random()*c.length|0];break;}}
+  if(!id)break;out.push(id);sum+=adjTier(id);if(WARR.has(SHIP[id].role))war++;}
+ return out;}
+function mkFoes(rid,tier,match){const P=FOE_POOL.find(x=>x[0].includes(rid))||FOE_POOL[0];const t=tier==null?pTier():tier;const near=rid<=6;const out=[];
  const merch=[...new Set((MERCH[rid]||MERCH[1]).map(x=>x[1]))];let war=P[1].filter(id=>WARR.has(SHIP[id].role));if(!war.length)war=P[1].slice();
  const byPow=a=>a.slice().sort((x,y)=>fleetPow([x],1)-fleetPow([y],1));
  let pool,n,cf,sk;if(t===0){pool=byPow(merch).slice(0,Math.max(1,Math.ceil(merch.length/2)));n=1+(Math.random()<.4?1:0);cf=[.3,.45];sk=[200,320];}
@@ -693,8 +705,9 @@ function mkFoes(rid,tier){const P=FOE_POOL.find(x=>x[0].includes(rid))||FOE_POOL
  else if(t===2){pool=war;n=3+(Math.random()<.5?1:0);cf=[.6,.85];sk=[380,600];}
  else{pool=byPow([...new Set(war.concat(P[1]))]);pool=pool.slice(Math.floor(pool.length/3));n=3+Math.floor(Math.random()*3);cf=[.75,1];sk=[460,720];}
  const myPow=fleetPow((S.fleet||[]).map(f=>f.id),Math.min(1,S.crew/Math.max(1,crewMax(FS()))));const sp=byPow(pool);
- for(let i=0;i<n;i++){let id=pool[Math.floor(Math.random()*pool.length)];const cur=out.map(o=>o.id);
-  if(t<=1){while(fleetPow(cur.concat([id]),cf[1])>myPow*(t?1.3:1.0)&&sp.indexOf(id)>0)id=sp[sp.indexOf(id)-1];if(i>=(t?2:1)&&fleetPow(cur.concat([id]),cf[1])>myPow*(t?1.6:1.3))break;}
+ const tp=match?tierPick([...new Set(P[1].concat(merch))],n,myTier()):null;if(tp)n=tp.length;
+ for(let i=0;i<n;i++){let id=tp?tp[i]:pool[Math.floor(Math.random()*pool.length)];const cur=out.map(o=>o.id);
+  if(t<=1&&!tp){while(fleetPow(cur.concat([id]),cf[1])>myPow*(t?1.3:1.0)&&sp.indexOf(id)>0)id=sp[sp.indexOf(id)-1];if(i>=(t?2:1)&&fleetPow(cur.concat([id]),cf[1])>myPow*(t?1.6:1.3))break;}
   const sh=SHIP[id],c=cf[0]+Math.random()*(cf[1]-cf[0]);const r=(a,b)=>a+Math.random()*(b-a)|0;
   out.push(Object.assign({id,crew:Math.max(8,Math.round((sh.crew*8+4)*4*c)),gun:r(sk[0],sk[1]),mel:r(sk[0]+20,sk[1]+20),cap:baCap(t)},P[2],{capt:i===0?(t===0?P[2].capt.replace('두목','졸개 두목').replace('검은 닻 ','검은 닻 '):P[2].capt):null}));}
  return out;}
@@ -721,7 +734,7 @@ function serviceBattleVoyage(){const ask=battleVoyage;if(!ask)return false;
  el.addEventListener('click',e=>{const b=e.target.closest('[data-voyage]');if(b)finish(b.dataset.voyage==='go');});
  el.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();finish(false);}if(e.key==='Tab'){const a=[...el.querySelectorAll('[data-voyage]')];e.preventDefault();a[document.activeElement===a[0]?1:0].focus();}});
  ask.el=el;document.body.appendChild(el);el.querySelector('[data-voyage=stay]').focus();return true;}
-let encNpc=null;function encounter(force,npc){if(!window.JVNAV||JVNAV.B||document.querySelector('.encw')||S.inPort!=null)return;const trip=captureBattleVoyage();encNpc=npc||null;const foes=softFoes(npc?famFoes(npc,npc.foes):mkFoes(S.sea));const tc=tributeCost(foes);path=null;target=null;S.auto=null;
+let encNpc=null;function encounter(force,npc){if(!window.JVNAV||JVNAV.B||document.querySelector('.encw')||S.inPort!=null)return;const trip=captureBattleVoyage();encNpc=npc||null;const foes=softFoes(npc?famFoes(npc,npc.foes):mkFoes(S.sea,null,1));const tc=tributeCost(foes);path=null;target=null;S.auto=null;
  const mySpd=FS().spd*fatSpd(),es=Math.max(...foes.map(f=>SHIP[f.id].spd));const esc=Math.max(.1,Math.min(.9,.35+(mySpd-es)*.12+escB()));sfx('ui_warn');sfx('melee_drum',.6);
  const list=foes.map(f=>SHIP[f.id].ko).join(', ');
  document.body.insertAdjacentHTML('beforeend',`<div class="awask encw"><div class="pcard"><b style="font-size:19px">${flagHTML('검은 닻','#111',26)} 검은 닻 깃발!</b><p>수평선 너머에서 <b>${list}</b> ${foes.length}척이 다가와요. 앞장선 배에 「${foes[0].capt}」가 서 있어요.</p><p><small>우리 함대 ${S.fleet.length}척 · 선원 ${S.crew}명 · 속도 ${FS().spd} / 적 가장 빠른 배 ${es}</small></p><div class="row" style="justify-content:center;gap:6px"><button class="btn main" data-enc="fight">⚔ 맞서 싸운다</button><button class="btn" data-enc="run">⛵ 달아난다 (약 ${Math.round(esc*100)}%)</button><button class="btn ${S.gold<tc?'dis':''}" data-enc="pay">💰 상납금 ${NY(tc)} 내고 보낸다</button></div><p style="text-align:center"><small>상납금을 내면 이 함대는 30일 동안 우리를 건드리지 않아요 · ⚔ 전투 명성 ${fameB()}</small></p></div></div>`);
@@ -819,7 +832,7 @@ function npcTgt0(n){const ps=rPorts(S.sea);if(n.k==='m'&&ps.length&&Math.random(
 function npcTgt(n,chase){if(n.k==='g'){n.tgt=null;n.wp=null;return;}if(n.qid){n.tgt=[n.lon,n.lat];n.wp=null;return;}for(let i=0;i<4;i++){npcTgt0(n);if(npcRoute(n))return;}n.wp=null;}
 function npcNew(k,far){const rid=S.sea,me=[S.lon,S.lat];let pos=null;
  if(k==='m'){const pool=MERCH[rid]||MERCH[1];if(!pool.length)return null;const [nat,id]=pool[Math.random()*pool.length|0];const ps=rPorts(rid);if(ps.length&&Math.random()<.6){const p=ps[Math.random()*ps.length|0];const [gx,gy]=toGrid(rid,p.lon,p.lat);const s=nearestSea(rid,gx|0,gy|0,6);if(s){pos=fromGrid(rid,s[0]+.5,s[1]+.5);if(ddR(rid,pos,me)<regH(rid)*.06)pos=null;}}pos=pos||randSea(rid,me,regH(rid)*.08);if(!pos)return null;const n={k,nat,id,lon:pos[0],lat:pos[1],head:Math.random()*360,spd:degPerDay(SHIP[id])*(.75+Math.random()*.15)};npcTgt(n);return n;}
- pos=randSea(rid,me,regH(rid)*(far?.35:.25));if(!pos)return null;const foes=mkFoes(rid);const id=foes[0].id;const n={k:'p',nat:'검은 닻',id,foes,lon:pos[0],lat:pos[1],head:Math.random()*360,spd:degPerDay(SHIP[id])*.95,chase:0,paid:0,cool:0};npcTgt(n);return n;}
+ pos=randSea(rid,me,regH(rid)*(far?.35:.25));if(!pos)return null;const foes=mkFoes(rid,null,1);const id=foes[0].id;const n={k:'p',nat:'검은 닻',id,foes,lon:pos[0],lat:pos[1],head:Math.random()*360,spd:degPerDay(pirSlow(SHIP[id]))*.95,chase:0,paid:0,cool:0};npcTgt(n);return n;}
 function npcWant(rid){const d=DANGER[rid]||1;const t=pTier();const base=[[1,1],[1,2],[2,3],[3,5]][t];return {m:(MERCH[rid]&&!MERCH[rid].length)?0:2+Math.round(Math.random()*2)+((MERCH[rid]||[]).length>3?1:0),p:S.noEnc?0:pirHalf(Math.max(1,Math.round((base[0]+Math.random()*(base[1]-base[0]))*Math.min(1.3,d))))};}
 // v0.35.14 J 12-20: 일반 검은 닻의 무작위 출현을 절반으로 (기대값 ½, 홀수는 확률로 반올림). 의뢰 토벌·붉은 돛(qid)·이야기 해전은 이 수에 안 들어감
 const PIR_RATE=.5;function pirHalf(x){const v=x*PIR_RATE,f=Math.floor(v);return f+(Math.random()<v-f?1:0);}
@@ -838,7 +851,9 @@ function guardStep(n,dt){const rid=S.sea,H=regH(rid),R=H*GUARD.R,home=n.hp,dh=dd
   n.rt=(n.rt||0)-dt;if(n.rt<=0||!n.wp){n.rt=2;guardGo(n,[pr.lon,pr.lat]);}
   // 닿을 수 없는 곳(얕은 곳 등)이면 잠깐(게임 시간 약 0.15일) 뒤 포기하고 돌아감
   n.chT=(n.chT||0)+dt;if(n.chT>1.5&&(!n.wp||n.wp.length<=2)){n.chT=0;n.mode='back';n.prey=null;n.cd=S.day+1;guardGo(n,home);}return;}
- if(n.mode==='back'){if(dh<R*.35){n.mode='patrol';n.tgt=null;n.wp=null;}else if(!n.tgt)guardGo(n,home);return;}
+ // v0.35.18: 돌아가는 길에 항구 앞 좁은 물길에서 막히면(게임 시간 약 0.15일) 그 자리 근처(수비 반경 60% 안)에서 순찰로 돌아감
+ if(n.mode==='back'){n.bT=(n.bT||0)+dt;if(dh<R*.35||(n.bT>1.5&&dh<R*.6)){n.mode='patrol';n.tgt=null;n.wp=null;n.bT=0;}else if(!n.tgt)guardGo(n,home);return;}
+ n.bT=0;
  // 순찰: 들어온 일반 검은 닻을 하루 한 번 판정해 쫓음
  if(S.day>=n.cd&&n.roll!==S.day){const pr=npcs.find(m=>m.k==='p'&&!m.qid&&ddR(rid,[m.lon,m.lat],home)<R);if(pr){n.roll=S.day;if(Math.random()<GUARD.p){n.mode='chase';n.prey=pr;n.rt=0;n.chT=0;return;}}}
  if(!n.tgt){for(let k=0;k<6;k++){const a=Math.random()*Math.PI*2,r=R*(.3+Math.random()*.6);const lo=home[0]+Math.sin(a)*r/REG[rid].c,la=home[1]+Math.cos(a)*r;const [gx,gy]=toGrid(rid,lo,la);const q=nearestSea(rid,gx|0,gy|0,3);if(!q)continue;const t=fromGrid(rid,q[0]+.5,q[1]+.5);if(ddR(rid,t,home)>R)continue;guardGo(n,t);if(n.tgt)break;}}}
@@ -1696,6 +1711,26 @@ function admList(kind){if(!S)return toast('게임을 시작한 뒤에 쓸 수 �
  document.querySelector('.admlist').addEventListener('click',e=>{const t=e.target.closest('[data-admship],[data-admpp],[data-admx]');if(!t)return;if(t.dataset.admx){document.querySelector('.admlist').remove();return;}if(t.dataset.admship){admGetShip(t.dataset.admship);admList('ship');}else admGetPerson(t.dataset.admpp);});}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-admship]');if(!t||t.closest('.admlist'))return;e.stopPropagation();admGetShip(t.dataset.admship);},true);
 $('aFB').onclick=()=>{if(S){addFB(250,'관리자');npcs._t=-1;}};
+// J 12-20 (10차): 관리자 항구 관리 — 정박한 항구 투자 단계를 돈 없이 바로 정하기 · 항구로 바로 가기. 관리자 창에서만 열림(일반 모드 영향 없음)
+function admPortBusy(){if(window.JVNAV&&JVNAV.B&&!JVNAV.B.over)return '해전 중에는 쓸 수 없어요';if(window.JVDUEL&&JVDUEL.D)return '1대1 중에는 쓸 수 없어요';if((window.JVSTORY&&JVSTORY.running)||(window._scnP>0)||portEvents.live||document.querySelector('#story.on,#duel.on,#navw.on,#jvsum'))return '이야기·사건이 끝난 뒤에 쓸 수 있어요';if(window.JVTUT&&JVTUT.guiding&&JVTUT.guiding())return '튜토리얼 안내 중에는 쓸 수 없어요';return '';}
+function admInvRow(p,k,nm,ico){const v=invOf(p)[k],l=invLv(v);let b='';for(let i=0;i<=INV_TH.length;i++)b+=`<button class="btn sm${i===l?' on':''}" data-admiv="${k}:${i}" title="${i?NY(INV_TH[i-1]):'0냥'}">${i}단계</button>`;return `<div class="admiv"><b>${ico} ${nm}</b> <small>지금 ${l}단계 · ${NY(v)}</small><div class="row">${b}</div></div>`;}
+function admPort(){if(!S)return toast('게임을 시작한 뒤에 쓸 수 있어요');$('adm').classList.remove('on');document.querySelector('.admlist')?.remove();
+ const p=S.inPort!=null?PORTS[S.inPort]:null;let h=`<b>🏯 항구 관리 (관리자)</b>`;
+ if(p)h+=`<div class="admpd"><b>⚓ ${p.ko}</b> <small>투자 단계를 돈 없이 바로 정해요 · 이 항구만 바뀌어요 · 조선소 등급 ${yardGrade(p)}</small>${INV_K.map(x=>admInvRow(p,x[0],x[1],x[2])).join('')}</div>`;
+ else h+=`<p><small>항구에 정박하면 그 항구의 투자 단계를 정할 수 있어요.</small></p>`;
+ const byR={};for(const q of PORTS){if(q.kind==='find')continue;(byR[q.region]=byR[q.region]||[]).push(q);}
+ h+=`<div style="margin-top:8px"><b>🧭 항구로 바로 가기</b> <small>누르면 그 항구에 바로 들어가요 · 가던 길과 자동 항해는 취소돼요</small></div>`;
+ for(const r of Object.keys(byR).sort((a,b)=>a-b))h+=`<div class="admtp"><small>${(REG[r]||{}).ko||r}</small> ${byR[r].map(q=>`<button class="btn sm${S.inPort===q.i?' on':''}" data-admtp="${q.i}">${q.ko}</button>`).join('')}</div>`;
+ document.body.insertAdjacentHTML('beforeend',`<div class="awask admlist"><div class="pcard" style="max-width:min(980px,94vw);max-height:86vh;overflow:auto">${h}<div class="row" style="justify-content:center;margin-top:8px"><button class="btn" data-admx="1">닫기</button></div></div></div>`);
+ const w=document.querySelector('.admlist');w.addEventListener('click',e=>{const t=e.target.closest('[data-admiv],[data-admtp],[data-admx]');if(!t)return;
+  if(t.dataset.admx){w.remove();return;}
+  if(t.dataset.admiv){const q=S.inPort!=null?PORTS[S.inPort]:null;if(!q)return;const [k,l]=t.dataset.admiv.split(':');if(!S.inv)S.inv={};const o=S.inv[q.ko]=S.inv[q.ko]||{com:0,ind:0,ship:0};const v0=o[k],l0=invLv(v0),v1=+l?INV_TH[+l-1]:0;o[k]=v1;const nm=INV_K.find(x=>x[0]===k)[1];
+   toast(`🏯 ${q.ko} ${nm}: ${l0}단계(${NY(v0)}) → ${invLv(v1)}단계(${NY(v1)})`);try{if($('panel').classList.contains('on'))portUI(curTab);}catch(x){}admPort();return;}
+  if(t.dataset.admtp){const why=admPortBusy();if(why)return toast(why);admTeleport(+t.dataset.admtp);}});}
+function admTeleport(pi){const q=PORTS[pi];if(!q||q.kind==='find')return;document.querySelector('.admlist')?.remove();path=null;target=null;S.auto=null;S.out=null;pursue=null;S.spd=0;sailMode=false;
+ S.inPort=null;toDock(q);startSea();enterPort(pi);toast(`🧭 관리자: ${q.ko}에 바로 들어왔어요`,2200);}
+{const c=document.createElement('style');c.textContent='.admiv{margin:5px 0}.admiv .row{gap:3px;flex-wrap:wrap;margin-top:2px}.admlist .btn.on{background:#1f6a3a;color:#fff}.admtp{margin:4px 0;line-height:2}.admtp small{display:inline-block;min-width:120px;font-weight:700}';document.head.appendChild(c);}
+$('aPort').onclick=()=>admPort();
 $('aShips').onclick=()=>admList('ship');$('aStory').onclick=()=>{$('adm').classList.remove('on');window.JVSTORY&&JVSTORY.adminList();};$('aPeople').onclick=()=>admList('people');$('aItems').onclick=()=>{if(!S||!window.JVITEM)return;JVITEM.L.forEach(r=>JVITEM.give(r[0],r[2]==='ship'||r[2]==='carry'?0:2,true));toast('🎒 아이템 '+JVITEM.L.length+'가지를 넣었어요 (명품·전설)');autosave();};
 $('aClose').onclick=()=>$('adm').classList.remove('on');
 $('aAuto').onclick=()=>autoTest();
@@ -1709,9 +1744,9 @@ setInterval(()=>{if(worldOn&&$('panel').classList.contains('on')&&$('wcv'))drawW
 window.SFX=SFX;window.JV={get npcs(){return npcs},GUARD,get flXY(){return flXY},flVis,fleetMax:FLEET_MAX,crewMax,evWait:()=>evBusy()||!!portEvents.live,estWarn,estR,estTxt,estShort,estWho,portMusic,get AU(){return AU},voyEst,hereLL,supDays,marketGoods,awAsk,useDay,dateStr,priceOf,capOf:()=>cap(FS()),FS,tradeQ,maxBuy,maxSell,calcUI,prot,protInfo,pirOn,softFoes,merchOnly,YARD_REG,route,regAdj,enterRegion,regUnlock,regNext,newDay,FAR,subCheck,autoGo,REG,GOODS,SPEC,specOf,portUI:(...a)=>portUI(...a),portByName,natOf,sfxLoop,sfxHas:n=>!!sfxFind(n),addFB,rkB,fameB,fameT,supCost,shipPrice,shipSell,marketGoods,marketExtra,supMul,hireMul,canBuyShip,PORTS,SHIP,portRevenue,monthIdx,npcList,invOf,invLv,yardBase,tradeFx,priceOf:(...a)=>priceOf(...a),yardGrade,portAff,natOf,goEdge,neighborOf,updEdges,HEROES,portKey,playBgm,NY,sfx,toast,autosave,get curTab(){return curTab},cargoUsed,cap:()=>cap(FS()),useDayF:()=>useDay(),supMax:()=>supMax(FS()),get cam(){return cam},get keys(){return keys},get S(){return S},set S(v){S=v},PORTS,REG,newGame,stepSea,setTarget,enterPort,portUI,openWorld,windAt,speedFactor,astar,toGrid,fromGrid,isSea,tryLeave,toTitle,load,save,get path(){return path},get scene(){return scene},startSea};
 </script>
 <script src="jv_traits.js?v=3"></script>
-<script src="jv_duel.js?v=24"></script><script src="jv_naval.js?v=40"></script>
-<script src="jv_char.js?v=17"></script><script src="jv_tgain.js?v=11"></script><script src="jv_skill.js?v=8"></script>
-<script src="jv_story.js?v=37"></script><script src="jv_quest.js?v=12"></script><script src="jv_items.js?v=11"></script><script src="jv_flags.js?v=1"></script><script src="jv_find.js?v=200"></script><script src="jv_supply.js?v=5"></script><script src="jv_comp.js?v=27"></script><script src="jv_post.js?v=17"></script>
+<script src="jv_duel.js?v=25"></script><script src="jv_naval.js?v=41"></script>
+<script src="jv_char.js?v=17"></script><script src="jv_tgain.js?v=12"></script><script src="jv_skill.js?v=9"></script>
+<script src="jv_story.js?v=37"></script><script src="jv_quest.js?v=12"></script><script src="jv_items.js?v=11"></script><script src="jv_flags.js?v=1"></script><script src="jv_find.js?v=201"></script><script src="jv_supply.js?v=5"></script><script src="jv_comp.js?v=27"></script><script src="jv_post.js?v=17"></script>
 <script>document.addEventListener('click',e=>{if(e.target.closest('[data-fame]')&&typeof S!=='undefined'&&S)fameUI();});</script>
 <script>document.addEventListener('click',e=>{if(e.target.closest('[data-prot]')&&typeof S!=='undefined'&&S)protInfo();});</script>
 <div id="holdB" style="display:none">⏸ 멈춤 · 스페이스바로 다시 · 배를 눌러 말 걸기</div>

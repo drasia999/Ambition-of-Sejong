@@ -18,7 +18,7 @@ function lv(v){return Math.min(9,Math.floor((v||0)/100));}
 function add(w,k,x){if(!x)return;if(x>0&&window.JVITEM)x*=JVITEM.xpMul(w,k);const sk=skOf(w);let v=sk[k]||0;if(v>=1000)return;const v0=v;v=Math.min(1000,v+x*10/need(v/10));sk[k]=v;
  if(Math.floor(v/10)>Math.floor(v0/10)){const L0=lv(v0),L=lv(v);ups.push(L>L0?`🎖 ${nameOf(w)} ${NM[k]} Lv${L}${L>=9?' (최고)':''}`:`${nameOf(w)} ${NM[k]} ${Math.floor(v)}`);}}
 function who(role){return crew().filter(c=>c[1]===role).map(c=>c[0]);}
-function check(){const s=S();if(!s)return;const c=s.skc=s.skc||{day:s.day,storms:s.storms||0,vis:s.visited.length,seen:s.seenPorts.length,tv:s.tradeVol||0,win:(s.duel||{}).win||0,lose:(s.duel||{}).lose||0};
+function check(){const s=S();if(!s)return;if(!s.melFixV)s.melFixV=1;const c=s.skc=s.skc||{day:s.day,storms:s.storms||0,vis:s.visited.length,seen:s.seenPorts.length,tv:s.tradeVol||0,win:(s.duel||{}).win||0,lose:(s.duel||{}).lose||0};
  const cr=crew();
  // 1) 항해한 날: 모두 항해 +1, 직책별 더
  const dd=s.day-c.day;if(dd>0){c.day=s.day;const xm=window.xpMul?xpMul():1;for(const [w,r] of cr){add(w,'nav',dd*xm);const t=DAILY[w==='hero'?'hero':r]||{};for(const k in t)add(w,k,t[k]*dd*xm);}}

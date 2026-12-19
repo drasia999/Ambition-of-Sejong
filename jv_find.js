@@ -16,7 +16,7 @@ const SN={};function grid(p){if(SN[p.id])return SN[p.id];const g=G();let [x,y]=J
  if(!J().isSea(p.r,x,y)){let best=null;for(let R=1;R<40&&!best;R++)for(let dx=-R;dx<=R;dx++)for(let dy=-R;dy<=R;dy++){if(Math.max(Math.abs(dx),Math.abs(dy))!==R)continue;if(J().isSea(p.r,x+dx,y+dy)){const d=Math.hypot(dx,dy);if(!best||d<best[2])best=[x+dx,y+dy,d];}}if(best){x=best[0];y=best[1];}}
  return SN[p.id]=[x+.5,y+.5];}
 function here(){const s=S();return J().toGrid(s.sea,s.lon,s.lat);}
-function gotOk(p){if(p.k==='ttr'&&window.JVTT&&JVTT.got(p.who))return true;const g=st().got[p.id];if(g==null)return false;if(p.k==='pearls')return S().day-g<90;return true;}
+function gotOk(p){if(p.k==='ttr'&&((window.JVTT&&JVTT.got(p.who))||(window.JVCOMP&&JVCOMP.has(p.who))))return true;/* J 12-20: 이미 동료면 시간의 보구 자리 숨김 */const g=st().got[p.id];if(g==null)return false;if(p.k==='pearls')return S().day-g<90;return true;}
 // 측량 판단 점수 = (지력 + 측량 숙련)/2 — 측량사(아무 배) 중 가장 높은 사람, 없으면 주인공
 function skPts(w,k){const s=S();if(w==='hero')return ((s.skill||{})[k]||0)/10;return (((s.cskill||{})[w]||{})[k]||0)/10;}
 function scoreOf(w){const ji=window.JVSTAT?JVSTAT.st(w)[2]:60;const ib=window.JVITEM?(JVITEM.skB(w).sur||0):0;return Math.round((ji+skPts(w,'sur')+ib)/2);}
@@ -97,7 +97,19 @@ function draw(ctx,IW,IH){const s=S();if(!s||!s.fd)return;const d=s.fd,g=G();cons
   ctx.save();ctx.strokeStyle=gold?'#ffd34d':'#fff4d0';ctx.lineWidth=IH*.0022;ctx.setLineDash([IH*.006,IH*.004]);ctx.globalAlpha=.75+.2*Math.sin(t);ctx.beginPath();ctx.arc(X+off,Y-off*.6,R,0,7);ctx.stroke();ctx.setLineDash([]);
   ctx.font=`bold ${IH*.022}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=IH*.004;ctx.strokeStyle='#2b2118';ctx.strokeText('?',X+off,Y-off*.6);ctx.fillStyle=gold?'#ffd34d':'#fff';ctx.fillText('?',X+off,Y-off*.6);ctx.restore();}}
 // 측량사 85 이상: 날마다 가까우면 알려 줌
-function daily(){const s=S();if(!s||s.inPort!=null)return;const sv=surveyor();if(sv.v<85)return;const n=nearest();if(!n)return;const d=st();if(n.d<=range(sv.v)*1.6&&d.hint!==n.p.id){d.hint=n.p.id;const [x,y]=here(),[px,py]=grid(n.p);J().toast(`🧭 ${nm(sv.w)}: 나침반 바늘이 떨려요. ${dirKo(px-x,py-y)}쪽 가까이에 뭔가 있어요!`,3200);J().sfx('ui2_clue',.6);}}
+function daily(){const s=S();if(!s||s.inPort!=null)return;if(hintDay())return;advise();}
+function hintDay(){const sv=surveyor();if(sv.v<85)return false;const n=nearest();if(!n)return false;const d=st();if(n.d<=range(sv.v)*1.6&&d.hint!==n.p.id){d.hint=n.p.id;const [x,y]=here(),[px,py]=grid(n.p);J().toast(`🧭 ${nm(sv.w)}: 나침반 바늘이 떨려요. ${dirKo(px-x,py-y)}쪽 가까이에 뭔가 있어요!`,3200);J().sfx('ui2_clue',.6);return true;}return false;}
+// v0.35.18 J 12-20: 탐험 조언 — 직접 모는 함대에 탄 동료 중 탐험을 가장 잘하는 한 사람만, 항해한 날 하루 한 번 굴려 가끔 스스로 방향을 말함 ★
+// 실력 = 측량 판단 점수(지력+측량 숙련)/2 + 측량·관측·발견 특성. min 아래면 말 안 함. 확률 = base + (점수−min)×per, 최대 max. 한 번 말하면 cd일 쉼. 지금 바다의 아직 못 찾은 곳 중 바다 칸·같은 곳 다시 말 안 함
+// 정확한 좌표·보상 약속·항로 바꾸기·단서(정식 정보) 없음. 해전·대화·이야기 중엔 안 함
+const ADV={min:62,base:.05,per:.006,max:.2,cd:7,pick:3,trB:{survey1:4,survey2:8,survey3:12,eye1:3,eye2:6,eye3:9,finder:8}};
+function advWho(){const s=S();let b=null;for(const m of (s.party||[])){if(m.home||m.fl||!(window.JVCOMP&&JVCOMP.C[m.id]))continue;let v=scoreOf(m.id);try{for(const [t] of (window.JVTR?JVTR.list(m.id):[]))v+=ADV.trB[t]||0;}catch(e){}if(!b||v>b.v)b={w:m.id,v};}return b&&b.v>=ADV.min?b:null;}
+function advCands(){const s=S(),d=st(),said=d.advSaid||{};const [x,y]=here();return FP.filter(p=>p.r===s.sea&&!gotOk(p)&&said[p.id]==null&&!/ttr|legend|relic/.test(p.k)).map(p=>{const [px,py]=grid(p);return {p,px,py,d:Math.hypot(px-x,py-y)};}).filter(o=>{try{return J().isSea(s.sea,o.px|0,o.py|0);}catch(e){return false;}}).sort((a,b)=>a.d-b.d);}
+function advTerr(o){const s=S();let land=0;for(let dx=-3;dx<=3;dx++)for(let dy=-3;dy<=3;dy++){try{if(!J().isSea(s.sea,(o.px|0)+dx,(o.py|0)+dy))land++;}catch(e){}}return land>=12?'해안 가까이를':land>0?'작은 섬 언저리를':'탁 트인 바다 쪽을';}
+function advise(force){const s=S();if(!s||s.inPort!=null)return null;if(typeof evBusy==='function'&&evBusy())return null;const d=st();if(!force&&d.advT!=null&&s.day-d.advT<ADV.cd)return null;
+ const w=advWho();if(!w)return null;const L=advCands();if(!L.length)return null;const ch=Math.min(ADV.max,ADV.base+(w.v-ADV.min)*ADV.per);if(!force&&Math.random()>=ch)return null;
+ const o=L[Math.random()*Math.min(ADV.pick,L.length)|0];d.advT=s.day;(d.advSaid=d.advSaid||{})[o.p.id]=s.day;const [x,y]=here();const far=o.d<8?'가까운 ':o.d>25?'먼 ':'';
+ const t=`🧭 ${nm(w.w)}: 「선장님, ${dirKo(o.px-x,o.py-y)}쪽 ${far}${advTerr(o)} 살펴보면 뭔가 나올 듯합니다.」`;J().toast(t,3600);try{J().sfx('ui2_clue',.45);}catch(e){}return {w:w.w,p:o.p.id,t};}
 // 발견록
 let bookR=1;function book(r){bookR=r||1;document.querySelector('.fdbk')?.remove();const s=S(),d=st();
  const tabs=Object.keys(J().REG).map(Number).map(i=>{const all=FP.filter(p=>p.r===i),n=all.filter(p=>d.got[p.id]!=null).length;return `<button class="btn sm ${i===bookR?'main':''}" data-fdbook="${i}">${String(i).padStart(2,'0')} ${n}/${all.length}${d.reg[i]!=null?' 🏆':''}</button>`;}).join('');
@@ -121,7 +133,7 @@ function departAdvice(){const s=S();if(!s||s.inPort!=null)return;const d=st();co
  else{if(v<55&&Math.random()<.25)a+=90*(Math.random()<.5?1:-1);dir=D4[Math.round(((a%360)+360)%360/90)%4];}
  const sure=v>=85?'틀림없이':v>=70?'아마':v>=55?'대충':'어쩌면';const what=o.done?'✕ 표시한 곳':`조각 지도 속 「${o.p.n}」`;
  const ch=(o.done?'곳':o.p.n.replace(/\(.*\)/,'').trim()).slice(-1).charCodeAt(0)-44032,eun=(ch>=0&&ch<11172&&ch%28)?'은':'는';J().toast(`🧭 ${nm(nv.w)}(항해 판단 ${v}): "${what}${eun} ${sure} ${dir}쪽${dist}에 있을 것 같습니다."${v<55?'<br><small>항해 판단이 낮아 틀릴 수도 있어요</small>':''}`,5200);J().sfx('ui2_clue',.5);}
-window.JVFIND={departAdvice,navigator,frag,needOf,addPiece,showPiece,FP,KN,survey,found,rumorHTML,rumor,draw,daily,book,st,grid,surveyor,nearest,clueTo,scoreOf,nm};
+window.JVFIND={advise,advWho,advCands,ADV,departAdvice,navigator,frag,needOf,addPiece,showPiece,FP,KN,survey,found,rumorHTML,rumor,draw,daily,book,st,grid,surveyor,nearest,clueTo,scoreOf,nm};
 })();
 // jv_market.js — 시세 급등·급락 v0.1 (port v0.1 2장, 2026-12-17) ★수치 J 확인 전
 // 사건이 항구 하나에 생기고(같은 해역 다른 항구엔 30%만), 15~45일 이어진 뒤 15일 동안 서서히 돌아옴. 해역마다 2~4건.
@@ -995,10 +1007,10 @@ const SG={
 function st(){const s=S();if(!s.sg)s.sg={};return s.sg;}
 function has(id){return window.JVCOMP&&JVCOMP.has(id);}
 function stepOk(x){if(!x)return true;const f=(S().story&&S().story.f)||{};if(x.if&&!f[x.if])return false;if(x.ifnot&&f[x.ifnot])return false;if(x.ifhas&&!has(x.ifhas))return false;if(x.ifnothas&&has(x.ifnothas))return false;return true;}
-function cur(id){const g=st()[id];if(!g||g.done)return null;const L=SG[id].steps;while(g.k<L.length&&!stepOk(L[g.k]))g.k++;if(g.k>=L.length){g.done=1;if(SG[id].join&&window.JVTIE)JVTIE.join(id);return null;}return L[g.k];}
+function cur(id){const g=st()[id];if(!g||g.done)return null;if(SG[id].pre&&has(SG[id].who)){g.done=1;if(!g.k)g.skip=1;g.other=1;return null;}/* J 12-20: 다른 길로 이미 영입 → 영입 이야기 닫음 */const L=SG[id].steps;while(g.k<L.length&&!stepOk(L[g.k]))g.k++;if(g.k>=L.length){g.done=1;if(SG[id].join&&window.JVTIE)JVTIE.join(id);return null;}return L[g.k];}
 function fame(){return J().fameB();}
 // 동료가 되면 이야기 시작 (매일·입항 때 확인)
-function tick(){const s=S();if(!s)return;for(const id in SG){const G=SG[id];if(st()[id]){const g=st()[id];if(G.pre&&!g.done&&has(G.who)){g.done=1;g.skip=1;}continue;}if(G.hero){if(s.hero!==G.hero||(window.JVSTORY&&JVSTORY.running)||s.day<5)continue;if(G.start&&!(window.JVTIE&&JVTIE.startOk(G,id)))continue;}else if(G.start){if(G.pre&&has(G.who))continue;if(!(window.JVTIE&&JVTIE.startOk(G,id)))continue;}else if(!has(id))continue;st()[id]={k:0,t:s.day+(G.delay!=null?G.delay:3)};const f=G.steps[0];setTimeout(()=>{if(G.start)try{window.JV&&JV.sfx&&JV.sfx('tie_start',.7);}catch(e){}},1450);setTimeout(()=>J().toast(`${G.how?G.how+' ':'📖 '}「${G.ko}」이 시작됐어요. 첫 행선지: ${f.port||('🌊 '+J().REG[f.sea].ko.split(' ')[0]+' 바다')}`,3600),1500);}}
+function tick(){const s=S();if(!s)return;for(const id in SG){const G=SG[id];if(st()[id]){const g=st()[id];if(G.pre&&!g.done&&has(G.who)){g.done=1;if(!g.k)g.skip=1;g.other=1;}continue;}if(G.hero){if(s.hero!==G.hero||(window.JVSTORY&&JVSTORY.running)||s.day<5)continue;if(G.start&&!(window.JVTIE&&JVTIE.startOk(G,id)))continue;}else if(G.start){if(G.pre&&has(G.who))continue;if(!(window.JVTIE&&JVTIE.startOk(G,id)))continue;}else if(!has(id))continue;st()[id]={k:0,t:s.day+(G.delay!=null?G.delay:3)};const f=G.steps[0];setTimeout(()=>{if(G.start)try{window.JV&&JV.sfx&&JV.sfx('tie_start',.7);}catch(e){}},1450);setTimeout(()=>J().toast(`${G.how?G.how+' ':'📖 '}「${G.ko}」이 시작됐어요. 첫 행선지: ${f.port||('🌊 '+J().REG[f.sea].ko.split(' ')[0]+' 바다')}`,3600),1500);}}
 function ready(id){const s=S(),g=st()[id],stp=cur(id);if(!stp)return [0,''];if(s.day<g.t)return [0,`${g.t-s.day}일 뒤`];if(stp.need&&stp.need.b&&fame()<stp.need.b)return [0,`전투 명성 ${stp.need.b} 필요`];if(stp.need){const n=stp.need;if(n.tier!=null&&(s.tier||0)<n.tier)return [0,`바다 열기 ${n.tier}단계 필요 (항구 투자로 열려요)`];if(n.tech&&(!window.JVTECH||JVTECH.cnt()<n.tech))return [0,`선진 문물 ${n.tech}가지 도입 필요`];if(n.map&&(s.visited||[]).length<n.map)return [0,`가 본 바다 ${n.map}곳 필요 (지금 ${(s.visited||[]).length})`];if(n.ft&&J().fameT()<n.ft)return [0,`상업 명성 ${n.ft} 필요`];}if(window.JVTIE){const w=JVTIE.need(stp,id);if(w)return [0,w];}if(!SG[id].hero&&!SG[id].start&&!has(id))return [0,`${SG[id].ko.split(' ')[0]} 함께 있어야 해요`];return [1,''];}
 const XCH={};function chars(){const C=JVCOMP.C,o=Object.assign({},XCH);for(const id in SG)if(C[id])o[id]={ko:C[id].ko};return o;}
 function openReg(L){const s=S();const n=[];for(const r of L||[])if(!s.open.includes(r)){s.open.push(r);n.push(String(r).padStart(2,'0')+' '+J().REG[r].ko.split(' ')[0]);}return n;}
@@ -1023,7 +1035,7 @@ function advance(id,p){const g=st()[id],L=SG[id].steps,stp=L[g.k];if(window.JVTI
 function fight(id,p,stp){const s=S();const f=[];while(f.length<stp.fight.n)f.push(...mkFoes(p.region,stp.fight.tier));let foes=f.slice(0,stp.fight.n);const who=stp.fight.captain,hero=who&&J().HEROES.find(x=>x.id===who),st=hero&&window.JVDUEL?.DH?.[who]?.st;
  if(hero){foes[0]={...foes[0],capt:hero.ko,pt:who,duelWho:who,duelSheet:JVRC.dsheet(who),flag:who,...(st?{cap:{st,tong:st[0],mu:st[1]}}:{})};}
  if(J().softFoes)foes=J().softFoes(foes);/* J 12-18: 뉴비 보호 모드면 70% */
- JVNAV.start({foes,first:'p',title:stp.fight.title,bgm:'battle_boss',fast:!!window.SAGA_FAST,onDone:(res,r)=>{try{J().playBgm(s.sea);}catch(e){}if(res==='win'){if(window.JVRC&&JVRC.prisoners)setTimeout(()=>JVRC.prisoners(null,r),300);advance(id,p);}else{J().toast(`📖 ${stp.t} — 이번엔 물러났어요. 배를 고치고 다시 ${p.ko}에 들면 또 싸울 수 있어요`,4200);try{J().portUI('main');}catch(e){}}}});}
+ JVNAV.start({foes,first:'p',title:stp.fight.title,bgm:'battle_boss',noSkip:'이야기 속 결전이라 직접 싸워야 해요',fast:!!window.SAGA_FAST,onDone:(res,r)=>{try{J().playBgm(s.sea);}catch(e){}if(res==='win'){if(window.JVRC&&JVRC.prisoners)setTimeout(()=>JVRC.prisoners(null,r),300);advance(id,p);}else{J().toast(`📖 ${stp.t} — 이번엔 물러났어요. 배를 고치고 다시 ${p.ko}에 들면 또 싸울 수 있어요`,4200);try{J().portUI('main');}catch(e){}}}});}
 let busy=0,busyT=0;
 // v0.32.0: 장면이 끊겨 끝 콜백을 못 받으면 busy가 1로 남아 모든 이야기가 멈춤 → 15초 넘게 아무 장면도 없으면 풀기
 function unstick(){if(busy&&Date.now()-busyT>15000&&!(window.JVSTORY&&JVSTORY.running)&&!(window.navOn&&navOn())&&!(window.duelOn&&duelOn())&&!((window._scnQ||[]).length)&&!window._scnP)busy=0;}

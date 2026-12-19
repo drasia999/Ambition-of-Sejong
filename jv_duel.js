@@ -49,6 +49,11 @@ function aiPick(me,foe,attacking){ // me = 컴퓨터
   const w=me.hp<me.max*.35?{hi:.5,mid:.3,lo:.2}:{hi:.3,mid:.4,lo:.3};let x=Math.random();for(const k in w){if((x-=w[k])<0)return k;}return 'mid';}
  if(foe.gauge>=100&&me.gauge>=100&&Math.random()<.85)return 'sp';
  const keys=['hi','mid','lo'];if(D&&D.pick&&Math.random()<Math.max(0,Math.min(.3,(me.ji-foe.ji)/200+.05)))return D.pick;return keys[Math.floor(Math.random()*3)];}
+// v0.35.18 J 12-20: 자동 일기토 — 기본은 수동, 이 겨루기에서 켰을 때만. 평소 버튼과 같은 play()로 누름(연출·승패·보상 그대로). 끄면 지금 동작만 끝나고 다음은 기다림. 결과 확인·다시·돌아가기는 누르지 않음
+function autoPick(){const p=D.p,e=D.e;if(D.turn==='p'){if(p.gauge>=100)return 'sp';const w=e.hp<e.max*.3?{hi:.5,mid:.3,lo:.2}:{hi:.3,mid:.45,lo:.25};let x=Math.random();for(const k in w){if((x-=w[k])<0)return k;}return 'mid';}
+ if(D.pick==='sp')return p.gauge>=100?'sp':['hi','mid','lo'][Math.random()*3|0];const ht=($('dHint')||{}).textContent||'';if(/기색/.test(ht))return D.pick;return ['hi','mid','lo'][Math.random()*3|0];}
+function autoBtn(){const b=$('dAuto');if(!b)return;const show=D&&!D.tut&&typeof D.auto!=='function'&&!D.result;b.style.display=show?'':'none';if(!show)return;b.classList.toggle('on',!!D.autoOn);b.textContent=D.autoOn?'⏸ 자동 일기토 끄기':'🤖 자동 일기토 켜기';}
+function autoKick(){if(!D||!D.autoOn)return;clearTimeout(D.akT);D.akT=setTimeout(()=>{if(D&&D.autoOn&&!D.busy&&!D.result&&$('dBtns').children.length)play(autoPick());},450);}
 function hintChance(me,foe){let c=(me.ji-foe.ji)>=10?(me.ji-foe.ji)/150:0;if(has(me,'read'))c+=.15;return Math.min(.6,c);}
 
 // ── 화면 ──
@@ -81,6 +86,7 @@ const css=`#duel{background:#14202c center/cover no-repeat;flex-direction:column
 .dmsg{font-size:15px;font-weight:700;min-height:22px;text-align:center}
 .dhint{font-size:13px;color:#1f3f66;min-height:18px}
 .dbtns{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.dauto{display:flex;justify-content:center;margin-top:6px}.dauto .btn.on{background:#2b5d4a;color:#fff;border-color:#9fe0c0}
 .dbtns .btn{min-width:92px}.dbtns .btn.sp{background:#9b2d20;color:#fff;border-color:#5a160e}
 .dbtns .btn small{display:block;font-size:11px;font-weight:400;opacity:.85}
 .dbtns .btn{flex-direction:column;gap:0;line-height:1.15}
@@ -90,7 +96,7 @@ const st=document.createElement('style');st.textContent=css;document.head.append
 const scr=document.createElement('div');scr.id='duel';scr.className='scr';
 scr.innerHTML=`<div class="dtop"><div class="dcard" id="dcL"></div><div class="dcard r" id="dcR"></div></div>
 <div class="dstage" id="dStage"><div class="dfig l" id="dfL"></div><div class="dfig r" id="dfR"></div><div class="dslash" id="dSl"></div><div class="dflash" id="dFl"></div></div>
-<div class="dbot"><div class="dmsg" id="dMsg"></div><div class="dhint" id="dHint"></div><div class="dbtns" id="dBtns"></div></div>`;
+<div class="dbot"><div class="dmsg" id="dMsg"></div><div class="dhint" id="dHint"></div><div class="dbtns" id="dBtns"></div><div class="dauto"><button class="btn sm" id="dAuto" type="button"></button></div></div>`;
 document.body.appendChild(scr);
 const A0='assets/';
 function duelFace(f){
@@ -119,7 +125,7 @@ function turnUI(){const a=D.turn==='p';if(D.tut){if(a&&D.rounds>=4)D.p.gauge=100
   if(Math.random()<hintChance(D.p,D.e)&&D.pick!=='sp')$('dHint').textContent=`👁 기색: 상대 칼끝이 ${{hi:'위로 들린다',mid:'허리 높이에 머문다',lo:'아래로 처진다'}[D.pick]}…`;
   if(D.pick==='sp')$('dHint').textContent='⚠ 상대 기운이 끓어오른다!';}
   const l=[['hi','⬆ 상단 막기','상단을 막음'],['mid','➡ 중단 막기','중단을 막음'],['lo','⬇ 하단 막기','하단을 막음']];
-  if(D.p.gauge>=100)l.push(['sp','💥 맞필살','상대 필살기와 상쇄','sp']);btns(l);}}
+  if(D.p.gauge>=100)l.push(['sp','💥 맞필살','상대 필살기와 상쇄','sp']);btns(l);}autoBtn();autoKick();}
 async function play(ch){if(D.busy)return;D.busy=true;$('dBtns').innerHTML='';
  const pA=D.turn==='p';const a=pA?D.p:D.e,d=pA?D.e:D.p;const ah=pA?ch:D.pick;let dh=pA?aiPick(D.e,D.p,false):ch;if(D.tut&&pA)dh=ah==='sp'?'mid':['hi','mid','lo'].find(k=>k!==ah);
  if(pA)D.pick=ch;a.open=a.nextMul||1;a.nextMul=0;
@@ -152,8 +158,8 @@ function end(win){const s=JV.S;try{JV.sfx(win?'duel_win':'duel_lose',.8);}catch(
  if(win){s.duel.win++;s.duel.spFinish+=D.stat.spFinish;}else s.duel.lose++;s.duel.cancel+=D.stat.cancel;
  D.result=win?'win':'lose';$('dMsg').textContent=win?`🏆 ${D.p.ko} 승리! (${D.rounds+1}합)`:inNavalMelee()?`💢 ${D.p.ko} 패배… 상처를 입고 물러났어요`:`💢 ${D.p.ko} 패배… (다치진 않았어요 — 연습이니까)`;
  $('dHint').textContent=`겨루기 기록: ${s.duel.win}승 ${s.duel.lose}패 · 필살기로 끝냄 ${s.duel.spFinish} · 상쇄 ${s.duel.cancel}`;
- snd(win?'jingle_title':'ui_wrong',.8);D.busy=false;try{if(JV.onDuelEnd)JV.onDuelEnd(D.foeId,win);}catch(err){}try{if(JV.addFB)JV.addFB(win?3:1,win?'1대1 승리':'1대1 패배');}catch(err){}btns(D.tut?[['back','← 주막으로','겨루기 끝']]:inNavalMelee()?[['back','⚔ 백병전으로',win?'기세를 몰아!':'다시 싸움터로']]:[['again','↻ 다시','같은 상대와'],['back','겨루기 종료','원래 화면으로']]);}
-scr.addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b||!D)return;const k=b.dataset.d;snd('ui_click',.6);
+ snd(win?'jingle_title':'ui_wrong',.8);D.busy=false;clearTimeout(D.akT);autoBtn();try{if(JV.onDuelEnd)JV.onDuelEnd(D.foeId,win);}catch(err){}try{if(JV.addFB)JV.addFB(win?3:1,win?'1대1 승리':'1대1 패배');}catch(err){}btns(D.tut?[['back','← 주막으로','겨루기 끝']]:inNavalMelee()?[['back','⚔ 백병전으로',win?'기세를 몰아!':'다시 싸움터로']]:[['again','↻ 다시','같은 상대와'],['back','겨루기 종료','원래 화면으로']]);}
+scr.addEventListener('click',e=>{if(e.target.closest('#dAuto')&&D){if(D.result||D.tut)return;D.autoOn=!D.autoOn;if(D.nav&&window.JVNAV&&JVNAV.B)JVNAV.B.melAuto=D.autoOn;snd('ui_click',.6);if(!D.autoOn)clearTimeout(D.akT);autoBtn();autoKick();return;}const b=e.target.closest('[data-d]');if(!b||!D)return;const k=b.dataset.d;snd('ui_click',.6);
  if(k==='back'){const cb=D.onBack,w=D.result==='win';D=null;scr.classList.remove('on');if(cb)return cb(w);return JV.S.inPort==null?JV.startSea(true):JV.portUI(JV.curTab||'inn');}if(k==='again')return start(D.foeId);if(D.result||D.busy)return;play(k);});
 // J 12-19: 선장보다 무력이 높은 동료가 있으면 「대신 나서기」를 물어봄 (S.dsubOff = 늘 내가)
 function subBest(fo){const s=JV.S;if(!window.JVSTAT||!window.JVCOMP)return null;const hv=JVSTAT.st('hero')[1];let b=null;
@@ -162,7 +168,7 @@ function subAsk(foeId,opt,fo,b){const c=JVCOMP.C[b.w];const d=document.createEle
  d.innerHTML=`<div class="pcard" style="max-width:440px;text-align:center"><b style="font-size:18px">⚔ 1대1 — 누가 나설까요?</b><p>상대: <b>${fo.ko}</b></p><p>🗡 <b>${c.ko}</b> (무력 ${b.v})이(가) 나섭니다.<br>「선장님, 이 싸움은 제가 맡겠습니다.」<br><small>선장 무력 ${b.hv}</small></p><div class="row" style="justify-content:center;gap:6px;flex-wrap:wrap"><button class="btn main" data-dsub="${b.w}">🗡 ${c.ko}에게 맡기기</button><button class="btn" data-dsub="hero">⚔ 내가 나서기</button></div></div>`;
  document.body.appendChild(d);d.addEventListener('click',e=>{const t=e.target.closest('[data-dsub]');if(!t)return;d.remove();start(foeId,{...(opt||{}),sub:t.dataset.dsub});});}
 function start(foeId,opt){if(!(opt&&opt.nav)&&window.sceneWait&&window.navOn&&navOn())return sceneWait(navOn,()=>start(foeId,opt));const s=JV.S;try{window.closePops&&closePops();}catch(e){}const fo=(opt&&opt.foe)||FOES.find(f=>f.id===foeId)||FOES[0];
- if(!(opt&&(opt.sub||opt.fast||opt.auto||opt.tut))){const b=subBest(fo);if(b){subAsk(foeId,opt,fo,b);return;}}
+ if(!(opt&&(opt.sub||opt.fast||opt.auto||opt.tut))){const b=subBest(fo);if(b){if(opt&&opt.autoOn)opt=Object.assign({},opt,{sub:b.w});else{subAsk(foeId,opt,fo,b);return;}}}
  try{JV.sfx('duel_start',.8);}catch(e){}const hid=s.hero;const src=DH[hid]||DH.haeram;const sw=opt&&opt.sub&&opt.sub!=='hero'&&window.JVCOMP&&JVCOMP.C[opt.sub]?opt.sub:null;
  if(!s.traits)s.traits=src.tr.slice();
  const IB=window.JVITEM?JVITEM.stB('hero'):[0,0,0,0,0];const p=sw?mk({id:sw,ko:JVCOMP.C[sw].ko,st:JVSTAT.st(sw),tr:(JVCOMP.C[sw].dtr||[]),sheet:(window.JVRC&&JVRC.dsheet?JVRC.dsheet(sw):'gen_joseon'),pt:(window.JVRC&&JVRC.ptOf?JVRC.ptOf(sw):sw),who:sw},true):mk({id:hid,ko:(JV.HEROES.find(h=>h.id===hid)||{}).ko||hid,st:src.st.map((v,i)=>v+IB[i]),tr:s.traits,sheet:(window.JVRC?JVRC.dsheet(hid):({gileanes:'gen_euro',niccolo:'gen_euro'}[hid]||hid)),pt:hid},true);
@@ -174,7 +180,7 @@ function start(foeId,opt){if(!(opt&&opt.nav)&&window.sceneWait&&window.navOn&&na
  const port=JV.PORTS[s.inPort];scr.style.backgroundImage='';if(port&&window.PBG)PBG.url(JV.portKey(port)).then(u=>{if(u)scr.style.backgroundImage=`url(${u})`;});
  frame($('dfL'),p,0);frame($('dfR'),e,0);$('dfL').style.left='12%';$('dfR').style.right='12%';
  document.querySelectorAll('.scr').forEach(x=>x.classList.toggle('on',x===scr));try{JV.playBgm('duel');}catch(err){}
- draw();$('dMsg').textContent=`${fo.ko}: 「${fo.line}」`;$('dHint').textContent='';$('dBtns').innerHTML='';
+ draw();$('dMsg').textContent=`${fo.ko}: 「${fo.line}」`;$('dHint').textContent='';$('dBtns').innerHTML='';autoBtn();
  setTimeout(()=>{if(!D)return;turnUI();if(D.auto)play(D.auto(D));},D.fast?1:900);}
 function listHTML(){const s=JV.S;const d=s.duel||{win:0,lose:0};const src=DH[s.hero]||DH.haeram;
  return `<div class="pcard"><b>⚔ 겨루기 — 1대1 연습</b><small> 기록 ${d.win}승 ${d.lose}패</small>${window.XP?XP('공격은 상·중·하단이에요.<br>막을 땐 같은 높이로 막으면 피해 0.<br>게이지가 차면 막을 수 없는 필살기!'):''}<div style="height:4px"></div><small style="display:block;margin:-2px 0 6px">내 1대1 특성: ${(s.traits||src.tr).filter(k=>TR[k]&&TR[k][1]!=='—').map(k=>`「${TR[k][0]}」 ${TR[k][1]}`).join(' · ')||'없음'}</small><div class="glist">${FOES.map(f=>`<div class="grow"><div class="gname"><b>${f.ko}</b><small>${f.lv} · 무력 ${f.st[1]} · 체력 ${f.st[4]}${f.tr.length?' · '+f.tr.filter(k=>TR[k]&&TR[k][1]!=='—').map(k=>TR[k][0]).join('·'):''}</small></div><div class="gbtn"><button class="btn sm" data-duel="${f.id}">겨루기</button></div></div>`).join('')}</div></div>`;}
