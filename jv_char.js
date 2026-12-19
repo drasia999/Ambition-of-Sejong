@@ -59,7 +59,9 @@ const css=`#charw{background:#14202c url(${A0}maps/jv_map_world_oldview.webp) ce
 @media (orientation:portrait) and (max-width:700px){.cwrap{flex-direction:column;align-items:center;height:100%}.cbust{height:26vh;max-width:none;flex:0 0 auto}.cmain{width:100%;flex:1;min-height:0;border-width:16px;border-image-width:16px}.crow{grid-template-columns:96px 1fr 34px}.csec{flex-wrap:wrap}}`;
 const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 const scr=document.createElement('div');scr.id='charw';scr.className='scr';document.body.appendChild(scr);
-let tab='stat',back=null,who='hero',pick=null;
+let tab='stat',back=null,who='hero',pick=null,ppOpen=false;
+// v0.35.17 J 12-20: 어느 탭이든 지금 직책과 [직책 편성]을 늘 보임 → 이 창 안에서 배정·바꾸기·해제
+function postBar(){if(!window.JVPOST||!JVPOST.panelHTML)return '';const w=who==='hero'?'hero':who;return `<div class="cpbar"><span class="cchip">⚓ 지금 직책: <b>${JVPOST.roleOf(w)}</b></span><button class="btn sm ${ppOpen?'':'main'}" data-cpp="1">${ppOpen?'직책 편성 닫기':'⚓ 직책 편성'}</button></div>${ppOpen?JVPOST.panelHTML(w):''}`;}
 function hrate(a){if(a>=100)return 120;if(a>=96)return 115;if(a>=91)return 110;if(a>=86)return 105;if(a>=80)return 100;return 100-5*(Math.floor((79-a)/10)+1);}
 function hero(){const S=JV.S;const H=JV.HEROES.find(h=>h.id===S.hero)||JV.HEROES[0];const D=window.JVDUEL&&JVDUEL.DH[S.hero];
  if(!S.traits)S.traits=((window.JV_TSTART||{})[S.hero]||[]).slice();
@@ -122,8 +124,10 @@ function draw(){const c=hero();const S=JV.S;const nb=(S.tbook||[]).length;
  const sel=mates().map(([id,nm,,src])=>`<button class="cpick${id===who?' on':''}" data-cw="${id}" title="${nm}"><img src="${src}" alt=""><span>${nm.split(' ')[0]}</span></button>`).join('');
  scr.innerHTML=`<div class="cwrap"><div class="cbust"><img class="img ${c.isH||!window.JVCOMP||!JVCOMP.grade?'':'g'+JVCOMP.grade(c.id)}" src="${c.bust}" onerror="this.onerror=null;this.src='${c.alt}'"><img class="frm" src="${A0}ui/jv_ui_char_frame.webp" alt=""><div class="plate"><b>${c.ko}</b><small>${c.line1}</small><small>${c.line2}</small></div></div>
  <section class="cmain"><div class="cpicks">${sel}</div><header class="chead"><button class="btn sm${tab==='stat'?' main':''}" data-ct="stat">능력·숙련</button><button class="btn sm${tab==='trait'?' main':''}" data-ct="trait">특성 ${c.tr.length}/15${nb?` <span class="tnew">📜${nb}</span>`:''}</button><button class="btn sm${tab==='rec'?' main':''}" data-ct="rec">직책·기록</button>${window.JVITEM?`<button class="btn sm${tab==='eq'?' main':''}" data-ct="eq">🎒 장비</button>`:''}<span class="sp"></span><button class="btn sm" data-ct="close">✕ 닫기</button></header>
- <div class="cbody">${body()}</div></section></div>`;}
-scr.addEventListener('click',e=>{const S=JV.S,TR=window.JVTR;if(e.target.closest('[data-cpost]')&&window.JVPOST){const t0=tab,b0=back;JVPOST.open(()=>open(t0,b0));return;}
+ <div class="cbody">${postBar()}${body()}</div></section></div>`;}
+scr.addEventListener('click',e=>{const S=JV.S,TR=window.JVTR;
+ {const a=e.target.closest('[data-cpp],[data-pp],[data-ppx]');if(a&&window.JVPOST){e.stopPropagation();if(a.disabled)return;const d=a.dataset;if(d.cpp)ppOpen=!ppOpen;else if(d.ppx)JVPOST.release(d.ppx);else{const [w,i,k]=d.pp.split('|');JVPOST.assign(w,+i,k);}const y=scr.querySelector('.cbody');const sy=y?y.scrollTop:0;draw();const y2=scr.querySelector('.cbody');if(y2)y2.scrollTop=sy;return;}}
+ if(e.target.closest('[data-cpost]')&&window.JVPOST){const t0=tab,b0=back;JVPOST.open(()=>open(t0,b0));return;}
  const w=e.target.closest('[data-cw]');if(w){who=w.dataset.cw;try{sfx('ui_page',.6);}catch(x){}const y=scr.querySelector('.cbody');draw();return;}
  const ts=e.target.closest('[data-tsel]');if(ts&&TR&&tab==='trait'){tpop(ts.dataset.tsel,ts.classList.contains('gv')?'gv':ts.classList.contains('mv')?'mv':'');return;}
  const b=e.target.closest('[data-ct]');if(!b)return;try{sfx('ui_page',.6);}catch(x){}const k=b.dataset.ct;

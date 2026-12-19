@@ -113,5 +113,23 @@ function auto(){const s=S();norm();s.fleet.forEach(f=>f.posts={});s.fpost={};con
  for(const q of pairs){const key=q.j.i+':'+q.j.k;if(used.has(q.p)||done.has(key))continue;if(q.j.i<0)s.fpost[q.j.k]=q.p;else s.fleet[q.j.i].posts[q.j.k]=q.p;used.add(q.p);done.add(key);}
  try{J().autosave();}catch(e){}}
 function open(onBack,i){back=onBack||null;cur=i||0;sel=null;draw();document.querySelectorAll('.scr').forEach(x=>x.classList.toggle('on',x===scr));try{J().sfx('ui_scroll',.6);}catch(x){}}
-window.JVPOST={skill,pscore,open,roleOf,baseRole,shipOf,where,put,norm,auto,SLOTS,FLAG,LAY,pos};
+// ---------- v0.35.17 J 12-20: 인물 창 안에서 바로 직책 편성 (항구·바다 모두). 같은 put()·norm() 경로 ----------
+const STN=['통솔','무력','지력','매력','체력'],SKN2={nav:'항해',sur:'측량',gun:'포술',mel:'백병',trd:'교역',dip:'외교',rep:'수리',med:'의술'};
+function lockP(w){const s=S();if(window.JVNAV&&JVNAV.B&&!JVNAV.B.over)return '해전 중에는 직책을 바꿀 수 없어요. 해전이 끝난 뒤 바꿔 주세요';
+ if(w!=='hero'){const m=(s.party||[]).find(x=>x.id===w);if(!m)return '일행이 아니에요';if(m.fl)return `🚩 ${m.fl}에 위임해 보낸 사람이라 배정할 수 없어요`;if(m.home)return '🏠 대기소에 있어요. 먼저 배에 태워야 해요';}return '';}
+function jo(w,a,b){const c=w.charCodeAt(w.length-1);return w+((c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28)?a:b);}
+function holder(p){const s=S();const o=p.i<0?s.fpost:(s.fleet[p.i]||{}).posts||{};return o[p.k]||null;}
+function relTxt(k){return k==='obs'?'관측 특기':`${STN[MS[k]]}·${SKN2[MSK[k]]}`;}
+function panelHTML(w){const s=S();norm();const lk=lockP(w),from=where(w);const R=v=>Math.round(v);
+ const rows=[];(s.fleet||[]).forEach((f,i)=>SLOTS.forEach(x=>rows.push({i,k:x[0],n:(i===0?'기함 ':(i+1)+'번 배 ')+x[1]})));FLAG.forEach(x=>rows.push({i:-1,k:x[0],n:x[1]}));
+ let h=`<div class="pppan"><p style="font-size:13px;margin:2px 0">지금: <b>${roleOf(w)}</b> · 적용값 = (관련 능력치 + 숙련)/2 × 호감 발휘율${lk?`<br><b style="color:#a33">🔒 ${lk}</b>`:''}</p><div class="pptab"><table><tr><th>직책</th><th>관련</th><th>이 사람 적용값</th><th>지금 담당</th><th></th></tr>`;
+ for(const r of rows){const ho=holder(r),me=ho===w;const sc=pscore(w,r.k);
+  const note=me?'':ho?(from?`${jo(nameOf(ho),'과','와')} 자리를 맞바꿔요 (${nameOf(ho)} → ${roleOf(w)})`:`${jo(nameOf(ho),'은','는')} 선실로 가요`):'';
+  h+=`<tr${me?' class="me"':''}><td>${r.n}</td><td>${relTxt(r.k)}</td><td><b>${R(sc)}</b>${ho&&!me?` <small>(지금 ${R(pscore(ho,r.k))})</small>`:''}</td><td>${ho?nameOf(ho):'<i>비어 있음</i>'}</td><td>${me?`<button class="btn sm" data-ppx="${w}" ${lk?'disabled':''}>해제</button>`:`<button class="btn sm ${ho?'':'main'}" data-pp="${w}|${r.i}|${r.k}" title="${note}" ${lk?'disabled':''}>${ho?'바꾸기':'배정'}</button>${note?`<br><small>${note}</small>`:''}`}</td></tr>`;}
+ return h+`</table></div></div>`;}
+function assign(w,i,k){const lk=lockP(w);if(lk){J().toast('🔒 '+lk,2600);return false;}const s=S();if(i>=0&&!(s.fleet||[])[i])return false;const ok=i<0?FLAG.some(x=>x[0]===k):SLOTS.some(x=>x[0]===k);if(!ok)return false;
+ const to={i,k},ho=holder(to);put(w,to);norm();J().toast(`⚓ ${nameOf(w)} → ${roleOf(w)}${ho&&ho!==w?` · ${nameOf(ho)}: ${roleOf(ho)}`:''}`,2600);try{J().FS();}catch(e){}return true;}
+function release(w){const lk=lockP(w);if(lk){J().toast('🔒 '+lk,2600);return false;}put(w,null);J().toast(`⚓ ${nameOf(w)} → 선실`,2000);return true;}
+const ppcss=document.createElement('style');ppcss.textContent=`.pppan .pptab{max-height:260px;overflow:auto}.pppan table{width:100%;border-collapse:collapse;font-size:13px}.pppan th,.pppan td{border-bottom:1px solid #c9b48c;padding:3px 4px;text-align:left;vertical-align:top}.pppan tr.me{background:#f5dbab}.pppan td small{color:#6a5a44}.cpbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:2px 0 6px;font-size:14px}`;document.head.appendChild(ppcss);
+window.JVPOST={panelHTML,assign,release,lockP,holder,skill,pscore,open,roleOf,baseRole,shipOf,where,put,norm,auto,SLOTS,FLAG,LAY,pos};
 })();
