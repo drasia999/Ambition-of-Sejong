@@ -59,7 +59,7 @@
  }
  function revealed(s,x,y,sources=[]){
   if(!s?.fog)return true;
-  select(s);return test(s,x,y)||legacy(sources,x,y);
+  select(s);return test(s,x,y)||legacy(typeof sources==='function'?sources():sources,x,y);
  }
  function draw(ctx,s,f,sourcesFor,legacyRev=0){
   if(!s?.fog||!f||!f.scale)return;

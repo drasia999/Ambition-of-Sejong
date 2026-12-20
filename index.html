@@ -227,6 +227,7 @@ addEventListener('scroll',close,true);addEventListener('resize',close);window.XP
 }
 </style>
 <style>.card .hbio{list-style:none;padding:0;margin:4px 0}.card .hbiop{font-size:13px;line-height:1.5;margin:4px 0 0;text-align:left}</style>
+<link rel="stylesheet" href="jv_fleet_polish.css">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -296,7 +297,7 @@ addEventListener('scroll',close,true);addEventListener('resize',close);window.XP
 <button class="btn sm" id="aPort">🏯 항구 관리</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.38.7 · 2026-12-20</div>
+<div id="ver">v0.38.8 · 2026-12-20</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -1519,14 +1520,14 @@ let curTab='main';function portUI(tab){curTab=tab||'main';const p=PORTS[S.inPort
   <div class="grow"><div class="gname"><b>물</b><small>${S.water.toFixed(0)}/${supMax(ship)}통</small></div>${bar(S.water,supMax(ship))}<div class="gbtn"><button class="btn sm ${needW<1?'dis':''}" data-sup="water">채우기 ${NY(Math.ceil(needW*.5*supMul(p)))}</button></div></div>`}
   <div class="grow"><div class="gname"><b>선원</b><small${S.crew<crewMin(ship)?' class="warnT"':''}>${S.crew}/${crewMax(ship)}명 (최소 ${crewMin(ship)})</small></div>${bar(S.crew,crewMax(ship))}</div>${(()=>{const mx=Math.max(0,hire);let n=S.hireN==null?Math.min(mx,Math.max(crewShort(ship),0)):S.hireN;n=Math.max(0,Math.min(mx,n));S.hireN=n;const c=Math.ceil(n*5*hireMul(p));return `<div class="hirebox"><span>고용할 선원</span><button class="btn sm" data-hn="-10">−10</button><button class="btn sm" data-hn="-1">−1</button><b class="hn">${n}명</b><button class="btn sm" data-hn="1">+1</button><button class="btn sm" data-hn="10">+10</button><button class="btn sm" data-hn="min">최소까지</button><button class="btn sm" data-hn="max">가득</button><button class="btn sm main ${n<1||S.gold<c?'dis':''}" data-sup="crew">${n}명 고용 −${NY(c)}</button><button class="btn sm main ${S.crew>=Math.ceil(crewMax(ship)*.8)?'dis':''}" data-sup="crew80" title="정원의 80%가 되도록 바로 고용">👥 80%까지 채우기</button><small>1명 ${NY(Math.ceil(5*hireMul(p)))} · 남은 자리 ${mx}명</small></div>`;})()}</div>${wndRow(ship)}${crewHireRows(p)}`;}
  if(tab==='yard'){FS();const g=yardGrade(p);
-  h+=`<div class="pcard">${(()=>{const dm=S.fleet.filter(f=>repairCost(f)>0);if(!dm.length)return '';const c=dm.reduce((t,f)=>t+repairCost(f),0);return `<button class="btn sm ${S.gold<c?'dis':'main'}" data-repairall="1" style="float:right;margin-left:6px">🔧 전체 수리 ${dm.length}척 −${NY(c)}</button>`;})()}<button class="btn main sm" data-post="1" style="float:right">⚓ 직책 배치</button><button class="btn sm" data-items="ship" style="float:right;margin-right:6px">🔧 배 장비</button><b>⚓ 내 함대 ${S.fleet.length}/${FLEET_MAX}척</b> <small>팔면 배 기본값의 ${Math.round(shipSellR(p)*100)}%${ivl(p,'ship')?' (조선 투자)':''}</small>
-    <button class="btn sm" data-fleetmanage="1">내 배편성</button>${fleetPaceHTML()}${fleetSortRow('yard')}<div class="yard">`;
-  fleetRows(S.fleet,'yard').forEach(({f,i})=>{const s2=SHIP[f.id];h+=`<div class="ycard mine"><img src="${A}ships/jv_ship_${s2.id}_top.webp" data-shipview="${s2.id}" data-shipfi="${i}" title="배 정보·장비" onerror="this.style.display='none'"><div><b data-shipview="${s2.id}" data-shipfi="${i}" class="svlink">${i===0?'⚑ 기함 ':''}${s2.ko} 🔍</b>${tierBadge(s2.id)}<br><small>${shipRoleLabel(s2)} · 속도 ${s2.spd} · 짐칸 ${cap(s2)} · ${crewShipText(i)} (최소 ${crewMin(s2)}명)</small><br><small${(f.hp??1)<.5?' class="warnT"':''}>🛠 내구 ${Math.round((f.hp??1)*100)}%</small><div class="row" style="gap:2px">${(f.hp??1)<1?`<button class="btn sm main" data-repair="${i}">🔧 수리 −${NY(repairCost(f))}</button>`:''}${i>0&&!f.escort?`<button class="btn sm" data-shipflag="${i}">⚑ 기함으로</button>`:''}${S.fleet.length>1?`<button class="btn sm" data-shipsell="${i}">팔기 +${NY(shipSell(s2))}</button>`:''}</div></div></div>`;});
-  h+=`</div></div>`+(window.JVFL&&JVFL.dockCard?JVFL.dockCard(p):'')+`<div class="pcard"><b>🔨 ${p.ko} 조선소 — ${g}등급</b> ${g?`<small>호감 ${portAff(p)}</small>${XP(`${natOf(p)} ${NAT_MAIN[p.ko]?'중심 항구':'항구'} · 시대 기본 ${yardBase(p)}등급${invYard(p)?` + 조선 투자 ${invYard(p)}`:''}<br>${yardNext(p)?yardNext(p)+'년에 더 커져요':'시대로는 더 안 커져요'} · 조선 투자로 키울 수 있어요<br>그 바다에서 만드는 배만 팔아요<br>3등급 배는 호감도 40, 4등급 60, 5등급 80 필요 · 지금 호감도 <b>${portAff(p)}</b>`)}`:'<small>조선소가 없어요</small>'}<div class="yard">`;
-  if(window.JVTECH)JVTECH.applyYard();const here=(YARD_REG[p.region]||[]).map(id=>SHIP[id]);for(const {f:s2} of fleetRows(here,'yard')){const [ok,why]=canBuyShip(s2,p);h+=`<div class="ycard${ok?'':' lock'}"><img src="${A}ships/jv_ship_${s2.id}_top.webp" data-shipview="${s2.id}" title="옆모습 크게 보기" onerror="this.style.display='none'"><div><b data-shipview="${s2.id}" class="svlink">${s2.ko} 🔍</b> <small>${SHIP_GRADE[s2.id]}티어 · 조선소 ${SHIP_GRADE[s2.id]}등급 필요</small>${s2.fut?' <span class="fut">⌛</span>':''}<br><small>${s2.year} · ${shipRoleLabel(s2)} · ${SHIP_ROLE_TIP[s2.role]}</small><div class="ystat">속도 ${s2.spd} · 선회 ${s2.turn} · 맞바람 ${s2.up}<br>내구 ${s2.hull} · 짐칸 ${cap(s2)} · 화포 ${s2.guns} · 선원 ${crewMin(s2)}~${crewMax(s2)}${s2.far?'<br>🍙 먼 바다용: 식량·물 소모 −25%':''}${wpLine(s2.id,1)}</div><button class="btn sm${ok?' main':' dis'}" data-shipbuy="${s2.id}">사기 −${NY(shipPrice(s2))}</button>${S.fleet[0]?.id!==s2.id?` <button class="btn sm" data-shipview="${s2.id}" data-shipcompare-open>기함과 비교</button>`: ''}${ok?(prot()&&WARR.has(s2.role)?'<br><small class="why">첫 군함을 사면 초보 보호가 끝나요.</small>':''):`<br><small class="why">${why}</small>`}</div></div>`;}
+  h+=`<div class="pcard fp-yard"><b class="fp-title">⚓ 내 함대 ${S.fleet.length}/${FLEET_MAX}척</b> <small>팔면 배 기본값의 ${Math.round(shipSellR(p)*100)}%${ivl(p,'ship')?' (조선 투자)':''}</small><div class="fp-toolbar">${(()=>{const dm=S.fleet.filter(f=>repairCost(f)>0);if(!dm.length)return '';const c=dm.reduce((t,f)=>t+repairCost(f),0);return `<button class="btn sm ${S.gold<c?'dis':'main'}" data-repairall="1">🔧 전체 수리 ${dm.length}척 −${NY(c)}</button>`;})()}<button class="btn main sm" data-post="1">⚓ 직책 배치</button><button class="btn sm" data-items="ship">🔧 배 장비</button>
+    <button class="btn sm" data-fleetmanage="1">내 배편성</button></div>${fleetPaceHTML()}${fleetSortRow('yard')}<div class="yard">`;
+  fleetRows(S.fleet,'yard').forEach(({f,i})=>{const s2=SHIP[f.id];h+=`<div class="ycard mine"><img src="${A}ships/jv_ship_${s2.id}_top.webp" data-shipview="${s2.id}" data-shipfi="${i}" title="배 정보·장비" onerror="this.style.display='none'"><div><button type="button" data-shipview="${s2.id}" data-shipfi="${i}" class="svlink">${i===0?'⚑ 기함 ':''}${s2.ko} 🔍</button>${tierBadge(s2.id)}<br><small>${shipRoleLabel(s2)} · 속도 ${s2.spd} · 짐칸 ${cap(s2)} · ${crewShipText(i)} (최소 ${crewMin(s2)}명)</small><br><small${(f.hp??1)<.5?' class="warnT"':''}>🛠 내구 ${Math.round((f.hp??1)*100)}%</small><div class="row" style="gap:2px">${(f.hp??1)<1?`<button class="btn sm main" data-repair="${i}">🔧 수리 −${NY(repairCost(f))}</button>`:''}${i>0&&!f.escort?`<button class="btn sm" data-shipflag="${i}">⚑ 기함으로</button>`:''}${S.fleet.length>1?`<button class="btn sm" data-shipsell="${i}">팔기 +${NY(shipSell(s2))}</button>`:''}</div></div></div>`;});
+  h+=`</div></div>`+(window.JVFL&&JVFL.dockCard?JVFL.dockCard(p):'')+`<div class="pcard fp-yard"><b>🔨 ${p.ko} 조선소 — ${g}등급</b> ${g?`<small>호감 ${portAff(p)}</small>${XP(`${natOf(p)} ${NAT_MAIN[p.ko]?'중심 항구':'항구'} · 시대 기본 ${yardBase(p)}등급${invYard(p)?` + 조선 투자 ${invYard(p)}`:''}<br>${yardNext(p)?yardNext(p)+'년에 더 커져요':'시대로는 더 안 커져요'} · 조선 투자로 키울 수 있어요<br>그 바다에서 만드는 배만 팔아요<br>3등급 배는 호감도 40, 4등급 60, 5등급 80 필요 · 지금 호감도 <b>${portAff(p)}</b>`)}`:'<small>조선소가 없어요</small>'}<div class="yard">`;
+  if(window.JVTECH)JVTECH.applyYard();const here=(YARD_REG[p.region]||[]).map(id=>SHIP[id]);for(const {f:s2} of fleetRows(here,'yard')){const [ok,why]=canBuyShip(s2,p);h+=`<div class="ycard${ok?'':' lock'}"><img src="${A}ships/jv_ship_${s2.id}_top.webp" data-shipview="${s2.id}" title="옆모습 크게 보기" onerror="this.style.display='none'"><div><button type="button" data-shipview="${s2.id}" class="svlink">${s2.ko} 🔍</button> <small>${SHIP_GRADE[s2.id]}티어 · 조선소 ${SHIP_GRADE[s2.id]}등급 필요</small>${s2.fut?' <span class="fut">⌛</span>':''}<br><small>${s2.year} · ${shipRoleLabel(s2)} · ${SHIP_ROLE_TIP[s2.role]}</small><div class="ystat">속도 ${s2.spd} · 선회 ${s2.turn} · 맞바람 ${s2.up}<br>내구 ${s2.hull} · 짐칸 ${cap(s2)} · 화포 ${s2.guns} · 선원 ${crewMin(s2)}~${crewMax(s2)}${s2.far?'<br>🍙 먼 바다용: 식량·물 소모 −25%':''}${wpLine(s2.id,1)}</div><button class="btn sm${ok?' main':' dis'}" data-shipbuy="${s2.id}">사기 −${NY(shipPrice(s2))}</button>${S.fleet[0]?.id!==s2.id?` <button class="btn sm" data-shipview="${s2.id}" data-shipcompare-open>기함과 비교</button>`: ''}${ok?(prot()&&WARR.has(s2.role)?'<br><small class="why">첫 군함을 사면 초보 보호가 끝나요.</small>':''):`<br><small class="why">${why}</small>`}</div></div>`;}
   if(!here.length)h+='<p>이 바다에는 배를 파는 조선소가 없어요.</p>';
-  h+=`</div></div><details class="pcard"><summary><b>📖 모든 배 구경 (${SHIPS.length}척)</b> <small>⌛ 미래의 배 = 1432년보다 뒤에 나온 배</small></summary><div class="yard">`;
-  for(const {f:s2} of fleetRows(SHIPS,'yard'))h+=`<div class="ycard"><img src="${A}ships/jv_ship_${s2.id}_top.webp" data-shipview="${s2.id}" title="옆모습 크게 보기" onerror="this.style.display='none'"><div><b data-shipview="${s2.id}" class="svlink">${s2.ko} 🔍</b>${admin?` <button class="btn sm main" data-admship="${s2.id}">얻기</button>`:''}<br><small>${s2.year} · ${shipRoleLabel(s2)} · ${SHIP_GRADE[s2.id]?SHIP_GRADE[s2.id]+'등급':'살 수 없음'} · ${s2.id==='baochuan'||s2.id==='yeoldu'?'—':NY(shipPrice(s2))}</small>${s2.fut?'<br><span class="fut">⌛ 미래의 배</span>':''}<div class="ystat">속도 ${s2.spd} · 선회 ${s2.turn} · 맞바람 ${s2.up}<br>내구 ${s2.hull} · 짐칸 ${cap(s2)} · 화포 ${s2.guns} · 선원 ${crewMin(s2)}~${crewMax(s2)}${s2.far?'<br>🍙 먼 바다용: 식량·물 소모 −25%':''}${wpLine(s2.id,1)}</div></div></div>`;h+='</div></details>';}
+  h+=`</div></div><details class="pcard fp-yard"><summary><b>📖 모든 배 구경 (${SHIPS.length}척)</b> <small>⌛ 미래의 배 = 1432년보다 뒤에 나온 배</small></summary><div class="yard">`;
+  for(const {f:s2} of fleetRows(SHIPS,'yard'))h+=`<div class="ycard"><img src="${A}ships/jv_ship_${s2.id}_top.webp" data-shipview="${s2.id}" title="옆모습 크게 보기" onerror="this.style.display='none'"><div><button type="button" data-shipview="${s2.id}" class="svlink">${s2.ko} 🔍</button>${admin?` <button class="btn sm main" data-admship="${s2.id}">얻기</button>`:''}<br><small>${s2.year} · ${shipRoleLabel(s2)} · ${SHIP_GRADE[s2.id]?SHIP_GRADE[s2.id]+'등급':'살 수 없음'} · ${s2.id==='baochuan'||s2.id==='yeoldu'?'—':NY(shipPrice(s2))}</small>${s2.fut?'<br><span class="fut">⌛ 미래의 배</span>':''}<div class="ystat">속도 ${s2.spd} · 선회 ${s2.turn} · 맞바람 ${s2.up}<br>내구 ${s2.hull} · 짐칸 ${cap(s2)} · 화포 ${s2.guns} · 선원 ${crewMin(s2)}~${crewMax(s2)}${s2.far?'<br>🍙 먼 바다용: 식량·물 소모 −25%':''}${wpLine(s2.id,1)}</div></div></div>`;h+='</div></details>';}
  if(tab==='guild'){h+=window.JVQ?JVQ.guildHTML(p):'';h+=window.JVMKT?JVMKT.guildHTML(p):'';}
  if(tab==='inn'&&window.JVQ)h+=JVQ.innHTML(p);
  if(tab==='inn'&&window.JVRC)h+=JVRC.innHTML(p);if(tab==='inn'&&window.JVFIND)h+=JVFIND.rumorHTML(p);if(tab==='inn'&&window.JVMKT)h+=JVMKT.innHTML(p);
@@ -1973,18 +1974,31 @@ function fogCheck(rid){if(fogDone(rid))return;if(fogPct(rid)>=FOG.done){seaFogRe
 function fogStamp(rid){const d=document.createElement('div');d.className='fogstamp';d.innerHTML=`<div class="fsv" style="background-image:url(${A}fog/fog_view.webp)"><img class="fs1" src="${A}fog/fog_stamp.webp" alt=""></div><div class="fs2">「${REG[rid].ko}」 측량 완료!</div><div class="fs3">바다를 ${Math.round(FOG.done*100)}% 넘게 돌아봐서 해역 지도가 모두 열렸어요 · 명성 +20</div>`;document.body.appendChild(d);setTimeout(()=>d.classList.add('out'),3600);setTimeout(()=>d.remove(),4300);}
 function knownP(p){return S.seenPorts.includes(p.i)||(S.fknown||[]).includes(p.i)||!!window.JVATLAS?.isKnown?.(p);}
 function fogKnow(p){if(knownP(p))return false;S.fknown=S.fknown||[];S.fknown.push(p.i);return true;}
+let legacyFogCache=null;
+function legacyFogSources(){
+ fogEnsureOwner();
+ const ids=(S.open||[]).join(',');
+ if(legacyFogCache?.state===S&&legacyFogCache.sea===S.sea&&legacyFogCache.rev===seaFogRevision&&legacyFogCache.ids===ids)return legacyFogCache.sources;
+ const open=new Set(S.open||[]),sources=[];
+ for(const r of G.regions){
+  if(r.id!==S.sea&&!open.has(r.id))continue;
+  const done=fogDone(r.id);
+  sources.push({bbox:r.bbox,w:FW,h:FH,worldW:GW,worldH:GH,cell:FOG.K,done,bits:done?null:fogGet(r.id)});
+ }
+ legacyFogCache={state:S,sea:S.sea,rev:seaFogRevision,ids,sources};
+ return sources;
+}
 function fogSources(left,bottom,right,top){
- fogEnsureOwner();if(!fogOn())return [];const m=(left+right)/2,open=new Set(S.open||[]);
- return G.regions.flatMap(r=>{
-  if(r.id!==S.sea&&!open.has(r.id))return [];
-  const b=r.bbox,center=(b[0]+b[2])/2,k=360*Math.round((m-center)/360);
-  if(b[2]+k<=left||b[0]+k>=right||b[3]<=bottom||b[1]>=top)return [];
-  return [{bbox:b,w:FW,h:FH,worldW:GW,worldH:GH,cell:FOG.K,done:fogDone(r.id),bits:fogDone(r.id)?null:fogGet(r.id)}];
+ if(!fogOn())return [];
+ const m=(left+right)/2;
+ return legacyFogSources().filter(({bbox:b})=>{
+  const k=360*Math.round((m-(b[0]+b[2])/2)/360);
+  return b[2]+k>left&&b[0]+k<right&&b[3]>bottom&&b[1]<top;
  });
 }
 function worldFogAt(lon,lat){
  if(!fogOn()||!window.JVSEAGOFOG)return true;
- return JVSEAGOFOG.revealed(S,lon,lat,fogSources(lon-.004,lat-.004,lon+.004,lat+.004));
+ return JVSEAGOFOG.revealed(S,lon,lat,legacyFogSources);
 }
 function drawSharedSeaFog(ctx,f){
  if(!window.JVSEAGOFOG||!fogOn())return;
@@ -2243,7 +2257,7 @@ function fleetRows(list,scope){
 }
 function fleetSortRow(scope){
  const st=fleetSortState[scope];
- return `<div class="row" style="gap:6px;flex-wrap:wrap;margin:8px 0"><label>목록 정렬 <select data-fleetsort="${scope}" style="font:inherit;min-height:36px">${Object.entries(FLEET_BY).map(([k,v])=>`<option value="${k}"${st.key===k?' selected':''}>${v}</option>`).join('')}</select></label><button type="button" class="btn sm" data-fleetdir="${scope}"${st.key==='base'?' disabled':''} aria-label="${st.dir===1?'오름차순. 내림차순으로 바꾸기':'내림차순. 오름차순으로 바꾸기'}">${st.dir===1?'▲ 오름':'▼ 내림'}</button><small>목록만 바뀌어요</small></div>`;
+ return `<div class="row fp-sort" style="gap:6px;flex-wrap:wrap;margin:8px 0"><label>목록 정렬 <select data-fleetsort="${scope}" style="font:inherit;min-height:36px">${Object.entries(FLEET_BY).map(([k,v])=>`<option value="${k}"${st.key===k?' selected':''}>${v}</option>`).join('')}</select></label><button type="button" class="btn sm" data-fleetdir="${scope}"${st.key==='base'?' disabled':''} aria-label="${st.dir===1?'오름차순. 내림차순으로 바꾸기':'내림차순. 오름차순으로 바꾸기'}">${st.dir===1?'▲ 오름':'▼ 내림'}</button><small>목록만 바뀌어요</small></div>`;
 }
 function fleetRedraw(scope,focus){
  const before=$('panelIn').querySelector('.pbody');
@@ -2274,7 +2288,7 @@ function fleetManage(back){
  stopSea();show('panel');FS();crewSync();
  const rows=fleetRows(S.fleet,'manage');
  $('panelIn').className='pin';
- $('panelIn').innerHTML=`<section class="pcard"><div class="row" style="justify-content:space-between;gap:8px"><h2>⚓ 내 함대</h2><button class="btn sm" data-fleetout="1">↩ 돌아가기</button></div><div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn main" data-fleetpost="1">⚓ 직책 배치</button><button class="btn" data-items="ship">장비</button>${window.JVFL?'<button class="btn" data-flopen="1">위임 편대</button>':''}</div>
+ $('panelIn').innerHTML=`<section class="pcard fp-manage"><div class="row" style="justify-content:space-between;gap:8px"><h2>⚓ 내 함대</h2><button class="btn sm" data-fleetout="1">↩ 돌아가기</button></div><div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn main" data-fleetpost="1">⚓ 직책 배치</button><button class="btn" data-items="ship">장비</button>${window.JVFL?'<button class="btn" data-flopen="1">위임 편대</button>':''}</div>
   ${fleetPaceHTML()}${fleetSortRow('manage')}
   <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn sm main" data-fleetorder="1"${S.fleet.length<3||fleetLock()?' disabled':''}>편성 순서 바꾸기</button><small>${S.fleet.length<3?'기함 외에 배가 두 척 이상 필요해요.':fleetLock()?'전투가 끝난 뒤 바꿀 수 있어요.':'기함은 그대로 두고, 2번 배부터 출전 순서를 바꿔요.'}</small></div>
   <div>${rows.map(({f,i})=>shipCard(SHIP[f.id],i)).join('')}</div></section>`;
@@ -2311,7 +2325,7 @@ function fleetAskOrder(){
  draw();dlg.showModal();
 }
 function fleetHtml(){FS();const n=S.fleet.length;return (n>1?`<p><b>함대 ${n}척</b> — 짐칸 ${cap(FS())} · 선원 ${crewMin(FS())}~${crewMax(FS())}명</p>`:'')+fleetPaceHTML()+S.fleet.map((f,i)=>shipCard(SHIP[f.id],i)).join('');}
-function shipCard(s,i){return `<div class="row"><img src="${A}ships/jv_ship_${s.id}_top.webp" class="shipimg" data-shipview="${s.id}"${i>=0?` data-shipfi="${i}"`:''}><div><b>${i===0?'⚑ 기함 ':i>0?(i+1)+'번 배 ':''}${s.ko}</b>${tierBadge(s.id)}${i>=0?` <button class="btn sm" data-shipview="${s.id}" data-shipfi="${i}">⚓ 배 정보·장비</button>`:''} ${s.fut?'<span class="fut">⌛ 미래의 배</span>':''}<br><small>실제 등장: ${s.year} · 속도 ${s.spd} · 선회 ${s.turn} · 맞바람 ${s.up} · 내구 ${s.hull} · 짐칸 ${cap(s)} · ${i>=0?crewShipText(i)+' (최소 '+crewMin(s)+'명)':'선원 '+crewMin(s)+'~'+crewMax(s)+'명'}${s.far?' · 🍙 식량·물 −25%':''}</small></div></div>`;}
+function shipCard(s,i){return `<div class="row fp-ship${i===0?' fp-flag':''}"><img src="${A}ships/jv_ship_${s.id}_top.webp" class="shipimg" data-shipview="${s.id}"${i>=0?` data-shipfi="${i}"`:''}><div><b>${i===0?'⚑ 기함 ':i>0?(i+1)+'번 배 ':''}${s.ko}</b>${tierBadge(s.id)}${i>=0?` <button class="btn sm" data-shipview="${s.id}" data-shipfi="${i}">⚓ 배 정보·장비</button>`:''} ${s.fut?'<span class="fut">⌛ 미래의 배</span>':''}<br><small>${shipRoleLabel(s)} · 실제 등장: ${s.year} · 속도 ${s.spd} · 선회 ${s.turn} · 맞바람 ${s.up} · 내구 ${s.hull} · 짐칸 ${cap(s)} · ${i>=0?crewShipText(i)+' (최소 '+crewMin(s)+'명)':'선원 '+crewMin(s)+'~'+crewMax(s)+'명'}${s.far?' · 🍙 식량·물 −25%':''}</small></div></div>`;}
 function setHtml(){return `<h3>설정</h3><div class="row">배경음악 <input type="range" id="sBgm" min="0" max="1" step="0.05" value="${AU.vol}"> 효과음 <input type="range" id="sSfx" min="0" max="1" step="0.05" value="${AU.sfx}"></div><div class="row"><label><input type="checkbox" id="sLow" ${localStorage.jv_low==='1'?'checked':''}> 낮은 사양 모드 (화면 해상도 낮춤)</label></div>`;}
 function bindSet(){const b=$('sBgm');if(!b)return;b.oninput=()=>{AU.vol=+b.value;localStorage.jv_bgmvol=AU.vol;if(AU.bgm)AU.bgm.volume=AU.vol;};$('sSfx').oninput=e=>{AU.sfx=+e.target.value;localStorage.jv_sfxvol=AU.sfx;};$('sLow').onchange=e=>{localStorage.jv_low=e.target.checked?'1':'0';DPR=e.target.checked?1:Math.min(2,devicePixelRatio||1);resize();};}
 if(localStorage.jv_low==='1')DPR=1,resize();
@@ -2398,11 +2412,11 @@ window.SFX=SFX;window.JV={drawSharedSeaFog,markVoyageFog,fogVisiblePort:fogPortV
 <script src="jv_traits.js?v=3"></script>
 <script src="jv_duel.js?v=26"></script><script src="jv_naval.js?v=45"></script>
 <script src="jv_char.js?v=18"></script><script src="jv_tgain.js?v=12"></script><script src="jv_skill.js?v=9"></script>
-<script src="jv_story.js?v=37"></script><script src="jv_quest.js?v=12"></script><script src="jv_items.js?v=13"></script><script src="jv_flags.js?v=1"></script><script src="jv_find.js?v=209"></script><script src="jv_supply.js?v=5"></script><script src="jv_supply_villages.js?v=1"></script><script src="jv_comp.js?v=27"></script><script src="jv_post.js?v=18"></script>
+<script src="jv_story.js?v=37"></script><script src="jv_quest.js?v=12"></script><script src="jv_items.js?v=14"></script><script src="jv_flags.js?v=1"></script><script src="jv_find.js?v=209"></script><script src="jv_supply.js?v=5"></script><script src="jv_supply_villages.js?v=1"></script><script src="jv_comp.js?v=28"></script><script src="jv_post.js?v=18"></script>
 <script src="jv_am_story.js?v=1"></script><script src="jv_am_trade.js?v=1"></script><script src="jv_am_recruits.js?v=1"></script>
 <script src="jv_north_links.js?v=1"></script>
 <script src="jv_world_atlas.js?v=2"></script>
-<script src="jv_seamless_fog.js?v=2"></script><script src="jv_seamless_ports.js?v=1"></script><script src="jv_seamless_gate.js?v=1"></script>
+<script src="jv_seamless_fog.js?v=3"></script><script src="jv_seamless_ports.js?v=1"></script><script src="jv_seamless_gate.js?v=1"></script>
 <script src="jv_continuous.js?v=3"></script><script src="jv_world_directory.js?v=2"></script>
 <script src="jv_planet_nav.js?v=1"></script>
 <script src="jv_global_ocean_routes.js?v=1"></script>

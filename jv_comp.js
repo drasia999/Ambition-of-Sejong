@@ -4,6 +4,7 @@
 const A0='assets/';
 // id, 이름, 주인공, 자리, [통솔,무력,지력,매력,체력], 나이·성, 한 줄, 고유 능력, 처음 호감도
 const C={
+ harada_sakichi:{ko:'하라다 사키치',role:'측량사',st:[55,42,82,57,67],who:'일본 · 남 39 · 동쪽 연안의 수심을 재는 뱃사람',skill:'특기 측량·항해',aff:60,line:'먼저 물 깊이를 잽시다. 돌아오는 배도 이 길을 쓸 수 있게요.'},
  madoseok:{ko:'마두석',hero:'haeram',role:'갑판장',st:[62,80,42,46,70],who:'남 46 · 경강 뱃사공, 대마도 정벌에 갔던 수군',skill:'「대마도의 기억」 백병전 선원 피해 −15%',aff:70},
  choiyeon:{ko:'최연',hero:'haeram',role:'포수',st:[47,54,80,51,68],who:'여 27 · 화통도감 화약 장인 집안(최무선의 친손녀)',skill:'「총통 손질」 화포 장전 +1단계, 불발 없음',aff:65},
  hyeonildo:{ko:'현일도',hero:'haeram',role:'기함 교역상',st:[50,35,78,82,55],who:'남 34 · 개성 송상',skill:'「송상 장부」 시세 급등·급락을 미리 앎, 교역 조언 75점',aff:65},
@@ -220,7 +221,13 @@ function card(q,full){const s=S();const c=C[q.id];
   h+=`<button class="btn sm${dis?'':' main'}${dis}" data-cq="${q.id}|${k}">${lab}</button>`;}
  if(q.acts[0][0].startsWith('give')){const a=q.acts[0][0].split(':');const hv=s.cargo[a[1]]?s.cargo[a[1]].n:0;h+=`<small>가진 ${a[1]} ${hv}/${a[2]}개</small>`;}
  return h+'</div></div>';}
+// 초반 동료 수와 튜토리얼은 그대로 두고, 먼바다 동료 의뢰는 현지에만 연다.
+const EAST_RECRUIT={id:'harada_sakichi',port:'wx_japan_east_1',tab:'main',t:'다음 배도 쓰는 해도',
+ d:'사키치는 바깥모래 포구의 수심을 기록해 오는 배에 알려 줍니다. 바깥 물길도 직접 재 보고 싶어 하지만 오래 탈 배가 없습니다.',
+ how:'측량 준비금 650냥을 내면 바로 합류해요. 어느 주인공이든 영입할 수 있어요.',acts:[['pay:650','측량 준비금 650냥으로 영입']]};
+const eastHere=p=>p?.key===EAST_RECRUIT.port;
 function cards(p,tab){const s=S();if(!s||!JV.HEROES)return '';let h='';const list=qs();
+ if(tab===EAST_RECRUIT.tab&&eastHere(p)&&!has(EAST_RECRUIT.id))h+=card(EAST_RECRUIT);
  // 이 항구·이 탭의 의뢰
  for(const q of list){if(has(q.id)||q.port!==p.ko||!needOk(q))continue;if(q.tab===tab)h+=card(q);}
  // 항구 첫 탭: 동료 할 일 요약
@@ -230,7 +237,7 @@ function cards(p,tab){const s=S();if(!s||!JV.HEROES)return '';let h='';const lis
    return `<div class="cqs${d?' ok':''}"><img class="g${grade(q.id)}" src="${A0}portraits/jv_pt_${C[q.id].pt||q.id}.webp" alt=""><span><b>${c.ko}</b>${grTag(q.id)} <small>${c.role}</small><br><small>${d?'✅ 합류':`📍 ${where} — ${q.t}`}</small></span>${!d&&here&&q.tab!=='main'?`<button class="btn sm" data-tab="${q.tab}">가기</button>`:''}</div>`;}).join('')+'</div>';}}
  return h;}
 // J 12-19: 합류할 때 장비를 들고 옴 — 에픽 1개(앞의 것), 전설 2개 (인물·시대·직책에 맞춰 고름, 망원경은 주지 않음)
-const JGEAR={madoseok:['dujeong','hwando'],choiyeon:['pyeonjeon'],hyeonildo:['abacus'],goeunhae:['eomsim'],hansodam:['medbook'],yunharin:['sogan'],parkmujin:['hwando'],danbi:['pyeonjeon'],hanseol:['ssanggeom'],yeomunhui:['norigae'],
+const JGEAR={harada_sakichi:['sounding'],madoseok:['dujeong','hwando'],choiyeon:['pyeonjeon'],hyeonildo:['abacus'],goeunhae:['eomsim'],hansodam:['medbook'],yunharin:['sogan'],parkmujin:['hwando'],danbi:['pyeonjeon'],hanseol:['ssanggeom'],yeomunhui:['norigae'],
  jangyeongsil:['sogan','hyangnang'],icheon:['sogan','dujeong'],yisunji:['sogan','hyangnang'],jeonginji:['norigae','sogan'],yijongmu:['dujeong','hwando'],kimjongseo:['jangeom','dujeong'],yisunsin:['ssanggeom','dujeong'],
  jangbogo:['jangeom','abacus'],kanggamchan:['chart','dujeong'],euljimundeok:['jangeom','dujeong'],kimyusin:['jangeom','eomsim'],yeongaesomun:['ssanggeom','dujeong'],gyebaek:['jangeom','eomsim'],seondeok:['sogan','norigae'],bidam:['jangeom','eomsim'],
  choeyeong:['jangeom','dujeong'],choemuseon:['ladle','eomsim'],yiye:['chart','norigae'],cheokjungyeong:['jangeom','dujeong'],
@@ -251,7 +258,7 @@ function join(id,aff,extra){try{window.JV&&JV.sfx&&JV.sfx('join_party',.8);}catc
 function join0(id,aff,extra){const c=C[id];if(window.JVSTORY)aff=Math.max(20,Math.min(100,aff+JVSTORY.preAff(id)));party().push({id,aff});{const g=joinGear(id);if(g)extra=(extra?extra+'<br>':'')+g;}JV.sfx('ui_levelup',.8);JV.autosave();
  const o=document.getElementById('cjoin');o.innerHTML=`<div class="cjbox"><img class="g${grade(id)}" src="${A0}portraits/jv_pt_${C[id].pt||id}.webp" alt=""><div><small>동료 합류</small><h3>${c.ko}</h3><p class="cjr">${c.role} · ${c.who}</p><p class="cjl">「${C[id].line||Qline(id)||'잘 부탁하오. 함께 바다로 나가 봅시다.'}」</p>${extra?`<p class="cjx">${extra}</p>`:''}<p class="cjs">통솔 ${c.st[0]} · 무력 ${c.st[1]} · 지력 ${c.st[2]} · 매력 ${c.st[3]} · 체력 ${c.st[4]} (합 ${c.st.reduce((a,b)=>a+b,0)})<br>${c.skill}<br>호감도 ${aff}</p><button class="btn main" data-cjok="1">좋아요</button></div></div>`;o.style.display='flex';}
 function Qline(id){for(const h in Q)for(const q of Q[h])if(q.id===id)return q.line;return '';}
-function act(key){const s=S();const [id,k]=key.split('|');const q=qs().find(x=>x.id===id);if(!q||has(id))return;const a=k.split(':');const c=C[id];
+function act(key){const s=S();const [id,k]=key.split('|');const extra=id===EAST_RECRUIT.id;const q=extra?EAST_RECRUIT:qs().find(x=>x.id===id);if(!q||has(id)||extra&&(!eastHere(curPort())||JV.curTab!==q.tab||!q.acts.some(a=>a[0]===k)))return;const a=k.split(':');const c=C[id];
  if(a[0]==='duel'){s.cqDuel=id;JVDUEL.start(a[1],window.JVTUT&&JVTUT.guiding&&JVTUT.guiding()?{tut:1}:undefined);return;}
  if(a[0]==='pay'){const v=+a[1];if(s.gold<v)return JV.toast('돈이 모자라요');s.gold-=v;JV.sfx('port_coins');join(id,c.aff,`${JV.NY(v)}을 냈어요.`);return JV.portUI(JV.curTab);}
  if(a[0]==='give'){const hv=s.cargo[a[1]]?s.cargo[a[1]].n:0;const n=+a[2];if(hv<n)return JV.toast(`${a[1]}이 ${n-hv}개 더 있어야 해요. 이 시장에서 살 수 있어요.`);s.cargo[a[1]].n-=n;if(!s.cargo[a[1]].n)delete s.cargo[a[1]];join(id,c.aff+5,`${a[1]} ${n}개를 건넸어요.`);return JV.portUI(JV.curTab);}
