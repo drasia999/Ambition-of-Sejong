@@ -5553,7 +5553,11 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
  try{J().sfx('ui_page',.6);}catch(x){}win();});
 // ⭐ 버튼: 전설이 있을 때만 보임 (바다 위 버튼 줄 + 항구 머리)
 function addBtn(){const a=document.querySelector('#hudTL [data-jvlog]');if(a&&!document.querySelector('#hudTL [data-lsk]'))a.insertAdjacentHTML('afterend','<button class="btn sm" data-lsk="1" title="전설 스킬">⭐</button>');
- for(const b of document.querySelectorAll('#panelIn [data-jvlog]'))if(!b.nextElementSibling||!b.nextElementSibling.dataset||!b.nextElementSibling.dataset.lsk)b.insertAdjacentHTML('afterend','<button class="btn sm" data-lsk="1" title="전설 스킬" style="margin:0 0 0 4px">⭐</button>');
+ for(const b of document.querySelectorAll('#panelIn [data-jvlog]')){
+  const tools=b.closest('.port-quick')?.querySelector('.port-more-row');
+  if(tools){if(!tools.querySelector('[data-lsk]'))tools.insertAdjacentHTML('beforeend','<button class="btn sm" data-lsk="1">전설 스킬</button>');}
+  else if(!b.nextElementSibling?.dataset?.lsk)b.insertAdjacentHTML('afterend','<button class="btn sm" data-lsk="1" title="전설 스킬" style="margin:0 0 0 4px">⭐</button>');
+ }
  const n=legs().length;for(const b of document.querySelectorAll('[data-lsk]')){const rd=n&&has('v').some(id=>!left(id));b.style.display=n?'':'none';b.classList.toggle('lskrd',!!rd);}}
 setInterval(()=>{try{if(S())addBtn();}catch(e){}},800);
 const css=document.createElement('style');css.textContent=`.lskwin .wbox{max-height:86vh;overflow:auto;max-width:min(560px,94vw)}.lskwin .lcat{margin:10px 0 2px;border-bottom:1.5px solid #b9a77f;font-size:15px}.lskr{padding:6px 2px;border-bottom:1px dashed #c9b88f}.lskon{background:#2f7d4a;color:#fff;border-radius:5px;padding:0 6px;font-size:12px}[data-lsk].lskrd{box-shadow:0 0 0 2px #f3c86a}`;document.head.appendChild(css);

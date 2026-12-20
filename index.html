@@ -422,7 +422,7 @@ body.sea-corners #jv-notice-fly .jv-notice-hide{flex:0 0 32px;min-height:44px}
 <button class="btn sm" id="aVoyageFree" aria-pressed="false">보급·피로 소모 없음: 끔</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.39.40 · 2026-12-20</div>
+<div id="ver">v0.39.41 · 2026-12-20</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -2156,27 +2156,33 @@ function portPrepHTML(days){
  const detail=`보급 ${days}일 치 · 부상병 ${w}명 · 수리할 배 ${h}척`;
  return `<section class="pcard pnext pprep" aria-label="출항 준비"><div><b>출항 준비</b><small>${detail}</small><small>${m.items.length?`${f||a?`식량 ${f}섬 · 물 ${a}통 보충`:''}${(f||a)&&m.cs?' · ':''}${m.cs?`선원 ${m.cs}명 부족`:''}`:'추가 정비 없음'}</small></div>${m.items.length?`<button class="btn sm" data-mnt="open">치료·수리·보급 · 총 ${NY(m.total)}</button>`:''}</section>`;
 }
-function portQuickHTML(close=false){
- return `<div class="port-quick" role="group" aria-label="항구 빠른 메뉴"><button class="btn sm" data-char="1">인물</button><button class="btn sm" data-fleetmanage="1">⚓ 내 함대</button><button class="btn sm" data-jvlog="1" title="진행 중인 일">항해일지</button><button class="btn sm" data-help="1">도움말</button><button class="btn sm" data-fs="1" title="전체화면 켜기·끄기" aria-label="전체화면 켜기·끄기">⛶</button>${close?'<button class="btn sm pclose" data-tab="view" title="메뉴 닫고 항구 전경 보기" aria-label="항구 전경 보기">✕</button>':''}</div>`;
+function portQuickHTML(close,badges){
+ const v=$('ver')?.textContent||'';
+ return `<div class="port-quick" role="group" aria-label="항구 빠른 메뉴"><button class="btn sm" data-char="1">인물</button><button class="btn sm" data-fleetmanage="1">내 함대</button><button class="btn sm" data-jvlog="1" title="진행 중인 일">항해일지</button><details class="port-more"><summary class="btn sm">더보기</summary><div class="port-more-pop"><div class="port-badges" aria-label="항구 정보">${badges}</div><div class="port-more-row"><button class="btn sm" data-help="1">도움말</button><button class="btn sm" data-fs="1" title="전체화면 켜기·끄기" aria-label="전체화면 켜기·끄기">전체화면</button></div><small>${v}</small></div></details>${close?'<button class="btn sm pclose" data-tab="view" title="메뉴 닫고 항구 전경 보기" aria-label="항구 전경 보기">✕</button>':''}</div>`;
 }
 function portHeaderHTML(p,view=false){
  const region=REG[p.region].ko,nation=natOf(p),story=window.JVSAGA?.chip?.()||'';
- const badges=[p.kind==='tribute'?'<span class="tag" title="명의 큰 무역항(시박사) — 내놓는·받아 주는 양 ×1.5">🏯 명 대항</span>':'',`<span class="tag" title="거래할수록 올라요">호감 ${portAff(p)}</span>`,view?`<span class="famehud" data-fame>🏅 상업 ${fameT()} · ⚔ 전투 ${fameB()}</span>`:'',story,prot()?'<span class="prothud" data-prot title="뉴비 보호 모드 — 누르면 자세히">🛡 뉴비 보호</span>':''].filter(Boolean).join('');
+ const badges=[p.kind==='tribute'?'<span class="tag" title="명의 큰 무역항(시박사) — 내놓는·받아 주는 양 ×1.5">🏯 명 대항</span>':'',`<span class="tag" title="거래할수록 올라요">호감 ${portAff(p)}</span>`,`<button class="btn sm" type="button" data-fame>상업 명성 ${fameT()} · 전투 명성 ${fameB()}</button>`,story,prot()?'<span class="prothud" data-prot title="뉴비 보호 모드 — 누르면 자세히">🛡 뉴비 보호</span>':''].filter(Boolean).join('');
  return `<header class="${view?'pmt':'phead'} port-header"><div class="port-heading">
   <button type="button" class="who" data-char="1" style="background-image:url(${A}portraits/jv_pt_${S.hero}.webp)" title="인물 보기" aria-label="인물 보기"></button>
   <div class="port-identity"><h2>${p.ko}</h2><p class="port-location"><span>${region}</span>${nation!=='그 밖'&&nation!==region?`<span>${nation}</span>`:''}</p></div>
- </div><div class="pstat">${chip('날짜',dateStr(S.day))}${chip('돈',NY(S.gold))}</div><div class="port-badges">${badges}</div>${portQuickHTML(!view)}</header>`;
+ </div><div class="pstat">${chip('날짜',dateStr(S.day))}${chip('돈',NY(S.gold))}</div>${portQuickHTML(!view,badges)}</header>`;
 }
 function portTabs(tab){
- return PTABS.map(([id,t,ic])=>`<button class="ptab${tab===id?' on':''}" data-tab="${id}"><span style="background-position:calc(${-ic} * var(--isz,30px)) 0"></span>${t}</button>`+(id==='main'?(window.JVQTOKEN?.tab(tab)||''):'')).join('');
+ return PTABS.map(([id,t,ic])=>`<button class="ptab${tab===id?' on':''}" data-tab="${id}" aria-current="${tab===id?'page':'false'}"><span aria-hidden="true" style="background-position:calc(${-ic} * var(--isz,30px)) 0"></span><b class="port-tab-text">${t}</b></button>`+(id==='main'?(window.JVQTOKEN?.tab(tab)||''):'')).join('');
 }
-let curTab='main';function portUI(tab){tab=tab||'main';if(tab==='tokens'&&!window.JVQTOKEN?.available())tab='main';curTab=tab;const p=PORTS[S.inPort];try{if(curTab==='tokens')playBgm('token_shop');else if(curTab==='yard')playBgm('shipyard');else if((AU.want==='shipyard'||AU.want==='token_shop')&&p)playBgm(portMusic(p));}catch(e){}const ship=FS();crewSync();show('panel');stopSea();
+let curTab='main',portPaint=null;
+function portPanelScroll(tab){
+ const wrap=$('panelIn');if(!$('panel').classList.contains('port')||!$('panel').classList.contains('on')||portPaint?.state!==S||portPaint?.port!==S.inPort||portPaint?.tab!==tab)return 0;
+ return wrap.querySelector('.pbody')?.scrollTop||0;
+}
+function portUI(tab){tab=tab||'main';if(tab==='tokens'&&!window.JVQTOKEN?.available())tab='main';const oldScroll=portPanelScroll(tab);portPaint={state:S,port:S.inPort,tab};curTab=tab;const p=PORTS[S.inPort];try{if(curTab==='tokens')playBgm('token_shop');else if(curTab==='yard')playBgm('shipyard');else if((AU.want==='shipyard'||AU.want==='token_shop')&&p)playBgm(portMusic(p));}catch(e){}const ship=FS();crewSync();show('panel');stopSea();
  const pn=$('panel');pn.classList.add('port');const pk=portKey(p),bgu=PBG.now(pk);
  pn.style.backgroundImage=bgu?`url(${bgu}), url(${MAPF(REG[p.region])})`:`url(${MAPF(REG[p.region])})`;if(!bgu&&PBG.has(pk))PBG.url(pk).then(u=>{if(u&&S&&S.inPort===p.i&&pn.classList.contains('port'))pn.style.backgroundImage=`url(${u}), url(${MAPF(REG[p.region])})`;});
  const days=supDays();
- if(tab==='view'){pn.classList.add('pview');$('panelIn').innerHTML=`<div class="pwrap"><nav class="prail">${portTabs(tab)}</nav><div class="pmini">${portHeaderHTML(p,true)}${portObjective(p)}${itineraryCard()}<div class="pmb">${(+localStorage.jv_pvh||0)<4?(localStorage.jv_pvh=(+localStorage.jv_pvh||0)+1,'<small>왼쪽 아이콘을 누르면 메뉴가 열려요</small>'):''}${days<5?'<b class="warnT">보급이 모자라요</b>':''}${redSailPortHint(p)}<span class="sailbtns"><button class="btn big" id="bSailAuto">🧭 자동항해</button><button class="btn main big" id="bSail">${ico(5,26)} 출항</button></span></div></div></div>`;$('panelIn').className='pin';return;}
+ if(tab==='view'){pn.classList.add('pview');$('panelIn').innerHTML=`<div class="pwrap"><nav class="prail" aria-label="항구 시설">${portTabs(tab)}</nav><div class="pmini">${portHeaderHTML(p,true)}<div class="port-stage-bottom"><div class="port-stage-feed">${portObjective(p)}${itineraryCard()}${redSailPortHint(p)}</div><div class="pmb">${days<5?'<button class="btn sm port-stock" data-tab="supply">보급 부족 · 확인</button>':''}<span class="sailbtns"><button class="btn big" id="bSailAuto">🧭 자동항해</button><button class="btn main big" id="bSail">${ico(5,26)} 출항</button></span></div></div></div></div>`;$('panelIn').className='pin';return;}
  pn.classList.remove('pview');
- let h=`<div class="pwrap"><nav class="prail">${portTabs(tab)}</nav>
+ let h=`<div class="pwrap"><nav class="prail" aria-label="항구 시설">${portTabs(tab)}</nav>
  <section class="pmain">${portHeaderHTML(p)}<div class="pbody"><!--PB-->${subRow(tab)}${tab==='main'?portObjective(p)+portPrepHTML(days):''}${tab==='market'?missionMarketHTML(p):''}${window.JVCOMP?JVCOMP.cards(p,tab):''}`;
  if(tab==='main'){h+=itineraryCard();if(p.intro)h+=`<div class="pcard"><b>⚓ 이 항구</b><p>${p.intro}</p></div>`;h+=window.JVAMERICA_EPIC?.render(p,tab)||'';h+=window.JVAM?.render(p,tab)||'';h+=window.JVATLAS?.render(p,tab)||'';h+=window.JVWORLDSTORY?.render(p,tab)||'';h+=window.JVGLOBALSTORY?.render(p,tab)||'';h+=window.JVPIRWARD?.card(p,tab)||'';const w=windAt(p.region,S.day);const clue=redSailPortHint(p);if(clue)h+='<div class="pcard">'+clue+'</div>';h+=window.JVCOURT?JVCOURT.card(p):'';h+=window.JVQT?JVQT.card(p):'';h+=window.JVFL?JVFL.card(p):'';h+=window.JVTECH?JVTECH.card(p):'';
   h+=`<div class="pcard shipline"><img src="${A}ships/jv_ship_${ship.id}_top.webp" class="shipimg"><div><b>${ship.ko}</b> ${ship.fut?'<span class="fut">⌛ 미래의 배</span>':''}<br><small>선원 ${S.crew}/${crewMax(ship)}명(최소 ${crewMin(ship)}) · 짐 ${cargoUsed()}/${cap(ship)}</small></div></div>
@@ -2218,7 +2224,12 @@ let curTab='main';function portUI(tab){tab=tab||'main';if(tab==='tokens'&&!windo
   h+=`</div><div class="row" style="margin-top:10px"><button class="btn sm" id="bTitle">처음 화면으로</button></div>`;}
  if(INVT[tab]&&subT[tab]==='inv'){h=h.slice(0,h.indexOf('<!--PB-->'))+subRow(tab)+invHTML(p,INVT[tab]);}
  h+=`</div><footer class="pfoot"><span>${(()=>{const c=supCost(ship);return tab!=='supply'&&(c.nf>=1||c.nw>=1)?`<button class="btn sm" data-sup="auto">⚡ 자동 보급 ${c.c?NY(c.c):'공짜'}</button> `:''})()}${days<5?'<b class="warnT">보급이 모자라요</b>':''}</span><span class="sailbtns"><button class="btn big" id="bSailAuto">🧭 자동항해</button><button class="btn main big" id="bSail">${ico(5,26)} 출항</button></span></footer></section></div>`;
- $('panelIn').innerHTML=h;$('panelIn').className='pin';if(tab==='world'){worldOn=true;drawWorld();}}
+ $('panelIn').innerHTML=h;$('panelIn').className='pin';
+ if(oldScroll>0){const body=$('panelIn').querySelector('.pbody');if(body)body.scrollTop=oldScroll;}
+ if(tab==='world'){worldOn=true;drawWorld();}}
+// 더보기는 바깥 클릭과 Escape로 닫고 원래 자리로 돌아간다.
+document.addEventListener('click',e=>{const d=document.querySelector('#panel.port.on .port-more[open]');if(d&&(!d.contains(e.target)||e.target.closest('.port-more-pop button')))d.open=false;},true);
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const d=document.querySelector('#panel.port.on .port-more[open]');if(d){e.preventDefault();d.open=false;d.querySelector('summary')?.focus({preventScroll:true});}},true);
 function arrowOf(from){const n=['북','북동','동','남동','남','남서','서','북서'];return `<span style="display:inline-block;transform:rotate(${(from+180)%360}deg)">⬆</span> ${n[Math.round(from/45)%8]}풍`;}
 let windR=null;function monthTable(rid){let h='<p style="font-size:13px;margin-bottom:2px">달마다 바람 (화살표 = 바람이 부는 쪽, ⚠ = 폭풍 철)</p><div class="row" style="gap:2px">';
  for(let m=1;m<=12;m++){let day=0;for(;day<400;day++){if(dateOf(day).m===m)break;}day+=10;const w=windAt(rid,day);h+=`<div style="border:1px solid var(--ink);border-radius:3px;width:42px;text-align:center;font-size:12px;background:${w.calm?'#e8e0cc':'#f7efd9'}">${m}월<br><span title="${w.note}" style="display:inline-block;font-size:${10+w.str*8}px;transform:rotate(${w.to}deg)">⬆</span>${w.storm?'⚠':''}</div>`;}
@@ -3537,7 +3548,7 @@ window.SFX=SFX;window.JV={shipMaxHP,canDockHere,drawSharedSeaFog,markVoyageFog,f
 <script src="jv_signature.js?v=1"></script><script src="jv_duel.js?v=27"></script><script src="jv_naval.js?v=55"></script>
 <script src="jv_bio_data.js?v=1"></script><script src="jv_bio.js?v=1"></script>
 <script src="jv_help.js?v=6"></script><script src="jv_char.js?v=21"></script><script src="jv_tgain.js?v=13"></script><script src="jv_notice.js?v=1"></script><script src="jv_skill.js?v=10"></script>
-<script src="jv_story.js?v=38"></script><script src="jv_quest.js?v=14"></script><script src="jv_items.js?v=16"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find.js?v=224"></script><script src="jv_supply.js?v=5"></script><script src="jv_supply_villages.js?v=8"></script><script src="jv_comp.js?v=30"></script><script src="jv_post.js?v=20"></script>
+<script src="jv_story.js?v=38"></script><script src="jv_quest.js?v=14"></script><script src="jv_items.js?v=16"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find.js?v=225"></script><script src="jv_supply.js?v=5"></script><script src="jv_supply_villages.js?v=8"></script><script src="jv_comp.js?v=30"></script><script src="jv_post.js?v=20"></script>
 <script src="jv_token_catalog.js?v=1"></script><script src="jv_quest_tokens.js?v=4"></script>
 <script src="jv_am_story.js?v=1"></script><script src="jv_am_trade.js?v=1"></script><script src="jv_am_recruits.js?v=3"></script>
 <script src="jv_cinematic_data.js?v=3"></script><script src="jv_cinematic.js?v=5"></script>
@@ -3573,34 +3584,88 @@ window.SFX=SFX;window.JV={shipMaxHP,canDockHere,drawSharedSeaFog,markVoyageFog,f
  .pmini .pmt{flex-wrap:wrap;max-width:100%;box-sizing:border-box}.pmt .pstat{flex-wrap:wrap;row-gap:4px}.pmt>div{min-width:0}.pmt p{overflow-wrap:anywhere}.pmini .pmb small{display:none}
  .sailbtns{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.sailbtns .btn.big{font-size:15px;padding:8px 12px;min-width:0}
 }
-/* 항구 정보: 항구 이름과 지역 / 날짜와 돈 / 상태와 바로가기 */
-.pmain,.pmini{container-type:inline-size}
-.port-header{display:grid!important;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"heading stats" "badges tools";align-items:center;gap:5px 16px;box-sizing:border-box;min-width:0;max-width:100%}
-.phead.port-header{padding:10px 20px 6px!important}
-.pmt.port-header{width:min(100%,830px);padding:8px 12px}
-.port-heading{grid-area:heading;display:flex;align-items:center;gap:10px;min-width:0}
-.port-heading .who{cursor:pointer;padding:0}
-.port-header .port-identity{flex:1;min-width:0}
-.port-header .port-identity h2{display:inline-block;box-sizing:border-box;inline-size:max-content;max-inline-size:100%;min-width:0!important;padding:.53em clamp(22px,4vw,38px) .64em!important;line-height:1.18;white-space:normal!important;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;margin:0!important;font-size:clamp(17px,2.4vw,24px)!important;background:url(assets/ui/jv_ui_plaque.webp) center/100% 100% no-repeat;color:#302113}
-.port-header .port-location{display:flex;gap:0 8px;flex-wrap:wrap;margin:0;padding:1px 0 0 2px;color:#675034;font-size:12px;line-height:1.25;word-break:keep-all;overflow-wrap:anywhere}
-.port-location span+span{border-inline-start:1px solid #a48b67;padding-inline-start:8px}
-.port-header .pstat{grid-area:stats;align-items:center;justify-content:flex-end;min-width:0;gap:3px 6px;flex-wrap:wrap}
-.port-header .pstat .chip{font-size:13px!important;padding:3px 7px!important;display:flex;align-items:baseline;gap:5px;border:1px solid #8a7250;border-radius:6px;background:#fff7e6cc;min-width:0}
-.port-header .pstat .chip small{font-size:10px;color:#705532;white-space:nowrap}.port-header .pstat .chip b{font-size:inherit;overflow-wrap:anywhere}
-.port-badges{grid-area:badges;display:flex;gap:4px 6px;align-items:center;flex-wrap:wrap;min-width:0;font-size:12px}
-.port-badges .tag{margin:0}
-.port-quick{grid-area:tools;display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:4px;min-width:0;max-width:100%}
-.port-quick>.btn{flex:0 0 auto;min-width:36px;max-width:100%;margin:0!important;min-height:35px;white-space:normal;overflow-wrap:anywhere;word-break:keep-all;line-height:1.2;padding:4px 7px!important}
-@container(max-width:650px){
- .port-header{grid-template-columns:minmax(0,1fr);grid-template-areas:"heading" "badges" "stats" "tools";gap:4px}
- .phead.port-header,.pmt.port-header{padding:6px 10px 4px!important}
- .port-header .pstat,.port-quick{justify-content:flex-start}
+/* 항구: 배경을 가리는 높이를 줄이고 시설과 공통 도구를 분리 */
+body:has(#panel.port.on) #ver{display:none}
+#panel.port .pwrap{min-height:0;gap:8px}
+#panel.port .prail{flex:none;min-height:0;padding:1px;display:grid;grid-auto-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr);align-content:start;gap:4px!important;align-self:stretch;overflow:auto;overscroll-behavior:contain}
+#panel.port .prail .ptab{width:72px!important;min-height:0!important;max-height:none!important;height:100%;padding:2px 3px;line-height:1.08;font-size:12px!important;gap:1px!important}
+#panel.port .prail .ptab span{--isz:24px!important;width:24px!important;height:24px!important;background-size:288px 24px!important;flex:none}
+#panel.port .prail .ptab b{font-weight:750}
+#panel.port .prail .ptab.qt-tab b{font-size:11px}
+#panel.port .prail .ptab:focus-visible,#panel.port summary:focus-visible{outline:2px solid #385c86;outline-offset:-2px}
+#panel.port .pmain,#panel.port .pmini{container-type:inline-size;min-height:0}
+#panel.port .pmain{background:#f5ebd6ed;border:1px solid #a58b63;border-radius:12px;box-shadow:0 10px 24px #14202c50}
+#panel.port .pbody{min-height:0;overscroll-behavior:contain}
+#panel.port .port-header{z-index:5;display:grid!important;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"heading stats" "tools tools";gap:4px 12px;align-items:center;flex:none;min-width:0;width:100%;box-sizing:border-box;padding:6px 10px!important}
+#panel.port .pmt{border:1px solid #ab956f;border-radius:10px;background:#f5ebd6ee;box-shadow:0 3px 10px #1b202258}
+#panel.port .phead{border-bottom:1px solid #b8a17880}
+#panel.port .port-heading{grid-area:heading;display:flex;gap:6px;align-items:center;min-width:0}
+#panel.port .port-heading .who{width:34px!important;height:34px!important;flex:none;cursor:pointer;padding:0}
+#panel.port .port-identity{flex:1;min-width:0}
+#panel.port .port-identity h2{display:block;background:none;color:#302113;border:0;margin:0!important;text-align:left;max-width:100%;min-width:0!important;padding:0!important;line-height:1.13;white-space:normal!important;word-break:keep-all;overflow-wrap:anywhere;font-size:clamp(15px,2.2vw,22px)!important}
+#panel.port .port-location{margin:2px 0 0;padding:0;line-height:1.2;color:#5b4632;font-size:11px;word-break:keep-all;overflow-wrap:anywhere}
+#panel.port .port-location span+span{margin-inline-start:5px}
+#panel.port .port-location .xpb{height:auto;min-height:19px;padding:1px 3px;margin:0;line-height:1;font-size:10px}
+#panel.port .port-header .pstat{grid-area:stats;display:flex;min-width:0;gap:3px 5px;justify-content:flex-end;align-items:center}
+#panel.port .port-header .pstat .chip{display:flex;align-items:baseline;gap:4px;padding:1px 5px!important;line-height:1.3;font-size:12px!important;border-color:#b29a72}
+#panel.port .port-header .pstat .chip small{font-size:10px;white-space:nowrap}
+#panel.port .port-header .pstat .chip b{font-size:inherit}
+#panel.port .port-quick{grid-area:tools;justify-self:end;display:flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:flex-end;min-width:0;max-width:100%}
+#panel.port .port-quick>.btn,#panel.port .port-more>summary{min-height:34px;min-width:35px;max-width:100%;padding:4px 7px!important;margin:0!important;font-size:12px;line-height:1.2;white-space:normal}
+#panel.port .port-more{position:relative}
+#panel.port .port-more>summary{list-style:none;display:flex;align-items:center;justify-content:center;cursor:pointer}
+#panel.port .port-more>summary::-webkit-details-marker{display:none}
+#panel.port .port-more-pop{z-index:7;position:absolute;inset-inline-end:0;top:calc(100% + 6px);width:min(250px,calc(100cqi - 18px));max-height:40dvh;overflow:auto;overscroll-behavior:contain;padding:9px;border:1px solid #ab956f;border-radius:8px;background:#fbf2dd;box-shadow:0 6px 14px #191c25aa;color:#392b1e}
+#panel.port .port-more-pop>small{display:block;margin-top:5px;font-size:10px;color:#635039}
+#panel.port .port-badges,#panel.port .port-more-row{display:flex;align-items:center;flex-wrap:wrap;gap:3px 5px;font-size:12px;margin-bottom:5px}
+#panel.port .port-more-pop .btn{margin:0;min-height:40px}
+#panel.port .port-stage-bottom{display:flex;flex-direction:column;gap:5px;align-self:flex-end;width:min(100%,365px);max-height:calc(100% - 84px);min-height:0}
+#panel.port .port-stage-feed{overflow:auto;max-height:28dvh;overscroll-behavior:contain;min-height:0;width:100%}
+#panel.port .pmini .pnext{width:100%;margin:0 0 3px;padding:4px 7px;gap:3px 6px}
+#panel.port .pmini .pnext>div{flex-basis:110px}
+#panel.port .pmini .pnext .btn{min-height:40px;padding:3px 6px;font-size:11px}
+#panel.port .pmb,#panel.port .pfoot{min-height:0;flex:none;gap:4px}
+#panel.port .pmb{flex-wrap:wrap;justify-content:flex-end;width:100%}
+#panel.port :is(.pmb,.pfoot) .sailbtns{display:flex;gap:4px;flex:none;flex-wrap:nowrap;max-width:100%}
+#panel.port :is(#bSail,#bSailAuto){min-width:0;min-height:44px!important;padding:3px 12px!important;margin:0!important;font-size:15px!important}
+#panel.port #bSail{min-width:92px}
+#panel.port .port-stock{color:#762524;background:#fff2db;margin:0;min-height:44px;padding:2px 7px;font-size:12px}
+@container(min-width:635px){
+ #panel.port .port-header{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"heading stats tools"}
+ #panel.port .port-header .pstat{flex-direction:column;align-items:flex-end;gap:2px}
+ #panel.port .port-header .pstat .chip{font-size:11px!important}
+ #panel.port .port-header .pstat .chip small{display:none}
 }
-@media(pointer:coarse){.port-quick>.btn{min-height:44px}}
-.pmini,.pmain,.pbody{min-height:0}
-.pmini .pmb{flex-wrap:wrap;justify-content:flex-end;max-width:100%}
-.pmini .sailbtns{display:flex;flex-wrap:wrap;max-width:100%;min-width:0;gap:4px}
-.pmini .sailbtns .btn{max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
+body:has(#panel.port.on) #toast{top:auto;bottom:calc(max(5px,env(safe-area-inset-bottom)) + 54px);left:50%;max-width:min(450px,calc(100vw - 20px));font-size:12px;padding:6px 9px;overflow-wrap:anywhere}
+body:has(#panel.port.pview.on) #toast{left:max(10px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));max-width:min(320px,42vw);transform:none;text-align:left}
+@media(orientation:portrait) and (max-width:700px){body:has(#panel.port.pview.on) #toast{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 132px);max-width:calc(100vw - 20px)}}
+@container(max-width:590px){
+ #panel.port .port-header .pstat{flex-direction:column;align-items:flex-end;gap:2px}
+ #panel.port .port-header .pstat .chip{font-size:11px!important}
+ #panel.port .port-header .pstat .chip small{display:none}
+ #panel.port .port-quick>.btn,#panel.port .port-more>summary{font-size:11px;padding:3px 5px!important;min-width:30px}
+}
+@media(pointer:coarse){
+ #panel.port .port-quick>.btn,#panel.port .port-more>summary,#panel.port .port-more-pop .btn,#panel.port .pmini .pnext .btn{min-height:44px}
+}
+@media(orientation:landscape) and (max-height:420px){
+ #panel.port .prail{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(44px,48px);align-self:start;max-height:100%}
+ #panel.port .prail .ptab{width:55px!important;font-size:10px!important}
+ #panel.port .prail .ptab span{--isz:18px!important;width:18px!important;height:18px!important;background-size:216px 18px!important}
+ #panel.port .prail .qt-coin{width:17px;height:17px}
+ #panel.port .prail .ptab.qt-tab b{font-size:9px}
+}
+@media(orientation:portrait) and (max-width:700px){
+ #panel.port .pwrap{flex-direction:column;gap:5px}
+ #panel.port .prail{grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:44px;gap:3px!important}
+ #panel.port .prail .ptab{width:100%!important;font-size:10px!important}
+ #panel.port .prail .ptab span{--isz:20px!important;width:20px!important;height:20px!important;background-size:240px 20px!important}
+ #panel.port .prail .ptab.qt-tab b{font-size:10px}
+ #panel.port .prail .qt-coin{width:18px;height:18px}
+ #panel.port .pbody{margin:0 4px;padding:6px}
+ #panel.port .pfoot{margin:0 5px 5px!important;padding:3px 0!important;flex-wrap:wrap;justify-content:flex-end}
+ #panel.port .pfoot .warnT{font-size:11px}
+}
 </style>
 <script>/* 전체화면 v0.17.2 */
 (function(){
