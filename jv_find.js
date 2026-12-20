@@ -62,6 +62,7 @@ function found(p,sv){const s=S(),d=st(),r=p.r;d.got[p.id]=s.day;delete d.near[p.
  else if(p.k==='legend'){fame=40;const x=window.JVITEM&&p.it?JVITEM.give(p.it,3,true):null;if(x)out.push('✨ 전설 아이템 「'+JVITEM.IT[p.it].ko+'」 — 🎒 장비·소지품에 들어갔어요');else{const g=5000;s.gold+=g;out.push(`💰 ${J().NY(g)} (이미 가진 전설이라 대신 보물)`);}}
  if(window.JVSK){JVSK.add(sv.w,'sur',p.k==='whales'?30:/legend|relic|ttr|landmark/.test(p.k)?40:14);if(sv.w!=='hero')JVSK.add('hero','sur',6);}
  s.fameX=(s.fameX||0)+fame;out.push(`🏅 명성 +${fame}`);
+ const token=window.JVQTOKEN?.awardFind(p);if(token)out.push(token);
  // 해역 다 모음
  const all=FP.filter(q=>q.r===r);if(d.reg[r]==null&&all.every(q=>d.got[q.id]!=null)){d.reg[r]=s.day;const g=3000*sc|0;s.gold+=g;s.fameX+=40;out.push(`<b>🏆 ${J().REG[r].ko.split(' ')[0]} 발견록 완성! 명성 +40 · ${J().NY(g)}</b>`);if(window.JVSK)JVSK.add('hero','sur',60);}
  J().sfx(/legend|relic|ttr/.test(p.k)?'jingle_legend':'jingle_discover',.8);J().sfx(p.k==='pearls'?'explore_pearl':p.k==='mapfrag'?'explore_mapunroll':p.k==='ruins'||p.k==='stele'?'explore_stonedoor':'explore_chest',.6);

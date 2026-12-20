@@ -20,6 +20,21 @@ function grant(key,id){
  t.earned[key]=1;t.balance++;
  return '🎟 토큰 +1 · 🎁 좋은 '+JVITEM.IT[item].ko+' (가방)';
 }
+const FIND_KINDS=new Set(['ruins','stele','wreck','cave','cache','relic','ttr','legend']);
+function awardFind(p){
+ const s=S(),day=s?.fd?.got?.[p?.id];
+ if(!p?.id||!FIND_KINDS.has(p.k)||!Number.isFinite(day)||day<0||day>s.day)return '';
+ const t=store(),key='find:'+p.id;
+ if(own(t.earned,key))return '';
+ t.earned[key]=1;t.balance++;
+ return '🎟 토큰 +1';
+}
+function legacyFind(){
+ const s=S();if(!s?.fd?.got||!window.JVFIND?.FP)return 0;
+ let n=0;
+ for(const p of JVFIND.FP)if(awardFind(p))n++;
+ return n;
+}
 function eligibleSaga(id,g){return !!(g&&(g.who||g.hero&&id.startsWith('main_'))&&g.steps?.length&&!g.system);}
 function awardSaga(id,g){return eligibleSaga(id,g)?grant('story:'+id,g.who||g.hero):'';}
 function legacy(){
@@ -43,14 +58,18 @@ function calm(){
 function teach(){
  const s=S();if(!calm()||!window.JVSTORY)return;
  if(scanned!==s&&window.JVSAGA?.SG&&window.JVITEM&&C()){
-  scanned=s;const n=legacy();if(n){J().toast('📜 완료한 인물 이야기 '+n+'편의 토큰과 장비를 받았어요.',4200);J().autosave();}
+  const n=legacy(),f=legacyFind();scanned=s;
+  if(n||f){
+   const msgs=[];if(n)msgs.push('📜 완료한 인물 이야기 '+n+'편의 토큰과 장비');if(f)msgs.push('🔍 이미 발견한 유적·보물의 토큰 '+f+'개');
+   J().toast(msgs.join(' · ')+'를 받았어요.',4200);J().autosave();
+  }
  }
  const t=s.questToken,city=home();if(!t||t.unlocked||t.balance<10||!city||teaching===s)return;
  const who=(s.party||[]).find(m=>!m.home&&!m.fl&&C()?.C[m.id])?.id;
  if(!who)return; // 동료가 실제 승선할 때까지 첫 대화를 미룬다.
  teaching=s;const c=C().C[who];
  JVSTORY.dyn({bg:'sea_talk',s:[[s.hero,'이 토큰이 벌써 열 개야. 도대체 이걸 어디다 쓰는 거지?'],
-  [who,city+' 조합에 가져가 보세요. 의뢰를 한 분들한테만 토큰으로 장비나 다른 보상을 줘요.'],
+  [who,city+' 조합에 가져가 보세요. 그곳에서 토큰을 장비나 다른 보상으로 바꿀 수 있어요.'],
   [s.hero,'좋아. '+city+' 조합에 갈 일이 하나 더 생겼군.']]},{[who]:{ko:c.ko,pt:c.pt||who}},()=>{
     if(teaching===s)teaching=null;if(S()!==s||t.unlocked)return;
     t.unlocked=true;J().autosave();J().toast('🎟 '+city+' 조합에 토큰 교환소가 열렸어요.',3600);
@@ -94,7 +113,7 @@ function reason(group,id,cost){
 function card(){
  if(!S()?.questToken?.unlocked||!inHome())return '';
  const balance=S().questToken?.balance||0;
- return `<section class="pcard"><b>🎟 토큰 상점 · 보유 ${balance}개</b><p><small>인물 의뢰나 이야기를 끝내면 의뢰마다 장비 1개와 토큰 1개를 받아요. 이야기 중간, 일반 고용, 토큰 영입에는 지급하지 않아요.</small></p>
+ return `<section class="pcard"><b>🎟 토큰 상점 · 보유 ${balance}개</b><p><small>인물 의뢰나 이야기를 끝내면 장비와 토큰을 받아요. 유적이나 보물을 처음 발견하면 토큰 1개를 받아요. 이야기 중간, 일반 고용, 토큰 영입에는 지급하지 않아요.</small></p>
  ${goods().map(([type,title,cost,rows])=>`<details data-qt-section="${cost}"><summary><b>${title} · ${cost}개</b></summary><div style="display:grid;gap:5px;margin:6px 0">${rows.map(([id,name,sub])=>{const why=reason(type,id,cost);return `<div style="display:flex;gap:6px;justify-content:space-between;align-items:center;flex-wrap:wrap;border-top:1px solid #bba67c;padding-top:4px"><span><b>${esc(name)}</b><br><small>${esc(sub)}</small></span><button class="btn sm" type="button" data-qtex="${type}:${id}" ${why?'disabled':''}>${why?esc(why):'교환하기'}</button></div>`;}).join('')}</div></details>`).join('')}</section>`;
 }
 function offer(key){for(const [type,,cost,rows] of goods()){for(const [id,name] of rows)if(key===type+':'+id)return {type,id,name,cost};}return null;}
@@ -135,5 +154,5 @@ function confirm(opener){
  };
 }
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-qtex]');if(b&&!b.disabled)confirm(b);});
-window.JVQTOKEN={grant,awardSaga,storyShipAllowed,card};
+window.JVQTOKEN={grant,awardFind,awardSaga,storyShipAllowed,card};
 })();

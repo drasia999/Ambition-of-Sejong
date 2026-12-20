@@ -311,7 +311,7 @@ addEventListener('scroll',close,true);addEventListener('resize',close);window.XP
 <button class="btn sm" id="aVoyageFree" aria-pressed="false">보급·피로 소모 없음: 끔</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.39.30 · 2026-12-20</div>
+<div id="ver">v0.39.31 · 2026-12-20</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -320,7 +320,7 @@ addEventListener('scroll',close,true);addEventListener('resize',close);window.XP
 <script src="jv_north_geo.js?v=1"></script>
 <script src="jv_terrain.js?v=1"></script>
 <script src="jv_trade_ports.js?v=1"></script>
-<script src="jv_trade_port_art.js?v=1"></script>
+<script src="jv_trade_port_art.js?v=2"></script>
 <script src="jv_continuous_data.js?v=1"></script>
 <script>
 function NY(v){v=Math.round(+v||0);const neg=v<0;v=Math.abs(v);let t;if(v<1e4)t=v.toLocaleString()+'냥';else if(v<1e8){const m=Math.floor(v/1e4),r=v%1e4;t=m.toLocaleString()+'만'+(r?' '+r.toLocaleString():'')+(r?'냥':' 냥');}else{const e=Math.floor(v/1e8),m=Math.floor(v%1e8/1e4);t=e.toLocaleString()+'억'+(m?' '+m.toLocaleString()+'만':'')+' 냥';}return (neg?'−':'')+t;}
@@ -1783,15 +1783,17 @@ function portKey(p){return p.en.toLowerCase().replace(/[^a-z]/g,'');}
 // v0.9.7 항구 배경 81장 → 해역별 그림판(2열, 칸 1280x720). PBG.url(key) → 잘라 만든 그림 주소(Promise)
 const PBGM={"hanyang":["jv_port_atlas_r01",0],"ganghwa":["jv_port_atlas_r01",1],"haeju":["jv_port_atlas_r01",2],"gunsan":["jv_port_atlas_r01",3],"yeongsanpo":["jv_port_atlas_r01",4],"yeosu":["jv_port_atlas_r01",5],"jeju":["jv_port_atlas_r01",6],"busanpo":["jv_port_atlas_r01",7],"jepo":["jv_port_atlas_r01",8],"yeompo":["jv_port_atlas_r01",9],"tsushima":["jv_port_atlas_r02",0],"hakata":["jv_port_atlas_r02",1],"hirado":["jv_port_atlas_r02",2],"bonotsu":["jv_port_atlas_r02",3],"akamagaseki":["jv_port_atlas_r02",4],"hyogo":["jv_port_atlas_r02",5],"sakai":["jv_port_atlas_r02",6],"dengzhou":["jv_port_atlas_r03",0],"tianjin":["jv_port_atlas_r03",1],"lushun":["jv_port_atlas_r03",2],"jiaozhou":["jv_port_atlas_r03",3],"taicang":["jv_port_atlas_r04",0],"ningbo":["jv_port_atlas_r04",1],"zhoushan":["jv_port_atlas_r04",2],"wenzhou":["jv_port_atlas_r04",3],"naha":["jv_port_atlas_r04",4],"fuzhou":["jv_port_atlas_r05",0],"quanzhou":["jv_port_atlas_r05",1],"zhangzhou":["jv_port_atlas_r05",2],"penghu":["jv_port_atlas_r05",3],"guangzhou":["jv_port_atlas_r06",0],"tuenmun":["jv_port_atlas_r06",1],"qiongzhou":["jv_port_atlas_r06",2],"vandon":["jv_port_atlas_r06",3],"vijaya":["jv_port_atlas_r07",0],"ayutthaya":["jv_port_atlas_r07",1],"tondo":["jv_port_atlas_r07",2],"brunei":["jv_port_atlas_r07",3],"malacca":["jv_port_atlas_r08",0],"pasai":["jv_port_atlas_r08",1],"pattani":["jv_port_atlas_r08",2],"sundakelapa":["jv_port_atlas_r08",3],"gresik":["jv_port_atlas_r08",4],"ternate":["jv_port_atlas_r09",0],"tidore":["jv_port_atlas_r09",1],"ambon":["jv_port_atlas_r09",2],"banda":["jv_port_atlas_r09",3],"pegu":["jv_port_atlas_r10",0],"chittagong":["jv_port_atlas_r10",1],"masulipatnam":["jv_port_atlas_r10",2],"pulicat":["jv_port_atlas_r10",3],"nagapattinam":["jv_port_atlas_r10",4],"galle":["jv_port_atlas_r10",5],"calicut":["jv_port_atlas_r11",0],"cochin":["jv_port_atlas_r11",1],"goa":["jv_port_atlas_r11",2],"cambay":["jv_port_atlas_r11",3],"hormuz":["jv_port_atlas_r11",4],"muscat":["jv_port_atlas_r11",5],"aden":["jv_port_atlas_r11",6],"mogadishu":["jv_port_atlas_r12",0],"malindi":["jv_port_atlas_r12",1],"mombasa":["jv_port_atlas_r12",2],"zanzibar":["jv_port_atlas_r12",3],"kilwa":["jv_port_atlas_r12",4],"mozambiqueis":["jv_port_atlas_r12",5],"sofala":["jv_port_atlas_r12",6],"lisbon":["jv_port_atlas_r14",0],"seville":["jv_port_atlas_r14",1],"bordeaux":["jv_port_atlas_r14",2],"london":["jv_port_atlas_r14",3],"bruges":["jv_port_atlas_r14",4],"lubeck":["jv_port_atlas_r14",5],"barcelona":["jv_port_atlas_r15",0],"marseille":["jv_port_atlas_r15",1],"genoa":["jv_port_atlas_r15",2],"naples":["jv_port_atlas_r15",3],"venice":["jv_port_atlas_r15",4],"tunis":["jv_port_atlas_r15",5],"alexandria":["jv_port_atlas_r15",6],"constantinople":["jv_port_atlas_r15",7],"matsumae":["jv_port_atlas_r17",0],"tosaminato":["jv_port_atlas_r17",1],"jeddah":["jv_port_atlas_r21",0],"suakin":["jv_port_atlas_r21",1],"quseir":["jv_port_atlas_r21",2],"massawa":["jv_port_atlas_r21",3],"bergen":["jv_port_atlas_r22",0],"danzig":["jv_port_atlas_r22",1],"riga":["jv_port_atlas_r22",2],"stockholm":["jv_port_atlas_r22",3]};
 const tradePortArt=new Set(window.JVTRADE_PORT_ART||[]);
-window.PBG={c:{},sh:{},has:k=>tradePortArt.has(k)||Object.hasOwn(PBGM,k),now:k=>PBG.c[k]||null,url(k){if(PBG.c[k])return Promise.resolve(PBG.c[k]);
- if(tradePortArt.has(k)){
-  const file=A+'ports/jv_port_'+k+'.webp';
-  if(!PBG.sh[file])PBG.sh[file]=new Promise(resolve=>{const im=new Image();im.onload=()=>resolve(PBG.c[k]=file);im.onerror=()=>{delete PBG.sh[file];resolve(null);};im.src=file;});
-  return PBG.sh[file];
- }
- const a=PBGM[k];if(!a)return Promise.resolve(null);const f=a[0];
- if(!PBG.sh[f])PBG.sh[f]=new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=`${A}ports/${f}.webp`;});
- return PBG.sh[f].then(im=>{if(!im)return null;const W=1280,H=720,c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(im,(a[1]%2)*W,Math.floor(a[1]/2)*H,W,H,0,0,W,H);return PBG.c[k]=c.toDataURL('image/jpeg',.88);});}};
+const specialPortArt=Object.freeze({dominica:'am_carib/jv_bg_am_dominica.webp',boriken:'am_carib/jv_bg_am_boriken.webp',cayorojo:'am_carib/jv_bg_am_hispaniola.webp'});
+const portArtFile=k=>Object.hasOwn(specialPortArt,k)?specialPortArt[k]:tradePortArt.has(k)?'ports/jv_port_'+k+'.webp':null;
+window.PBG={c:{},sh:{},has:k=>!!portArtFile(k)||Object.hasOwn(PBGM,k),now:k=>PBG.c[k]||null,url(k){
+ if(PBG.c[k])return Promise.resolve(PBG.c[k]);
+ const load=file=>PBG.sh[file]??=new Promise(resolve=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>{delete PBG.sh[file];resolve(null);};im.src=A+file;});
+ const file=portArtFile(k);
+ const atlas=()=>{const a=PBGM[k];if(!a)return Promise.resolve(null);
+  return load('ports/'+a[0]+'.webp').then(im=>{if(!im)return null;const W=1280,H=720,c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(im,(a[1]%2)*W,Math.floor(a[1]/2)*H,W,H,0,0,W,H);return PBG.c[k]=c.toDataURL('image/jpeg',.88);});
+ };
+ return file?load(file).then(im=>im?PBG.c[k]=A+file:atlas()):atlas();
+}};
 function chip(lab,val,warn){return `<div class="chip${warn?' warn':''}"><small>${lab}</small><b>${val}</b></div>`;}
 function bar(v,m){const r=Math.max(0,Math.min(1,v/m));return `<span class="bar"><i style="width:${r*100}%"></i></span>`;}
 function redSailPortHint(p){const saga=window.JVSAGA;if(!saga||S.hero!=='haeram'||p.ko!=='대마도(부중)')return '';saga.hrMig?.();const g=S.sg?.main_haeram;if(!g||g.done)return '';const x=saga.cur('main_haeram');if(x?.key!=='c1_redsail')return '';const [ok,why]=saga.ready('main_haeram');return ok?'<button class="btn sm" data-red-sail="1">📖 붉은 돛 이야기 진행</button>':'<small>📖 붉은 돛 · '+why+'</small>';}
@@ -1840,7 +1842,7 @@ function portHeaderHTML(p,view=false){
  </div><div class="pstat">${chip('날짜',dateStr(S.day))}${chip('돈',NY(S.gold))}</div><div class="port-badges">${badges}</div>${portQuickHTML(!view)}</header>`;
 }
 let curTab='main';function portUI(tab){curTab=tab||'main';const p=PORTS[S.inPort];try{if(curTab==='yard')playBgm('shipyard');else if(AU.want==='shipyard'&&p)playBgm(portMusic(p));}catch(e){}const ship=FS();crewSync();show('panel');stopSea();
- const pn=$('panel');pn.classList.add('port');const pk=portKey(p),amBg={am_dominica:'jv_bg_am_dominica.webp',am_boriken:'jv_bg_am_boriken.webp',am_hispaniola:'jv_bg_am_hispaniola.webp'}[p.key],bgu=amBg?A+'am_carib/'+amBg:PBG.now(pk);
+ const pn=$('panel');pn.classList.add('port');const pk=portKey(p),bgu=PBG.now(pk);
  pn.style.backgroundImage=bgu?`url(${bgu}), url(${MAPF(REG[p.region])})`:`url(${MAPF(REG[p.region])})`;if(!bgu&&PBG.has(pk))PBG.url(pk).then(u=>{if(u&&S&&S.inPort===p.i&&pn.classList.contains('port'))pn.style.backgroundImage=`url(${u}), url(${MAPF(REG[p.region])})`;});
  const days=supDays();
  if(tab==='view'){pn.classList.add('pview');$('panelIn').innerHTML=`<div class="pwrap"><nav class="prail">${PTABS.map(([id,t,ic])=>`<button class="ptab" data-tab="${id}"><span style="background-position:calc(${-ic} * var(--isz,30px)) 0"></span>${t}</button>`).join('')}</nav><div class="pmini">${portHeaderHTML(p,true)}${portObjective(p)}${itineraryCard()}<div class="pmb">${(+localStorage.jv_pvh||0)<4?(localStorage.jv_pvh=(+localStorage.jv_pvh||0)+1,'<small>왼쪽 아이콘을 누르면 메뉴가 열려요</small>'):''}${days<5?'<b class="warnT">보급이 모자라요</b>':''}${redSailPortHint(p)}<span class="sailbtns"><button class="btn big" id="bSailAuto">🧭 자동항해</button><button class="btn main big" id="bSail">${ico(5,26)} 출항</button></span></div></div></div>`;$('panelIn').className='pin';return;}
@@ -3043,8 +3045,8 @@ window.SFX=SFX;window.JV={shipMaxHP,canDockHere,drawSharedSeaFog,markVoyageFog,f
 <script src="jv_duel.js?v=26"></script><script src="jv_naval.js?v=51"></script>
 <script src="jv_bio_data.js?v=1"></script><script src="jv_bio.js?v=1"></script>
 <script src="jv_char.js?v=20"></script><script src="jv_tgain.js?v=12"></script><script src="jv_notice.js?v=1"></script><script src="jv_skill.js?v=10"></script>
-<script src="jv_story.js?v=37"></script><script src="jv_quest.js?v=13"></script><script src="jv_items.js?v=15"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find.js?v=219"></script><script src="jv_supply.js?v=5"></script><script src="jv_supply_villages.js?v=7"></script><script src="jv_comp.js?v=29"></script><script src="jv_post.js?v=19"></script>
-<script src="jv_quest_tokens.js?v=1"></script>
+<script src="jv_story.js?v=38"></script><script src="jv_quest.js?v=13"></script><script src="jv_items.js?v=15"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find.js?v=220"></script><script src="jv_supply.js?v=5"></script><script src="jv_supply_villages.js?v=8"></script><script src="jv_comp.js?v=29"></script><script src="jv_post.js?v=19"></script>
+<script src="jv_quest_tokens.js?v=2"></script>
 <script src="jv_am_story.js?v=1"></script><script src="jv_am_trade.js?v=1"></script><script src="jv_am_recruits.js?v=2"></script>
 <script src="jv_cinematic_data.js?v=3"></script><script src="jv_cinematic.js?v=4"></script>
 <script src="jv_america_epic_data.js?v=1"></script><script src="jv_america_epic_chapters.js?v=1"></script><script src="jv_america_epic.js?v=3"></script>

@@ -74,6 +74,12 @@
  const HARBOR=.16, COAST_HARBOR=.30, SIGHT=.60, COAST_SIGHT=.86, RATE=1.20;
  const delta=(a,b)=>((a-b+540)%360+360)%360-180;
  const loc=(j,v)=>v.world||j.fromGrid(v.region,v.gx+.5,v.gy+.5);
+ // 같은 해안 기후의 마을끼리 그림을 공유한다. 지도·보급 조건은 건드리지 않는다.
+ const dry=new Set(['sa_baja','sa_iquique','sa_caldera','af_arquin','af_namib_south']);
+ function harborPicture(j,v){
+  const [,lat]=loc(j,v),a=Math.abs(lat);
+  return a>=50?'arctic':dry.has(v.id)?'dry':a<=27?'tropical':'temperate';
+ }
  const dist=(a,b)=>Math.hypot(delta(a[0],b[0]),a[1]-b[1]);
  const num=n=>new Intl.NumberFormat('ko-KR',{maximumFractionDigits:2}).format(n);
  const allowed=(s,v)=>s?.open?.includes(v.region)===true;
@@ -81,7 +87,7 @@
  const display=document.createElement('button');
  display.id='jvHamlet';display.type='button';display.className='btn sm main';display.hidden=true;
  const style=document.createElement('style');
- style.textContent='#jvHamlet[hidden]{display:none!important}#jvHamlet{max-width:90vw;white-space:normal}.jv-hamlet .pcard{width:min(92vw,400px);max-height:86vh;overflow:auto}.jv-hamlet .row{justify-content:center}body.hamlet-visible #hudB{max-width:calc(100vw - 10px);flex-wrap:wrap;justify-content:center}@media(max-width:560px){body.hamlet-visible #globalSail{bottom:110px!important}}';
+ style.textContent='#jvHamlet[hidden]{display:none!important}#jvHamlet{max-width:90vw;white-space:normal}.jv-hamlet .pcard{width:min(92vw,400px);max-height:86vh;overflow:auto}.jv-hamlet .row{justify-content:center}.jv-hamlet .hamlet-art{width:100%;height:clamp(64px,23vh,124px);object-fit:cover;object-position:center 55%;display:block;margin:7px 0;border-radius:6px;background:#decaa4}.jv-hamlet .hamlet-art[hidden]{display:none}body.hamlet-visible #hudB{max-width:calc(100vw - 10px);flex-wrap:wrap;justify-content:center}@media(max-width:560px){body.hamlet-visible #globalSail{bottom:110px!important}}';
  document.head.append(style);
  document.getElementById('hudB')?.append(display);
  let nearby=null, next=0;
@@ -136,6 +142,11 @@
   const q=quote(j,s),brief=v.world?quote(j,s,true):null;
   const dlg=document.createElement('div');dlg.className='awask jv-hamlet';dlg.setAttribute('role','dialog');dlg.setAttribute('aria-modal','true');dlg.setAttribute('aria-label',v.ko+' 보급');
   dlg.innerHTML=`<div class="pcard"><b>⌂ ${v.ko}</b><p>이곳에선 식량과 물만 살 수 있어요.</p><p>가득 채우기: 식량 ${num(q.food)}섬 · 물 ${num(q.water)}통<br><b>총 ${j.NY(q.cost)}</b> <small>기본 항구보다 20% 비싸요.</small></p>${!q.cost?'이미 가득해요.':s.gold<q.cost?'가득 채우려면 돈이 더 필요해요.':''}<div class="row"><button type="button" data-hamlet-buy aria-label="전부 보급" class="btn main"${!q.cost||s.gold<q.cost?' disabled':''}>전부 보급</button>${brief&&brief.cost&&brief.cost<q.cost?`<button type="button" data-hamlet-buy="brief" class="btn"${s.gold<brief.cost?' disabled':''}>5일 치까지 · ${j.NY(brief.cost)}</button>`:''}<button type="button" data-hamlet-close class="btn">항해 계속</button></div></div>`;
+  const art=new Image();
+  art.className='hamlet-art';art.alt='';art.hidden=true;art.decoding='async';
+  art.onload=()=>{art.hidden=false;};art.onerror=()=>art.remove();
+  dlg.querySelector('.pcard > b').after(art);
+  art.src='assets/ports/jv_hamlet_'+harborPicture(j,v)+'.webp';
   document.body.append(dlg);
   const close=()=>{dlg.remove();next=0;tick(performance.now());if(!display.hidden)display.focus();};
   const dismiss=dlg.querySelector('[data-hamlet-close]');
