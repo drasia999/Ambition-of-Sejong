@@ -241,7 +241,7 @@
     const since=performance.now();
     if(overview){
       near.style.display='none';
-      const point=xy(pos[0],pos[1]);
+      const point=cam.free&&!cross?xy(s.lon,s.lat):xy(pos[0],pos[1]);
       lastFrame={center:[w/2,h/2],pos:pos.slice(0,2),scale:k,region:s.sea,overview:true,point,worldSpan:w/k};
       if(cross)ribbon(transit.pts,'#a0653e');else if(s.oceanRun)ribbon(s.oceanRun.points,'#a0653e');
       ctx.save();for(const {p,x,y} of lastMarks){if(p.i===s.inPort)continue;ctx.fillStyle='#954733';ctx.strokeStyle='#fff0cb';ctx.lineWidth=1.25;ctx.beginPath();ctx.arc(x,y,3.1,0,Math.PI*2);ctx.fill();ctx.stroke();}ctx.restore();
@@ -262,7 +262,7 @@
       near.style.display='none';lastFrame={center:[w/2,h/2],pos:pos.slice(0,2),scale:k,region:s.sea};
       if(cross)ribbon(transit.pts,'#a0653e');else if(s.oceanRun)ribbon(s.oceanRun.points,'#a0653e');else if(s.oceanTarget?.length)ribbon([[s.lon,s.lat],...s.oceanTarget],'#a0653e');
       window.JVSEAPORTS?.paint(ctx,lastMarks,{width:w,height:h});
-      ctx.save();ctx.translate(w/2,h/2);ctx.rotate(pos[2]);const sh=img('assets/ships/jv_ship_'+s.ship+'_top.webp');
+      ctx.save();ctx.translate(...(cam.free&&!cross?xy(s.lon,s.lat):[w/2,h/2]));ctx.rotate(pos[2]);const sh=img('assets/ships/jv_ship_'+s.ship+'_top.webp');
       // 일반 항해와 배 크기도 같아야 해역 전환에서 갑자기 커 보이지 않는다.
       if(sh.ok){const f=48*sh.width/sh.height;ctx.shadowColor='#231b16';ctx.shadowBlur=5;ctx.drawImage(sh,-f/2,-24,f,48);}
       ctx.restore();return true;
