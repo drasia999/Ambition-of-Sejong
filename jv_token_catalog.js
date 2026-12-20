@@ -127,6 +127,21 @@ function row({type,id,name,sub,cost,why}){
   +(sh?'<button class="btn sm qtc-side" type="button" data-qt-side="'+E(id)+'">옆모습 보기</button>':'')+'</div><div class="qtc-detail" id="'+panel+'" hidden></div></article>';
 }
 const panes={crew,ship,gear};
+function entry(o){
+ const {type,id,name,sub,cost,why}=o;
+ if(!valid(id)||!Object.hasOwn(panes,type))return null;
+ const c=type==='crew'?window.JVCOMP?.C?.[id]:null,sh=type==='ship'?J()?.SHIP?.[id]:null;
+ // 기존 카드에서 초상·옆모습·가격·교환 동작을 그대로 재사용하고 펼치기만 제거해요.
+ const html=row(o),at=html.indexOf('<div class="qtc-actions">');
+ if(at<0)return null;
+ const art=c?portrait(c,id):sh?'<div class="qtc-art qtc-ship-img"><img loading="lazy" decoding="async" alt="" src="'+imgPath('ships','jv_ship_',id+'_top')+'"></div>':itemIcon(id);
+ const side=sh?'<div class="qtc-actions"><button class="btn sm qtc-side" type="button" data-qt-side="'+E(id)+'">옆모습 보기</button></div>':'';
+ const detail=html.slice(0,at)+side+'<div class="qtc-detail">'+(panes[type](id)||'<p>상세 기록이 없어요.</p>')+'</div></article>';
+ const summary=sh?['속도 '+sh.spd,'선회 '+sh.turn,'화포 '+sh.guns+'문'].join(' · '):c?[c.role,'무력 '+c.st?.[1],'지력 '+c.st?.[2]].filter(Boolean).join(' · '):sub;
+ return {key:type+':'+id,name,icon:'<span class="qtc-tile-art">'+art+'</span>',detail,
+  hover:'<div>토큰 '+E(cost)+'개</div>'+(summary?'<small>'+E(summary)+'</small>':'')+(why?'<div><small>'+E(why)+'</small></div>':'')};
+}
+
 document.addEventListener('click',e=>{
  const b=e.target.closest?.('.qt-shop [data-qtdetail]');if(!b)return;
  const card=b.closest('.qtc-card'),panel=card?.querySelector('.qtc-detail');if(!panel)return;
@@ -160,6 +175,10 @@ const style=document.createElement('style');style.textContent=`
 .qt-shop .qtc-buy .btn:disabled{opacity:.8;color:#4e3b23;background:#f2e5c5}
 .qt-shop .qtc-price{font-size:12px;font-weight:bold;color:#53350e;white-space:nowrap}
 .qt-shop .qtc-price i{font-style:normal;color:#6c491c;background:#f9d484;border:1px solid #9b7029;border-radius:50%;padding:0 2px}
+.qt-shop .qtc-tile-art{width:100%;height:100%;min-width:0;min-height:0;display:grid;place-items:center}
+.qt-shop .qtc-tile-art .qtc-art{width:100%;height:100%;max-width:100%;max-height:100%;border:0;background:transparent;border-radius:0}
+.qt-shop .qtc-tile-art .qtc-shared{display:none}
+.qt-shop .qtc-tile-art .qtc-item-icon{--qtc-icon-size:40px;max-width:100%;max-height:100%;border:0;background-color:transparent}
 .qt-shop .qtc-actions{display:flex;flex-wrap:wrap;gap:6px;padding:3px 8px 8px 8px;justify-content:flex-end}
 .qt-shop .qtc-actions .qtc-side{color:#fbecd1;background:#293e54;border-color:#8c6a34}
 .qt-shop .qtc-detail{padding:8px 10px 10px;background:#fff7e3;border-top:1px solid #c6a365}
@@ -178,5 +197,5 @@ const style=document.createElement('style');style.textContent=`
 @media(max-width:500px){.qt-shop .qtc-main{grid-template-columns:auto minmax(0,1fr);gap:6px}.qt-shop .qtc-buy{grid-column:1 / -1;display:flex;align-items:center;justify-content:space-between;gap:4px}.qt-shop .qtc-actions{justify-content:stretch}.qt-shop .qtc-actions>.btn{flex:1 1 auto}.qt-shop .qtc-fields{grid-template-columns:repeat(auto-fit,minmax(min(106px,100%),1fr))}}
 `;
 document.head.appendChild(style);
-window.JVTCATALOG={row};
+window.JVTCATALOG={row,entry};
 })();

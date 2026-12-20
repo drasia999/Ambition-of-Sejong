@@ -57,6 +57,11 @@
   const s=J()?.S;
   if(tab!=='main'||!s||!isPort(p)||!setup())return '';
   const x=owned(s);
+  if(window.JVSHOPGRID?.render){
+   const icon='<span aria-hidden="true" style="display:inline-block;width:44px;height:44px;background:url(assets/ui/jv_item_icons_c.webp) -176px 0/1056px 44px no-repeat"></span>';
+   const status=x?(equipped(s)?'기함에 장착 중':'보유 중 · 기함의 배 정보에서 장착'):'가격 '+J().NY(PRICE);
+   return '<div class="pcard"><b>해적 경계 장비</b>'+JVSHOPGRID.render([{key:'pirate-ward',name:title,icon,hover:'<small>'+status+'</small>',detail:icon+'<p>기함의 배 장비 한 칸을 써요. 전투 명성을 보고도 물러나지 않은 일반 해적이 35% 확률로 추격을 포기해요. 이름 있는 해적이나 의뢰 해전에는 적용되지 않아요.</p><small>'+status+'</small>'+(x?'':`<br><button class="btn sm main" data-pward-buy="${p.i}">구매 · ${J().NY(PRICE)}</button>`)}],{label:'해적 경계 장비',theme:'gear'})+'</div>';
+  }
   return `<div class="pcard"><div><b>🚩 ${title}</b><p>기함의 배 장비 한 칸을 써요. 일반 해적의 추격만 줄이고, 이름 있는 해적이나 의뢰 해전은 그대로예요.</p><small>${x?(equipped(s)?'기함에 장착 중':'보유 중 · 기함의 배 정보에서 장착'):'추격 포기 35% · 한 함대에 하나면 충분해요.'}</small></div>${x?'':`<button class="btn sm main" data-pward-buy="${p.i}">구매 · ${J().NY(PRICE)}</button>`}</div>`;
  }
  document.addEventListener('click',e=>{

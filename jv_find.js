@@ -334,12 +334,41 @@ function hot(n,p){const s=S(),c=s.cargo[n];if(!p||!c||!c.n||!(c.avg>0))return fa
 function hotList(p){const s=S();return Object.keys(s.cargo||{}).filter(n=>hot(n,p));}
 function tagOf(pr){return pr.ev>=2?'<i class="wt up">▲▲</i>':pr.ev<=-2?'<i class="wt dn">▼▼</i>':pr.ev>0?'<i class="wt up">▲</i>':pr.ev<0?'<i class="wt dn">▼</i>':'';}
 // 시장 탭 위쪽: 이 항구에서 파는 물건 칸
-function marketHTML(p,gs){const s=S();const used=J().cargoUsed(),cp=J().capOf();
+function legacyMarketHTML(p,gs){const s=S();const used=J().cargoUsed(),cp=J().capOf();
  const HL=hotList(p);if(HL.length&&s._glow!==p.i+':'+s.day){s._glow=p.i+':'+s.day;setTimeout(()=>{try{window.JV&&JV.sfx&&JV.sfx('sell_glow',.6);}catch(e){}},400);}let h=`<div class="wbar"><button class="btn main${HL.length?' wglow':''}" data-ware="sell">💰 팔기${HL.length?` <small>💹 ${HL.length}</small>`:''}</button><button class="btn" data-ware="open">📦 창고 보기 <small>${used}/${cp}</small></button><button class="btn" data-ware="find">🔍 물품 찾기</button><button class="btn sm" data-mktlist="1">${s.mktList?'📋 시세표 닫기':'📋 자세한 시세표'}</button></div>`;
  h+=`<div class="wsub">🛒 <b>이 항구에서 파는 물건</b> <small>· 아이콘을 누르면 개수를 정해 살 수 있어요</small></div><div class="wgrid">`;
  for(const g of gs){const pr=J().priceOf(g,p,s.day);if(!pr.buy)continue;const have=s.cargo[g.n]?s.cargo[g.n].n:0;
   h+=`<div class="wcell" role="button" tabindex="0" data-wbuy="${g.n}">${icon(g.n)}${have?`<b class="wn">${have}</b>`:''}${pr.spec==='spec'?'<i class="ws">⭐</i>':''}<span class="wl">${g.n}</span><small class="wp">${J().NY(pr.buy)}${tagOf(pr)}</small></div>`;}
  return h+'</div>';}
+const mEsc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+function marketEntry(n,p,mode){
+ const j=J(),s=S(),store=mode==='market',sell=mode==='sell',c=s.cargo?.[n],g=j.GOODS.find(x=>x.n===n);
+ const pr=p&&g?j.priceOf(g,p,s.day):null, mb=store&&pr?.buy?j.maxBuy(g,p,pr):0, ms=(store||sell)&&pr?.sell&&c?.n?j.maxSell(g,p):0;
+ const actualSell=c?.n&&pr?.sell?j.NY(pr.sell):'—',fees=`${pr?.buy?`매입 ${j.NY(pr.buy)}`:'이 항구에서 매입 불가'} · ${pr?.sell?`판매 ${j.NY(pr.sell)}`:'판매 불가'}`;
+ const head=`<p><b>${mEsc(n)}</b>${pr?.spec==='spec'?' · 명산품':pr?.spec==='relay'?' · 중계품':pr?.extra?' · 조합 물건':pr?.local?' · 고장 물건':''} ${pr?tagOf(pr):''}</p><p>내 짐칸 ${c?.n||0}개${c?.n?` · 산 값 ${j.NY(c.avg)}`:''}</p>`;
+ const act=(type,k,n0,unit,txt)=>`<button type="button" class="btn sm${k==='max'?' main':''}" data-mgrid-act="${type}" data-mgrid-name="${mEsc(n)}" data-mgrid-n="${k}" ${n0?'':'disabled'}>${txt} ${n0}개 · ${type==='buy'?'−':'+'}${j.NY(unit*n0)}</button>`;
+ const calc=(store||sell)&&g?`<button type="button" class="btn sm" data-mgrid-act="calc" data-mgrid-name="${mEsc(n)}">🧮 계산기</button>`:'';
+ const buy=store?`<section><h4>매입</h4><p>${pr?.buy?`개당 ${j.NY(pr.buy)} · 지금 살 수 있는 수량 ${mb}개`:'이 항구에서는 팔지 않아요.'}</p>${mb?`<div class="mgrid-actions">${act('buy',1,1,pr.buy,'사기')}${mb>1?act('buy',10,Math.min(mb,10),pr.buy,'사기'):''}${act('buy','max',mb,pr.buy,'최대')}</div>`:pr?.buy?`<small>${s.gold<pr.buy?'돈이 모자라요.':j.cargoUsed()>=j.capOf()?'짐칸이 가득 찼어요.':'오늘은 더 살 수 없어요.'}</small>`:''}</section>`:'';
+ const sales=store||sell?`<section><h4>판매</h4><p>개당 ${actualSell} · 팔 수 있는 수량 ${ms}개</p>${ms?`<div class="mgrid-actions">${act('sell',1,1,pr.sell,'팔기')}${ms>1?act('sell',10,Math.min(ms,10),pr.sell,'팔기'):''}${act('sell','max',ms,pr.sell,'최대')}</div>`:`<small>${c?.n?'이 항구는 지금 더 사지 않아요.':'가진 물건이 없어요.'}</small>`}</section>`:'';
+ const detail=`<div class="shop-market-detail">${head}${mode==='open'&&pr?`<p>이 항구 판매가 ${actualSell}</p>`:''}${buy}${sales}<div class="mgrid-actions">${calc}</div></div>`;
+ const hover=`${head}${pr?`<p>${fees}</p>`:''}`;
+ return {key:mode+':'+n,name:n,icon:icon(n,50),detail,hover};
+}
+function marketHTML(p,gs){
+ if(!window.JVSHOPGRID)return legacyMarketHTML(p,gs);
+ const s=S(),used=J().cargoUsed(),cp=J().capOf(),HL=hotList(p);
+ if(HL.length&&s._glow!==p.i+':'+s.day){s._glow=p.i+':'+s.day;setTimeout(()=>J().sfx?.('sell_glow',.6),400);}
+ const names=[...new Set(gs.filter(g=>J().priceOf(g,p,s.day).buy).map(g=>g.n).concat(Object.keys(s.cargo||{}).filter(n=>s.cargo[n]?.n)))];
+ return `<div class="wbar"><button class="btn main${HL.length?' wglow':''}" data-ware="sell">💰 팔기${HL.length?` <small>💹 ${HL.length}</small>`:''}</button><button class="btn" data-ware="open">📦 창고 보기 <small>${used}/${cp}</small></button><button class="btn" data-ware="find">🔍 물품 찾기</button></div>`+(names.length?JVSHOPGRID.render(names.map(n=>marketEntry(n,p,'market')),{label:'시장 교역품'}):'<p>이 항구에는 거래할 교역품이 없어요.</p>');
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest?.('[data-mgrid-act]');if(!b||b.disabled||!S()||S().inPort==null)return;
+ const {mgridAct:act,mgridName:n,mgridN:q}=b.dataset,w=b.closest('.market-grid-ware');
+ if(act==='calc'){w?.remove();return J().calcUI(n);}
+ if(act!=='buy'&&act!=='sell')return;
+ const box=w?.querySelector('.wbox'),y=box?.scrollTop||0;J().tradeQ(act,n,q==='max'?'max':+q);
+ if(w?.isConnected){wareWin('sell');const next=document.querySelector('.market-grid-ware .wbox');if(next)next.scrollTop=y;const tile=[...(next?.querySelectorAll('[data-sg-key]')||[])].find(x=>x.dataset.sgKey==='sell:'+n);(tile||next?.querySelector('button'))?.focus({preventScroll:true});}
+});
 // 작은 창 공통
 function win(cls,html,onclick){let w=document.querySelector('.warew');if(w)w.remove();w=document.createElement('div');w.className='warew '+cls;w.innerHTML=html;document.body.appendChild(w);
  w.onclick=e=>{if(e.target===w){w.remove();return;}const b=e.target.closest('[data-wx]');if(b){w.remove();return;}onclick&&onclick(e,w);};return w;}
@@ -354,7 +383,13 @@ function buyWin(n){const p=P();if(!p)return;const s=S();const g=J().GOODS.find(x
   [...document.querySelectorAll('#panelIn [data-wbuy]')].find(x=>x.dataset.wbuy===n)?.focus({preventScroll:true});});}
 document.addEventListener('keydown',e=>{const c=e.target.closest?.('[data-wbuy]');if(!c||e.repeat||e.key!=='Enter'&&e.key!==' ')return;e.preventDefault();c.click();});
 // 창고 창 (mode: open = 보기, sell = 팔기)
-function wareWin(mode){const s=S();const p=s.inPort!=null?P():null;const names=Object.keys(s.cargo||{}).filter(n=>s.cargo[n]&&s.cargo[n].n>0);
+function wareWin(mode){
+ if(!window.JVSHOPGRID)return legacyWareWin(mode);
+ const s=S(),p=s.inPort==null?null:P(),sell=mode==='sell'&&p;const names=Object.keys(s.cargo||{}).filter(n=>s.cargo[n]?.n>0);
+ const h=`<div class="pcard wbox wware"><div class="wtop"><b>${sell?'💰 팔 물건 고르기':'📦 창고'}</b> <small>짐칸 ${J().cargoUsed()}/${J().capOf()}</small><button class="btn sm" data-ware="find">🔍 찾기</button><button class="btn sm" data-wx="1">닫기 ✕</button></div>${names.length?JVSHOPGRID.render(names.map(n=>marketEntry(n,p,sell?'sell':'open')),{label:sell?'판매할 교역품':'창고 교역품'}):'<p>창고가 비어 있어요.</p>'}</div>`;
+ return win((sell?'wsell':'wopen')+' market-grid-ware',h);
+}
+function legacyWareWin(mode){const s=S();const p=s.inPort!=null?P():null;const names=Object.keys(s.cargo||{}).filter(n=>s.cargo[n]&&s.cargo[n].n>0);
  const used=J().cargoUsed(),cp=J().capOf();const sell=mode==='sell'&&p;
  let h=`<div class="pcard wbox wware"><div class="wtop"><b>${sell?'💰 팔 물건 고르기':'📦 창고'}</b> <small>짐칸 ${used}/${cp}${sell?' · 칸을 누르면 팔 개수를 골라요':''}</small><button class="btn sm" data-ware="find">🔍 찾기</button><button class="btn sm" data-wx="1">닫기 ✕</button></div><div class="wgrid wsm">`;
  if(!names.length)h+='<p><small>창고가 비어 있어요.</small></p>';
@@ -384,20 +419,29 @@ const css=document.createElement('style');css.textContent=`.gico{display:inline-
 .warew{position:fixed;inset:0;z-index:95;background:#0006;display:flex;align-items:center;justify-content:center;padding:10px}
 .warew .wbox{max-width:min(560px,94vw);width:100%;max-height:92vh;overflow:auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .warew .wbt{flex:1;min-width:180px}.warew .wbtns{width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px}.warew .wbtns .btn{margin:0;display:flex;flex-direction:column;align-items:center}
-.warew .wbtns small{font-size:12px;opacity:.85}.warew.wsell .wware,.warew.wopen .wware{display:block}.wware .wtop{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.wware .wtop small{flex:1}`;document.head.appendChild(css);
+.warew .wbtns small{font-size:12px;opacity:.85}.warew.wsell .wware,.warew.wopen .wware{display:block}.wware .wtop{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.wware .wtop small{flex:1}
+.mgrid-actions{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.mgrid-actions>.btn{min-height:40px;margin:0}.shop-market-detail h4{margin:8px 0 3px}.shop-market-detail p{margin:5px 0}`;document.head.appendChild(css);
 
 // J 12-19: 🔍 물품 찾기 — 이름을 치면 가 본 항구 중 그 물건을 파는 곳·오늘 값·예상 일수. 초성(ㅇㅅ → 인삼)도 됨
 const CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';function cho(t){let o='';for(const c of t){const k=c.charCodeAt(0)-0xAC00;o+=(k>=0&&k<11172)?CHO[Math.floor(k/588)]:c;}return o;}
 function gMatch(n,q){q=q.replace(/\s/g,'').toLowerCase();if(!q)return false;const a=n.replace(/\s/g,'').toLowerCase();if(a.includes(q))return true;return /^[ㄱ-ㅎ]+$/.test(q)&&cho(a).includes(q);}
 function sellIdx(){const s=S(),j=J(),m={};for(const p of j.PORTS){if(p.kind==='find'||!(s.seenPorts||[]).includes(p.i))continue;let gs;try{gs=j.marketGoods(p);}catch(e){continue;}for(const g of gs){let pr=null;try{pr=j.priceOf(g,p,s.day);}catch(e){}(m[g.n]=m[g.n]||[]).push({p,b:pr&&pr.buy||0});}}return m;}
-function findRes(q){const s=S(),j=J(),m=sellIdx();const all=j.GOODS.map(g=>g.n).filter(n=>gMatch(n,q));if(!q.trim())return `<p class="gfh">물건 이름을 쳐 보세요. 첫 자음만 쳐도 돼요 (ㅇㅅ → 인삼)</p>`;
- if(!all.length)return `<p class="gfh">「${q}」에 맞는 물건이 없어요</p>`;let h='';const [lo,la,rid]=j.hereLL();
- for(const n of all.slice(0,12)){const L=(m[n]||[]).sort((a,b)=>a.b-b.b);h+=`<div class="gfrow"><div class="gfn">${icon(n,34)}<b>${n}</b>${s.cargo[n]&&s.cargo[n].n?` <small>📦${s.cargo[n].n}</small>`:''}</div>`;
-  if(!L.length){h+=`<div class="gfp"><small>가 본 항구 중엔 파는 곳이 없어요</small></div></div>`;continue;}
-  h+=`<div class="gfp">${L.slice(0,8).map(o=>{const here=s.inPort===o.p.i;let d='';if(!here){try{const e=j.voyEst(lo,la,rid,o.p);d=e?(j.estShort?j.estShort(j.estR(e.days,o.p.i)):e.days+'일'):'길 없음';}catch(e){}}return `<button class="btn sm${here?' main':''}" data-gfgo="${o.p.i}|${n}">${here?'📍 ':''}${o.p.ko} <small>${j.NY(o.b)}${here?' · 여기':' · '+d}</small></button>`;}).join('')}${L.length>8?`<small>외 ${L.length-8}곳</small>`:''}</div></div>`;}
- return h+(all.length>12?`<p class="gfh">${all.length-12}개 더 있어요. 더 자세히 쳐 보세요</p>`:'');}
+function findRes(q){const s=S(),j=J(),m=sellIdx(),all=j.GOODS.map(g=>g.n).filter(n=>gMatch(n,q));if(!q.trim())return `<p class="gfh">물건 이름을 쳐 보세요. 첫 자음만 쳐도 돼요 (ㅇㅅ → 인삼)</p>`;
+ if(!all.length)return `<p class="gfh">「${mEsc(q)}」에 맞는 물건이 없어요</p>`;
+ const [lo,la,rid]=j.hereLL(),result=all.slice(0,12).map(n=>{
+  const L=(m[n]||[]).sort((a,b)=>a.b-b.b),count=s.cargo[n]?.n||0;
+  const ports=L.slice(0,8).map(o=>{const here=s.inPort===o.p.i;let d='';if(!here){try{const e=j.voyEst(lo,la,rid,o.p);d=e?(j.estShort?j.estShort(j.estR(e.days,o.p.i)):e.days+'일'):'길 없음';}catch(e){}}
+   return `<button class="btn sm${here?' main':''}" data-gfgo="${o.p.i}|${mEsc(n)}">${here?'📍 ':''}${mEsc(o.p.ko)} <small>${j.NY(o.b)}${here?' · 여기':' · '+mEsc(d)}</small></button>`;}).join('');
+  const summary=`<p><b>${mEsc(n)}</b> · 내 짐칸 ${count}개</p>`;
+  const hover=summary+`<p>가 본 항구 중 판매처 ${L.length}곳</p>`;
+  const detail=summary+(ports?`<div class="gfp">${ports}${L.length>8?`<small>외 ${L.length-8}곳</small>`:''}</div>`:'<p>가 본 항구 중엔 파는 곳이 없어요.</p>');
+  return {key:'find:'+n,name:n,icon:icon(n,50),detail,hover};
+ });
+ const goods=window.JVSHOPGRID?JVSHOPGRID.render(result,{label:'물품 검색 결과'}):result.map(x=>`<div class="gfrow">${x.icon}${x.detail}</div>`).join('');
+ return goods+(all.length>12?`<p class="gfh">${all.length-12}개 더 있어요. 더 자세히 쳐 보세요</p>`:'');
+}
 function findWin(q0){document.querySelector('.gfw')?.remove();const w=document.createElement('div');w.className='warew gfw';
- w.innerHTML=`<div class="pcard wbox" style="display:block;max-width:600px;width:94%;max-height:90vh;overflow:auto"><div class="wtop"><b>🔍 물품 찾기</b>${window.XP?XP('가 본 항구에서 파는 물건만 찾아요.<br>값은 오늘 시세, 일수는 측량 판단으로 본 예상이에요.<br>항구를 누르면 그곳으로 가서 시장을 열어요.'):''}<button class="btn sm" data-gfx="1">닫기 ✕</button></div><input class="gfi" type="search" placeholder="물건 이름 (예: 인삼, 비단, ㅎㅊ)" value="${q0||''}" autocomplete="off"><div class="gfr">${findRes(q0||'')}</div></div>`;
+ w.innerHTML=`<div class="pcard wbox" style="display:block;max-width:600px;width:94%;max-height:90vh;overflow:auto"><div class="wtop"><b>🔍 물품 찾기</b>${window.XP?XP('가 본 항구에서 파는 물건만 찾아요.<br>값은 오늘 시세, 일수는 측량 판단으로 본 예상이에요.<br>항구를 누르면 그곳으로 가서 시장을 열어요.'):''}<button class="btn sm" data-gfx="1">닫기 ✕</button></div><input class="gfi" type="search" placeholder="물건 이름 (예: 인삼, 비단, ㅎㅊ)" value="${mEsc(q0||'')}" autocomplete="off"><div class="gfr">${findRes(q0||'')}</div></div>`;
  document.body.appendChild(w);const inp=w.querySelector('.gfi');inp.addEventListener('input',()=>{w.querySelector('.gfr').innerHTML=findRes(inp.value);});setTimeout(()=>inp.focus(),50);
  w.addEventListener('click',e=>{const g=e.target.closest('[data-gfgo]');if(g){const [pi,n]=g.dataset.gfgo.split('|');w.remove();document.querySelectorAll('.warew').forEach(x=>x.remove());
   if(window.JVLOG&&JVLOG.goAct)JVLOG.goAct({pi:+pi,tab:'market',buy:n,fix:1},`🔍 ${n} 사러 가기`);return;}
@@ -5368,11 +5412,12 @@ const C_=(id,sel,tx,o)=>Object.assign({id,k:'C',sel,tx},o||{});
 const N_=(id,tx,o)=>Object.assign({id,k:'N',tx},o||{});
 const W_=(id,o)=>Object.assign({id,k:'W'},o||{});
 // 시장에서 계산기로 n개 사기
+const marketBuyOpen=()=>!!q$('.shop-market-detail,.warew.wbuy');
 function buySteps(pf,good,n,bought){const gd=typeof good==='function'?good:()=>good;return [
- C_(pf+'_tab','#panelIn .ptab[data-tab="market"]',()=>gd()?`「${gd()}」${jo(gd(),'은','는')} 시장에서 사요. 「시장」 탭을 누르세요.`:'물건은 시장에서 사고팔아요. 「시장」 탭을 누르세요.',{done:()=>domTab()==='market'||!!q$('.warew.wbuy')||!!q$('.calcw')||bought()}),
- C_(pf+'_cell',()=>`#panelIn .wcell[data-wbuy="${gd()}"]`,()=>`이 항구 시장에서 파는 물건들이에요. 「${gd()}」 그림을 누르세요.`,{tab:'market',done:()=>!!q$('.warew.wbuy')||!!q$('.calcw')||bought()}),
- N_(pf+'_how','살 때는 세 가지 방법이 있어요.<br>① 「1개」·「10개」: 정해진 개수만큼 묶음으로 사기<br>② 「최대」: 지금 살 수 있는 만큼 모두 사기<br>③ 「🧮 계산기」: 원하는 개수를 정확히 넣어 사기',{sel:'.warew .wbtns',done:()=>!!q$('.calcw')||bought()||!q$('.warew.wbuy')}),
- C_(pf+'_calc','.warew [data-wq="calc"]',`${n}개가 필요하니 계산기를 써요. 「🧮 계산기」를 누르세요.`,{done:()=>!!q$('.calcw')||bought()}),
+ C_(pf+'_tab','#panelIn .ptab[data-tab="market"]',()=>gd()?`「${gd()}」${jo(gd(),'은','는')} 시장에서 사요. 「시장」 탭을 누르세요.`:'물건은 시장에서 사고팔아요. 「시장」 탭을 누르세요.',{done:()=>domTab()==='market'||marketBuyOpen()||!!q$('.calcw')||bought()}),
+ C_(pf+'_cell',()=>`#panelIn [data-sg-key="market:${CSS.escape(gd())}"],#panelIn .wcell[data-wbuy="${CSS.escape(gd())}"]`,()=>`이 항구 시장에서 파는 물건들이에요. 「${gd()}」 그림을 누르세요.`,{tab:'market',done:()=>marketBuyOpen()||!!q$('.calcw')||bought()}),
+ N_(pf+'_how','살 때는 세 가지 방법이 있어요.<br>① 「1개」·「10개」: 정해진 개수만큼 묶음으로 사기<br>② 「최대」: 지금 살 수 있는 만큼 모두 사기<br>③ 「🧮 계산기」: 원하는 개수를 정확히 넣어 사기',{sel:'.shop-market-detail,.warew .wbtns',done:()=>!!q$('.calcw')||bought()||!marketBuyOpen()}),
+ C_(pf+'_calc','.shop-market-detail [data-mgrid-act="calc"],.warew [data-wq="calc"]',`${n}개가 필요하니 계산기를 써요. 「🧮 계산기」를 누르세요.`,{done:()=>!!q$('.calcw')||bought()}),
  C_(pf+'_num',()=>{const v=calcVal();return v&&v!==String(n)?'.calcw [data-ck="C"]':`.calcw [data-ck="${n}"]`;},()=>{const v=calcVal();return v&&v!==String(n)?'숫자가 달라요. 「C」를 눌러 지우세요.':`숫자 「${n}」${'013678'.includes(String(n).slice(-1))?'을':'를'} 누르세요.`;},{done:()=>calcVal()===String(n)||bought()}),
  C_(pf+'_buy','.calcw [data-ck="buy"]',`${n}개가 맞아요. 아래 「사기 ${n}개」를 누르세요.`,{done:bought})];}
 function supSteps(){return [
@@ -5394,7 +5439,7 @@ function questSteps(q){const id=q.id,a=q.acts[0][0].split(':'),k0=a[0];const joi
   out.push(C_('buy_'+id+'_tab',()=>q$(`#panelIn [data-ptask-tab="${q.tab}"]`)||q$(`#panelIn .ptab[data-tab="${q.tab}"]`),`먼저 ${nm}에게 건넬 ${a[1]} ${n}개를 사요. 시장을 여세요.`,{done:()=>domTab()===q.tab||bought()}));
   out.push(C_('buy_'+id+'_quick',`#panelIn [data-mission-buy="comp:${id}"]`,`시장에서 필요한 ${a[1]} 수량과 가격을 확인하세요. 「사기」를 누르면 짐칸에 실어요.`,{tab:q.tab,done:bought,marketRecovery:true}));
   out.push(C_('do_'+id,cardSel(q.acts[0][0]),`${a[1]} ${n}개가 있어요. 「✅ 완료」를 눌러 ${nm}에게 건네세요.`,{tab:q.tab,done:joined}));}
- else if(k0==='trade'){const good=()=>{const t=T();if(t.g.tg)return t.g.tg;const p=J().PORTS[S().inPort];let best=null,bp=1e9;for(const c of document.querySelectorAll('#panelIn .wcell[data-wbuy]')){const g=J().GOODS.find(x=>x.n===c.dataset.wbuy);if(!g)continue;const pr=J().priceOf(g,p,S().day);if(pr.buy&&pr.buy<bp&&J().maxBuy(g,p,pr)>=5){bp=pr.buy;best=g.n;}}if(best)t.g.tg=best;return best||'';};
+ else if(k0==='trade'){const good=()=>{const t=T();if(t.g.tg)return t.g.tg;const p=J().PORTS[S().inPort];let best=null,bp=1e9;for(const g of J().marketGoods(p)){const pr=J().priceOf(g,p,S().day);if(pr.buy&&pr.buy<bp&&J().maxBuy(g,p,pr)>=5){bp=pr.buy;best=g.n;}}if(best)t.g.tg=best;return best||'';};
   const done=()=>joined()||(S().traded||0)>0;out.push(...buySteps('buy_'+id,good,5,done));
   out.push(C_('do_'+id,cardSel('trade'),`거래를 해 봤어요! 이제 「📦 거래했어요」를 눌러 ${nm}의 이야기를 들어요.`,{tab:q.tab,done:joined}));}
  else if(k0==='full'){out.push(...supSteps());out.push(C_('do_'+id,cardSel('full'),`식량과 물이 가득해요. 「항구」 화면의 「⛵ 가득 채운 배 보여 주기」를 누르세요.`,{tab:q.tab,done:joined}));}

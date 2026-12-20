@@ -58,10 +58,14 @@ function html(p){css();sync();const s=S(),fl=fleet();const capT=fl.reduce((a,f)=
  <div class="jsrow jsopt"><span class="lb">나누기</span>${Object.keys(DIST).map(k=>`<button class="btn sm${ds===k?' main':''}" data-jsdist="${k}" title="${DIST[k][1]}">${DIST[k][0]}</button>`).join('')}${window.XP?XP(Object.keys(DIST).map(k=>`<b>${DIST[k][0]}</b>: ${DIST[k][1]}`).join('<br>')):''}</div>
  <div class="jsrow"><button class="btn main ${nf+nw<1?'dis':''}" data-jsfleet="1">함대 보급: 식량 ${nf} · 물 ${nw} −${J().NY(c)}</button><small>자동 보급·입항 자동 보급도 이 「나누기」 방식을 따라요</small></div></div>
  <div class="jsbox"><h4>🚢 배마다 보급 <small style="font-weight:normal">배를 잃거나 팔면 그 배에 실린 식량·물도 함께 사라져요</small></h4>`;
- fl.forEach((f,i)=>{const m=capOf(f),fd=f.food||0,wt=f.water||0;const cf=price('food',Math.floor(m-fd),p),cw=price('water',Math.floor(m-wt),p);
-  h+=`<div class="jsship"><div><b>${i+1}번 ${SH(f).ko}</b><br><small>${i===0?'기함 · ':''}최대 ${m}</small></div>
+ const supplyEntries=fl.map((f,i)=>{const m=capOf(f),fd=f.food||0,wt=f.water||0;const cf=price('food',Math.floor(m-fd),p),cw=price('water',Math.floor(m-wt),p);
+  const detail=`<div class="jsship"><div><b>${i+1}번 ${SH(f).ko}</b><br><small>${i===0?'기함 · ':''}최대 ${m}</small></div>
   <div>식량 ${bar(fd,m)} <small>${Math.round(fd)}/${m}</small></div><div>물 ${bar(wt,m)} <small>${Math.round(wt)}/${m}</small></div>
-  <div class="bt"><button class="btn sm ${m-fd<1?'dis':''}" data-jship="${i}:food">식량 ${J().NY(cf)}</button> <button class="btn sm ${m-wt<1?'dis':''}" data-jship="${i}:water">물 ${J().NY(cw)}</button> <button class="btn sm main ${m-fd<1&&m-wt<1?'dis':''}" data-jship="${i}:both">둘 다</button></div></div>`;});
+  <div class="bt"><button class="btn sm ${m-fd<1?'dis':''}" data-jship="${i}:food">식량 ${J().NY(cf)}</button> <button class="btn sm ${m-wt<1?'dis':''}" data-jship="${i}:water">물 ${J().NY(cw)}</button> <button class="btn sm main ${m-fd<1&&m-wt<1?'dis':''}" data-jship="${i}:both">둘 다</button></div></div>`;
+  return {key:'supply:'+i,name:`${i+1}번 ${SH(f).ko}`,icon:`<img src="assets/ships/jv_ship_${f.id}_top.webp" alt="">`,hover:`<small>식량 ${Math.round(fd)}/${m} · 물 ${Math.round(wt)}/${m}</small>`,detail};
+ });
+ h+=window.JVSHOPGRID?.render?supplyEntries.length?JVSHOPGRID.render(supplyEntries,{label:'배마다 보급',theme:'supply'}):'':supplyEntries.map(x=>x.detail).join('');
+
  return h+'</div>';}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-jsamt],[data-jsdist],[data-jsfleet],[data-jship]');if(!b||!S())return;e.stopPropagation();const s=S(),d=b.dataset,p=s.inPort!=null?J().PORTS[s.inPort]:null;if(!p)return;
  if(d.jsamt)s.supAmt=d.jsamt==='full'?'full':+d.jsamt;else if(d.jsdist)s.supDist=d.jsdist;else if(d.jsfleet)buyFleet(p);else if(d.jship){const [i,r]=d.jship.split(':');buyShip(+i,r,p);}

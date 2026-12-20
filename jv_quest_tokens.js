@@ -121,11 +121,18 @@ function reason(group,id,cost){
  }
  return balance<cost?'토큰 '+(cost-balance)+'개 부족':'';
 }
+function category(type,title,cost,rows,shelf){
+ const offers=rows.map(([id,name,sub])=>({type,id,name,sub,cost,why:reason(type,id,cost)}));
+ const entries=shelf?offers.map(o=>JVTCATALOG.entry(o)).filter(Boolean):[];
+ const grid=entries.length===offers.length&&shelf?JVSHOPGRID.render(entries,{label:title,theme:'token'}):'';
+ const fallback=()=>`<div class="qt-fallback-products">${offers.map(o=>window.JVTCATALOG?.row(o)||`<div><b>${esc(o.name)}</b> <small>${esc(o.sub)}</small> <button class="btn sm" type="button" data-qtex="${o.type}:${o.id}" ${o.why?'disabled':''}>${esc(o.why||'교환하기')}</button></div>`).join('')}</div>`;
+ return `<details name="qt-category" data-qt-section="${cost}"${shelf&&cost===10?' open':''}><summary><b>${title} · ${cost}개</b> <small>${rows.length}종</small></summary>${grid||fallback()}</details>`;
+}
 function card(){
  if(!available())return '';
- const balance=S().questToken?.balance||0;
- return `<section class="pcard qt-shop"><header class="qt-heading qt-hero"><img class="qt-hero-art" src="assets/ui/jv_ui_token_exchange.webp" width="1248" height="702" decoding="async" alt=""><div class="qt-hero-inner"><i class="qt-coin" aria-hidden="true"></i><div><small>${esc(home())} · 항해 보상 교환소</small><h3>토큰 상점</h3></div><b class="qt-balance" aria-label="보유 토큰 ${balance}개">${balance}개 보유</b></div></header><p class="qt-guide"><small>품목을 펼치면 가격과 능력을 거래 전에 볼 수 있어요. 4·5티어 배는 다시 교환할 수 있어요. 보선과 열두 척은 각각 토큰으로 한 척만 교환할 수 있어요.<br>인물 이야기·의뢰를 끝내거나 유적·보물을 처음 발견하면 토큰을 받아요.</small></p>
- ${goods().map(([type,title,cost,rows])=>`<details name="qt-category" data-qt-section="${cost}"><summary><b>${title} · ${cost}개</b> <small>${rows.length}종</small></summary><div style="display:grid;gap:5px;margin:6px 0">${rows.map(([id,name,sub])=>{const why=reason(type,id,cost);return window.JVTCATALOG?.row({type,id,name,sub,cost,why})||`<div style="display:flex;gap:6px;justify-content:space-between;align-items:center;flex-wrap:wrap;border-top:1px solid #bba67c;padding-top:4px"><span><b>${esc(name)}</b><br><small>${esc(sub)}</small></span><button class="btn sm" type="button" data-qtex="${type}:${id}" ${why?'disabled':''}>${why?esc(why):'교환하기'}</button></div>`;}).join('')}</div></details>`).join('')}</section>`;
+ const balance=S().questToken?.balance||0,shelf=!!(window.JVSHOPGRID?.render&&window.JVTCATALOG?.entry);
+ return `<section class="pcard qt-shop"><header class="qt-heading qt-hero"><img class="qt-hero-art" src="assets/ui/jv_ui_token_exchange.webp" width="1248" height="702" decoding="async" alt=""><div class="qt-hero-inner"><i class="qt-coin" aria-hidden="true"></i><div><small>${esc(home())} · 항해 보상 교환소</small><h3>토큰 상점</h3></div><b class="qt-balance" aria-label="보유 토큰 ${balance}개">${balance}개 보유</b></div></header><p class="qt-guide"><small>${shelf?'아이콘에 마우스를 올리거나 길게 눌러 상세 정보를 보세요.':'품목을 펼치면 가격과 능력을 거래 전에 볼 수 있어요.'} 4·5티어 배는 다시 교환할 수 있어요. 보선과 열두 척은 각각 토큰으로 한 척만 교환할 수 있어요.<br>인물 이야기·의뢰를 끝내거나 유적·보물을 처음 발견하면 토큰을 받아요.</small></p>
+ ${goods().map(([type,title,cost,rows])=>category(type,title,cost,rows,shelf)).join('')}</section>`;
 }
 function offer(key){for(const [type,,cost,rows] of goods()){for(const [id,name] of rows)if(key===type+':'+id)return {type,id,name,cost};}return null;}
 function trade(offer){
@@ -214,7 +221,7 @@ css.textContent=`
 .qt-hero-inner{display:flex;min-height:142px;box-sizing:border-box;align-items:flex-end;gap:12px;flex-wrap:wrap;padding:16px 18px;box-shadow:inset 0 0 0 2px #f9d4826b}
 .qt-hero-inner .qt-coin{width:42px;height:42px}.qt-hero-inner h3{font-size:clamp(21px,3vw,31px);line-height:1.08;text-shadow:0 2px 3px #150c05}
 .qt-guide{border-inline-start:3px solid #b99043;padding:5px 8px;color:#493821;line-height:1.5}
-.qt-shop [data-qt-section]>summary small{color:#6b5536;margin-left:5px}
+.qt-fallback-products{display:grid;gap:5px;margin:6px 0}.qt-shop [data-qt-section]>summary small{color:#6b5536;margin-left:5px}
 @media(max-width:450px){.qt-hero-inner{min-height:122px;padding:9px 10px;gap:7px}.qt-hero-inner .qt-coin{width:29px;height:29px}.qt-hero-inner .qt-balance{font-size:12px}.qt-shop .qt-heading.qt-hero{min-height:122px}}
 @media(max-height:390px){.qt-tab .qt-coin{width:17px;height:17px}.qt-tab .qt-coin::after{font-size:10px}}
 @media(max-width:450px){.qt-tab b{font-size:12px}.qt-heading h3{font-size:17px}}

@@ -141,7 +141,10 @@
   if(!s||!v||!shoreline(j,s,v)||document.querySelector('.awask,#navw.on,#duel.on,#story.on'))return;
   const q=quote(j,s),brief=v.world?quote(j,s,true):null;
   const dlg=document.createElement('div');dlg.className='awask jv-hamlet';dlg.setAttribute('role','dialog');dlg.setAttribute('aria-modal','true');dlg.setAttribute('aria-label',v.ko+' 보급');
-  dlg.innerHTML=`<div class="pcard"><b>⌂ ${v.ko}</b><p>이곳에선 식량과 물만 살 수 있어요.</p><p>가득 채우기: 식량 ${num(q.food)}섬 · 물 ${num(q.water)}통<br><b>총 ${j.NY(q.cost)}</b> <small>기본 항구보다 20% 비싸요.</small></p>${!q.cost?'이미 가득해요.':s.gold<q.cost?'가득 채우려면 돈이 더 필요해요.':''}<div class="row"><button type="button" data-hamlet-buy aria-label="전부 보급" class="btn main"${!q.cost||s.gold<q.cost?' disabled':''}>전부 보급</button>${brief&&brief.cost&&brief.cost<q.cost?`<button type="button" data-hamlet-buy="brief" class="btn"${s.gold<brief.cost?' disabled':''}>5일 치까지 · ${j.NY(brief.cost)}</button>`:''}<button type="button" data-hamlet-close class="btn">항해 계속</button></div></div>`;
+  const prices=`<p>가득 채우기: 식량 ${num(q.food)}섬 · 물 ${num(q.water)}통<br><b>총 ${j.NY(q.cost)}</b> <small>기본 항구보다 20% 비싸요.</small></p>${!q.cost?'이미 가득해요.':s.gold<q.cost?'가득 채우려면 돈이 더 필요해요.':''}`;
+  const purchase=`<button type="button" data-hamlet-buy aria-label="전부 보급" class="btn main"${!q.cost||s.gold<q.cost?' disabled':''}>전부 보급</button>${brief&&brief.cost&&brief.cost<q.cost?`<button type="button" data-hamlet-buy="brief" class="btn"${s.gold<brief.cost?' disabled':''}>5일 치까지 · ${j.NY(brief.cost)}</button>`:''}`;
+  const shelf=window.JVSHOPGRID?.render([{key:'hamlet-provisions',name:'식량과 물',icon:window.JVWARE?.icon?.('쌀',50)||'<span aria-hidden="true">🍚</span>',hover:`<small>가득 채우기 · ${j.NY(q.cost)}</small>`,detail:prices+`<div class="row">${purchase}</div>`}],{label:v.ko+' 보급품',theme:'supply'});
+  dlg.innerHTML=`<div class="pcard"><b>⌂ ${v.ko}</b><p>이곳에선 식량과 물만 살 수 있어요.</p>${shelf??prices}<div class="row">${shelf?'':purchase}<button type="button" data-hamlet-close class="btn">항해 계속</button></div></div>`;
   const art=new Image();
   art.className='hamlet-art';art.alt='';art.hidden=true;art.decoding='async';
   art.onload=()=>{art.hidden=false;};art.onerror=()=>art.remove();

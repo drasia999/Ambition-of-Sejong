@@ -207,7 +207,14 @@ function achHTML(){const s=init();let h='<div class="tach">';for(const [k,nm0,f,
 function bestStat(i){const s=S();let best=['',0];const D=window.JVDUEL&&JVDUEL.DH[s.hero];const H=JV.HEROES.find(h=>h.id===s.hero);if(D&&D.st[i]>best[1])best=[H.ko,D.st[i]];
  for(const m of (s.party||[])){const c=window.JVCOMP&&JVCOMP.C[m.id];if(c&&c.st[i]>best[1])best=[c.ko,c.st[i]];}return best;}
 function innHTML(p){const s=init();let h='';const st=stockAt(p);
- if(st.length){h+=`<div class="pcard"><b>🥋 ${p.ko.split('(')[0]} 수련소 — 수련서</b> <small>하급 ${NEED['하']}일 · 중급 ${NEED['중']}일</small><div class="tshop">`;
+ if(st.length&&window.JVSHOPGRID?.render){
+  const manuals=st.map(t=>{const x=T()[t]||[t,'','',0],tr=tier(t),have=s.tlearn.filter(l=>l.t===t).length,pr=JV.NY(price(t));
+   const detail=`<div class="titem"><b>${x[0]}${'★'.repeat(x[3])}</b> <span class="tg ${tr==='중'?'m':''}">${tr}급</span><small>${x[1]} · ${x[2]}</small><p>익히려면 ${NEED[tr]}일 · ${pr} · 가지고 있는 수련서 ${have}권</p></div>`;
+   const ii=({항해:5,탐험:6,해전:7,백병:8,교역:9,외교:10,지원:12})[x[1]]??15;
+   return {key:'manual:'+t,name:x[0],icon:`<span aria-hidden="true" style="display:inline-block;width:44px;height:44px;background:url(assets/ui/jv_ui_stat_icons.webp) ${ii/15*100}% 0/1600% 100% no-repeat"></span>`,hover:`<small>${tr}급 · ${x[1]} · ${pr}</small>`,detail:detail+`<button class="btn sm${s.gold>=price(t)?' main':' dis'}" data-tbuy="${t}">사기 −${pr}</button>`};
+  });
+  h+=`<div class="pcard"><b>🥋 ${p.ko.split('(')[0]} 수련소 — 수련서</b>${JVSHOPGRID.render(manuals,{label:'수련소 수련서',theme:'training'})}</div>`;
+ }else if(st.length){h+=`<div class="pcard"><b>🥋 ${p.ko.split('(')[0]} 수련소 — 수련서</b> <small>하급 ${NEED['하']}일 · 중급 ${NEED['중']}일</small><div class="tshop">`;
   for(const t of st){const x=T()[t]||[t,'','',0];const tr=tier(t);const have=s.tlearn.filter(l=>l.t===t).length;
    h+=`<div class="titem"><b>${x[0]}${'★'.repeat(x[3])}</b> <span class="tg ${tr==='중'?'m':''}">${tr}급</span><small>${x[1]} · ${x[2]}</small><button class="btn sm${s.gold>=price(t)?' main':' dis'}" data-tbuy="${t}">사기 −${JV.NY(price(t))}${have?` (가진 것 ${have})`:''}</button></div>`;}
   h+='</div></div>';}
