@@ -3958,7 +3958,7 @@ window.JVLANG={LN,AL,NATL,PL,HUB,HL,LX,norm,rawOf,status,here,pfx,locked,chipHTM
 (function(){
 "use strict";
 const J=()=>window.JV;const S=()=>J()&&J().S;
-const MAXF=5,TRIB=90,FUND_MIN=5000,CREWC=5,DAYC=.4,PIR=.08,PIRW=.02,SAT=.5; // ★ 편대 5개·상납 90일·지원금 최소·선원 1명 고용비·선원 하루 비용·해적 확률
+const MAXF=5,TRIB=90,FUND_MIN=5000,FUND_MAX=49999,CREWC=5,DAYC=.4,PIR=.08,PIRW=.02,SAT=.5; // ★ 편대 5개·상납 90일·지원금 최소·선원 1명 고용비·선원 하루 비용·해적 확률
 const NAMES=['제2편대','제3편대','제4편대','제5편대','제6편대'];
 const ROLEK=[['편대장','기함 교역상','교역'],['부장(항해)','항해사','항해'],['부장(호위)','갑판장','호위']];
 function st(){const s=S();if(!s.fl)s.fl=[];return s.fl;}
@@ -4036,7 +4036,7 @@ function setupCost(){const sh=D.sh.map(shOf).filter(Boolean);return needHire().r
 function make(mode){const s=S();if(!D)return;if(D.regs.length<2)return J().toast('해역을 2~3개 고르세요');if(!D.sh.length)return J().toast('배를 한 척 이상 넣으세요');const FI=D.sh.filter(x=>x[0]==='f').map(x=>+x.slice(1)),DI=D.sh.filter(x=>x[0]==='d').map(x=>+x.slice(1));
  if(s.fleet.filter((f,i)=>!FI.includes(i)&&!f.escort).length<1)return J().toast('주인공 함대에 내 배가 한 척은 남아야 해요');
  if(D.sh.some(i=>{const x=shOf(i);return x&&x.escort;}))return J().toast('호위선은 편대에 넣을 수 없어요');
- if(D.fund<FUND_MIN)return J().toast(`지원금은 ${J().NY(FUND_MIN)} 이상이에요`);const cost=setupCost();if(s.gold<D.fund+cost)return J().toast(`돈이 모자라요 (지원금 ${J().NY(D.fund)} + 고용 ${J().NY(cost)})`);
+ if(!Number.isSafeInteger(D.fund)||D.fund<FUND_MIN||D.fund>FUND_MAX)return J().toast(`지원금은 ${J().NY(FUND_MIN)}부터 ${J().NY(FUND_MAX)}까지 줄 수 있어요`);const cost=setupCost();if(s.gold<D.fund+cost)return J().toast(`돈이 모자라요 (지원금 ${J().NY(D.fund)} + 고용 ${J().NY(cost)})`);
  // 짐칸 검사
  const keep=s.fleet.filter((_,i)=>!FI.includes(i)),old=s.fleet;s.fleet=keep;J().FS();if(J().cargoUsed()>J().cap()){s.fleet=old;J().FS();return J().toast(`짐이 넘쳐요. 짐을 ${J().cargoUsed()-J().cap()}개 먼저 파세요`);}s.fleet=old;J().FS();
  if(window.JVSUP)JVSUP.sync();
@@ -4081,7 +4081,16 @@ function disband(k){const s=S(),f=st()[k];if(!f)return;if(s.inPort==null)return 
  let dk=0;for(const x of f.sh){x.food=0;x.water=0;if(s.fleet.length<5)s.fleet.push(x);else{dock().push(x);dk++;}}J().FS();if(dk)setTimeout(()=>J().toast(`⚓ 함대가 꽉 차서 ${dk}척은 조선소에 맡겼어요`,3000),1200);
  for(const w of [f.ld,...f.sb]){const m=pm(w);if(m){delete m.fl;delete m.home;}}if(window.JVPOST&&JVPOST.norm)JVPOST.norm();if(window.JVSUP)JVSUP.sync();
  s.gold+=f.fund;st().splice(k,1);J().toast(`🚩 ${f.n} 해산 — 배 ${f.sh.length}척·동료 3명이 돌아오고 남은 자금 ${J().NY(f.fund)}을 받았어요`,3800);J().autosave();win();}
-function addFund(k,v){const s=S(),f=st()[k];if(!f)return;if(s.gold<v)return J().toast('돈이 모자라요');s.gold-=v;f.fund+=v;f.base+=v;if(f.broke){f.broke=0;newLeg(f);}log(f,`➕ 지원금 ${J().NY(v)}`);win();}
+function fundLeft(f){return Math.max(0,FUND_MAX-Math.max(0,Math.ceil(Number(f.base)||0)));}
+function fundButtons(f){const left=fundLeft(f),k=st().indexOf(f);
+ if(!left)return '<small>지원금 한도에 도달했어요</small>';
+ const vals=[5000,20000].filter(v=>v<=left);
+ if(!vals.length)vals.push(left);
+ return vals.map(v=>`<button class="btn sm" data-flf="${k}:${v}">➕ ${J().NY(v)}</button>`).join('')+`<small>추가 지원 가능 ${J().NY(left)}</small>`;
+}
+function addFund(k,v){const s=S(),f=st()[k];if(!f)return;
+ if(!Number.isSafeInteger(v)||v<=0||v>fundLeft(f))return J().toast(`편대당 지원금은 총 ${J().NY(FUND_MAX)}까지예요`);
+ if(s.gold<v)return J().toast('돈이 모자라요');s.gold-=v;f.fund+=v;f.base+=v;if(f.broke){f.broke=0;newLeg(f);}log(f,`➕ 지원금 ${J().NY(v)}`);J().autosave();win();}
 // ----- 화면 -----
 function rn(r){return String(r).padStart(2,'0')+' '+J().REG[r].ko.replace(/\s*\(.*\)/,'');}
 function face(w){const c=C()[w];return window.JVRC&&c&&c.fc?JVRC.srcOf(c):`assets/portraits/jv_pt_${(c&&c.pt)||w}.webp`;}
@@ -4115,16 +4124,16 @@ function info(f){if(f.st==='wait'){const k=st().indexOf(f),P=J().PORTS[f.at];ret
  if(!f.leg)newLeg(f);const L=f.leg,dl=Math.max(0,L.d1-S().day);const nt=Math.max(0,TRIB-(S().day-f.last));
  return `<div class="pcard flc"><b>🚩 ${f.n}</b> <small>${f.sh.map(x=>J().SHIP[x.id].ko).join('·')} · 짐칸 ${capF(f)}</small>${window.XP?XP(`편대장 ${nm(f.ld)} (교역 ${Math.round(score(f.ld,0))}) · 부장 ${nm(f.sb[0])} (항해 ${Math.round(score(f.sb[0],1))}) · ${nm(f.sb[1])} (호위 ${Math.round(score(f.sb[1],2))})<br>교역 솜씨 ×${eff(f).toFixed(2)} · 선원 ${f.crew}명(하루 ${J().NY(f.crew*DAYC)}) · 군함 ${warN(f)}척<br>자금은 언제든 「💰 받기」로 뽑을 수 있어요. 자금이 줄면 한 번에 사는 양도 줄어요. 항구에 들어오면 처음 지원금은 남기고 이익만 자동 송금해요`):''}
  <div class="row flf"><img src="${face(f.ld)}" alt=""><img src="${face(f.sb[0])}" alt=""><img src="${face(f.sb[1])}" alt=""><span>${f.regs.map(rn).join(' ⇄ ')}<br><small>${f.broke?'💸 자금 바닥':`⛵ 항해 중 ${L.deal?L.deal.from+' → '+L.deal.to:rn(L.a)+' → '+rn(L.b)} · ${dl}일 남음`}</small></span></div>
- <div class="flnum"><span>자금 <b>${J().NY(f.fund)}</b></span><span>처음 지원금 ${J().NY(f.base)}</span><span>쌓인 이익 <b>${J().NY(Math.max(0,f.fund-f.base))}</b></span><span>받은 돈 ${J().NY(f.paid)}</span><span>입항 시 이익 자동 송금</span></div>
+ <div class="flnum"><span>자금 <b>${J().NY(f.fund)}</b></span><span>누적 지원금 ${J().NY(f.base)}</span><span>쌓인 이익 <b>${J().NY(Math.max(0,f.fund-f.base))}</b></span><span>받은 돈 ${J().NY(f.paid)}</span><span>입항 시 이익 자동 송금</span></div>
  <details data-flledger="${f.n}"><summary><small>📜 장부</small></summary><small>${f.log.map(x=>`${J().dateStr?J().dateStr(x[0]):x[0]} ${x[1]}`).join('<br>')}</small></details>
- <div class="row" style="gap:4px;flex-wrap:wrap">${outBtns(f)}</div><div class="row" style="gap:4px;flex-wrap:wrap">${addShipBtns(f)}<button class="btn sm" data-flf="${st().indexOf(f)}:5000">➕ 5천</button><button class="btn sm" data-flf="${st().indexOf(f)}:20000">➕ 2만</button>${S().inPort!=null?`<button class="btn sm" data-fld="${st().indexOf(f)}">해산</button>`:''}</div></div>`;}
+ <div class="row" style="gap:4px;flex-wrap:wrap">${outBtns(f)}</div><div class="row" style="gap:4px;flex-wrap:wrap">${addShipBtns(f)}${fundButtons(f)}${S().inPort!=null?`<button class="btn sm" data-fld="${st().indexOf(f)}">해산</button>`:''}</div></div>`;}
 function formHTML(){const s=S(),fp=freeP().filter(w=>w!==D.ld&&!D.sb.includes(w));const R=regsOK();
  let h=`<div class="pcard flform"><b>새 편대 꾸리기</b>${window.XP?XP('편대장은 매력·교역, 항해 부장은 지력·항해(빨리 오감), 호위 부장은 무력·백병(해적 막음)을 봐요. 빈 자리는 노멀 일꾼을 그 역할로 알아서 고용해요. 배의 선원은 지원금과 따로 한 명에 5냥으로 채워요 ★'):''}
  <div class="flps">${[0,1,2].map(i=>pick(i===0?D.ld:D.sb[i-1],i)).join('')}</div>`;
  h+=candHTML(fp)+`${[0,1,2].map(i=>(i===0?D.ld:D.sb[i-1])?`<button class="btn sm" data-flx="${i}">${ROLEK[i][0]} 비우기</button>`:'').join('')}`;
  h+=`<div><small>배 (주인공 함대에 한 척은 남겨요 · ⚓ = 조선소에 맡긴 배):</small><div class="flch">${s.fleet.map((x,i)=>x.escort?'':`<button class="btn sm ${D.sh.includes('f'+i)?'main':''}" data-fls="f${i}">${i===0?'⚑ ':''}${J().SHIP[x.id].ko}</button>`).join('')}${dock().map((x,i)=>`<button class="btn sm ${D.sh.includes('d'+i)?'main':''}" data-fls="d${i}">⚓ ${J().SHIP[x.id].ko}</button>`).join('')}</div></div>`;
  h+=`<div><small>도는 해역 ${D.regs.length}/3 (2~3개):</small><div class="flch">${R.map(r=>`<button class="btn sm ${D.regs.includes(r)?'main':''}" data-flr="${r}">${rn(r)}</button>`).join('')}</div></div>`;
- h+=`<div><small>지원금:</small> <b>${J().NY(D.fund)}</b> ${[5000,10000,30000,50000].map(v=>`<button class="btn sm ${D.fund===v?'main':''}" data-flm="${v}">${J().NY(v)}</button>`).join('')}</div>`;
+ h+=`<div><small>지원금:</small> <b>${J().NY(D.fund)}</b> ${[5000,10000,30000,FUND_MAX].map(v=>`<button class="btn sm ${D.fund===v?'main':''}" data-flm="${v}">${J().NY(v)}</button>`).join('')}</div>`;
  const c=D.sh.length?setupCost():0;h+=`<p><small>들어가는 돈: 지원금 ${J().NY(D.fund)} + 고용 ${J().NY(c)} = <b>${J().NY(D.fund+c)}</b> (가진 돈 ${J().NY(s.gold)})</small></p><div class="row" style="gap:6px;justify-content:center"><button class="btn" data-flgo="w">📝 편성 완료 (대기)</button><button class="btn main" data-flgo="g">🚩 위임하고 출항</button><button class="btn" data-flcancel="1">그만두기</button></div></div>`;return h;}
 function opened(){const s=S();return !!(s&&((s.fl&&s.fl.length)||(s.story&&s.story.f&&s.story.f.fleet_open)));}
 function cond(){const s=S(),fm=J().fameT()+J().fameB();return [['👥 동료',(s.party||[]).length,20],['⭐ 명성',fm,700],['🌊 열린 해역',(s.open||[]).length,6]];}
@@ -4164,7 +4173,7 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
  if(d.flx){const i=+d.flx;if(i===0)D.ld=null;else D.sb[i-1]=null;return win();}
  if(d.fls){const i=d.fls;const k=D.sh.indexOf(i);if(k>=0)D.sh.splice(k,1);else D.sh.push(i);return win();}
  if(d.flr){const r=+d.flr;const k=D.regs.indexOf(r);if(k>=0)D.regs.splice(k,1);else if(D.regs.length<3)D.regs.push(r);else J().toast('해역은 3개까지예요');return win();}
- if(d.flm){D.fund=+d.flm;return win();}},true);
+ if(d.flm&&D){const v=+d.flm;if(!Number.isSafeInteger(v)||v<FUND_MIN||v>FUND_MAX)return J().toast(`지원금은 ${J().NY(FUND_MAX)}까지 줄 수 있어요`);D.fund=v;return win();}},true);
 const css=document.createElement('style');css.textContent=`.flwin{position:fixed;inset:0;z-index:60;background:rgba(20,14,6,.55);display:flex;align-items:center;justify-content:center}
 .flin{background:#f4ead2;border:2px solid #6b4b23;border-radius:12px;max-width:min(720px,96vw);max-height:92vh;overflow:auto;padding:10px 12px;box-shadow:0 6px 30px #0008}
 .fltable{max-height:min(174px,36vh);overflow:auto;overscroll-behavior:contain}.fltable th{position:sticky;top:0;background:#f4ead2;z-index:1}.fltable td,.fltable th{padding:2px 4px;white-space:nowrap}.flpage{justify-content:center}.fllook{align-items:center}.fllook input{width:min(145px,38vw);max-width:100%;font:inherit}.flc .flf{align-items:center;gap:4px;margin:4px 0}.flc .flf img{width:38px;height:38px;border-radius:6px;object-fit:cover;border:1px solid #8a6a3a}
