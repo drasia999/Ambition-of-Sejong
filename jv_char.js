@@ -57,7 +57,7 @@ const css=`#charw{background:#14202c url(${A0}maps/jv_map_world_oldview.webp) ce
 .cpicks{display:flex;gap:4px;overflow-x:auto;padding:0 2px 4px;margin-bottom:4px;border-bottom:1.5px solid #b9a77f}
 .cpick{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:1px;background:#f7efd9;border:2px solid #b9a77f;border-radius:6px;padding:2px 3px;cursor:pointer;font:700 11px/1.1 inherit;color:#2b2118;min-width:46px}
 .cpick img{width:36px;height:44px;object-fit:cover;object-position:top;border-radius:3px}.cpick.on{border-color:#9b2d20;background:#fff3d6;box-shadow:0 0 0 2px #9b2d2055}
-.cmate{cursor:pointer}.cmate.on{border-color:#9b2d20}
+.cmates{max-height:min(295px,45vh);overflow:auto;overscroll-behavior:contain;padding-right:4px}.cmate{cursor:pointer}.cmate.on{border-color:#9b2d20}
 .cpbar,.csort{display:flex;align-items:center;flex-wrap:wrap;gap:4px;padding:3px 4px}
 .cpbar{border-bottom:1px solid #b9a77f}.cpbar .btn{min-height:32px;margin:0;padding:3px 8px}.cpbar .cpwhy{width:100%;color:#7b2921;font-size:12px}
 .csort{font-size:13px}.csort details{position:relative;z-index:1}.csort summary,.csort button{display:inline-flex;align-items:center;color:#2b2118;background:#f7efd9;border:1px solid #a38a58;border-radius:5px;font:inherit;padding:3px 6px;min-height:29px;cursor:pointer}.csort summary{list-style:none}.csort summary::-webkit-details-marker{display:none}.csort button:disabled{opacity:.55;cursor:default}
@@ -153,7 +153,7 @@ function body(){const S=JV.S,c=hero(),T=window.JV_TRAITS||{},TR=window.JVTR;let 
   <div class="csec">기록</div><div class="cchips"><span class="cchip">항해 ${S.day}일</span><span class="cchip">가 본 바다 ${S.visited.length}/16</span><span class="cchip">들른 항구 ${S.seenPorts.length}</span><span class="cchip">1대1 ${d.win}승 ${d.lose}패</span><span class="cchip">필살기 마무리 ${d.spFinish}</span><span class="cchip">맞필살 상쇄 ${d.cancel}</span><span class="cchip">폭풍 ${S.storms||0}번</span><span class="cchip">거래 ${S.traded||0}번</span></div>`;
   else h+=`<div class="csec">직책 기록</div><div class="cchips"><span class="cchip">호감도 ${c.aff} · 발휘율 ${hrate(c.aff)}%</span></div><p style="font-size:13px">${c.line2}</p>`;
   h+=`<div class="csec">고유 능력</div><p style="font-size:14px">${c.skill}</p>`;
-  h+=`<div class="csec">함께하는 사람 <small>${(S.party||[]).length+1}명 · 누르면 그 사람 창으로</small></div><div class="tgrid">${mates().map(([id,nm,sub,src,metric])=>`<button class="cmate${id===who?' on':''}" data-cw="${id}"><img src="${src}" alt=""><div><b>${nm}</b><small>${sub}</small>${metric?`<small class="cmetric">${metric}</small>`:''}</div></button>`).join('')}</div>`;}
+  h+=`<div class="csec">함께하는 사람 <small>${(S.party||[]).length+1}명 · 누르면 그 사람 창으로</small></div><div class="tgrid cmates" tabindex="0" aria-label="함께하는 사람 목록">${mates().map(([id,nm,sub,src,metric])=>`<button class="cmate${id===who?' on':''}" data-cw="${id}"><img src="${src}" alt=""><div><b>${nm}</b><small>${sub}</small>${metric?`<small class="cmetric">${metric}</small>`:''}</div></button>`).join('')}</div>`;}
  return h;}
 function mates(){
  const S=JV.S,H=JV.HEROES.find(h=>h.id===S.hero)||JV.HEROES[0];

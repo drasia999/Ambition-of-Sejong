@@ -289,7 +289,7 @@ function marketHTML(p,gs){const s=S();const used=J().cargoUsed(),cp=J().capOf();
  const HL=hotList(p);if(HL.length&&s._glow!==p.i+':'+s.day){s._glow=p.i+':'+s.day;setTimeout(()=>{try{window.JV&&JV.sfx&&JV.sfx('sell_glow',.6);}catch(e){}},400);}let h=`<div class="wbar"><button class="btn main${HL.length?' wglow':''}" data-ware="sell">💰 팔기${HL.length?` <small>💹 ${HL.length}</small>`:''}</button><button class="btn" data-ware="open">📦 창고 보기 <small>${used}/${cp}</small></button><button class="btn" data-ware="find">🔍 물품 찾기</button><button class="btn sm" data-mktlist="1">${s.mktList?'📋 시세표 닫기':'📋 자세한 시세표'}</button></div>`;
  h+=`<div class="wsub">🛒 <b>이 항구에서 파는 물건</b> <small>· 아이콘을 누르면 개수를 정해 살 수 있어요</small></div><div class="wgrid">`;
  for(const g of gs){const pr=J().priceOf(g,p,s.day);if(!pr.buy)continue;const have=s.cargo[g.n]?s.cargo[g.n].n:0;
-  h+=`<div class="wcell" data-wbuy="${g.n}">${icon(g.n)}${have?`<b class="wn">${have}</b>`:''}${pr.spec==='spec'?'<i class="ws">⭐</i>':''}<span class="wl">${g.n}</span><small class="wp">${J().NY(pr.buy)}${tagOf(pr)}</small></div>`;}
+  h+=`<div class="wcell" role="button" tabindex="0" data-wbuy="${g.n}">${icon(g.n)}${have?`<b class="wn">${have}</b>`:''}${pr.spec==='spec'?'<i class="ws">⭐</i>':''}<span class="wl">${g.n}</span><small class="wp">${J().NY(pr.buy)}${tagOf(pr)}</small></div>`;}
  return h+'</div>';}
 // 작은 창 공통
 function win(cls,html,onclick){let w=document.querySelector('.warew');if(w)w.remove();w=document.createElement('div');w.className='warew '+cls;w.innerHTML=html;document.body.appendChild(w);
@@ -301,7 +301,9 @@ function buyWin(n){const p=P();if(!p)return;const s=S();const g=J().GOODS.find(x
   <div class="wbtns">${[1,10].map(k=>`<button class="btn ${opt(k)?'':'dis'}" data-wq="${k}">${k}개<small>−${J().NY(opt(k)*pr.buy)}</small></button>`).join('')}<button class="btn main ${mb?'':'dis'}" data-wq="max">최대 ${mb}개<small>−${J().NY(mb*pr.buy)}</small></button><button class="btn" data-wq="calc">🧮 계산기</button></div>
   ${mb?'':`<p><small>${s.gold<pr.buy?'돈이 모자라요':J().cargoUsed()>=J().capOf()?'짐칸이 가득 찼어요':'오늘은 더 살 수 없어요 · 며칠 뒤 다시 들어와요'}</small></p>`}<button class="btn sm" data-wx="1">닫기</button></div>`,(e,w)=>{
   const b=e.target.closest('[data-wq]');if(!b||b.classList.contains('dis'))return;const k=b.dataset.wq;w.remove();
-  if(k==='calc')return J().calcUI(n);J().tradeQ('buy',n,k==='max'?'max':Math.min(+k,mb));});}
+  if(k==='calc')return J().calcUI(n);J().tradeQ('buy',n,k==='max'?'max':Math.min(+k,mb));
+  [...document.querySelectorAll('#panelIn [data-wbuy]')].find(x=>x.dataset.wbuy===n)?.focus({preventScroll:true});});}
+document.addEventListener('keydown',e=>{const c=e.target.closest?.('[data-wbuy]');if(!c||e.repeat||e.key!=='Enter'&&e.key!==' ')return;e.preventDefault();c.click();});
 // 창고 창 (mode: open = 보기, sell = 팔기)
 function wareWin(mode){const s=S();const p=s.inPort!=null?P():null;const names=Object.keys(s.cargo||{}).filter(n=>s.cargo[n]&&s.cargo[n].n>0);
  const used=J().cargoUsed(),cp=J().capOf();const sell=mode==='sell'&&p;
@@ -4001,16 +4003,24 @@ function daily(){const s=S();if(!s||!s.fl||!s.fl.length)return;
   if(f.fund<=0&&!f.broke){f.broke=1;log(f,'💸 자금이 바닥나 항구에 묶였어요');J().toast(`🚩 ${f.n}: 자금이 바닥났어요. 지원금을 더 주세요`,3600);}
   if(f.broke)continue;
   if(s.day>=f.leg.d1)endLeg(f);
-  /* J 12-20 (7차): 자동 상납 = 매달 1일. 돈은 바로 주지 않고 S.flPend에 모았다가 다음 입항 때 한 번에(collect) */
-  if(f.auto&&J().dateOf(s.day).d===1){const mk=monthKey(s.day);if(f.lastM!==mk){f.lastM=mk;f.last=s.day;const v=Math.max(0,f.fund-f.base);
-   if(v>0){f.fund-=v;f.paid+=v;const P=pend();P.push({n:f.n,ld:f.ld,v,mk});log(f,`💰 상납 ${J().NY(v)} (다음 입항 때 받음)`);}
-   else log(f,'📉 지난달 이익이 없어 상납 못 함');f.prof=0;}}}}
+ }}
 function monthKey(d){const t=J().dateOf(d);return t.y*12+t.m;}
 function pend(){const s=S();if(!Array.isArray(s.flPend))s.flPend=[];return s.flPend;}
-function collect(){const s=S();if(!s||s.inPort==null||!Array.isArray(s.flPend)||!s.flPend.length)return 0;const L=s.flPend.splice(0);const seen=new Set(),ok=[];for(const x of L){const k=x.n+'|'+x.mk;if(seen.has(k))continue;seen.add(k);ok.push(x);}
- const tot=ok.reduce((a,x)=>a+x.v,0);if(tot<=0)return 0;s.gold+=tot;const by={};for(const x of ok){by[x.n]=by[x.n]||{v:0,m:0};by[x.n].v+=x.v;by[x.n].m++;}const months=new Set(ok.map(x=>x.mk)).size;
- try{J().sfx('fleet_tribute',.7);setTimeout(()=>J().sfx('port_coins',.7),300);}catch(e){}
- setTimeout(()=>J().toast(`🚩 위임 편대 상납 ${months}달치 ${J().NY(tot)}을 받았어요<br><small>${Object.keys(by).map(n=>`${n} ${J().NY(by[n].v)}${by[n].m>1?` (${by[n].m}달)`:''}`).join(' · ')}</small>`,4200),1700);return tot;}
+function collect(arrival=false){
+ const s=S();if(!s||s.inPort==null)return 0;
+ const L=Array.isArray(s.flPend)?s.flPend.splice(0):[],seen=new Set(),by=new Map();
+ function add(n,v){if(v>0)by.set(n,(by.get(n)||0)+v);}
+ for(const x of L){if(!x)continue;const k=x.n+'|'+x.mk;if(seen.has(k))continue;seen.add(k);if(Number.isFinite(x.v))add(x.n,x.v);}
+ if(arrival)for(const f of s.fl||[]){
+  if(f.st==='wait'||!Number.isFinite(f.fund)||!Number.isFinite(f.base))continue;
+  const v=Math.floor(f.fund-f.base);if(v<=0)continue;
+  f.fund-=v;f.paid=(Number(f.paid)||0)+v;f.last=s.day;add(f.n,v);log(f,`💰 입항 송금 ${J().NY(v)}`);
+ }
+ const tot=[...by.values()].reduce((a,v)=>a+v,0);if(tot<=0)return 0;
+ s.gold+=tot;try{J().sfx('fleet_tribute',.7);J().autosave();}catch(e){}
+ const at=s.inPort;setTimeout(()=>{if(S()===s&&s.inPort===at)J().toast(`🚩 편대 이익 ${J().NY(tot)}이(가) 자동 송금됐어요<br><small>${[...by].map(([n,v])=>`${n} ${J().NY(v)}`).join(' · ')}</small>`,4400);},1300);
+ return tot;
+}
 // ----- 노멀 자동 고용: 자리 i에 맞는 역할 -----
 function autoHire(i){if(!window.JVRC||!JVRC.hireRole)return null;const p=J().PORTS[S().inPort];return JVRC.hireRole(p,ROLEK[i][1]);}
 function hireCost(i){if(!window.JVRC||!JVRC.roleCost)return 0;return JVRC.roleCost(ROLEK[i][1]);}
@@ -4081,20 +4091,33 @@ function fval(w,k,i){const t=stat(w);const v=k==='sc'?score(w,i):k==='cha'?t[3]:
 function candSort(L,i,k){return L.slice().sort((a,b)=>{const x=fval(a,k,i),y=fval(b,k,i);if(x==null&&y==null)return nm(a).localeCompare(nm(b),'ko');if(x==null)return 1;if(y==null)return -1;if(y!==x)return y-x;const sx=fval(a,'sc',i)||0,sy=fval(b,'sc',i)||0;if(sy!==sx)return sy-sx;return nm(a).localeCompare(nm(b),'ko');});}
 function candHTML(fp){const i=D.slot!=null?D.slot:(!D.ld?0:!D.sb[0]?1:!D.sb[1]?2:0);const k=D.sort&&D.sort[i]||FDEF[i];const L=candSort(fp,i,k);const cur=i===0?D.ld:D.sb[i-1];
  const f=v=>v==null?'—':Math.round(v);
- let h=`<div class="flcand"><div class="flch">${[0,1,2].map(j=>`<button class="btn sm ${j===i?'main':''}" data-flslot="${j}">${ROLEK[j][0]}(${ROLEK[j][2]})</button>`).join('')}</div>`;
- h+=`<small>${ROLEK[i][0]} 후보 ${L.length}명 · 정렬:</small> <span class="flch">${FCOL.map(([c,t])=>`<button class="btn sm ${c===k?'main':''}" data-flsort="${i}:${c}">${t}${c===k?' ▼':''}</button>`).join('')}</span>`;
- h+=`<div style="max-height:220px;overflow:auto"><table class="flct" style="width:100%;font-size:12px;border-collapse:collapse"><tr><th style="text-align:left">이름</th>${FCOL.map(([c,t])=>`<th>${t}</th>`).join('')}<th></th></tr>`;
+ let h=`<div class="flcand"><div class="flch">${[0,1,2].map(j=>`<button class="btn sm ${j===i?'main':''}" data-flslot="${j}" aria-pressed="${j===i}">${ROLEK[j][0]}</button>`).join('')}</div>`;
+ h+=`<div class="flch fllook"><label>후보 검색 <input type="search" data-flsearch="1" maxlength="40" aria-label="후보 이름 검색" placeholder="이름"></label><span data-flcount role="status"></span></div><small>능력치 정렬</small> <span class="flch">${FCOL.map(([c,t])=>`<button class="btn sm ${c===k?'main':''}" data-flsort="${i}:${c}">${t}${c===k?' ▼':''}</button>`).join('')}</span>`;
+ h+=`<div class="fltable" tabindex="0" aria-label="편대 후보 능력치 표"><table class="flct" style="width:100%;font-size:12px;border-collapse:collapse"><tr><th style="text-align:left">이름</th>${FCOL.map(([c,t])=>`<th>${t}</th>`).join('')}<th></th></tr>`;
  if(cur)h+=`<tr style="background:#efe3c4"><td>📌 ${nm(cur)} <small>(지금)</small></td>${FCOL.map(([c])=>`<td style="text-align:center">${f(fval(cur,c,i))}</td>`).join('')}<td><button class="btn sm" data-flx="${i}">비우기</button></td></tr>`;
- h+=L.map(w=>`<tr><td>${nm(w)}</td>${FCOL.map(([c])=>`<td style="text-align:center${c===k?';font-weight:700':''}">${f(fval(w,c,i))}</td>`).join('')}<td><button class="btn sm main" data-flap="${w}:${i}">임명</button></td></tr>`).join('')||`<tr><td colspan="${FCOL.length+2}"><small>남는 동료 없음 — 비워 두면 노멀 일꾼을 자동 고용해요</small></td></tr>`;
- return h+`</table></div><small>적용값 = 그 자리 점수(능력·숙련 평균 × 호감 발휘율)</small></div>`;}
+ h+=L.map(w=>`<tr data-flname><td>${nm(w)}</td>${FCOL.map(([c])=>`<td style="text-align:center${c===k?';font-weight:700':''}">${f(fval(w,c,i))}</td>`).join('')}<td><button class="btn sm main" data-flap="${w}:${i}">임명</button></td></tr>`).join('')||`<tr><td colspan="${FCOL.length+2}"><small>남는 동료 없음 — 비워 두면 노멀 일꾼을 자동 고용해요</small></td></tr>`;
+ return h+`</table></div><div class="flch flpage"><button class="btn sm" data-flpage="-1">이전</button><span data-flpageinfo></span><button class="btn sm" data-flpage="1">다음</button></div><small data-flempty hidden>검색한 후보가 없어요.</small></div>`;}
+function paintCandidates(w,reset=false){
+ const c=w.querySelector('.flcand');if(!D||!c)return;
+ const input=c.querySelector('[data-flsearch]'),all=[...c.querySelectorAll('[data-flname]')],term=(D.search||'').trim().toLocaleLowerCase('ko');
+ if(input.value!==(D.search||''))input.value=D.search||'';
+ const hit=all.filter(e=>e.cells[0].textContent.toLocaleLowerCase('ko').includes(term)),size=8,total=Math.max(1,Math.ceil(hit.length/size));
+ D.page=Math.min(total-1,Math.max(0,D.page||0));const show=new Set(hit.slice(D.page*size,(D.page+1)*size));
+ for(const e of all)e.hidden=!show.has(e);
+ c.querySelector('[data-flcount]').textContent=hit.length+'명'+(term?' / '+all.length+'명':'');
+ c.querySelector('[data-flpageinfo]').textContent=(D.page+1)+' / '+total;
+ c.querySelector('[data-flempty]').hidden=!(term&&!hit.length);
+ c.querySelector('[data-flpage="-1"]').disabled=D.page===0;c.querySelector('[data-flpage="1"]').disabled=D.page>=total-1;
+ if(reset)c.querySelector('.fltable').scrollTop=0;
+}
 function pick(w,i){const ld=w?`<img src="${face(w)}" alt="" onerror="this.style.visibility='hidden'"><b>${nm(w)}</b> <small>${Math.round(score(w,i))}</small>`:`<i>비어 있음 → 노멀 자동 고용 ${J().NY(hireCost(i))}</i>`;return `<div class="flp"><small>${ROLEK[i][0]} · ${ROLEK[i][2]}</small><div>${ld}</div></div>`;}
 function info(f){if(f.st==='wait'){const k=st().indexOf(f),P=J().PORTS[f.at];return `<div class="pcard flc"><b>🚩 ${f.n}</b> <span class="tag">⏸ 출항 대기 · 편성 완료</span> <small>${f.sh.map(x=>J().SHIP[x.id].ko).join('·')} · ${P?P.ko:''}</small><div class="row flf"><img src="${face(f.ld)}" alt=""><img src="${face(f.sb[0])}" alt=""><img src="${face(f.sb[1])}" alt=""><span>${f.regs.map(rn).join(' ⇄ ')}<br><small>편대장 ${nm(f.ld)} · 자금 ${J().NY(f.fund)}</small></span></div><div class="row" style="gap:4px;flex-wrap:wrap"><button class="btn main" data-fldis="${k}">🚩 위임하고 출항</button>${S().inPort!=null?`<button class="btn sm" data-fld="${k}">해산</button>`:''}</div></div>`;}
  if(!f.leg)newLeg(f);const L=f.leg,dl=Math.max(0,L.d1-S().day);const nt=Math.max(0,TRIB-(S().day-f.last));
- return `<div class="pcard flc"><b>🚩 ${f.n}</b> <small>${f.sh.map(x=>J().SHIP[x.id].ko).join('·')} · 짐칸 ${capF(f)}</small>${window.XP?XP(`편대장 ${nm(f.ld)} (교역 ${Math.round(score(f.ld,0))}) · 부장 ${nm(f.sb[0])} (항해 ${Math.round(score(f.sb[0],1))}) · ${nm(f.sb[1])} (호위 ${Math.round(score(f.sb[1],2))})<br>교역 솜씨 ×${eff(f).toFixed(2)} · 선원 ${f.crew}명(하루 ${J().NY(f.crew*DAYC)}) · 군함 ${warN(f)}척<br>자금은 언제든 「💰 받기」로 뽑을 수 있어요. 자금이 줄면 한 번에 사는 양도 줄어요. 자동 상납을 켜면 매달 1일 처음 지원금을 넘는 돈을 떼어 두었다가, 다음에 항구에 들어올 때 한 번에 받아요`):''}
+ return `<div class="pcard flc"><b>🚩 ${f.n}</b> <small>${f.sh.map(x=>J().SHIP[x.id].ko).join('·')} · 짐칸 ${capF(f)}</small>${window.XP?XP(`편대장 ${nm(f.ld)} (교역 ${Math.round(score(f.ld,0))}) · 부장 ${nm(f.sb[0])} (항해 ${Math.round(score(f.sb[0],1))}) · ${nm(f.sb[1])} (호위 ${Math.round(score(f.sb[1],2))})<br>교역 솜씨 ×${eff(f).toFixed(2)} · 선원 ${f.crew}명(하루 ${J().NY(f.crew*DAYC)}) · 군함 ${warN(f)}척<br>자금은 언제든 「💰 받기」로 뽑을 수 있어요. 자금이 줄면 한 번에 사는 양도 줄어요. 항구에 들어오면 처음 지원금은 남기고 이익만 자동 송금해요`):''}
  <div class="row flf"><img src="${face(f.ld)}" alt=""><img src="${face(f.sb[0])}" alt=""><img src="${face(f.sb[1])}" alt=""><span>${f.regs.map(rn).join(' ⇄ ')}<br><small>${f.broke?'💸 자금 바닥':`⛵ 항해 중 ${L.deal?L.deal.from+' → '+L.deal.to:rn(L.a)+' → '+rn(L.b)} · ${dl}일 남음`}</small></span></div>
- <div class="flnum"><span>자금 <b>${J().NY(f.fund)}</b></span><span>처음 지원금 ${J().NY(f.base)}</span><span>쌓인 이익 <b>${J().NY(Math.max(0,f.fund-f.base))}</b></span><span>받은 돈 ${J().NY(f.paid)}</span>${f.auto?`<span>다음 상납 ${(()=>{const t=J().dateOf(S().day);return t.m===12?1:t.m+1;})()}월 1일</span>`:''}</div>
- <details><summary><small>📜 장부</small></summary><small>${f.log.map(x=>`${J().dateStr?J().dateStr(x[0]):x[0]} ${x[1]}`).join('<br>')}</small></details>
- <div class="row" style="gap:4px;flex-wrap:wrap">${outBtns(f)}</div><div class="row" style="gap:4px;flex-wrap:wrap">${addShipBtns(f)}<button class="btn sm" data-flauto="${st().indexOf(f)}">${f.auto?'🔁 자동 상납 켬':'🔁 자동 상납 끔'}</button><button class="btn sm" data-flf="${st().indexOf(f)}:5000">➕ 5천</button><button class="btn sm" data-flf="${st().indexOf(f)}:20000">➕ 2만</button>${S().inPort!=null?`<button class="btn sm" data-fld="${st().indexOf(f)}">해산</button>`:''}</div></div>`;}
+ <div class="flnum"><span>자금 <b>${J().NY(f.fund)}</b></span><span>처음 지원금 ${J().NY(f.base)}</span><span>쌓인 이익 <b>${J().NY(Math.max(0,f.fund-f.base))}</b></span><span>받은 돈 ${J().NY(f.paid)}</span><span>입항 시 이익 자동 송금</span></div>
+ <details data-flledger="${f.n}"><summary><small>📜 장부</small></summary><small>${f.log.map(x=>`${J().dateStr?J().dateStr(x[0]):x[0]} ${x[1]}`).join('<br>')}</small></details>
+ <div class="row" style="gap:4px;flex-wrap:wrap">${outBtns(f)}</div><div class="row" style="gap:4px;flex-wrap:wrap">${addShipBtns(f)}<button class="btn sm" data-flf="${st().indexOf(f)}:5000">➕ 5천</button><button class="btn sm" data-flf="${st().indexOf(f)}:20000">➕ 2만</button>${S().inPort!=null?`<button class="btn sm" data-fld="${st().indexOf(f)}">해산</button>`:''}</div></div>`;}
 function formHTML(){const s=S(),fp=freeP().filter(w=>w!==D.ld&&!D.sb.includes(w));const R=regsOK();
  let h=`<div class="pcard flform"><b>새 편대 꾸리기</b>${window.XP?XP('편대장은 매력·교역, 항해 부장은 지력·항해(빨리 오감), 호위 부장은 무력·백병(해적 막음)을 봐요. 빈 자리는 노멀 일꾼을 그 역할로 알아서 고용해요. 배의 선원은 지원금과 따로 한 명에 5냥으로 채워요 ★'):''}
  <div class="flps">${[0,1,2].map(i=>pick(i===0?D.ld:D.sb[i-1],i)).join('')}</div>`;
@@ -4107,22 +4130,36 @@ function opened(){const s=S();return !!(s&&((s.fl&&s.fl.length)||(s.story&&s.sto
 function cond(){const s=S(),fm=J().fameT()+J().fameB();return [['👥 동료',(s.party||[]).length,20],['⭐ 명성',fm,700],['🌊 열린 해역',(s.open||[]).length,6]];}
 function lockHTML(){const s=S(),C=cond(),ok=C.every(x=>x[1]>=x[2]),g=s.story&&s.story.saga&&null;const q=window.JVSAGA&&JVSAGA.st?JVSAGA.st()['fleet_'+s.hero]:null;
  return `<p>🔒 편대는 아직 열리지 않았어요.</p><div class="flch">${C.map(x=>`<span>${x[1]>=x[2]?'✅':'⬜'} ${x[0]} <b>${Math.min(x[1],x[2])}</b>/${x[2]}</span>`).join(' ')}</div><small>${q?'📖 「편대 창설」 이야기를 끝내면 열려요.':ok?'조건을 채웠어요. 곧 「편대 창설」 이야기가 시작돼요.':'세 조건을 채우면 「편대 창설」 이야기가 시작돼요.'}</small>`;}
-function win(){const s=S();if(!s)return;let w=document.querySelector('.flwin');if(!w){try{const J0=window.JV;if(J0&&J0.AU&&J0.AU.want!=='fleet')D0=J0.AU.want;J0.playBgm('fleet');}catch(e){}w=document.createElement('div');w.className='flwin';document.body.appendChild(w);}
- let h=`<div class="flin"><button class="btn sm" data-flclose="1" style="float:right">✕</button><h3>🚩 편대 ${st().length}/${MAXF}</h3>`;
- if(!opened()){w.innerHTML=h+lockHTML()+'</div>';return;}
- h+=st().map(info).join('')||'<p><small>아직 편대가 없어요.</small></p>';
- if(D)h+=formHTML();else if(st().length<MAXF)h+=s.inPort!=null?`<button class="btn main" data-flnew="1">➕ 새 편대 꾸리기</button>`:'<p><small>새 편대는 항구에서 꾸려요.</small></p>';
- w.innerHTML=h+'</div>';}
+function win(){const s=S();if(!s)return;let w=document.querySelector('.flwin');if(!w){try{const J0=window.JV;if(J0&&J0.AU&&J0.AU.want!=='fleet')D0=J0.AU.want;J0.playBgm('fleet');}catch(e){}w=document.createElement('div');w.className='flwin';w.addEventListener('input',e=>{if(!D||!e.target.matches('[data-flsearch]'))return;D.search=e.target.value;D.page=0;paintCandidates(w,true);});document.body.appendChild(w);}
+ let pane=w.querySelector('.flin');if(!pane){pane=document.createElement('div');pane.className='flin';w.append(pane);}
+ const y=pane.scrollTop,x=pane.scrollLeft,listY=pane.querySelector('.fltable')?.scrollTop||0,ledger=new Set([...pane.querySelectorAll('[data-flledger][open]')].map(e=>e.dataset.flledger));
+ const old=w._flAnchor||(pane.contains(document.activeElement)?document.activeElement.closest('button'):null);w._flAnchor=null;
+ const focus=pane.contains(old)&&old===document.activeElement;
+ const keys=old&&[...old.attributes].filter(a=>a.name.startsWith('data-fl')).map(a=>[a.name,a.value]);
+ const top=keys?.length?old.getBoundingClientRect().top-pane.getBoundingClientRect().top:null;
+ let h=`<button class="btn sm" data-flclose="1" style="float:right">✕</button><h3>🚩 편대 ${st().length}/${MAXF}</h3>`;
+ if(!opened())h+=lockHTML();
+ else{
+  h+=st().map(info).join('')||'<p><small>아직 편대가 없어요.</small></p>';
+  if(D)h+=formHTML();else if(st().length<MAXF)h+=s.inPort!=null?`<button class="btn main" data-flnew="1">➕ 새 편대 꾸리기</button>`:'<p><small>새 편대는 항구에서 꾸려요.</small></p>';
+ }
+ pane.innerHTML=h;paintCandidates(w);
+ for(const e of pane.querySelectorAll('[data-flledger]'))e.open=ledger.has(e.dataset.flledger);
+ pane.scrollTop=y;pane.scrollLeft=x;const list=pane.querySelector('.fltable');if(list)list.scrollTop=listY;
+ const next=keys?.length&&[...pane.querySelectorAll('button')].find(b=>keys.every(([k,v])=>b.getAttribute(k)===v));
+ if(next&&top!=null){pane.scrollTop+=next.getBoundingClientRect().top-pane.getBoundingClientRect().top-top;if(focus)next.focus({preventScroll:true});}
+}
 let D0=null;function close(){D=null;const w=document.querySelector('.flwin');if(w)w.remove();try{const s=S();const p=s.inPort!=null?JV.PORTS[s.inPort]:null;JV.playBgm(p&&JV.portMusic?JV.portMusic(p):(D0!=null?D0:s.sea));}catch(e){}}
 function line(){const s=S();if(!s||!s.fl||!s.fl.length)return '';return `<p>🚩 편대 ${s.fl.length}개 · 자금 ${J().NY(s.fl.reduce((a,f)=>a+f.fund,0))} · 지금까지 상납 ${J().NY(s.fl.reduce((a,f)=>a+f.paid,0))}</p>`;}
 function card(p){const s=S();return `<div class="pcard"><button class="btn sm main" data-flopen="1" style="float:right">🚩 편대</button><b>🚩 편대 자동 교역</b> <small>${opened()?(s.fl||[]).length+'/'+MAXF:'🔒 '+cond().filter(x=>x[1]>=x[2]).length+'/3'}</small></div>`;}
-document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-flslot],[data-flsort],[data-flap],[data-flopen],[data-flnew],[data-flout],[data-flauto],[data-fladd],[data-dkout],[data-dkin],[data-dkfl],[data-flw],[data-flx],[data-fls],[data-flr],[data-flm],[data-flgo],[data-flcancel],[data-flclose],[data-flf],[data-fld],[data-fldis]');if(!t||!S())return;e.stopPropagation();const d=t.dataset;try{J().sfx('ui_click',.4);}catch(x){}
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-flpage],[data-flslot],[data-flsort],[data-flap],[data-flopen],[data-flnew],[data-flout],[data-flauto],[data-fladd],[data-dkout],[data-dkin],[data-dkfl],[data-flw],[data-flx],[data-fls],[data-flr],[data-flm],[data-flgo],[data-flcancel],[data-flclose],[data-flf],[data-fld],[data-fldis]');if(!t||!S())return;e.stopPropagation();const d=t.dataset,w=t.closest('.flwin');if(w)w._flAnchor=t;try{J().sfx('ui_click',.4);}catch(x){}
  if(d.flopen)return win();if(d.flclose)return close();if(d.flnew)return form();if(d.flcancel){D=null;return win();}if(d.flgo)return make(d.flgo);if(d.fldis!=null&&d.fldis!=='')return dispatch(+d.fldis);
  if(d.flf){const [k,v]=d.flf.split(':');return addFund(+k,+v);}if(d.flout){const [k,v]=d.flout.split(':');return takeOut(+k,v);}if(d.flauto){const f=st()[+d.flauto];f.auto=f.auto?0:1;f.last=S().day;return win();}if(d.fladd){const [k,i]=d.fladd.split(':').map(Number);return addShip(k,i);}
  if(d.dkout!=null&&d.dkout!==''){return dockOut(+d.dkout);}if(d.dkin!=null&&d.dkin!==''){return dockIn(+d.dkin);}if(d.dkfl){const [i,k]=d.dkfl.split(':').map(Number);addShip(k,i,1);return;}if(d.fld)return disband(+d.fld);if(!D)return;
- if(d.flslot!=null&&d.flslot!==''){D.slot=+d.flslot;return win();}
- if(d.flsort){const [i,c]=d.flsort.split(':');D.sort=D.sort||{};D.sort[+i]=c;return win();}
- if(d.flap){const [w,i0]=d.flap.split(':');const i=+i0;if(i===0)D.ld=w;else D.sb[i-1]=w;D.slot=null;return win();}
+ if(d.flpage){D.page=(D.page||0)+Number(d.flpage);return paintCandidates(w,true);}
+ if(d.flslot!=null&&d.flslot!==''){D.slot=+d.flslot;D.page=0;return win();}
+ if(d.flsort){const [i,c]=d.flsort.split(':');D.sort=D.sort||{};D.sort[+i]=c;D.page=0;return win();}
+ if(d.flap){const [w,i0]=d.flap.split(':');const i=+i0;if(i===0)D.ld=w;else D.sb[i-1]=w;D.slot=i;return win();}
  if(d.flw){const w=d.flw;const i=!D.ld?0:!D.sb[0]?1:!D.sb[1]?2:0;if(i===0)D.ld=w;else D.sb[i-1]=w;return win();}
  if(d.flx){const i=+d.flx;if(i===0)D.ld=null;else D.sb[i-1]=null;return win();}
  if(d.fls){const i=d.fls;const k=D.sh.indexOf(i);if(k>=0)D.sh.splice(k,1);else D.sh.push(i);return win();}
@@ -4130,7 +4167,7 @@ document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest
  if(d.flm){D.fund=+d.flm;return win();}},true);
 const css=document.createElement('style');css.textContent=`.flwin{position:fixed;inset:0;z-index:60;background:rgba(20,14,6,.55);display:flex;align-items:center;justify-content:center}
 .flin{background:#f4ead2;border:2px solid #6b4b23;border-radius:12px;max-width:min(720px,96vw);max-height:92vh;overflow:auto;padding:10px 12px;box-shadow:0 6px 30px #0008}
-.flc .flf{align-items:center;gap:4px;margin:4px 0}.flc .flf img{width:38px;height:38px;border-radius:6px;object-fit:cover;border:1px solid #8a6a3a}
+.fltable{max-height:min(174px,36vh);overflow:auto;overscroll-behavior:contain}.fltable th{position:sticky;top:0;background:#f4ead2;z-index:1}.fltable td,.fltable th{padding:2px 4px;white-space:nowrap}.flpage{justify-content:center}.fllook{align-items:center}.fllook input{width:min(145px,38vw);max-width:100%;font:inherit}.flc .flf{align-items:center;gap:4px;margin:4px 0}.flc .flf img{width:38px;height:38px;border-radius:6px;object-fit:cover;border:1px solid #8a6a3a}
 .flnum{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px}.flps{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.flp{flex:1 1 150px;border:1px dashed #8a6a3a;border-radius:8px;padding:4px}
 .flp img{width:32px;height:32px;border-radius:5px;object-fit:cover;vertical-align:middle;margin-right:4px}.flch{display:flex;flex-wrap:wrap;gap:3px;margin:2px 0 6px}.dkr{display:inline-flex;flex-wrap:wrap;gap:3px;align-items:center;border:1px dashed #8a6a3a;border-radius:6px;padding:2px 4px}
 @media (max-height:420px){.flin{max-height:96vh;padding:6px 8px}.flc .flf img{width:30px;height:30px}}`;document.head.appendChild(css);
