@@ -48,18 +48,18 @@
    if(!experienced())return [];
    const places=ports([home(),by('리스본'),...j().PORTS.filter(p=>p.region===15)]).filter(known);
    const target=places.find(p=>!window.JVLANG?.locked(p));
-   return [{cat:'story',ico:'🧭',title:h(title()),step:'시작 전',goal:'항구에서 「세계 해도 이야기 시작」을 고르세요.',go:target?[target.i]:[],state:target?'go':'on',note:target?h(target.ko)+' 또는 주인공의 출발 항구에서 시작할 수 있어요.':'주인공의 출발 항구, 리스본 또는 지중해 항구에서 이야기해요.',act:target?{pi:target.i,tab:'main'}:null}];
+   return [{cat:'story',ico:'🧭',title:h(title()),step:'시작 전',goal:'항구에서 「세계 해도 이야기 시작」을 고르세요.',go:target?[target.i]:[],state:target?'go':'on',note:target?h(target.ko)+' 또는 주인공의 출발 항구에서 시작할 수 있어요.':'주인공의 출발 항구, 리스본 또는 지중해 항구에서 이야기해요.',act:target?{pi:target.i,tab:'main',sceneButton:'[data-global-quest="opening"]'}:null}];
   }
   const left=todo(st);
   if(!left.length){
    const all=finishPorts(st),pick=all.find(known);
-   return [{cat:'story',ico:'🧭',title:h(title()),step:`${d.milestones.length}/${d.milestones.length}`,goal:'모든 기록을 모았어요. 항구에서 해도를 완성하세요.',go:all.filter(known).map(p=>p.i),state:pick?'go':'on',note:all.length?`${names(all)} 중 한 곳의 항구 화면에서 마칠 수 있어요.`:'출발한 항구로 돌아가세요.',act:pick?{pi:pick.i,tab:'main'}:null}];
+   return [{cat:'story',ico:'🧭',title:h(title()),step:`${d.milestones.length}/${d.milestones.length}`,goal:'모든 기록을 모았어요. 항구에서 해도를 완성하세요.',go:all.filter(known).map(p=>p.i),state:pick?'go':'on',note:all.length?`${names(all)} 중 한 곳의 항구 화면에서 마칠 수 있어요.`:'출발한 항구로 돌아가세요.',act:pick?{pi:pick.i,tab:'main',sceneButton:'[data-global-quest="ending"]'}:null}];
   }
   return left.map(m=>{
    const all=ports((m.ports||[]).map(by)),visited=all.filter(known),list=visited.filter(p=>!window.JVLANG?.locked(p)),pick=list.find(p=>p.i===s().inPort)||list[0];
    return {cat:'story',ico:'🧭',title:`${h(title())} · ${h(m.title)}`,step:`${count(st)}/${d.milestones.length}`,
     goal:h(m.hint||'항구에서 항해 기록을 모아요.'),go:list.map(p=>p.i),state:pick?'go':'need',
-    note:`${names(all)} 중 한 곳을 방문하세요.${pick?'':' 지나갈 항로를 열고 말이 통하는 동료를 확인하세요.'}`,act:pick?{pi:pick.i,tab:'main'}:null};
+    note:`${names(all)} 중 한 곳을 방문하세요.${pick?'':' 지나갈 항로를 열고 말이 통하는 동료를 확인하세요.'}`,act:pick?{pi:pick.i,tab:'main',sceneButton:`[data-global-quest="${CSS.escape(m.id)}"]`}:null};
   });
  }
  function completed(){

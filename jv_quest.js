@@ -97,13 +97,14 @@ function ask(qid,pi){const Q=st(),q=Q.act.find(a=>a.id===qid),p=port(pi),s=S();i
 // ---------- 항구 도착 ----------
 function bgPort(p){const k='port_'+J().portKey(p);if(window.JVSTORY&&!JVSTORY.BG[k])JVSTORY.BG[k]=['ports/jv_port_'+J().portKey(p),'brightness(.85)'];return k;}
 function scene(p,steps,chars,done){if(window.JVSTORY)JVSTORY.dyn({bg:bgPort(p),s:steps},chars||{},done||(()=>{}));else{toast(steps.filter(x=>typeof x==='string').join('<br>'),4000);done&&done();}}
-function onPort(pi){if(!S())return;if(window.JVSTORY&&JVSTORY.running){setTimeout(()=>{if(S().inPort===pi)onPort(pi);},800);return;}checkDue();const Q=st(),p=port(pi),hero=S().hero;storyStart();starterHunt(p);
+function onPort(pi,only=null){if(!S())return;if(window.JVSTORY&&JVSTORY.running){setTimeout(()=>{if(S().inPort===pi)onPort(pi,only);},800);return;}checkDue();const Q=st(),p=port(pi),hero=S().hero;storyStart();starterHunt(p);
  for(const q of Q.act){
+  if(only!=null&&(q.id!==only||q.due&&q.due<today()))continue;
   if(q.kind==='story'){const stp=STORY[q.hero][q.k];if(stp&&stp.port===p.ko){storyStep(q,p);return;}continue;}
   if(q.known&&q.known[pi]==='d'){delete q.known[pi];const chars=twChar(p);const id='tw_'+twOf(p)[0];
    scene(p,[`${p.ko}. 소문을 듣고 찾아왔지만……`,[id,q.kind==='hunt'?`${q.name}요? 여기 바다엔 그런 배가 안 나타났어요. 누가 잘못 들었나 봐요.`:`${q.look}…… 그 사람은 생선 장수 아저씨예요. 찾는 사람이 아닐 거예요.`],[hero+':w','헛걸음했군. 다른 데서 다시 물어봐야겠다.']],chars,()=>{toast('❌ 잘못된 소문이었어요. 다른 주막에서 다시 수소문해 보세요',3000);J().autosave();});return;}
   if(q.kind==='bounty'&&q.state==='go'&&q.route[q.k]===pi&&q.known[pi]==='t'){bountyStep(q,p);return;}
-  if(q.kind==='hunt'&&q.state==='go'&&q.near===pi&&q.known?.[pi]==='t')setTimeout(()=>{if(S()?.inPort===pi)toast('⚠ 「'+q.name+'」은 부두 앞바다에 있어요. 출항해서 표식이 붙은 함대를 누르세요.',3800);},900);
+  if(q.kind==='hunt'&&q.state==='go'&&q.near===pi&&q.known?.[pi]==='t')setTimeout(()=>{if(S()?.inPort===pi)toast('⚠ 「'+q.name+'」은 부두 앞바다에 있어요. 항해일지에서 이 의뢰를 누르면 함대까지 가요.',3800);},900);
    if((q.kind==='bounty'||q.kind==='hunt')&&q.state==='ret'&&q.from===pi){setTimeout(()=>toast(`📜 「${q.title}」 — 조합 탭에서 보고하세요`,2600),900);}
   if(q.kind==='deliver'&&q.from===pi&&((S().cargo[q.g]||{}).n||0)>=q.n){setTimeout(()=>toast(`📦 ${q.g} ${q.n}개가 있어요 — 조합 탭에서 납품하세요`,2600),900);}}}
 function bountyStep(q,p){const hero=S().hero,last=q.k>=q.route.length-1,chars=twChar(p),id='tw_'+twOf(p)[0];
@@ -124,7 +125,7 @@ function huntFill(){const s=S();if(!s||s.inPort!=null||typeof npcs==='undefined'
   if(q.easy)foes=foes.map(x=>Object.assign({},x,{crew:Math.max(8,Math.round(x.crew*.6)),gun:Math.round(x.gun*.8),mel:Math.round(x.mel*.8)}));
   foes[0]={...foes[0],capt:q.name+' 선장'};const [lon,lat]=home,id=foes[0].id;
   npcs.push({k:'p',nat:'검은 닻',id,foes,lon,lat,head:0,spd:0,chase:0,paid:0,cool:0,qid:q.id,qname:q.name});
-  toast('⚠ '+p.ko+' 부두 앞바다에 「'+q.name+'」이 보여요. 바다 지도에서 표식이 붙은 함대를 누르세요.',3500);sfx('ui_warn',.6);}}
+  toast('⚠ '+p.ko+' 부두 앞바다에 「'+q.name+'」이 보여요. 「가까운 임무 함대」로 선택할 수 있어요.',3500);sfx('ui_warn',.6);}}
 function huntPosition(p,rid,id){const d=p.dock?.find(x=>x[0]===rid);if(!d)return null;
  const a=nearestSea(rid,d[1],d[2],6);if(!a)return null;const [x,y]=a,CB=compOf(rid),label=CB.lb[y*GW+x], choices=[];
  for(let dy=-8;dy<=8;dy++)for(let dx=-8;dx<=8;dx++){const i=x+dx,j=y+dy,dist=Math.hypot(dx,dy);if(dist<3||dist>8||!isSea(rid,i,j)||CB.lb[j*GW+i]!==label)continue;choices.push([i,j,Math.abs(dist-5)]);}
