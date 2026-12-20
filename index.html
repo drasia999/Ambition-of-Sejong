@@ -59,7 +59,15 @@ p{margin:6px 0;font-size:15px;line-height:1.55}
 #wind{width:104px;height:104px;background:#efe4c8e8;border:2px solid var(--ink);border-radius:50%}
 #hudB{position:fixed;left:50%;transform:translateX(-50%);bottom:max(6px,env(safe-area-inset-bottom));z-index:11;display:none;gap:4px}
 #hudB.on{display:flex}
-#bHuntTargets{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);min-height:44px;max-width:min(270px,90vw);inline-size:max-content;white-space:normal;padding:7px 12px;color:#fff7dd;background:#7c251b;border-color:#d59a62;box-shadow:0 2px 5px #21160e70}
+#seaControlsExtra{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;inline-size:max-content;max-width:90vw}
+#seaControlsExtra button{pointer-events:auto}
+#helmControl{display:flex;gap:6px;align-items:center;border:1px solid #b48c4d;border-radius:10px;background:#26211cee;padding:4px;color:#fff3d6}
+#helmControl[hidden]{display:none}
+#helmControl button{min-width:54px;min-height:44px;font-size:13px;touch-action:none;user-select:none}
+#helmControl button.held{background:#b07f37;color:#fff}
+#helmControl small{font-size:12px;max-width:80px;text-align:center;line-height:1.1}
+#bHelm[aria-pressed="true"]{background:#285b43;color:#fff6dd;border-color:#b39861}
+#bHuntTargets{min-height:44px;max-width:min(270px,90vw);inline-size:max-content;white-space:normal;padding:7px 12px;color:#fff7dd;background:#7c251b;border-color:#d59a62;box-shadow:0 2px 5px #21160e70}
 #bHuntTargets[hidden]{display:none}
 .quest-contact .pcard{box-sizing:border-box;width:min(420px,94vw);max-height:90dvh;overflow:auto}
 .quest-contact .btn{min-height:44px;white-space:normal}
@@ -290,7 +298,15 @@ addEventListener('scroll',close,true);addEventListener('resize',close);window.XP
 <div id="seaBadge"></div><div id="hud"><div class="hbox" id="hudL"></div><div id="hudTL"><button class="btn sm" id="bMenu">☰ 메뉴</button><button class="btn sm" id="bFollow" style="display:none">◎ 내 배로</button><button class="btn sm" id="bChar" title="인물">👤</button><button class="btn sm" data-jvlog="1" title="진행 중인 일">📜</button><button class="btn sm" id="bWare" data-ware="open" title="창고">📦</button><button class="btn sm" data-ware="find" title="물품 찾기">🔍</button><button class="btn sm" data-fs="1" title="전체화면 켜기·끄기">⛶</button><button class="btn sm" id="bWorld" title="세계지도" style="font-weight:700">🗺 세계지도</button><button class="btn sm" id="bAdv" title="교역 조언">💹</button></div></div>
 <div id="hudR"><canvas id="wind" width="168" height="168"></canvas></div>
 <div id="hudB">
-<button class="btn sm" id="bHuntTargets" type="button" hidden>⚔ 임무 함대</button>
+<div id="seaControlsExtra">
+ <button class="btn sm" id="bHuntTargets" type="button" hidden>⚔ 임무 함대</button>
+ <div id="helmControl" role="group" aria-label="수동 조타" hidden>
+  <button class="btn sm" id="bHelmLeft" type="button" aria-label="왼쪽으로 돌기" aria-keyshortcuts="ArrowLeft A">◀ 좌현</button>
+  <small id="helmStatus">자동 전진</small>
+  <button class="btn sm" id="bHelmRight" type="button" aria-label="오른쪽으로 돌기" aria-keyshortcuts="ArrowRight D">우현 ▶</button>
+ </div>
+</div>
+<button class="btn sm" id="bHelm" type="button" aria-keyshortcuts="H" aria-pressed="false" title="조타: 자동 전진 · 좌우 키로 방향 조정 (H)">⎈ 조타</button>
 <button class="btn sm" id="bPort" style="display:none">⚓ 입항</button>
 <button class="btn sm main" id="bFree" style="display:none" title="배가 걸려 못 움직일 때 가까운 넓은 바다로 옮겨요">⛵ 넓은 바다로</button>
 <button class="btn sm edge" id="edN" data-ed="0"></button><button class="btn sm edge" id="edE" data-ed="90"></button><button class="btn sm edge" id="edS" data-ed="180"></button><button class="btn sm edge" id="edW" data-ed="270"></button>
@@ -317,7 +333,7 @@ addEventListener('scroll',close,true);addEventListener('resize',close);window.XP
 <button class="btn sm" id="aVoyageFree" aria-pressed="false">보급·피로 소모 없음: 끔</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.39.35 · 2026-12-20</div>
+<div id="ver">v0.39.36 · 2026-12-20</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -779,11 +795,50 @@ function autosave(){
 function slotInfo(k){try{const o=JSON.parse(localStorage.getItem(k));if(!o)return '비어 있음';const h=HEROES.find(x=>x.id===o.hero);return `${h?h.ko:''} · ${dateStr(o.day)} · ${REG[o.sea].ko}`;}catch(e){return '비어 있음';}}
 // ---------- sea ----------
 let path=null, target=null, keys={}, nearPort=null, dayAcc=0, farWait=null;
+let helmOwner=null;
+const helmTouches=new Map();
+function helmCanMove(){
+ return !!(S&&scene==='sea'&&S.inPort==null&&!document.hidden&&!seaMenuOn()&&!evBusy()&&!portEvents.live&&!battleVoyage&&!window.JVCINE?.isPlaying?.()&&!document.querySelector('.encw,.fdpop,.jv-hamlet,.voyage-resume,.jvh-dialog[open]'));
+}
+function helmPaint(){
+ const on=!!S&&helmOwner===S;
+ $('bHelm').setAttribute('aria-pressed',String(on));
+ $('bHelm').textContent=on?'⎈ 조타 중':'⎈ 조타';
+ $('helmControl').hidden=!on;
+ $('helmStatus').textContent=seaHold?'일시정지':'자동 전진';
+ for(const [id,dir] of [['bHelmLeft','left'],['bHelmRight','right']])$(id).classList.toggle('held',Array.from(helmTouches.values()).includes(dir)||on&&!!keys[dir]);
+}
+function helmOff(){
+ if(helmOwner&&helmOwner===S)S.spd=0;
+ helmOwner=null;helmTouches.clear();helmPaint();
+}
+function helmToggle(){
+ if(!helmCanMove())return;
+ if(helmOwner===S){helmOff();keys={};return;}
+ stopOceanOrder();window._jvGo=null;window._jvVia=null;keys={};seaHold=false;$('holdB').style.display='none';
+ helmOwner=S;helmPaint();updHud();
+}
+function helmInput(){
+ if(helmOwner!==S)return keys;
+ const dirs=Array.from(helmTouches.values());
+ return {left:!!keys.left||dirs.includes('left'),right:!!keys.right||dirs.includes('right'),up:true};
+}
+function bindHelm(){
+ $('bHelm').onclick=helmToggle;
+ for(const [id,dir] of [['bHelmLeft','left'],['bHelmRight','right']]){
+  const b=$(id);
+  b.onpointerdown=e=>{if(e.button!==0||helmOwner!==S||!helmCanMove()||seaHold)return;e.preventDefault();helmTouches.set(e.pointerId,dir);try{b.setPointerCapture(e.pointerId);}catch(_){}helmPaint();};
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(type,e=>{helmTouches.delete(e.pointerId);helmPaint();});
+  b.onclick=e=>{if(e.detail||helmOwner!==S||!helmCanMove()||seaHold)return;S.head=(S.head+(dir==='left'?-12:12)+360)%360;};
+ }
+ addEventListener('blur',()=>{keys={};if(helmOwner)helmOff();});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){keys={};if(helmOwner)helmOff();}});
+}
 function clearOceanPath(){path=null;target=null;S.out=null;pursue=null;farWait=null;}
 function clearChartMovement(){clearOceanPath();S.auto=null;}
 function cancelChart(){window.JVCONT?.stop();window.JVGLOBAL?.cancel(S);farWait=null;}
-function stopOceanOrder(msg){huntRoute=null;cancelChart();clearOceanPath();S.auto=null;amWaiting=null;delete S.routePlan;if(msg)toast(msg,2600);autosave();}
-function startSea(keep){scene='sea';worldOn=false;if(!keep)cam.free=false;$('bFollow').style.display=cam.free?'':'none';hideScr();['hud','hudR','hudB'].forEach(i=>$(i).classList.add('on'));img(MAPF(REG[S.sea]));playBgm(S.sea);if(!keep)path=null;updHud();updEdges();setTimeout(seaFix,0);}
+function stopOceanOrder(msg){if(helmOwner)helmOff();huntRoute=null;cancelChart();clearOceanPath();S.auto=null;amWaiting=null;delete S.routePlan;if(msg)toast(msg,2600);autosave();}
+function startSea(keep){if(helmOwner&&helmOwner!==S)helmOff();scene='sea';worldOn=false;if(!keep)cam.free=false;$('bFollow').style.display=cam.free?'':'none';hideScr();['hud','hudR','hudB'].forEach(i=>$(i).classList.add('on'));img(MAPF(REG[S.sea]));playBgm(S.sea);if(!keep)path=null;updHud();updEdges();setTimeout(seaFix,0);}
 // 뭍에 끼임 막기 (J 12-19 「둔문 입항하면 지도가 바뀌며 내륙에 끼임」): 바다로 나왔는데 배 자리가 뭍이면, 가까운 항구 부두 칸(이 바다)으로, 없으면 끼임 탈출
 function toDock(q){S.sea=q.region;const d=q.dock&&q.dock.find(d=>d[0]===q.region);if(d){const [lo,la]=fromGrid(q.region,d[1]+.5,d[2]+.5);S.lon=lo;S.lat=la;}else{S.lon=q.lon;S.lat=q.lat;}}
 function seaFix(){if(!S||S.inPort!=null||scene!=='sea'||S.oceanFree||S.oceanRun)return;const pos=window.JVCONT?.position(S);if(pos===true)return;if(pos==='pending'){setTimeout(seaFix,150);return;}const [gx,gy]=toGrid(S.sea,S.lon,S.lat);if(isSea(S.sea,gx,gy))return;let best=null,bd=8;for(const p of PORTS){const d=p.dock&&p.dock.find(d=>d[0]===S.sea);if(!d)continue;const dd=Math.hypot(d[1]+.5-gx,d[2]+.5-gy);if(dd<bd&&isSea(S.sea,d[1],d[2])){bd=dd;best=d;}}
@@ -791,7 +846,7 @@ function seaFix(){if(!S||S.inPort!=null||scene!=='sea'||S.oceanFree||S.oceanRun)
 // 메뉴·인물 창을 닫고 바다로: 가던 길 유지, 그새 항구에 닿았으면 항구 화면
 function backSea(){if(S&&S.inPort!=null)return portUI(curTab);startSea(true);}
 function seaMenuOn(){return [...document.querySelectorAll('.scr.on')].length>0;}
-function stopSea(){['hud','hudR','hudB'].forEach(i=>$(i).classList.remove('on'));document.querySelectorAll('.edge').forEach(b=>b.classList.remove('on'));}
+function stopSea(){if(helmOwner)helmOff();['hud','hudR','hudB'].forEach(i=>$(i).classList.remove('on'));document.querySelectorAll('.edge').forEach(b=>b.classList.remove('on'));}
 function autoCourse(rid,lo,la,gx,gy){
  const src=toGrid(rid,lo,la),s=nearestSea(rid,Math.floor(src[0]),Math.floor(src[1]),6),t=nearestSea(rid,gx,gy,6);
  if(!s||!t)return null;
@@ -903,18 +958,18 @@ function subCheck(){if(!S||S.inPort!=null)return;if(subHold!=null&&!inBox(subHol
  for(const [sb,pa] of SUBR){if(S.sea!==pa||sb===subHold||!S.open.includes(sb)||!inBox(sb,S.lon,S.lat,.08))continue;if(S.auto){const q=PORTS[S.auto.pi];if(!q||!q.dock.some(d=>d[0]===sb))continue;}
   const [gx,gy]=toGrid(sb,S.lon,S.lat);if(isSea(sb,Math.floor(gx),Math.floor(gy))){enterRegion(sb);return;}}}
 let stormT=0,ambT=6;
-function stepSea(dt){if(S.inPort!=null||farWait?.state===S)return;if(farWait)farWait=null;if(stormT>0){stormT-=dt;if(stormT<=0)playBgm(S.sea);}ambT-=dt;if(ambT<=0){ambT=7+Math.random()*9;sfx(['sea_waves','sea_creak','sea_waves','sea_gulls'][(Math.random()*4)|0],.35);}const ship=FS();const r=REG[S.sea];
+function stepSea(dt){if(S.inPort!=null||farWait?.state===S)return;if(helmOwner===S&&(!helmCanMove()||seaHold)){S.spd=0;return;}const steer=helmInput();if(farWait)farWait=null;if(stormT>0){stormT-=dt;if(stormT<=0)playBgm(S.sea);}ambT-=dt;if(ambT<=0){ambT=7+Math.random()*9;sfx(['sea_waves','sea_creak','sea_waves','sea_gulls'][(Math.random()*4)|0],.35);}const ship=FS();const r=REG[S.sea];
  if(window.JVGLOBAL){const base=degPerDay(ship)*crewF(ship,S.crew)*fatSpd(),wind=windAt(S.sea,S.day),speedAt=head=>base*speedFactor(head,wind,ship);
-  if(JVGLOBAL.tick(S,dt,keys,speedAt(S.head),20+ship.turn*12,speedAt,!!ship.sailRigs))return;}
+  if(JVGLOBAL.tick(S,dt,steer,speedAt(S.head),20+ship.turn*12,speedAt,!!ship.sailRigs))return;}
  npcFill();if(tickHuntRoute())return;npcStep(dt);pursueStep(dt);flNear();subCheck();if(S.sea!==r.id)return;
  if(!S.yeoui&&S.sea===1&&!S.dkHint&&Math.hypot((S.lon-DOKDO[0])*r.c,S.lat-DOKDO[1])<1.2){S.dkHint=1;toast('🪨 수평선에 갈매기만 사는 두 바위섬이 보여요<br><small>가까이 가서 내 배를 누르고 「🔍 주변 조사」를 해 보세요</small>',4200);sfx('sea_gulls',.7);}
  // time
  dayAcc+=dt;while(dayAcc>=10){dayAcc-=10;newDay();if(S.inPort!=null)return;}
- if(S.auto&&!path&&S.out==null&&!(keys.left||keys.right||keys.up))autoStep();
- if(window.JVCONT?.guide()){if(keys.left||keys.right||keys.up){window._jvGo=null;huntRoute=null;cancelChart();}else if(!S.mut){const air=windAt(S.sea,S.day);const speed=degPerDay(ship)*crewF(ship,S.crew)*fatSpd()*speedFactor(S.head,air,ship);S.spd=speed;window.JVCONT.drive(S,speed/10*dt);return;}else{S.spd=0;return;}}
+ if(S.auto&&!path&&S.out==null&&!(steer.left||steer.right||steer.up))autoStep();
+ if(window.JVCONT?.guide()){if(steer.left||steer.right||steer.up){window._jvGo=null;huntRoute=null;cancelChart();}else if(!S.mut){const air=windAt(S.sea,S.day);const speed=degPerDay(ship)*crewF(ship,S.crew)*fatSpd()*speedFactor(S.head,air,ship);S.spd=speed;window.JVCONT.drive(S,speed/10*dt);return;}else{S.spd=0;return;}}
  // steering
  let want=null,moving=false;
- if(keys.left||keys.right||keys.up){huntRoute=null;window._jvGo=null;path=null;S.out=null;S.auto=null;pursue=null;if(keys.left)S.head-=dt*(20+ship.turn*12);if(keys.right)S.head+=dt*(20+ship.turn*12);moving=keys.up;}
+ if(steer.left||steer.right||steer.up){huntRoute=null;window._jvGo=null;path=null;S.out=null;S.auto=null;pursue=null;if(steer.left)S.head-=dt*(20+ship.turn*12);if(steer.right)S.head+=dt*(20+ship.turn*12);moving=steer.up;}
  else if(path&&path.length){const [tl,ta]=path[0];const dx=(tl-S.lon)*r.c,dy=ta-S.lat;const dist=Math.hypot(dx,dy);
   const cell=(r.bbox[3]-r.bbox[1])/GH;if(dist<cell*(path.length>1?.6:1)){path.shift();if(!path.length){path=null;if(target&&target.portI!=null){const pi=target.portI;target=null;enterPort(pi);return;}if(target&&target.exit!=null){S.out=target.exit;target=null;}}}
   else{want=(Math.atan2(dx,dy)*180/Math.PI+360)%360;let d=((want-S.head+540)%360)-180;const tr=dt*(30+ship.turn*15);S.head+=Math.abs(d)<tr?d:Math.sign(d)*tr;moving=Math.abs(d)<100;S.align=Math.max(.15,Math.cos(d*Math.PI/180));}}
@@ -1032,7 +1087,7 @@ function famFoes(n,foes){if(!n||!foes[0])return foes;const cp=npcCap(n),person=c
 // 원래 목적지는 전투 화면을 열기 전에 캡처하고, 바다로 돌아올 때만 물어요.
 let battleVoyage=null;
 function captureBattleVoyage(){const pi=S.auto?.pi??(path?.length?target?.portI:null);return Number.isInteger(pi)&&PORTS[pi]?{pi,auto:S.auto?.pi===pi,nav:S.auto?.amLeg?{...S.auto,amReserve:S.auto.amReserve?{...S.auto.amReserve}:null}:null}:pursue?.trip||null;}
-function stopVoyageForBattle(){path=null;target=null;S.auto=null;S.out=null;pursue=null;S.spd=0;}
+function stopVoyageForBattle(){if(helmOwner)helmOff();path=null;target=null;S.auto=null;S.out=null;pursue=null;S.spd=0;}
 function startSeaBattle(opt,trip){const state=S;stopVoyageForBattle();JVNAV.start({...opt,onDone:(res,rr)=>{if(S===state)navDone(res,rr,trip);}});}
 function quickSeaBattle(opt,trip){
  const state=S;cancelChart();stopVoyageForBattle();
@@ -1094,7 +1149,7 @@ function piratePassDays(n,days){
  if(!normalRaid(n)||!merchantFleet())return;
  const p=S.pirPass??={};p[S.sea]=Math.max(p[S.sea]||0,S.day+days);
 }
-let encNpc=null;function encounter(force,npc){if(!window.JVNAV||JVNAV.B||document.querySelector('.encw')||S.inPort!=null)return;const trip=captureBattleVoyage();encNpc=npc||null;const raw=npc?famFoes(npc,npc.foes):mkFoes(S.sea,null,1);const foes=trimMerchantRaid(normalRaid(npc)?softFoes(raw):raw,npc),opt=pirateOptions(foes,npc),{tc,esc,enemy:es}=opt;path=null;target=null;S.auto=null;
+let encNpc=null;function encounter(force,npc){if(!window.JVNAV||JVNAV.B||document.querySelector('.encw')||S.inPort!=null)return;if(helmOwner)helmOff();const trip=captureBattleVoyage();encNpc=npc||null;const raw=npc?famFoes(npc,npc.foes):mkFoes(S.sea,null,1);const foes=trimMerchantRaid(normalRaid(npc)?softFoes(raw):raw,npc),opt=pirateOptions(foes,npc),{tc,esc,enemy:es}=opt;path=null;target=null;S.auto=null;
  sfx('ui_warn');sfx('melee_drum',.6);
  const firstOnMiss=opt.trading&&opt.nav.v>=53?'p':'e';
  const risk=JVNAV.seaRiskHTML({foes},esc,firstOnMiss);
@@ -1940,7 +1995,7 @@ function portEvents(pi){let bl=document.getElementById('evblock');if(!bl){bl=doc
   if(i===steps.length&&typeof r==='string'&&!seen.has(r)&&seen.size<4){seen.add(r);i--;} // 같은 항구 이야기 더 있으면 앞 것이 끝난 뒤 하나씩 (같은 단계 되풀이는 안 함)
   setTimeout(next,350);};
  setTimeout(next,120);setTimeout(()=>{if(!evBusy()&&i>=steps.length)stop();},8000);}
-function enterPort(pi,silent,adminJump=false){const dst=PORTS[pi];
+function enterPort(pi,silent,adminJump=false){if(helmOwner)helmOff();const dst=PORTS[pi];
  if(!silent&&!adminJump&&huntRoute?.state===S&&huntRoute.pi===pi&&S.auto?.pi===pi&&tickHuntRoute(true))return;
  huntRoute=null;
  if(!silent&&window.JVHAMLET?.listed(dst)){if(canDockHere(dst)){itineraryArrival(pi);path=null;target=null;S.auto=null;S.out=null;S.spd=0;}JVHAMLET.supplyPort(dst);return;}
@@ -2568,7 +2623,7 @@ function itineraryCard(){
  if(!q||!next)return '';
  return '<section class="pcard"><b>경유 자동 항해 · '+plainPortText(q.ko)+'</b><p>다음 항구: '+plainPortText(next.ko)+'</p><button class="btn sm" data-itinerary="go">다음 구간 출항</button><button class="btn sm" data-itinerary="stop">경유 항해 취소</button></section>';
 }
-function autoGo(pi,onItinerary=false,questHunt=null){huntRoute=null;if(!onItinerary)endItinerary();const q=PORTS[pi];if(!q||S.inPort===pi)return;
+function autoGo(pi,onItinerary=false,questHunt=null){if(helmOwner)helmOff();huntRoute=null;if(!onItinerary)endItinerary();const q=PORTS[pi];if(!q||S.inPort===pi)return;
  const from=amRouteFrom(),baseLeg=amRouteLeg(from,q),block=amGate(from,q);if(block){toast(block);return;}
  const quote=fixedExpeditionLeg(baseLeg)?voyagePreview(q):null,leg=quote?.leg??baseLeg;if(quote&&!quote.ok){toast(expeditionSupplyWarning(leg));return;}
  if(S.oceanRun||S.oceanTarget||window.JVCONT?.guide())stopOceanOrder();
@@ -2736,7 +2791,7 @@ function autoHud(){
 }
 function pauseSea(){
  if(scene!=='sea'||!S||S.inPort!=null||battleVoyage||document.querySelector('.awask')||window.JVNAV?.B)return;
- seaHold=!seaHold;$('holdB').style.display=seaHold?'':'none';sfx('ui_click',.5);updHud();
+ seaHold=!seaHold;if(helmOwner)helmPaint();$('holdB').style.display=seaHold?'':'none';sfx('ui_click',.5);updHud();
 }
 function seaPauseBtn(){
  return S.inPort==null?`<button class="btn sm" data-seapause="1" aria-pressed="${seaHold}" style="min-height:28px;margin:0">${seaHold?'계속 항해':'일시정지'}</button>`:'';
@@ -2996,7 +3051,7 @@ cv.addEventListener('pointercancel',e=>{pts.delete(e.pointerId);dragging=false;p
 cv.addEventListener('pointerup',e=>{cv.style.cursor='';const wasDrag=dragging;dragging=false;const wasPinch=pts.size>1||pinch0;pts.delete(e.pointerId);if(wasDrag)return;if(pts.size===0)pinch0&&(pinch0=null);if(wasPinch||!downAt||scene!=='sea'||!S||S.inPort!=null)return;if(Math.hypot(e.clientX-downAt.x,e.clientY-downAt.y)>12)return;
  if(window.JVCONT?.status()?.frame?.overview){chartPortPick(window.JVCONT.marks(),e.clientX,e.clientY,13);return;}
  const IW=1672,IH=941;const mx=(e.clientX+cam.x)/cam.s,my=(e.clientY+cam.y)/cam.sy;const gx=mx/IW*GW,gy=my/IH*GH;
- if(S.oceanFree||S.oceanRun){const marked=window.JVSEAPORTS?.hit(window.JVCONT?.marks()||[],e.clientX,e.clientY,15)?.p;if(marked&&knownP(marked)){if(S.oceanRun)stopOceanOrder();awAsk(marked);return;}const g=window.JVCONT?.status()?.frame;const lo=g?g.pos[0]+(e.clientX-CW/2)/g.scale:fromGrid(S.sea,gx,gy)[0],la=g?g.pos[1]-(e.clientY-CH/2)/g.scale:fromGrid(S.sea,gx,gy)[1];if(sailGibraltar(gibraltarDestination(lo,la)))return;if(S.oceanRun)stopOceanOrder();if(resumeMedCoast(lo,la))return;window.JVGLOBAL?.setTarget(S,lo,la);return;}
+ if(S.oceanFree||S.oceanRun){const marked=window.JVSEAPORTS?.hit(window.JVCONT?.marks()||[],e.clientX,e.clientY,15)?.p;if(marked&&knownP(marked)){if(S.oceanRun)stopOceanOrder();awAsk(marked);return;}const g=window.JVCONT?.status()?.frame;const lo=g?g.pos[0]+(e.clientX-CW/2)/g.scale:fromGrid(S.sea,gx,gy)[0],la=g?g.pos[1]-(e.clientY-CH/2)/g.scale:fromGrid(S.sea,gx,gy)[1];if(helmOwner)helmOff();if(sailGibraltar(gibraltarDestination(lo,la)))return;if(S.oceanRun)stopOceanOrder();if(resumeMedCoast(lo,la))return;window.JVGLOBAL?.setTarget(S,lo,la);return;}
  const missions=chartMissionShips(e.clientX,e.clientY,e.pointerType==='touch'?37:25);
  if(missions.length){
   const mark=window.JVSEAPORTS?.hit(window.JVCONT?.marks()||[],e.clientX,e.clientY,19)?.p;
@@ -3011,7 +3066,7 @@ cv.addEventListener('pointerup',e=>{cv.style.cursor='';const wasDrag=dragging;dr
  if(hit&&gibraltarDestination(hit.lon,hit.lat,hit)){if(!S.open.includes(hit.region)){warnSeaGate(hit.region);return;}awAsk(hit);return;}
  if(hit&&hit.dock.some(d=>d[0]===S.sea)){awAsk(hit,{mode:canDockHere(hit)?'dock':'manual'});return;}
  if(window.JVCONT&&hit&&knownP(hit)){awAsk(hit);return;}
- if(sailGibraltar(gibraltarDestination(...fromGrid(S.sea,gx,gy))))return;
+ if(helmOwner)helmOff();if(sailGibraltar(gibraltarDestination(...fromGrid(S.sea,gx,gy))))return;
  huntRoute=null;window._jvGo=null;cancelChart();if(pursue){pursue=null;toast('추격을 그만뒀어요',1200);}
  if(S.auto){S.auto=null;endItinerary();toast('자동 항해를 그만뒀어요',1200);}
  if(window.JVCONT&&(gx<0||gy<0||gx>=GW||gy>=GH)){const out=[[0,-gy],[90,gx-GW],[180,gy-GH],[270,-gx]].sort((a,b)=>b[1]-a[1])[0];goEdge(out[0]);return;}
@@ -3019,7 +3074,7 @@ cv.addEventListener('pointerup',e=>{cv.style.cursor='';const wasDrag=dragging;dr
 cv.addEventListener('wheel',e=>{if(!S||scene!=='sea'||S.inPort!=null||seaMenuOn()||!e.deltaY)return;setSeaZoom(zoom*(e.deltaY<0?1.18:1/1.18));e.preventDefault();},{passive:false});
 function josaRo(w){const c=w.replace(/\(.*\)/,'').trim().slice(-1).charCodeAt(0)-44032;if(c<0||c>11171)return '로';const jong=c%28;return (jong===0||jong===8)?'로':'으로';}
 const KM={ArrowLeft:'left',a:'left',A:'left',ArrowRight:'right',d:'right',D:'right',ArrowUp:'up',w:'up',W:'up'};
-addEventListener('keydown',e=>{if(battleVoyage||document.querySelector('.voy-ask,.goask,.jvh-dialog[open]'))return;if(KM[e.key]){if(S?.routePlan&&S.inPort==null&&scene==='sea')stopOceanOrder();keys[KM[e.key]]=true;e.preventDefault();}if(e.key===' '&&scene==='sea'&&S&&S.inPort==null&&!document.querySelector('.awask')&&!(window.JVNAV&&JVNAV.B)){e.preventDefault();pauseSea();}if((e.key==='m'||e.key==='M')&&!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&scene==='sea'&&S?.inPort==null&&S&&!seaMenuOn()&&!document.querySelector('.awask')&&!e.target?.closest?.('input,textarea,select,[contenteditable]'))openWorld();if(e.key==='Enter'&&nearPort&&scene==='sea'&&!seaMenuOn()&&canDockHere(nearPort))enterPort(nearPort.i);});
+addEventListener('keydown',e=>{if(battleVoyage||document.querySelector('.voy-ask,.goask,.jvh-dialog[open]'))return;const typing=e.isComposing||e.ctrlKey||e.altKey||e.metaKey||e.target?.closest?.('input,textarea,select,[contenteditable]');if(!typing&&e.code==='KeyH'&&!e.repeat&&helmCanMove()){e.preventDefault();helmToggle();return;}if(!typing&&KM[e.key]&&helmCanMove()){if(S.routePlan)stopOceanOrder();keys[KM[e.key]]=true;if(helmOwner)helmPaint();e.preventDefault();}if(e.key===' '&&scene==='sea'&&S&&S.inPort==null&&!document.querySelector('.awask')&&!(window.JVNAV&&JVNAV.B)){e.preventDefault();pauseSea();}if((e.key==='m'||e.key==='M')&&!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&scene==='sea'&&S?.inPort==null&&S&&!seaMenuOn()&&!document.querySelector('.awask')&&!e.target?.closest?.('input,textarea,select,[contenteditable]'))openWorld();if(e.key==='Enter'&&nearPort&&scene==='sea'&&!seaMenuOn()&&canDockHere(nearPort))enterPort(nearPort.i);});
 addEventListener('keydown',e=>{
  if(e.code!=='KeyF'&&e.key!=='f'&&e.key!=='F')return;
  if(e.defaultPrevented||e.repeat||e.isComposing||e.ctrlKey||e.metaKey||e.altKey||e.target?.closest?.('input,textarea,select,[contenteditable]'))return;
@@ -3029,12 +3084,13 @@ addEventListener('keydown',e=>{
  document.querySelector('.svw')?.remove();
  doSurvey();
 });
-addEventListener('keyup',e=>{if(KM[e.key])keys[KM[e.key]]=false;});
+addEventListener('keyup',e=>{if(KM[e.key]){keys[KM[e.key]]=false;if(helmOwner)helmPaint();}});
+bindHelm();
 $('hudL').addEventListener('click',e=>{if(e.target.closest('[data-seapause]'))return pauseSea();if(e.target.closest('[data-awstop]')&&S&&(S.auto||S.oceanRun)){stopOceanOrder('자동 항해를 그만뒀어요');updHud();}});
 $('bStop').onclick=()=>{if(S){window._jvGo=null;stopOceanOrder(S.auto||S.oceanRun||pursue?'자동 항해를 그만뒀어요':null);}};$('bFollow').onclick=followShip;
 $('bFast').onclick=()=>{fast=fast===1?2:fast===2?4:1;$('bFast').textContent='▶ ×'+fast;};
 $('bZoomIn').onclick=()=>setSeaZoom(zoom*1.28);$('bZoomOut').onclick=()=>setSeaZoom(zoom/1.28);
-document.querySelectorAll('.edge').forEach(b=>document.body.appendChild(b));document.querySelectorAll('.edge').forEach(b=>b.onclick=()=>{if(S&&scene==='sea'&&S.inPort==null)goEdge(+b.dataset.ed);});
+document.querySelectorAll('.edge').forEach(b=>document.body.appendChild(b));document.querySelectorAll('.edge').forEach(b=>b.onclick=()=>{if(S&&scene==='sea'&&S.inPort==null){if(helmOwner)helmOff();goEdge(+b.dataset.ed);}});
 $('bWorld').onclick=()=>{if(S&&scene==='sea'&&S.inPort==null&&!seaMenuOn())openWorld();};$('bPort').onclick=()=>{if(canDockHere(nearPort)){huntRoute=null;enterPort(nearPort.i);}};
 $('bHuntTargets').onclick=()=>chooseHuntTarget(huntNearby());
 $('bChar').onclick=()=>{stopSea();if(window.JVCHAR)JVCHAR.open('stat',()=>backSea());};
@@ -3268,9 +3324,9 @@ setInterval(()=>{if(worldOn&&$('panel').classList.contains('on')&&$('wcv'))drawW
 window.SFX=SFX;window.JV={shipMaxHP,canDockHere,drawSharedSeaFog,markVoyageFog,fogVisiblePort:fogPortVis,clearChartMovement,clearOceanPath,stopOceanOrder,finishOcean,enterOceanCoast,oceanDay,voyageUseDay,oceanLegName,knownP,openCoast,lockedCoast,lockedCoastRegion,projectedSeaGate,investmentSeaGate,warnSeaGate,get npcs(){return npcs},GUARD,get flXY(){return flXY},flVis,fleetMax:FLEET_MAX,crewMax,evWait:()=>evBusy()||!!portEvents.live,estWarn,estR,estTxt,estShort,estWho,portMusic,get AU(){return AU},voyEst,hereLL,supDays,marketGoods,awAsk,amRouteLeg,amChart,voyagePreview,voyageLabel,useDay,dateStr,dateOf,priceOf,capOf:()=>cap(FS()),FS,tradeQ,maxBuy,maxSell,calcUI,prot,protInfo,pirOn,softFoes,merchOnly,YARD_REG,route,regAdj,enterRegion,regUnlock,regNext,newDay,FAR,subCheck,autoGo,REG,GOODS,SPEC,specOf,portUI:(...a)=>portUI(...a),portByName,natOf,sfxLoop,sfxHas:n=>!!sfxFind(n),addFB,rkB,fameB,fameT,supCost,shipPrice,shipSell,marketGoods,marketExtra,supMul,hireMul,canBuyShip,PORTS,SHIP,portRevenue,monthIdx,npcList,invOf,invLv,yardBase,tradeFx,priceOf:(...a)=>priceOf(...a),yardGrade,portAff,natOf,goEdge,neighborOf,updEdges,goHunt,sailFree,knownQuestPort:knownP,questPortGate:q=>S.open.includes(q.region)||!!amRouteLeg(amRouteFrom(),q)&&!amGate(amRouteFrom(),q),questBuy:(id)=>buyMarketGood(PORTS[S.inPort],FS(),null,id,true),HEROES,portKey,playBgm,NY,sfx,toast,autosave,get curTab(){return curTab},cargoUsed,cap:()=>cap(FS()),useDayF:()=>useDay(),supMax:()=>supMax(FS()),get cam(){return cam},get keys(){return keys},get S(){return S},set S(v){S=v},PORTS,REG,newGame,stepSea,setTarget,enterPort,portUI,openWorld,windAt,speedFactor,astar,toGrid,fromGrid,isSea,tryLeave,toTitle,load,save,get path(){return path},get scene(){return scene},startSea};
 </script>
 <script src="jv_traits.js?v=3"></script>
-<script src="jv_duel.js?v=26"></script><script src="jv_naval.js?v=52"></script>
+<script src="jv_duel.js?v=26"></script><script src="jv_naval.js?v=53"></script>
 <script src="jv_bio_data.js?v=1"></script><script src="jv_bio.js?v=1"></script>
-<script src="jv_help.js?v=2"></script><script src="jv_char.js?v=20"></script><script src="jv_tgain.js?v=13"></script><script src="jv_notice.js?v=1"></script><script src="jv_skill.js?v=10"></script>
+<script src="jv_help.js?v=3"></script><script src="jv_char.js?v=20"></script><script src="jv_tgain.js?v=13"></script><script src="jv_notice.js?v=1"></script><script src="jv_skill.js?v=10"></script>
 <script src="jv_story.js?v=38"></script><script src="jv_quest.js?v=14"></script><script src="jv_items.js?v=16"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find.js?v=223"></script><script src="jv_supply.js?v=5"></script><script src="jv_supply_villages.js?v=8"></script><script src="jv_comp.js?v=30"></script><script src="jv_post.js?v=19"></script>
 <script src="jv_token_catalog.js?v=1"></script><script src="jv_quest_tokens.js?v=4"></script>
 <script src="jv_am_story.js?v=1"></script><script src="jv_am_trade.js?v=1"></script><script src="jv_am_recruits.js?v=3"></script>
