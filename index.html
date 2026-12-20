@@ -300,7 +300,7 @@ addEventListener('scroll',close,true);addEventListener('resize',close);window.XP
 <button class="btn sm" id="aVoyageFree" aria-pressed="false">보급·피로 소모 없음: 끔</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.39.13 · 2026-12-20</div>
+<div id="ver">v0.39.14 · 2026-12-20</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -817,7 +817,7 @@ function stepSea(dt){if(S.inPort!=null||farWait?.state===S)return;if(farWait)far
  freeWatch(dt,moving,r);
  // near port
  nearPort=nearPorts(true).find(([p])=>canDockHere(p))?.[0]||null;
- $('bPort').style.display=nearPort?'':'none';if(nearPort)$('bPort').textContent=`⚓ ${nearPort.ko} 입항`;}
+ $('bPort').style.display=nearPort?'':'none';if(nearPort)$('bPort').textContent=window.JVHAMLET?.listed(nearPort)?`⌂ ${nearPort.ko} 보급`:`⚓ ${nearPort.ko} 입항`;}
 
 // v0.6.0 J: 배가 걸리면 「⛵ 넓은 바다로」 — 2초 넘게 가려 하는데 거의 못 움직이거나 뭍 칸에 있으면 단추가 12초 보임
 let freeAcc=0,freeRef=null,freeShowT=0;
@@ -1546,6 +1546,7 @@ function portEvents(pi){let bl=document.getElementById('evblock');if(!bl){bl=doc
   setTimeout(next,350);};
  setTimeout(next,120);setTimeout(()=>{if(!evBusy()&&i>=steps.length)stop();},8000);}
 function enterPort(pi,silent,adminJump=false){const dst=PORTS[pi];
+ if(!silent&&window.JVHAMLET?.listed(dst)){if(canDockHere(dst)){path=null;target=null;S.auto=null;S.out=null;S.spd=0;}JVHAMLET.supplyPort(dst);return;}
  if(admin&&adminJump){S.inPort=pi;S.amFromPort=pi;S.runR=[];$('bPort').style.display='none';playBgm(portMusic(dst));portUI('view');return;}
  const block=!silent&&!chartRedock(dst)&&amGate(amRouteFrom(),dst);
  if(block){toast(block);return;}
@@ -1838,7 +1839,7 @@ function awAsk(q,{mode='auto'}={}){
  sfx('ui_click',.5);
  const pre=voyagePreview(q,{mode}),opener=document.activeElement,state=S,inPort=S.inPort,region=S.sea;
  document.querySelector('.voy-ask')?.remove();
- document.body.insertAdjacentHTML('beforeend',`<div class="awask voy-ask" role="dialog" aria-modal="true" aria-label="항구 정보"><div class="pcard" style="width:min(460px,94vw);max-height:88vh;overflow:auto"><b style="font-size:18px">항구 정보</b>${pre.html}<div class="row" style="justify-content:center;gap:6px;flex-wrap:wrap">${pre.ok?`<button class="btn main" data-voy-do="1"${mode==='auto'?` data-ago="${q.i}"`:''}>${mode==='dock'?'⚓ 입항':mode==='manual'?'⛵ 이 항구로 이동':'⛵ '+voyageLabel(pre)}</button>`:''}<button class="btn" data-voy-cancel="1">닫기</button></div></div></div>`);
+ document.body.insertAdjacentHTML('beforeend',`<div class="awask voy-ask" role="dialog" aria-modal="true" aria-label="항구 정보"><div class="pcard" style="width:min(460px,94vw);max-height:88vh;overflow:auto"><b style="font-size:18px">항구 정보</b>${pre.html}<div class="row" style="justify-content:center;gap:6px;flex-wrap:wrap">${pre.ok?`<button class="btn main" data-voy-do="1"${mode==='auto'?` data-ago="${q.i}"`:''}>${mode==='dock'?(window.JVHAMLET?.listed(q)?'⌂ 보급':'⚓ 입항'):mode==='manual'?'⛵ 이 항구로 이동':'⛵ '+voyageLabel(pre)}</button>`:''}<button class="btn" data-voy-cancel="1">닫기</button></div></div></div>`);
  const w=document.querySelector('.voy-ask');
  function close(){w.remove();if(opener?.isConnected)opener.focus();}
  w.querySelector('[data-voy-cancel]').focus();
@@ -2590,13 +2591,13 @@ function autoNext(){if(!autoOn||!S)return;if(S.inPort!=null){S.food=supMax(FS())
   }return r;};}
 // 세계지도가 열려 있는 동안 배 위치를 1초마다 다시 그림
 setInterval(()=>{if(worldOn&&$('panel').classList.contains('on')&&$('wcv'))drawWorld();},1000);
-window.SFX=SFX;window.JV={drawSharedSeaFog,markVoyageFog,fogVisiblePort:fogPortVis,clearChartMovement,clearOceanPath,stopOceanOrder,finishOcean,enterOceanCoast,oceanDay,voyageUseDay,oceanLegName,openCoast,lockedCoast,lockedCoastRegion,projectedSeaGate,investmentSeaGate,warnSeaGate,get npcs(){return npcs},GUARD,get flXY(){return flXY},flVis,fleetMax:FLEET_MAX,crewMax,evWait:()=>evBusy()||!!portEvents.live,estWarn,estR,estTxt,estShort,estWho,portMusic,get AU(){return AU},voyEst,hereLL,supDays,marketGoods,awAsk,amRouteLeg,amChart,voyagePreview,voyageLabel,useDay,dateStr,dateOf,priceOf,capOf:()=>cap(FS()),FS,tradeQ,maxBuy,maxSell,calcUI,prot,protInfo,pirOn,softFoes,merchOnly,YARD_REG,route,regAdj,enterRegion,regUnlock,regNext,newDay,FAR,subCheck,autoGo,REG,GOODS,SPEC,specOf,portUI:(...a)=>portUI(...a),portByName,natOf,sfxLoop,sfxHas:n=>!!sfxFind(n),addFB,rkB,fameB,fameT,supCost,shipPrice,shipSell,marketGoods,marketExtra,supMul,hireMul,canBuyShip,PORTS,SHIP,portRevenue,monthIdx,npcList,invOf,invLv,yardBase,tradeFx,priceOf:(...a)=>priceOf(...a),yardGrade,portAff,natOf,goEdge,neighborOf,updEdges,HEROES,portKey,playBgm,NY,sfx,toast,autosave,get curTab(){return curTab},cargoUsed,cap:()=>cap(FS()),useDayF:()=>useDay(),supMax:()=>supMax(FS()),get cam(){return cam},get keys(){return keys},get S(){return S},set S(v){S=v},PORTS,REG,newGame,stepSea,setTarget,enterPort,portUI,openWorld,windAt,speedFactor,astar,toGrid,fromGrid,isSea,tryLeave,toTitle,load,save,get path(){return path},get scene(){return scene},startSea};
+window.SFX=SFX;window.JV={canDockHere,drawSharedSeaFog,markVoyageFog,fogVisiblePort:fogPortVis,clearChartMovement,clearOceanPath,stopOceanOrder,finishOcean,enterOceanCoast,oceanDay,voyageUseDay,oceanLegName,openCoast,lockedCoast,lockedCoastRegion,projectedSeaGate,investmentSeaGate,warnSeaGate,get npcs(){return npcs},GUARD,get flXY(){return flXY},flVis,fleetMax:FLEET_MAX,crewMax,evWait:()=>evBusy()||!!portEvents.live,estWarn,estR,estTxt,estShort,estWho,portMusic,get AU(){return AU},voyEst,hereLL,supDays,marketGoods,awAsk,amRouteLeg,amChart,voyagePreview,voyageLabel,useDay,dateStr,dateOf,priceOf,capOf:()=>cap(FS()),FS,tradeQ,maxBuy,maxSell,calcUI,prot,protInfo,pirOn,softFoes,merchOnly,YARD_REG,route,regAdj,enterRegion,regUnlock,regNext,newDay,FAR,subCheck,autoGo,REG,GOODS,SPEC,specOf,portUI:(...a)=>portUI(...a),portByName,natOf,sfxLoop,sfxHas:n=>!!sfxFind(n),addFB,rkB,fameB,fameT,supCost,shipPrice,shipSell,marketGoods,marketExtra,supMul,hireMul,canBuyShip,PORTS,SHIP,portRevenue,monthIdx,npcList,invOf,invLv,yardBase,tradeFx,priceOf:(...a)=>priceOf(...a),yardGrade,portAff,natOf,goEdge,neighborOf,updEdges,HEROES,portKey,playBgm,NY,sfx,toast,autosave,get curTab(){return curTab},cargoUsed,cap:()=>cap(FS()),useDayF:()=>useDay(),supMax:()=>supMax(FS()),get cam(){return cam},get keys(){return keys},get S(){return S},set S(v){S=v},PORTS,REG,newGame,stepSea,setTarget,enterPort,portUI,openWorld,windAt,speedFactor,astar,toGrid,fromGrid,isSea,tryLeave,toTitle,load,save,get path(){return path},get scene(){return scene},startSea};
 </script>
 <script src="jv_traits.js?v=3"></script>
 <script src="jv_duel.js?v=26"></script><script src="jv_naval.js?v=46"></script>
 <script src="jv_bio_data.js?v=1"></script><script src="jv_bio.js?v=1"></script>
 <script src="jv_char.js?v=20"></script><script src="jv_tgain.js?v=12"></script><script src="jv_skill.js?v=9"></script>
-<script src="jv_story.js?v=37"></script><script src="jv_quest.js?v=12"></script><script src="jv_items.js?v=15"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find.js?v=213"></script><script src="jv_supply.js?v=5"></script><script src="jv_supply_villages.js?v=1"></script><script src="jv_comp.js?v=28"></script><script src="jv_post.js?v=19"></script>
+<script src="jv_story.js?v=37"></script><script src="jv_quest.js?v=12"></script><script src="jv_items.js?v=15"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find.js?v=213"></script><script src="jv_supply.js?v=5"></script><script src="jv_supply_villages.js?v=2"></script><script src="jv_comp.js?v=28"></script><script src="jv_post.js?v=19"></script>
 <script src="jv_am_story.js?v=1"></script><script src="jv_am_trade.js?v=1"></script><script src="jv_am_recruits.js?v=1"></script>
 <script src="jv_cinematic_data.js?v=3"></script><script src="jv_cinematic.js?v=4"></script>
 <script src="jv_america_epic_data.js?v=1"></script><script src="jv_america_epic_chapters.js?v=1"></script><script src="jv_america_epic.js?v=3"></script>

@@ -6,13 +6,19 @@
   {id:'south_aus_bay',ko:'흰절벽 마을',region:30,gx:211,gy:165},
   {id:'patagonia_isles',ko:'비바람 어촌',region:28,gx:61,gy:80}
  ];
+ // 유인 정착지만 보급처에 연결해요. 같은 지도 번호와 발견 기록은 유지해요.
+ const names={Mpinda:'mpinda',Ughoton:'ughoton',Soya:'soya',Sakhalin:'sakhalin',Guam:'guam',Saipan:'saipan',Yap:'yap',Tumbes:'tumbes','Hawaii Island':'hawaii',Oahu:'oahu'};
+ function listed(p){return p?.kind==='find'&&Object.hasOwn(names,p.en)&&p.dock?.some(d=>d[0]===p.region);}
+ function town(p){const d=p.dock.find(d=>d[0]===p.region);return {id:names[p.en],ko:p.ko,region:p.region,gx:d[1],gy:d[2],port:p};}
+ let linked=null;
+ function all(j){return j?.PORTS?(linked??=[...sites,...j.PORTS.filter(listed).map(town)]):sites;}
  const HARBOR=.16, SIGHT=.60, RATE=1.20;
  const delta=(a,b)=>((a-b+540)%360+360)%360-180;
  const loc=(j,v)=>j.fromGrid(v.region,v.gx+.5,v.gy+.5);
  const dist=(a,b)=>Math.hypot(delta(a[0],b[0]),a[1]-b[1]);
  const num=n=>new Intl.NumberFormat('ko-KR',{maximumFractionDigits:2}).format(n);
  const allowed=(s,v)=>s?.open?.includes(v.region)===true;
- const seen=(s,v)=>s.supplyVillages?.[v.id]===1;
+ const seen=(s,v)=>s.supplyVillages?.[v.id]===1||!!v.port&&s.log?.includes(v.ko);
  const display=document.createElement('button');
  display.id='jvHamlet';display.type='button';display.className='btn sm main';display.hidden=true;
  const style=document.createElement('style');
@@ -25,6 +31,7 @@
  }
  function shoreline(j,s,v){
   if(!allowed(s,v)||s.inPort!=null||routeBusy(s))return false;
+  if(v.port)return s.sea===v.region&&j.canDockHere(v.port);
   const here=[s.lon,s.lat], there=loc(j,v);
   if(dist(here,there)>HARBOR)return false;
   // 좌표 사이에 육지가 있으면 반대편 해변에서 보급할 수 없다.
@@ -43,11 +50,11 @@
   if(j?.scene!=='sea'||s?.inPort!=null||!s||routeBusy(s)||document.querySelector('.scr.on,.awask,#navw.on,#duel.on,#story.on')){
    display.hidden=true;document.body.classList.remove('hamlet-visible');nearby=null;return;
   }
-  let n=null,bd=HARBOR,found=false;
-  for(const v of sites){
+  let n=null,bd=Infinity,found=false;
+  for(const v of all(j)){
    if(!allowed(s,v))continue;
    const p=loc(j,v),d=dist([s.lon,s.lat],p);
-   if(d<=SIGHT&&!seen(s,v)){(s.supplyVillages??={})[v.id]=1;found=true;j.toast('보급 마을 발견: '+v.ko,1800);}
+   if(d<=SIGHT&&(!v.port||s.sea===v.region)&&!seen(s,v)){(s.supplyVillages??={})[v.id]=1;found=true;j.toast('보급 마을 발견: '+v.ko,1800);}
    if(d<bd&&shoreline(j,s,v)){n=v;bd=d;}
   }
   if(found)j.autosave();
@@ -93,14 +100,21 @@
  function paint(ctx,s,xy,w,h,labels=true){
   const j=window.JV;if(!j||!s)return;
   ctx.save();ctx.textAlign='left';ctx.textBaseline='middle';ctx.font='bold 12px sans-serif';
-  for(const v of sites){
+  for(const v of all(j)){
    if(!allowed(s,v)||!seen(s,v))continue;
    const [x,y]=xy(...loc(j,v));if(x<0||x>w||y<0||y>h)continue;
    ctx.fillStyle='#237263';ctx.strokeStyle='#fff5d8';ctx.lineWidth=1.5;
    ctx.beginPath();ctx.moveTo(x-5,y);ctx.lineTo(x,y-5);ctx.lineTo(x+5,y);ctx.lineTo(x+5,y+5);ctx.lineTo(x-5,y+5);ctx.closePath();ctx.fill();ctx.stroke();
-   if(labels){const tw=Math.ceil(ctx.measureText(v.ko).width)+8,tx=Math.max(0,Math.min(w-tw,x+8)),ty=Math.max(9,Math.min(h-9,y));ctx.fillStyle='#e8f0d7';ctx.fillRect(tx,ty-8,tw,16);ctx.fillStyle='#174937';ctx.fillText(v.ko,tx+4,ty);}
+   if(labels&&!v.port){const tw=Math.ceil(ctx.measureText(v.ko).width)+8,tx=Math.max(0,Math.min(w-tw,x+8)),ty=Math.max(9,Math.min(h-9,y));ctx.fillStyle='#e8f0d7';ctx.fillRect(tx,ty-8,tw,16);ctx.fillStyle='#174937';ctx.fillText(v.ko,tx+4,ty);}
   }
   ctx.restore();
  }
- window.JVHAMLET={tick,paint};
+ function supplyPort(p){
+  if(!listed(p))return false;
+  const j=window.JV,s=j?.S,v=town(p);
+  if(!s||!shoreline(j,s,v)){j?.toast('보급할 수 있는 해안 가까이 가세요.',1900);return true;}
+  if(!s.log.includes(p.ko))s.log.push(p.ko);
+  (s.supplyVillages??={})[v.id]=1;j.autosave();open(v);return true;
+ }
+ window.JVHAMLET={tick,paint,listed,supplyPort};
 })();
