@@ -254,6 +254,76 @@ addEventListener('scroll',close,true);addEventListener('resize',close);window.XP
 <link rel="stylesheet" href="jv_fleet_polish.css">
 <link rel="stylesheet" href="jv_america_epic.css?v=2">
 <link rel="stylesheet" href="jv_cinematic.css?v=2">
+<style>
+.sea-visual,#bSeaTools[hidden]{display:none}
+#seaZoomTools{display:flex;gap:4px}
+#seaPortSide,#seaHelmSide{display:contents}
+body:not(.sea-mobile) #bHelm{order:-1}
+#bSurvey[hidden]{display:none!important}
+body.sea-mobile .sea-classic{display:none}
+body.sea-mobile .sea-visual{display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap}
+body.sea-mobile .sea-icon{display:inline-block;flex:none;vertical-align:middle}
+body.sea-mobile #hud.on{display:flex;align-items:flex-start;flex-direction:column;justify-content:flex-start;gap:4px;padding-top:max(4px,env(safe-area-inset-top));color:#fff6dd}
+body.sea-mobile #hudL{display:flex;flex-wrap:wrap;gap:2px 7px;align-items:center;align-self:flex-start;padding:0 4px 0 8px;min-height:44px;border:1px solid #ac925f;border-radius:10px;background:#203835ee;color:#fff5da;font-size:12px;box-shadow:0 2px 5px #16251a55;font-variant-numeric:tabular-nums}
+body.sea-mobile #hudL .sea-keyval{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+body.sea-mobile #hudL .sea-keyval .sea-icon{width:14px;height:14px;color:#e7c47f}
+body.sea-mobile #hudL .sea-low{color:#ffce93}
+body.sea-mobile #hudL .sea-auto{max-width:165px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px}
+body.sea-mobile #hudL .sea-auto>span{color:#ffedc4!important}
+body.sea-mobile #hudL .sea-pause,body.sea-mobile #hudL .xpb{background:transparent;color:#fff5da;border:0;border-radius:7px;min-width:38px;min-height:44px;height:44px;padding:0;margin:0}
+body.sea-mobile #hudTL{margin:0;display:inline-flex;flex:0 0 auto;max-width:none;gap:3px;flex-wrap:nowrap;align-items:center;pointer-events:none}
+body.sea-mobile #hudTL>.btn:not(#bMenu):not([data-jvlog]):not(#bWorld):not(#bSeaTools){display:none!important}
+body.sea-mobile #hudTL [data-jvlog],body.sea-mobile #hudTL #bWorld{min-width:44px;font-size:12px;padding:0 7px}
+body.sea-mobile #hudB{inset:auto max(5px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(5px,env(safe-area-inset-left));width:auto;transform:none;pointer-events:none;justify-content:space-between;gap:4px;flex-wrap:nowrap}
+body.sea-mobile #hudB .btn,body.sea-mobile #hudTL .btn,#mobileSeaDialog .btn{
+ margin:0;min-height:44px;min-width:44px;padding:0 7px;font-size:12px;line-height:1.1;white-space:nowrap;pointer-events:auto;border:1px solid #a98d5f;border-radius:9px;
+ background:linear-gradient(#f7edd4,#e6d5ae);color:#382817;
+ box-shadow:inset 0 0 0 2px #fff5d8a0,0 2px 5px #19211d73
+}
+body.sea-mobile #hudB .btn:active,body.sea-mobile #hudTL .btn:active,#mobileSeaDialog .btn:active{background:#e3c995}
+body.sea-mobile #hudB .btn:focus-visible,body.sea-mobile #hudTL .btn:focus-visible,#mobileSeaDialog .btn:focus-visible{outline:2px solid #ffe5a2;outline-offset:2px}
+body.sea-mobile #hudB #bHelm[aria-pressed=true],body.sea-mobile #hudB #bPort{background:linear-gradient(#385d4a,#214c3b);color:#fff4d8;box-shadow:inset 0 0 0 2px #d0b47759,0 2px 5px #19211d73}
+body.sea-mobile #hudB #bHuntTargets{background:linear-gradient(#78473a,#632c24);color:#fff4dc;box-shadow:inset 0 0 0 2px #d0b47759,0 2px 5px #19211d73}
+body.sea-mobile #hudB #helmControl .held{background:#c29b5c;color:#22190e}
+body.sea-mobile #hudB #bFree{font-size:11px;padding:0 4px;white-space:normal;max-width:70px}
+body.sea-mobile .edge.on{display:none!important}
+body.sea-mobile #seaZoomTools,body.sea-mobile #bFast{display:none!important}
+body.sea-mobile #seaPortSide,body.sea-mobile #seaHelmSide{display:flex;gap:4px;align-items:center;position:relative}
+body.sea-mobile #seaPortSide #bFree{position:absolute;left:0;bottom:calc(100% + 4px);max-width:110px}
+body.sea-mobile #seaControlsExtra{position:absolute;inset:auto auto 0 0;transform:none;inline-size:0;max-width:0}
+body.sea-mobile #bHuntTargets{position:fixed;left:max(5px,env(safe-area-inset-left));bottom:calc(max(5px,env(safe-area-inset-bottom)) + 51px);max-width:44vw;font-size:11px;padding:4px 7px}
+body.sea-mobile #helmControl{position:fixed;right:max(5px,env(safe-area-inset-right));bottom:calc(max(5px,env(safe-area-inset-bottom)) + 51px);gap:4px;padding:3px}
+body.sea-mobile #helmControl small{max-width:56px}
+body.sea-mobile #hudB #jvHamlet{position:absolute;left:0;bottom:calc(100% + 4px);max-width:44vw}
+body.sea-mobile #hudB:has(#jvHamlet:not([hidden]),#bFree:not([style*="none"])) #bHuntTargets{bottom:calc(max(5px,env(safe-area-inset-bottom)) + 100px)}
+body.sea-mobile:has(#hudB.on #bHuntTargets:not([hidden]),#hudB.on #jvHamlet:not([hidden]),#hudB.on #bFree:not([style*="none"])):not(:has(#navw.on)) #toast{bottom:calc(max(6px,env(safe-area-inset-bottom)) + 100px)}
+body.sea-mobile #holdB{transform:none}
+body.sea-mobile:has(#hud.on) #ver{bottom:auto;top:calc(max(4px,env(safe-area-inset-top)) + 96px);left:max(8px,env(safe-area-inset-left));font-size:9px;opacity:.72}
+body.sea-mobile:has(#hud.on) #voyChatCard{left:max(6px,env(safe-area-inset-left));right:auto;transform:none;width:min(298px,45vw);box-sizing:border-box}
+body.sea-mobile #holdB{left:auto;top:auto;right:max(6px,env(safe-area-inset-right));bottom:calc(max(6px,env(safe-area-inset-bottom)) + 104px);font-size:11px}
+body.sea-mobile:has(#hud.on):not(:has(#navw.on)) #toast{left:max(6px,env(safe-area-inset-left));bottom:calc(max(6px,env(safe-area-inset-bottom)) + 51px);top:auto;transform:none;max-width:min(260px,44vw);font-size:12px;padding:6px 8px;text-align:left}
+body.sea-mobile #globalSail,body.sea-mobile #cont-trip{left:max(6px,env(safe-area-inset-left));bottom:calc(max(6px,env(safe-area-inset-bottom)) + 54px);transform:none;font-size:11px;max-width:44vw;text-align:left}
+body.sea-mobile #cont-near{right:max(6px,env(safe-area-inset-right));bottom:calc(max(6px,env(safe-area-inset-bottom)) + 105px);max-width:45vw}
+#mobileSeaDialog{border:1px solid #b69356;border-radius:13px;width:min(420px,calc(100vw - 24px));max-height:84dvh;overflow:auto;padding:12px;background:#f7edcf;color:#302518;box-shadow:0 10px 28px #10141180;box-sizing:border-box}
+#mobileSeaDialog::backdrop{background:#17252382}
+#mobileSeaDialog header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px}
+#mobileSeaDialog h2{font-size:18px;margin:0}
+#mobileSeaDialog .sea-tool-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#mobileSeaDialog .btn{white-space:normal;overflow-wrap:anywhere;box-shadow:inset 0 0 0 2px #fff6daa8}
+body.sea-mobile #jv-notice-fly{top:calc(max(5px,env(safe-area-inset-top)) + 54px);right:max(6px,env(safe-area-inset-right));width:min(183px,42vw);opacity:.97}
+body.sea-mobile #jv-notice-fly .jv-notice-card{margin-bottom:3px;border-radius:7px;box-shadow:0 2px 5px #101b2380}
+body.sea-mobile #jv-notice-fly .jv-notice-open{padding:3px 4px 3px 6px;align-content:center;gap:1px}
+body.sea-mobile #jv-notice-fly .jv-notice-open b{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.sea-mobile #jv-notice-fly .jv-notice-type{font-size:10px}
+body.sea-mobile #jv-notice-fly .jv-notice-open small{display:none}
+body.sea-mobile #jv-notice-fly .jv-notice-hide{flex:0 0 32px;min-height:44px}
+@media(max-width:570px){
+ body.sea-mobile #hud.on{flex-wrap:wrap;justify-content:flex-start}
+ body.sea-mobile #hudTL{flex-basis:100%}
+ body.sea-mobile #jv-notice-fly{top:calc(max(5px,env(safe-area-inset-top)) + 103px)}
+}
+@media(max-width:345px){body.sea-mobile #hudL .sea-date{display:none}body.sea-mobile #helmControl button{min-width:48px}}
+</style>
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -295,7 +365,7 @@ addEventListener('scroll',close,true);addEventListener('resize',close);window.XP
 
 <div id="panel" class="scr"><div class="paper" id="panelIn" style="min-width:min(560px,94vw)"></div></div>
 
-<div id="seaBadge"></div><div id="hud"><div class="hbox" id="hudL"></div><div id="hudTL"><button class="btn sm" id="bMenu">☰ 메뉴</button><button class="btn sm" id="bFollow" style="display:none">◎ 내 배로</button><button class="btn sm" id="bChar" title="인물">👤</button><button class="btn sm" data-jvlog="1" title="진행 중인 일">📜</button><button class="btn sm" id="bWare" data-ware="open" title="창고">📦</button><button class="btn sm" data-ware="find" title="물품 찾기">🔍</button><button class="btn sm" data-fs="1" title="전체화면 켜기·끄기">⛶</button><button class="btn sm" id="bWorld" title="세계지도" style="font-weight:700">🗺 세계지도</button><button class="btn sm" id="bAdv" title="교역 조언">💹</button></div></div>
+<div id="seaBadge"></div><div id="hud"><div class="hbox" id="hudL"></div><div id="hudTL"><button class="btn sm" id="bMenu">☰ 메뉴</button><button class="btn sm" id="bFollow" style="display:none">◎ 내 배로</button><button class="btn sm" id="bChar" title="인물">👤</button><button class="btn sm" data-jvlog="1" title="진행 중인 일">📜</button><button class="btn sm" id="bWare" data-ware="open" title="창고">📦</button><button class="btn sm" data-ware="find" title="물품 찾기">🔍</button><button class="btn sm" data-fs="1" title="전체화면 켜기·끄기">⛶</button><button class="btn sm" id="bWorld" title="세계지도" style="font-weight:700">🗺 세계지도</button><button class="btn sm" id="bAdv" title="교역 조언">💹</button><button class="btn sm" id="bSeaTools" type="button" aria-haspopup="dialog" hidden>도구</button></div></div>
 <div id="hudR"><canvas id="wind" width="168" height="168"></canvas></div>
 <div id="hudB">
 <div id="seaControlsExtra">
@@ -306,15 +376,20 @@ addEventListener('scroll',close,true);addEventListener('resize',close);window.XP
   <button class="btn sm" id="bHelmRight" type="button" aria-label="오른쪽으로 돌기" aria-keyshortcuts="ArrowRight D">우현 ▶</button>
  </div>
 </div>
-<button class="btn sm" id="bHelm" type="button" aria-keyshortcuts="H" aria-pressed="false" title="조타: 자동 전진 · 좌우 키로 방향 조정 (H)">⎈ 조타</button>
+<div id="seaPortSide">
 <button class="btn sm" id="bPort" style="display:none">⚓ 입항</button>
 <button class="btn sm main" id="bFree" style="display:none" title="배가 걸려 못 움직일 때 가까운 넓은 바다로 옮겨요">⛵ 넓은 바다로</button>
-<button class="btn sm edge" id="edN" data-ed="0"></button><button class="btn sm edge" id="edE" data-ed="90"></button><button class="btn sm edge" id="edS" data-ed="180"></button><button class="btn sm edge" id="edW" data-ed="270"></button>
 <button class="btn sm" id="bStop">■ 멈춤</button>
-<button class="btn sm" id="bFast">▶ ×1</button>
-<button class="btn sm" id="bZoomOut">－</button>
-<button class="btn sm" id="bZoomIn">＋</button>
 </div>
+<div id="seaHelmSide">
+<button class="btn sm" id="bHelm" type="button" aria-keyshortcuts="H" aria-pressed="false" title="조타: 자동 전진 · 좌우 키로 방향 조정 (H)">⎈ 조타</button>
+<button class="btn sm" id="bSurvey" type="button" aria-label="주변 조사" hidden>조사</button>
+</div>
+<button class="btn sm edge" id="edN" data-ed="0"></button><button class="btn sm edge" id="edE" data-ed="90"></button><button class="btn sm edge" id="edS" data-ed="180"></button><button class="btn sm edge" id="edW" data-ed="270"></button>
+<button class="btn sm" id="bFast">▶ ×1</button>
+<div id="seaZoomTools" role="group" aria-label="해도 확대와 축소"><button class="btn sm" id="bZoomOut" aria-label="해도 축소">－</button><button class="btn sm" id="bZoomIn" aria-label="해도 확대">＋</button></div>
+</div>
+<dialog id="mobileSeaDialog" aria-labelledby="mobileSeaTitle"><header><h2 id="mobileSeaTitle">항해 도구</h2><button type="button" class="btn sm sea-tools-close">닫기</button></header><div class="sea-tool-grid"></div></dialog>
 <div id="toast"></div>
 <div id="adm"><div class="hbox" style="flex-direction:column;align-items:stretch">
 <b>관리자</b>
@@ -333,7 +408,7 @@ addEventListener('scroll',close,true);addEventListener('resize',close);window.XP
 <button class="btn sm" id="aVoyageFree" aria-pressed="false">보급·피로 소모 없음: 끔</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.39.36 · 2026-12-20</div>
+<div id="ver">v0.39.37 · 2026-12-20</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -798,12 +873,12 @@ let path=null, target=null, keys={}, nearPort=null, dayAcc=0, farWait=null;
 let helmOwner=null;
 const helmTouches=new Map();
 function helmCanMove(){
- return !!(S&&scene==='sea'&&S.inPort==null&&!document.hidden&&!seaMenuOn()&&!evBusy()&&!portEvents.live&&!battleVoyage&&!window.JVCINE?.isPlaying?.()&&!document.querySelector('.encw,.fdpop,.jv-hamlet,.voyage-resume,.jvh-dialog[open]'));
+ return !!(S&&scene==='sea'&&S.inPort==null&&!document.hidden&&!seaMenuOn()&&!evBusy()&&!portEvents.live&&!battleVoyage&&!window.JVCINE?.isPlaying?.()&&!document.querySelector('.encw,.fdpop,.jv-hamlet,.voyage-resume,.jvh-dialog[open],#mobileSeaDialog[open]'));
 }
 function helmPaint(){
  const on=!!S&&helmOwner===S;
  $('bHelm').setAttribute('aria-pressed',String(on));
- $('bHelm').textContent=on?'⎈ 조타 중':'⎈ 조타';
+ seaSkinLabel($('bHelm'),on?'⎈ 조타 중':'⎈ 조타','helm',on?'조타 중':'조타');
  $('helmControl').hidden=!on;
  $('helmStatus').textContent=seaHold?'일시정지':'자동 전진';
  for(const [id,dir] of [['bHelmLeft','left'],['bHelmRight','right']])$(id).classList.toggle('held',Array.from(helmTouches.values()).includes(dir)||on&&!!keys[dir]);
@@ -999,7 +1074,7 @@ function stepSea(dt){if(S.inPort!=null||farWait?.state===S)return;if(helmOwner==
  freeWatch(dt,moving,r);
  // near port
  nearPort=nearPorts(true).find(([p])=>canDockHere(p))?.[0]||null;
- $('bPort').style.display=nearPort?'':'none';if(nearPort)$('bPort').textContent=window.JVHAMLET?.listed(nearPort)?`⌂ ${nearPort.ko} 보급`:`⚓ ${nearPort.ko} 입항`;}
+ $('bPort').style.display=nearPort?'':'none';if(nearPort){const b=$('bPort'),v=window.JVHAMLET?.listed(nearPort)?'보급':'입항';seaSkinLabel(b,`${v==='보급'?'⌂':'⚓'} ${nearPort.ko} ${v}`,'port',v);b.setAttribute('aria-label',nearPort.ko+' '+v);b.title=nearPort.ko+' '+v;}}
 
 // v0.6.0 J: 배가 걸리면 「⛵ 넓은 바다로」 — 2초 넘게 가려 하는데 거의 못 움직이거나 뭍 칸에 있으면 단추가 12초 보임
 let freeAcc=0,freeRef=null,freeShowT=0;
@@ -2798,9 +2873,61 @@ function seaPauseBtn(){
 }
 function updHud(){if(!S)return;const ship=FS();crewSync();const days=supDays();
  const _full=`<span>📅 ${dateStr(S.day)}</span><span>🌊 ${REG[S.sea].ko}</span>${(()=>{const w=windAt(S.sea,S.day);return `<span${w.storm?' style="color:#9b2d20"':''}>🧭 ${w.calm?'바람 약함 · ':''}${arrowOf(w.from)}${w.storm?' ⚠':''}</span>`})()}<span>💰 ${NY(S.gold)}</span>${prot()?'<span class="prothud" data-prot title="뉴비 보호 모드 — 누르면 자세히">🛡 뉴비 보호</span>':''}${window.JVSAGA&&JVSAGA.chip?JVSAGA.chip():''}<span class="famehud" data-fame title="명성 — 누르면 자세히">🏅 ${fameT()} · ⚔ ${fameB()}</span>${autoHud()}${seaPauseBtn()}<span${S.crew<crewMin(ship)?' style="color:#9b2d20"':''}>⛵ ${ship.ko} · 선원 ${S.crew}/${crewMax(ship)}${S.crew<crewMin(ship)?' ⚠ 모자람':''}</span><span style="${days<4?'color:#9b2d20':''}">🍚 ${S.food.toFixed(0)} · 💧 ${S.water.toFixed(0)} (${Number.isFinite(days)?days+'일':'소모 없음'})</span>${S.inPort==null?`<span style="${(S.fat||0)>=75?'color:#9b2d20;font-weight:bold':(S.fat||0)>=50?'color:#8a5a00':''}" title="항해 피로 · 항구에 들르면 풀려요">😵 피로 ${Math.round(S.fat||0)} · ${S.sd||0}/${fatLim().hard}일${S.yeoui?' 🐉':''}</span> <span title="항해 경험치 배율 (바다를 여러 곳 넘을수록 탄력)">🔥 ${seaRun()}해역 ×${xpMul().toFixed(2)}</span>`:''}`;
+ if(document.body.classList.contains('sea-mobile')){
+  const d=dateOf(S.day),short=days<99?days+'일':'충분',status=S.auto||S.oceanRun?autoHud():'',n=$('hudL');
+  const compact=`<span class="sea-date" aria-label="${dateStr(S.day)}">${d.m}월 ${d.d}일</span><span class="sea-keyval" aria-label="금액 ${NY(S.gold)}">${seaIcon('coin')} ${NY(S.gold)}</span><span class="sea-keyval${days<4?' sea-low':''}" aria-label="식량과 물 ${Number.isFinite(days)?short:'소모 없음'}">${seaIcon('water')} ${Number.isFinite(days)?short:'—'}</span><button type="button" class="btn sm sea-pause" data-seapause aria-pressed="${seaHold}" aria-label="${seaHold?'계속 항해':'항해 일시정지'}">${seaIcon(seaHold?'play':'pause')}</button>${XP('<div class="hudfull">'+_full+'</div>',seaIcon('info'))}${status?'<span class="sea-auto">'+status+'</span>':''}`;
+  if(n._seaCompact!==compact){n.innerHTML=compact;n._seaCompact=compact;}
+  return;
+ }
+ delete $('hudL')._seaCompact;
  if(innerWidth>=1100&&!S.hudMini){$('hudL').innerHTML=_full;return;}
  const w0=windAt(S.sea,S.day),lowC=S.crew<crewMin(ship),fat=Math.round(S.fat||0);
  $('hudL').innerHTML=`<span>📅 ${dateStr(S.day)}</span><span>💰 ${NY(S.gold)}</span><span style="${days<4?'color:#9b2d20;font-weight:bold':''}">🍚💧 ${Number.isFinite(days)?days+'일':'소모 없음'}</span><span${w0.storm?' style="color:#9b2d20"':''}>🧭 ${arrowOf(w0.from)}${w0.storm?' ⚠':''}</span>${prot()?'<span class="prothud" data-prot title="뉴비 보호 모드">🛡</span>':''}${window.JVSAGA&&JVSAGA.chip?JVSAGA.chip():''}${autoHud()}${seaPauseBtn()}<span${lowC?' style="color:#9b2d20"':''}>⛵ ${S.crew}/${crewMax(ship)}${lowC?' 모자람':''}</span>${S.inPort==null&&fat>=50?`<span style="${fat>=75?'color:#9b2d20;font-weight:bold':'color:#8a5a00'}">😵 ${fat}</span>`:''}${XP('<div class="hudfull">'+_full+'</div>')}`;edgeTop();}
+const seaSkinQuery=matchMedia('(pointer: coarse), (max-width:680px), (max-width:1050px) and (max-height:440px)');
+function seaIcon(name){
+ const lines={
+ menu:'M4 6h16m-16 6h16m-16 6h16',book:'M5 4h13v15H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm2 5h7m-7 4h7',map:'m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zm6-3v15m6-12v15',
+ tools:'M4 6h16M4 12h16M4 18h16M9 4v4m6 2v4m-7 2v4',follow:'M12 4v3m0 10v3M4 12h3m10 0h3m-2 0a6 6 0 1 1-12 0 6 6 0 1 1 12 0z',helm:'M12 2v20M2 12h20M5 5l14 14M19 5 5 19m14-7a7 7 0 1 1-14 0 7 7 0 1 1 14 0z',
+ stop:'M6 6h12v12H6z',plus:'M4 12h16M12 4v16',minus:'M4 12h16',port:'M12 5v15M8 9h8m-12 5c0 3 3 6 8 6s8-3 8-6m-6-10a2 2 0 1 1-4 0 2 2 0 1 1 4 0z',
+ coin:'M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0zM14 8h-3a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4h-3m2-9v10',water:'M12 3c2 4 6 8 6 12a6 6 0 0 1-12 0c0-4 4-8 6-12z',
+ info:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0zm-9-1v5m0-8v.1',pause:'M9 5v14m6-14v14',survey:'M15 15l6 6m-4-10a6 6 0 1 1-12 0 6 6 0 1 1 12 0z',play:'m8 5 10 7-10 7z',speed:'m6 7 5 5-5 5m7-10 5 5-5 5'
+ };
+ return `<svg class="sea-icon" viewBox="0 0 24 24" aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="${lines[name]||lines.info}"/></svg>`;
+}
+function seaSkinLabel(b,old,icon,label){
+ const render=`<span class="sea-classic">${plainPortText(old)}</span><span class="sea-visual">${seaIcon(icon)}${label?'<span>'+plainPortText(label)+'</span>':''}</span>`;
+ if(b._seaLabel!==render){b.innerHTML=render;b._seaLabel=render;}
+}
+function paintSeaSkin(){
+ const on=seaSkinQuery.matches;document.body.classList.toggle('sea-mobile',on);$('bSeaTools').hidden=!on;$('bSurvey').hidden=!on;
+ if(S&&scene==='sea')updHud();
+}
+function openSeaTools(edges=false){
+ if(scene!=='sea'||!S||S.inPort!=null||seaMenuOn())return;
+ const d=$('mobileSeaDialog'),from=document.activeElement;
+ const bounds=()=>[0,90,180,270].flatMap((dir,i)=>{const b=$( ['edN','edE','edS','edW'][i] );return b.classList.contains('on')?[{dir,label:b.textContent.trim()}]:[];});
+ const shores=bounds();
+ const ware=(sel)=>document.querySelector('#hudTL '+sel);
+ const actions=edges==='speed'?[1,2,4].map(x=>['×'+x+(x===fast?' · 사용 중':''),()=>setSeaSpeed(x)]):edges?shores.map(x=>[x.label,()=>{if(helmOwner)helmOff();goEdge(x.dir);}])
+  :[
+  ...(shores.length?[['인접 해역',()=>openSeaTools(true)]]:[]),['배속 ×'+fast,()=>openSeaTools('speed')],...(cam.free?[['내 배로',followShip]]:[]),['인물',()=> $('bChar').click()],['교역 조언',()=> $('bAdv').click()],
+  ['창고',()=> $('bWare').click()],['물품 찾기',()=>ware('[data-ware="find"]')?.click()],
+  ...(ware('[data-lsk]')?.style.display===''?[['전설 기술',()=>ware('[data-lsk]')?.click()]]:[]),
+  ['발견 알림',()=>window.JVNOTICE?.open('find',$('bSeaTools'))],['숙련 알림',()=>window.JVNOTICE?.open('skill',$('bSeaTools'))],
+  ['전체화면',()=>ware('[data-fs]')?.click()]
+ ];
+ d.querySelector('h2').textContent=edges==='speed'?'항해 배속':edges?'인접 해역':'항해 도구';const area=d.querySelector('.sea-tool-grid');area.replaceChildren();
+ for(const [label,act] of actions){const b=document.createElement('button');b.type='button';b.className='btn sm';b.textContent=label;b.onclick=()=>{d.close();act();};area.append(b);}
+ d.onclose=()=>{if(!d.open&&from?.isConnected&&from.getClientRects().length)from.focus({preventScroll:true});};
+ if(!d.open)d.showModal();(area.firstElementChild||d.querySelector('.sea-tools-close')).focus();
+}
+function bindSeaSkin(){
+ for(const [b,icon,label] of [[$('bMenu'),'menu','메뉴'],[$('bFollow'),'follow','내 배'],[document.querySelector('#hudTL [data-jvlog]'),'book','일지'],[$('bWorld'),'map','지도'],[$('bSeaTools'),'tools','도구'],[$('bStop'),'stop','멈춤'],[$('bFast'),'speed','×1'],[$('bSurvey'),'survey','조사'],[$('bZoomOut'),'minus',''],[$('bZoomIn'),'plus','']])seaSkinLabel(b,b.textContent,icon,label);
+ $('bSeaTools').onclick=()=>openSeaTools(false);const d=$('mobileSeaDialog');
+ d.querySelector('.sea-tools-close').onclick=()=>d.close();
+ d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();}});
+ seaSkinQuery.addEventListener('change',paintSeaSkin);paintSeaSkin();helmPaint();
+}
 function edgeTop(){const e=$('edN');if(!e)return;const L=$('hudL').getBoundingClientRect(),T=$('hudTL').getBoundingClientRect(),cx=innerWidth/2,ew=Math.max(e.offsetWidth,140);
  const hitT=T.right>cx-ew/2&&T.left<cx+ew/2,hitL=L.right>cx-ew/2;e.style.top=Math.round(Math.max(hitT?T.bottom:0,hitL?L.bottom:0,40)+6)+'px';}
 function drawWind(){const c=$('wind'),x=c.getContext('2d'),w=windAt(S.sea,S.day);x.clearRect(0,0,168,168);x.save();x.translate(84,84);
@@ -2990,7 +3117,7 @@ function edgeMarks(){if(scene!=='sea'||S.inPort!=null||!window._jvlt)return;cons
 // ---------- loop ----------
 let last=performance.now();
 let sbT=0;function seaBadge(){const on=!!(S&&scene==='sea'&&S.inPort==null&&seaMenuOn());document.body.classList.toggle('seaview',on);if(!on||performance.now()-sbT<400)return;sbT=performance.now();const days=supDays();const w=windAt(S.sea,S.day);$('seaBadge').innerHTML=`⛵ <b>항해 중</b> · ${dateStr(S.day)}<br>${REG[S.sea].ko.split(' ')[0]} · ${S.spd?'나아가는 중':(path||S.out!=null?'방향 트는 중':'멈춤')}<br>식량·물 ${Number.isFinite(days)?'약 '+days+'일치':'소모 없음'}`;}
-function loop(t){if(t-huntHudAt>200){huntHudAt=t;huntButton();}const dt=Math.min(.1,(t-last)/1000);last=t;window.JVHAMLET?.tick(t);seaBadge();try{hbTick(dt);}catch(e){}const waitingVoyage=serviceBattleVoyage();if(!waitingVoyage&&S&&(!amWaiting||S.auto!==amWaiting)&&scene==='sea'&&!paused&&!seaHold&&S.inPort==null&&!(window.JVNAV&&JVNAV.B)&&!document.querySelector('.encw,.smenu,.svw,.voy-ask,.chart-port-pick,.goask,.quest-contact,.jv-hamlet,.admportmap,#story.on,.jvh-dialog[open]')){for(let i=0;i<fast;i++)stepSea(dt);updHudThrottle();drawWind();}render();requestAnimationFrame(loop);}
+function loop(t){if(t-huntHudAt>200){huntHudAt=t;huntButton();}const dt=Math.min(.1,(t-last)/1000);last=t;window.JVHAMLET?.tick(t);seaBadge();try{hbTick(dt);}catch(e){}const waitingVoyage=serviceBattleVoyage();if(!waitingVoyage&&S&&(!amWaiting||S.auto!==amWaiting)&&scene==='sea'&&!paused&&!seaHold&&S.inPort==null&&!(window.JVNAV&&JVNAV.B)&&!document.querySelector('.encw,.smenu,.svw,.voy-ask,.chart-port-pick,.goask,.quest-contact,.jv-hamlet,.admportmap,#story.on,.jvh-dialog[open],#mobileSeaDialog[open]')){for(let i=0;i<fast;i++)stepSea(dt);updHudThrottle();drawWind();}render();requestAnimationFrame(loop);}
 let hudT=0;function updHudThrottle(){if(performance.now()-hudT>500){hudT=performance.now();updHud();}}
 requestAnimationFrame(loop);
 // 멈춤 막기 (J 12-19 「항구 근처에서 아무것도 안 되고 시간도 안 감」): 항구에 든 상태(S.inPort)인데 항구 화면이 닫혀 바다만 보이면
@@ -3042,13 +3169,17 @@ function drawSeaZoom(){
 }
 let pts=new Map(),pinch0=null,downAt=null;
 let dragging=false,lastP=null;
-cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;try{cv.setPointerCapture(e.pointerId);}catch(_){}pts.set(e.pointerId,{x:e.clientX,y:e.clientY});downAt={x:e.clientX,y:e.clientY,t:performance.now()};dragging=false;lastP={x:e.clientX,y:e.clientY};if(pts.size===2){const [a,b]=[...pts.values()];pinch0={d:Math.hypot(a.x-b.x,a.y-b.y),z:zoom};}});
+cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;try{cv.setPointerCapture(e.pointerId);}catch(_){}pts.set(e.pointerId,{x:e.clientX,y:e.clientY});downAt={x:e.clientX,y:e.clientY,z:zoom,vertical:false,blocked:pts.size>1};dragging=false;lastP={x:e.clientX,y:e.clientY};if(pts.size===2){const [a,b]=[...pts.values()];pinch0={d:Math.hypot(a.x-b.x,a.y-b.y),z:zoom};}});
 cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
- if(!window.JVCONT&&pts.size===1&&!pinch0&&downAt&&scene==='sea'){if(!dragging&&Math.hypot(e.clientX-downAt.x,e.clientY-downAt.y)>10){dragging=true;if(!cam.free){cam.free=true;cam.fx=(cam.x+CW/2)/cam.s;cam.fy=(cam.y+CH/2)/cam.s;}$('bFollow').style.display='';cv.style.cursor='grabbing';}
+ if(e.pointerType==='touch'&&pts.size===1&&!pinch0&&downAt&&!downAt.blocked&&document.body.classList.contains('sea-mobile')&&scene==='sea'&&S&&S.inPort==null){
+  const dx=e.clientX-downAt.x,dy=e.clientY-downAt.y;
+  if(downAt.vertical||!dragging&&Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)*1.2){downAt.vertical=true;dragging=true;setSeaZoom(downAt.z*Math.exp(-dy/140));return;}
+ }
+ if(!window.JVCONT&&pts.size===1&&!pinch0&&downAt&&!downAt.blocked&&scene==='sea'){if(!dragging&&Math.hypot(e.clientX-downAt.x,e.clientY-downAt.y)>10){dragging=true;if(!cam.free){cam.free=true;cam.fx=(cam.x+CW/2)/cam.s;cam.fy=(cam.y+CH/2)/cam.s;}$('bFollow').style.display='';cv.style.cursor='grabbing';}
   if(dragging){cam.fx-=(e.clientX-lastP.x)/cam.s;cam.fy-=(e.clientY-lastP.y)/cam.s;}}
  lastP={x:e.clientX,y:e.clientY};if(pts.size===2&&pinch0){const [a,b]=[...pts.values()];setSeaZoom(pinch0.z*Math.hypot(a.x-b.x,a.y-b.y)/Math.max(1,pinch0.d));}});
-cv.addEventListener('pointercancel',e=>{pts.delete(e.pointerId);dragging=false;pinch0=null;});
-cv.addEventListener('pointerup',e=>{cv.style.cursor='';const wasDrag=dragging;dragging=false;const wasPinch=pts.size>1||pinch0;pts.delete(e.pointerId);if(wasDrag)return;if(pts.size===0)pinch0&&(pinch0=null);if(wasPinch||!downAt||scene!=='sea'||!S||S.inPort!=null)return;if(Math.hypot(e.clientX-downAt.x,e.clientY-downAt.y)>12)return;
+cv.addEventListener('pointercancel',e=>{pts.delete(e.pointerId);dragging=false;pinch0=null;if(downAt)downAt.blocked=true;if(!pts.size)downAt=null;});
+cv.addEventListener('pointerup',e=>{cv.style.cursor='';const wasDrag=dragging;dragging=false;const wasPinch=pts.size>1||pinch0||downAt?.blocked;pts.delete(e.pointerId);if(pts.size===0)pinch0=null;if(wasDrag||wasPinch||!downAt||scene!=='sea'||!S||S.inPort!=null)return;if(Math.hypot(e.clientX-downAt.x,e.clientY-downAt.y)>12)return;
  if(window.JVCONT?.status()?.frame?.overview){chartPortPick(window.JVCONT.marks(),e.clientX,e.clientY,13);return;}
  const IW=1672,IH=941;const mx=(e.clientX+cam.x)/cam.s,my=(e.clientY+cam.y)/cam.sy;const gx=mx/IW*GW,gy=my/IH*GH;
  if(S.oceanFree||S.oceanRun){const marked=window.JVSEAPORTS?.hit(window.JVCONT?.marks()||[],e.clientX,e.clientY,15)?.p;if(marked&&knownP(marked)){if(S.oceanRun)stopOceanOrder();awAsk(marked);return;}const g=window.JVCONT?.status()?.frame;const lo=g?g.pos[0]+(e.clientX-CW/2)/g.scale:fromGrid(S.sea,gx,gy)[0],la=g?g.pos[1]-(e.clientY-CH/2)/g.scale:fromGrid(S.sea,gx,gy)[1];if(helmOwner)helmOff();if(sailGibraltar(gibraltarDestination(lo,la)))return;if(S.oceanRun)stopOceanOrder();if(resumeMedCoast(lo,la))return;window.JVGLOBAL?.setTarget(S,lo,la);return;}
@@ -3078,17 +3209,18 @@ addEventListener('keydown',e=>{if(battleVoyage||document.querySelector('.voy-ask
 addEventListener('keydown',e=>{
  if(e.code!=='KeyF'&&e.key!=='f'&&e.key!=='F')return;
  if(e.defaultPrevented||e.repeat||e.isComposing||e.ctrlKey||e.metaKey||e.altKey||e.target?.closest?.('input,textarea,select,[contenteditable]'))return;
- if(!S||scene!=='sea'||S.inPort!=null||S.oceanFree||S.oceanRun||window.JVCONT?.status()?.cross||window.JVCONT?.guide()||window.JVNAV?.B||window.JVCINE?.isPlaying?.()||battleVoyage||seaMenuOn()||document.querySelector('.awask:not(.svw),.encw,.smenu,.fdpop,.warew,.jv-hamlet,#story.on,#duel.on,[aria-modal="true"]'))return;
+ if(!canQuickSurvey())return;
  e.preventDefault();
- if(S.svDay===S.day){toast('오늘은 이미 주변을 조사했어요. 내일 다시 해 보세요.',1900);return;}
- document.querySelector('.svw')?.remove();
- doSurvey();
+ quickSurvey();
 });
+function canQuickSurvey(){return !!(S&&scene==='sea'&&S.inPort==null&&!S.oceanFree&&!S.oceanRun&&!window.JVCONT?.status()?.cross&&!window.JVCONT?.guide()&&!window.JVNAV?.B&&!window.JVCINE?.isPlaying?.()&&!battleVoyage&&!seaMenuOn()&&!document.querySelector('.awask:not(.svw),.encw,.smenu,.fdpop,.warew,.jv-hamlet,#story.on,#duel.on,[aria-modal="true"],#mobileSeaDialog[open]'));}
+function quickSurvey(){if(!canQuickSurvey())return;if(S.svDay===S.day){toast('오늘은 이미 주변을 조사했어요. 내일 다시 해 보세요.',1900);return;}if(helmOwner)helmOff();document.querySelector('.svw')?.remove();doSurvey();}
 addEventListener('keyup',e=>{if(KM[e.key]){keys[KM[e.key]]=false;if(helmOwner)helmPaint();}});
-bindHelm();
+bindHelm();bindSeaSkin();$('bSurvey').onclick=()=>{if(S?.oceanFree||S?.oceanRun){toast('주변 조사는 연안 바다에서 할 수 있어요.',2100);return;}quickSurvey();};
 $('hudL').addEventListener('click',e=>{if(e.target.closest('[data-seapause]'))return pauseSea();if(e.target.closest('[data-awstop]')&&S&&(S.auto||S.oceanRun)){stopOceanOrder('자동 항해를 그만뒀어요');updHud();}});
 $('bStop').onclick=()=>{if(S){window._jvGo=null;stopOceanOrder(S.auto||S.oceanRun||pursue?'자동 항해를 그만뒀어요':null);}};$('bFollow').onclick=followShip;
-$('bFast').onclick=()=>{fast=fast===1?2:fast===2?4:1;$('bFast').textContent='▶ ×'+fast;};
+function setSeaSpeed(v){fast=v;seaSkinLabel($('bFast'),'▶ ×'+fast,'speed','×'+fast);}
+$('bFast').onclick=()=>setSeaSpeed(fast===1?2:fast===2?4:1);
 $('bZoomIn').onclick=()=>setSeaZoom(zoom*1.28);$('bZoomOut').onclick=()=>setSeaZoom(zoom/1.28);
 document.querySelectorAll('.edge').forEach(b=>document.body.appendChild(b));document.querySelectorAll('.edge').forEach(b=>b.onclick=()=>{if(S&&scene==='sea'&&S.inPort==null){if(helmOwner)helmOff();goEdge(+b.dataset.ed);}});
 $('bWorld').onclick=()=>{if(S&&scene==='sea'&&S.inPort==null&&!seaMenuOn())openWorld();};$('bPort').onclick=()=>{if(canDockHere(nearPort)){huntRoute=null;enterPort(nearPort.i);}};
@@ -3326,7 +3458,7 @@ window.SFX=SFX;window.JV={shipMaxHP,canDockHere,drawSharedSeaFog,markVoyageFog,f
 <script src="jv_traits.js?v=3"></script>
 <script src="jv_duel.js?v=26"></script><script src="jv_naval.js?v=53"></script>
 <script src="jv_bio_data.js?v=1"></script><script src="jv_bio.js?v=1"></script>
-<script src="jv_help.js?v=3"></script><script src="jv_char.js?v=20"></script><script src="jv_tgain.js?v=13"></script><script src="jv_notice.js?v=1"></script><script src="jv_skill.js?v=10"></script>
+<script src="jv_help.js?v=4"></script><script src="jv_char.js?v=20"></script><script src="jv_tgain.js?v=13"></script><script src="jv_notice.js?v=1"></script><script src="jv_skill.js?v=10"></script>
 <script src="jv_story.js?v=38"></script><script src="jv_quest.js?v=14"></script><script src="jv_items.js?v=16"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find.js?v=223"></script><script src="jv_supply.js?v=5"></script><script src="jv_supply_villages.js?v=8"></script><script src="jv_comp.js?v=30"></script><script src="jv_post.js?v=19"></script>
 <script src="jv_token_catalog.js?v=1"></script><script src="jv_quest_tokens.js?v=4"></script>
 <script src="jv_am_story.js?v=1"></script><script src="jv_am_trade.js?v=1"></script><script src="jv_am_recruits.js?v=3"></script>
