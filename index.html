@@ -6,6 +6,8 @@
 <title>세종의 야망</title>
 <meta name="claude:search" content="1430년대 조선에서 출발하는 대항해 시험판 게임. 주인공을 골라 한지 채색 지도 위에서 배를 직접 몰고, 계절풍을 타며 항구에서 교역하고 세계지도를 밝혀 나간다. 항해·무역 시뮬레이션, 성인용.">
 <style>
+.port-view-thumb{display:block;width:100%;height:clamp(72px,19vh,130px);object-fit:cover;object-position:center 53%;border:1px solid #a88d5c;border-radius:7px;margin:4px 0 6px}
+@media(max-height:480px){.port-view-thumb{height:clamp(64px,21vh,85px)}}
 .jvlog .log-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:8px 0}
 .jvlog .log-top>section{min-width:0;padding:7px 9px;border:1px solid #b39355;background:#f6ecd6;border-radius:8px}
 .jvlog .log-top small{display:block;line-height:1.3}
@@ -308,7 +310,7 @@ addEventListener('scroll',close,true);addEventListener('resize',close);window.XP
 <button class="btn sm" id="aVoyageFree" aria-pressed="false">보급·피로 소모 없음: 끔</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.39.22 · 2026-12-20</div>
+<div id="ver">v0.39.23 · 2026-12-20</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -1927,7 +1929,9 @@ function voyagePreview(q,{mode='auto'}={}){
  if(reservePaid)have=Math.max(have||0,leg.days+extraDays+1);
  const er=e?(fixed?{ok:true,lo:e.days,hi:e.days,mid:e.days,need:e.days}:estR(e.days,q.i)):null,need=er?.ok?er.need:null;
  const low=need!=null&&(have==null||have<need);
- let h=`<div class="voy-preview"><p style="margin:6px 0">⚓ <b>${q.ko}</b> <small>· ${REG[q.region].ko}</small></p>${autoPortSpecialties(q)}`;
+ const picture=tradePortArt.has(portKey(q))&&knownP(q)&&S.open.includes(q.region)
+  ?`<img class="port-view-thumb" src="${A}ports/jv_port_${portKey(q)}.webp" alt="${plainPortText(q.ko)} 항구 전경" decoding="async" onerror="this.remove()">`:'';
+ let h=`<div class="voy-preview"><p style="margin:6px 0">⚓ <b>${q.ko}</b> <small>· ${REG[q.region].ko}</small></p>${picture}${autoPortSpecialties(q)}`;
  if(blocked)h+=`<p class="warnT">${blocked}</p>${!S.open.includes(q.region)?lockHow(q.region):''}`;
  else if(mode==='dock')h+='<p><b>도착</b> · 지금 입항할 수 있어요.</p>';
  else if(!e)h+=`<p class="warnT">가는 바닷길을 찾지 못했어요.</p>${mode==='auto'&&S.open&&!S.open.includes(q.region)?`<p>${lockHow(q.region)}</p>`:''}`;
@@ -2041,7 +2045,7 @@ function drawWorld(c=$('wcv')){if(!c?.isConnected||!S)return;const view=c._view|
   const [ax,ay]=o.a,[bx,by]=o.b;const q=put([[ax+3,ay+3],[bx-w-3,ay+3],[ax+3,by-h-3],[bx-w-3,by-h-3],[(ax+bx-w)/2,ay+3],[(ax+bx-w)/2,(ay+by-h)/2],[ax+3,ay+26],[bx-w-3,ay+26]],w,h);
   x.fillStyle=r.id===sel?'#fff1d6f0':e.kind==='open'?'#edf2dce9':e.kind==='route'?'#deebf0ed':'#efe4c8e6';x.fillRect(q[0],q[1],w,h);x.strokeStyle=r.id===sel?'#c00000':'#5b4a32';x.lineWidth=1;x.strokeRect(q[0]+.5,q[1]+.5,w-1,h-1);x.fillStyle='#2b2118';x.fillText(lab,q[0]+4,q[1]+2);}
  if(ports.length){const pf=Math.round(Math.min(15,9+z*1.2));x.font=`bold ${pf}px sans-serif`;
-  for(const o of ports){const pi=o.p.i,hit=adminMap?view.port===pi:typeof awSel!=='undefined'&&awSel&&awSel.p===pi;x.fillStyle=hit?'#c00000':'#7a1f12';x.strokeStyle='#fff';x.lineWidth=1.5;x.beginPath();x.arc(o.X,o.Y,hit?6:adminMap&&z<1.8?2.5:4,0,7);x.fill();x.stroke();
+  for(const o of ports){const pi=o.p.i,hit=adminMap?view.port===pi:typeof awSel!=='undefined'&&awSel&&awSel.p===pi;if(o.p.tradePort&&z>=2.15)window.JVSEAPORTS?.harborIcon(x,o.X,o.Y,true,.84);x.fillStyle=hit?'#c00000':'#7a1f12';x.strokeStyle='#fff';x.lineWidth=1.5;x.beginPath();x.arc(o.X,o.Y,hit?6:adminMap&&z<1.8?2.5:4,0,7);x.fill();x.stroke();
    if(adminMap&&z<1.8)continue;
    const w=x.measureText(o.p.ko).width+6,h=pf+4;const q=put([[o.X+6,o.Y-h/2],[o.X-w-6,o.Y-h/2],[o.X-w/2,o.Y-h-6],[o.X-w/2,o.Y+6],[o.X+6,o.Y-h-4],[o.X-w-6,o.Y-h-4],[o.X+6,o.Y+4],[o.X-w-6,o.Y+4]],w,h);
    x.fillStyle=hit?'#fff1d6':'#fff8e8d8';x.fillRect(q[0],q[1],w,h);x.fillStyle='#2b2118';x.fillText(o.p.ko,q[0]+3,q[1]+2);}}
@@ -2395,7 +2399,12 @@ function render(){window.JVGLOBAL?.paintHUD(S);ctx.setTransform(DPR,0,0,DPR,0,0)
   placed.push(best);labs.set(v.p.i,best);}
  const QT=Object.assign({},window.JVSAGA?JVSAGA.targets():{},window.JVQ&&S.qs?JVQ.targets():{});const LT=window.JVLOG?(window._jvlt&&performance.now()-window._jvlt.t<1500?window._jvlt.m:(window._jvlt={t:performance.now(),m:JVLOG.targets()}).m):{};
  for(const {p,X,Y} of vis){const R=R0;const seen=S.seenPorts.includes(p.i);
-  if(p.region!==S.sea&&p.kind!=='find'){const ti=img(`${A}ui/jv_town_${townOf(p.region)}.webp`);if(ti.ok){const tw=IW*.046,th=tw*ti.height/ti.width;ctx.drawImage(ti,X-tw/2,Y-th*.62,tw,th);}}
+  if(p.tradePort){
+   // 기존 유럽·아프리카 항구의 지도 그림과 맞춘다. 신대륙과 호주는 유럽 건물 대신 일반 포구 표식을 쓴다.
+   const ti=(p.region===14||p.region===15||p.region===22||p.region===13)?img(`${A}ui/jv_town_${townOf(p.region)}.webp`):null;
+   if(ti?.ok){const tw=36/cam.s,th=36*ti.height/ti.width/cam.sy;ctx.drawImage(ti,X-tw/2,Y-th-4/cam.sy,tw,th);}
+   else if(window.JVSEAPORTS){ctx.save();ctx.translate(X,Y);ctx.scale(1/cam.s,1/cam.sy);window.JVSEAPORTS.harborIcon(ctx,0,0,seen,1.18);ctx.restore();}
+  }else if(p.region!==S.sea&&p.kind!=='find'){const ti=img(`${A}ui/jv_town_${townOf(p.region)}.webp`);if(ti.ok){const tw=IW*.046,th=tw*ti.height/ti.width;ctx.drawImage(ti,X-tw/2,Y-th*.62,tw,th);}}
   ctx.fillStyle=seen?'#9b2d20':'#efe4c8';ctx.strokeStyle='#2b2118';ctx.lineWidth=1.6/cam.s*1.4;ctx.beginPath();
   if(p.kind==='tribute')ctx.rect(X-R,Y-R,R*2,R*2);else if(p.kind==='find'){ctx.moveTo(X,Y-R*1.3);ctx.lineTo(X+R*1.3,Y);ctx.lineTo(X,Y+R*1.3);ctx.lineTo(X-R*1.3,Y);ctx.closePath();}else ctx.arc(X,Y,R,0,7);ctx.fill();ctx.stroke();
   const L=labs.get(p.i);LBQ.push(()=>{ctx.font=`bold ${fsz}px sans-serif`;ctx.textBaseline='middle';ctx.textAlign='left';const cx=Math.min(Math.max(X,L[0]),L[2]),cy=Math.min(Math.max(Y,L[1]),L[3]);if(Math.hypot(cx-X,cy-Y)>R*2.2){ctx.strokeStyle='#2b2118a0';ctx.lineWidth=1/cam.s*1.2;ctx.beginPath();ctx.moveTo(X,Y);ctx.lineTo(cx,cy);ctx.stroke();}
@@ -2775,16 +2784,16 @@ setInterval(()=>{if(worldOn&&$('panel').classList.contains('on')&&$('wcv'))drawW
 window.SFX=SFX;window.JV={shipMaxHP,canDockHere,drawSharedSeaFog,markVoyageFog,fogVisiblePort:fogPortVis,clearChartMovement,clearOceanPath,stopOceanOrder,finishOcean,enterOceanCoast,oceanDay,voyageUseDay,oceanLegName,openCoast,lockedCoast,lockedCoastRegion,projectedSeaGate,investmentSeaGate,warnSeaGate,get npcs(){return npcs},GUARD,get flXY(){return flXY},flVis,fleetMax:FLEET_MAX,crewMax,evWait:()=>evBusy()||!!portEvents.live,estWarn,estR,estTxt,estShort,estWho,portMusic,get AU(){return AU},voyEst,hereLL,supDays,marketGoods,awAsk,amRouteLeg,amChart,voyagePreview,voyageLabel,useDay,dateStr,dateOf,priceOf,capOf:()=>cap(FS()),FS,tradeQ,maxBuy,maxSell,calcUI,prot,protInfo,pirOn,softFoes,merchOnly,YARD_REG,route,regAdj,enterRegion,regUnlock,regNext,newDay,FAR,subCheck,autoGo,REG,GOODS,SPEC,specOf,portUI:(...a)=>portUI(...a),portByName,natOf,sfxLoop,sfxHas:n=>!!sfxFind(n),addFB,rkB,fameB,fameT,supCost,shipPrice,shipSell,marketGoods,marketExtra,supMul,hireMul,canBuyShip,PORTS,SHIP,portRevenue,monthIdx,npcList,invOf,invLv,yardBase,tradeFx,priceOf:(...a)=>priceOf(...a),yardGrade,portAff,natOf,goEdge,neighborOf,updEdges,HEROES,portKey,playBgm,NY,sfx,toast,autosave,get curTab(){return curTab},cargoUsed,cap:()=>cap(FS()),useDayF:()=>useDay(),supMax:()=>supMax(FS()),get cam(){return cam},get keys(){return keys},get S(){return S},set S(v){S=v},PORTS,REG,newGame,stepSea,setTarget,enterPort,portUI,openWorld,windAt,speedFactor,astar,toGrid,fromGrid,isSea,tryLeave,toTitle,load,save,get path(){return path},get scene(){return scene},startSea};
 </script>
 <script src="jv_traits.js?v=3"></script>
-<script src="jv_duel.js?v=26"></script><script src="jv_naval.js?v=50"></script>
+<script src="jv_duel.js?v=26"></script><script src="jv_naval.js?v=51"></script>
 <script src="jv_bio_data.js?v=1"></script><script src="jv_bio.js?v=1"></script>
 <script src="jv_char.js?v=20"></script><script src="jv_tgain.js?v=12"></script><script src="jv_skill.js?v=9"></script>
-<script src="jv_story.js?v=37"></script><script src="jv_quest.js?v=13"></script><script src="jv_items.js?v=15"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find.js?v=216"></script><script src="jv_supply.js?v=5"></script><script src="jv_supply_villages.js?v=2"></script><script src="jv_comp.js?v=28"></script><script src="jv_post.js?v=19"></script>
+<script src="jv_story.js?v=37"></script><script src="jv_quest.js?v=13"></script><script src="jv_items.js?v=15"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find.js?v=217"></script><script src="jv_supply.js?v=5"></script><script src="jv_supply_villages.js?v=2"></script><script src="jv_comp.js?v=28"></script><script src="jv_post.js?v=19"></script>
 <script src="jv_am_story.js?v=1"></script><script src="jv_am_trade.js?v=1"></script><script src="jv_am_recruits.js?v=1"></script>
 <script src="jv_cinematic_data.js?v=3"></script><script src="jv_cinematic.js?v=4"></script>
 <script src="jv_america_epic_data.js?v=1"></script><script src="jv_america_epic_chapters.js?v=1"></script><script src="jv_america_epic.js?v=3"></script>
 <script src="jv_north_links.js?v=1"></script>
 <script src="jv_world_atlas.js?v=2"></script>
-<script src="jv_inland_data.js?v=1"></script><script src="jv_inland.js?v=1"></script><script src="jv_seamless_fog.js?v=4"></script><script src="jv_seamless_ports.js?v=1"></script><script src="jv_seamless_gate.js?v=1"></script>
+<script src="jv_inland_data.js?v=1"></script><script src="jv_inland.js?v=1"></script><script src="jv_seamless_fog.js?v=4"></script><script src="jv_seamless_ports.js?v=2"></script><script src="jv_seamless_gate.js?v=1"></script>
 <script src="jv_continuous.js?v=6"></script><script src="jv_world_directory.js?v=4"></script>
 <script src="jv_planet_nav.js?v=1"></script>
 <script src="jv_global_ocean_routes.js?v=1"></script>
