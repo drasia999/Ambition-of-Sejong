@@ -253,7 +253,7 @@ async function sigCommand(t,pick=false){
  if(['volley','aim'].includes(x.effect))await fire(sh,e);else await grapple(sh,e);
  if(B!==battle||B.over)return;
  if(sh.sigUsed?.[x.id]!==turn){sigMark(sh,x);toast(x.name+' · 이번 명령 종료');}
- if(alive(sh))done(sh);else{info();checkEnd();}
+ done(sh);
 }
 function wndOf(sh){if(sh.c0==null)return 0;const h=sh.healed||0;return Math.max(0,Math.round(.2*Math.max(0,sh.c0+(sh.addC||0)-sh.crew+h))-h);}
 function info(){const sh=B.sel;const e=document.getElementById('nInfo');if(!e)return;
@@ -275,7 +275,7 @@ function weaponWhy(sh,k){const w=WD[k],l=wLeft(sh,k);if(!wReady(sh,k))return l==
   if(k==='ram'&&near.length)return '끼어들 빈칸이 없어 부딪힐 수 없어요';
   return `닿는 적이 없어요 (${w.r[0]===w.r[1]?w.r[0]:w.r.join('~')}칸${w.bow?', 뱃머리 앞':''})`;}return '';}
 function btns(){const b=document.getElementById('nBtns');if(!b)return;const sh=B.sel;const my=B.phase==='p'&&!busy&&!B.apRun&&!B.auto&&!B.over&&!B.lskSelect;let h='',nav='',weapons='',deck='',orders='';
- if(sh&&sh.side==='p'&&my&&!sh.acted){const bd=ships('e').some(e=>hdist(sh,e)===1),edge=onEdge(sh),rot=sh.mp<1&&!((sh.s.turn>=7||trOf(sh).freeTurn)&&!sh.turned)?'남은 이동 칸이 없어 돌 수 없어요':'',boardWhy=bd?'':'적 배 옆 1칸까지 다가가세요';
+ if(sh&&sh.side==='p'&&alive(sh)&&my&&!sh.acted){const bd=ships('e').some(e=>hdist(sh,e)===1),edge=onEdge(sh),rot=sh.mp<1&&!((sh.s.turn>=7||trOf(sh).freeTurn)&&!sh.turned)?'남은 이동 칸이 없어 돌 수 없어요':'',boardWhy=bd?'':'적 배 옆 1칸까지 다가가세요';
   const fireWhy=ships('e').some(e=>canFire(sh,e))?'':ships('e').some(e=>hdist(sh,e)<=rangeOf(sh)&&(sh.guns>0||hdist(sh,e)===1))?'배를 돌려 적을 포가 닿는 방향에 두세요':`적이 사거리 ${sh.guns>0?rangeOf(sh):1}칸 밖에 있어요`;
   nav+=`<button class="btn sm${rot?' dis':''}" data-n="rotL" aria-label="왼쪽으로 돌기"${blocked(rot,'왼쪽으로 돌기')}>↶ 왼쪽 회전</button><button class="btn sm${rot?' dis':''}" data-n="rotR" aria-label="오른쪽으로 돌기"${blocked(rot,'오른쪽으로 돌기')}>↷ 오른쪽 회전</button><button class="btn sm" data-n="ammo" title="포탄 바꾸기">${WIC(sh.ammo)?WIC(sh.ammo)+(AMK[sh.ammo]||'').replace(/^\S+ /,''):(AMK[sh.ammo]||'⚫ 철환')}</button>`;
   h+=`<button class="btn sm" data-n="move"${blocked(sh.mp>0?'':'남은 이동 칸이 없어요')}>이동</button><button class="btn sm${fireWhy?' dis':B.aim==='G:fire'?' main':''}" data-n="gun"${blocked(fireWhy,'포격할 적 배를 고르세요')}>포격</button><button class="btn sm${bd?' main':' dis'}" data-n="board"${blocked(boardWhy)}>백병전</button>`;
