@@ -65,3 +65,11 @@ body:has(.sg-cover) #toast{z-index:101}
 .mgrid-pane .mgrid-sidebtn{align-self:flex-start;max-width:100%;min-height:36px;white-space:normal;margin:0 0 2px;padding:3px 6px}
 .sg-content .mgrid-oneway{grid-template-columns:minmax(0,1fr)}
 @media(pointer:coarse){.mgrid-pane .mgrid-sidebtn{min-height:44px}}
+
+.sg-price{display:block;margin:2px 0 0;text-align:center;font:800 12px/1.25 system-ui,sans-serif;color:#3e3022;overflow-wrap:anywhere;word-break:keep-all}
+.sg-slot[data-sg-profit]{border-radius:4px}
+.sg-slot[data-sg-profit="1"]{box-shadow:0 0 0 1px #ac8851}
+.sg-slot[data-sg-profit="2"]{box-shadow:0 0 0 2px #cf921f,0 0 3px #cf921f88}
+.sg-slot[data-sg-profit="3"]{box-shadow:0 0 0 2px #f6c84c,0 0 7px 1px #eaa82b99}
+
+.mgrid-quickhint{font-size:11px;line-height:1.25;color:#6d573c;margin-top:3px}

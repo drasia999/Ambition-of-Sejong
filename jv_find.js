@@ -335,7 +335,7 @@ function hotList(p){const s=S();return Object.keys(s.cargo||{}).filter(n=>hot(n,
 function tagOf(pr){return pr.ev>=2?'<i class="wt up">▲▲</i>':pr.ev<=-2?'<i class="wt dn">▼▼</i>':pr.ev>0?'<i class="wt up">▲</i>':pr.ev<0?'<i class="wt dn">▼</i>':'';}
 // 시장 탭 위쪽: 이 항구에서 파는 물건 칸
 function legacyMarketHTML(p,gs){const s=S();const used=J().cargoUsed(),cp=J().capOf();
- const HL=hotList(p);if(HL.length&&s._glow!==p.i+':'+s.day){s._glow=p.i+':'+s.day;setTimeout(()=>{try{window.JV&&JV.sfx&&JV.sfx('sell_glow',.6);}catch(e){}},400);}let h=`<div class="wbar"><button class="btn main${HL.length?' wglow':''}" data-ware="sell">💰 팔기${HL.length?` <small>💹 ${HL.length}</small>`:''}</button><button class="btn" data-ware="open">📦 창고 보기 <small>${used}/${cp}</small></button><button class="btn" data-ware="find">🔍 물품 찾기</button><button class="btn sm" data-mktlist="1">${s.mktList?'📋 시세표 닫기':'📋 자세한 시세표'}</button></div>`;
+ const HL=hotList(p);if(HL.length&&s._glow!==p.i+':'+s.day){s._glow=p.i+':'+s.day;setTimeout(()=>{try{window.JV&&JV.sfx&&JV.sfx('sell_glow',.6);}catch(e){}},400);}let h=`<div class="wbar"><button class="btn main" data-ware="sell">💰 팔기${HL.length?` <small>💹 ${HL.length}</small>`:''}</button><button class="btn" data-ware="open">📦 창고 보기 <small>${used}/${cp}</small></button><button class="btn" data-ware="find">🔍 물품 찾기</button><button class="btn sm" data-mktlist="1">${s.mktList?'📋 시세표 닫기':'📋 자세한 시세표'}</button></div>`;
  h+=`<div class="wsub">🛒 <b>이 항구에서 파는 물건</b> <small>· 아이콘을 누르면 개수를 정해 살 수 있어요</small></div><div class="wgrid">`;
  for(const g of gs){const pr=J().priceOf(g,p,s.day);if(!pr.buy)continue;const have=s.cargo[g.n]?s.cargo[g.n].n:0;
   h+=`<div class="wcell" role="button" tabindex="0" data-wbuy="${g.n}">${icon(g.n)}${have?`<b class="wn">${have}</b>`:''}${pr.spec==='spec'?'<i class="ws">⭐</i>':''}<span class="wl">${g.n}</span><small class="wp">${J().NY(pr.buy)}${tagOf(pr)}</small></div>`;}
@@ -351,26 +351,38 @@ function marketEntry(n,p,mode){
  const buy=store?`<section><h4>매입</h4><p>${pr?.buy?`개당 ${j.NY(pr.buy)} · 지금 살 수 있는 수량 ${mb}개`:'이 항구에서는 팔지 않아요.'}</p>${mb?`<div class="mgrid-actions">${act('buy',1,1,pr.buy,'사기')}${mb>1?act('buy',10,Math.min(mb,10),pr.buy,'사기'):''}${act('buy','max',mb,pr.buy,'최대')}</div>`:pr?.buy?`<small>${s.gold<pr.buy?'돈이 모자라요.':j.cargoUsed()>=j.capOf()?'짐칸이 가득 찼어요.':'오늘은 더 살 수 없어요.'}</small>`:''}</section>`:'';
  const sales=sell?`<section><h4>판매</h4><p>개당 ${actualSell} · 팔 수 있는 수량 ${ms}개</p>${ms?`<div class="mgrid-actions">${act('sell',1,1,pr.sell,'팔기')}${ms>1?act('sell',10,Math.min(ms,10),pr.sell,'팔기'):''}${act('sell','max',ms,pr.sell,'최대')}</div>`:`<small>${c?.n?'이 항구는 지금 더 사지 않아요.':'가진 물건이 없어요.'}</small>`}</section>`:'';
  const detail=`<div class="shop-market-detail mgrid-oneway">${head}${mode==='open'&&pr?`<p>이 항구 판매가 ${actualSell}</p>`:''}${buy}${sales}<div class="mgrid-actions">${calc}</div></div>`;
- const hover=`${head}${pr?`<p>${fees}</p>`:''}`;
- return {key:mode+':'+n,name:n,icon:icon(n,sell?34:36)+(sell?`<b class="mgrid-qty">${Number(c?.n)||0}</b>`:''),detail,hover};
+ // 거래 순간 발동하는 보너스를 빼고, 실제로 팔 수 있는 물건의 개당 시세를 평균 매입가와 비교한다.
+ const avg=Number(c?.avg)||0, gain=ms>0&&avg>0?pr.sell-avg:0;
+ const profit=gain<=0?0:gain*4>=avg?3:gain*10>=avg?2:1;
+ const pct=profit?Math.round(gain*1000/avg)/10:0;
+ const hover=`${head}${pr?`<p>${fees}</p>`:''}${profit?`<p>매입가보다 ${pct}% 이익</p>`:''}`;
+ const price=store?(pr?.buy?j.NY(pr.buy):'구매 불가'):sell?(pr?.sell?actualSell:'판매 불가'):undefined;
+ return {key:mode+':'+n,name:n,icon:icon(n,sell?34:36)+(sell?`<b class="mgrid-qty">${Number(c?.n)||0}</b>`:''),detail,hover,price,profit,priceLabel:price?(store?'개당 구매가 ':'개당 판매가 ')+price+(profit?', 매입가보다 '+pct+'% 이익':''):''};
 }
 function marketHTML(p,gs){
  if(!window.JVSHOPGRID)return legacyMarketHTML(p,gs);
- const s=S(),used=J().cargoUsed(),cp=J().capOf(),HL=hotList(p);
- if(HL.length&&s._glow!==p.i+':'+s.day){s._glow=p.i+':'+s.day;setTimeout(()=>J().sfx?.('sell_glow',.6),400);}
+ const s=S(),used=J().cargoUsed(),cp=J().capOf();
  const local=[...new Set(gs.filter(g=>J().priceOf(g,p,s.day).buy).map(g=>g.n))];
  const cargo=Object.keys(s.cargo||{}).filter(n=>s.cargo[n]?.n>0);
- const shelf=(names,mode,label)=>JVSHOPGRID.render(names.map(n=>marketEntry(n,p,mode)),{label,guide:false});
+ const shelf=(names,mode,label)=>JVSHOPGRID.render(names.map(n=>({...marketEntry(n,p,mode),quickSell:mode==='sell'})),{label,guide:false});
  return `<div class="mgrid-split"><section class="pcard mgrid-pane" aria-labelledby="mgrid-shop-title">
   <header class="mgrid-head"><h3 id="mgrid-shop-title">항구 상품</h3><small>${local.length}종</small></header>
   <button class="btn sm mgrid-sidebtn" type="button" data-ware="find">🔍 물품 찾기</button>
   ${shelf(local,'market','항구에서 살 물품')||'<p class="mgrid-empty">파는 상품이 없어요.</p>'}
  </section><section class="pcard mgrid-pane" aria-labelledby="mgrid-cargo-title">
   <header class="mgrid-head"><h3 id="mgrid-cargo-title">내 짐칸</h3><small>${used}/${cp}칸</small></header>
-  <button class="btn sm mgrid-sidebtn${HL.length?' wglow':''}" type="button" data-marketbulk="1" ${cargo.length?'':'disabled'}>적재품 전부 팔기</button>
+  <button class="btn sm mgrid-sidebtn" type="button" data-marketbulk="1" ${cargo.length?'':'disabled'}>적재품 전부 팔기</button>
   ${shelf(cargo,'sell','내 짐칸에서 팔 물품')||'<p class="mgrid-empty">짐칸이 비어 있어요.</p>'}
+  ${cargo.length?'<small class="mgrid-quickhint">아이콘을 두 번 누르면 그 물품을 전부 팔아요.</small>':''}
  </section></div>`;
 }
+document.addEventListener('jv-shop-quick-sell',e=>{
+ const tile=e.target.closest?.('#panelIn .mgrid-split [data-sg-quick="sell"]');
+ const n=tile?.dataset.sgName,j=J(),s=S(),p=s&&j.PORTS[s.inPort],g=n&&j.GOODS.find(x=>x.n===n);
+ if(!p||j.curTab!=='market'||!s.cargo?.[n]?.n||!g)return;
+ if(!j.maxSell(g,p)){j.toast('이 항구에서는 지금 더 팔 수 없어요.');return;}
+ j.tradeQ('sell',n,'max');
+});
 document.addEventListener('click',e=>{
  const b=e.target.closest?.('[data-mgrid-act]');if(!b||b.disabled||!S()||S().inPort==null)return;
  const {mgridAct:act,mgridName:n,mgridN:q}=b.dataset,w=b.closest('.market-grid-ware');
