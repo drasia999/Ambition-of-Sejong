@@ -83,13 +83,16 @@
      const x=(x0+xx+.5)*step;if(test(s,x,y)||legacy(src,x,y))continue;
      const j=4*(yy*ww+xx),phase=norm(x);
      const v=Math.sin(phase*21+y*8)*4+Math.sin(y*20-phase*7)*3+Math.sin(phase*6+y*29)*2;
-     im.data[j]=228+v;im.data[j+1]=233+v;im.data[j+2]=234+v;im.data[j+3]=221+v*1.7;
+     im.data[j]=228+v;im.data[j+1]=233+v;im.data[j+2]=234+v;im.data[j+3]=255;
     }
    }
    c.putImageData(im,0,0);workKey=key;
   }
   ctx.save();ctx.imageSmoothingEnabled=true;
-  ctx.drawImage(canvas,w/2+(x0*step-lon)*k,h/2+(lat-(90-y0*step))*ky,ww*step*k,hh*step*ky);
+  const area=[w/2+(x0*step-lon)*k,h/2+(lat-(90-y0*step))*ky,ww*step*k,hh*step*ky];
+  // Feather into mapped water, then seal every unmapped tile with an opaque core.
+  ctx.drawImage(canvas,...area);
+  ctx.imageSmoothingEnabled=false;ctx.drawImage(canvas,...area);
   ctx.restore();
  }
  window.JVSEAGOFOG={trace,draw,revealed};
