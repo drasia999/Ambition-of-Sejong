@@ -8,7 +8,7 @@ let id=0;
 function render(list,opt={}){
  if(!list?.length)return '';
  const label=esc(opt.label||'상품');
- return `<div class="sg-shelf"><small class="sg-instr sg-instr-pc">아이콘 위에 마우스를 올리면 정보를 보고, 누르면 자세히 볼 수 있어요.</small><small class="sg-instr sg-instr-touch">아이콘을 길게 누르면 상세 화면이 열려요.</small><div class="sg-grid" role="group" aria-label="${label}" data-sg-theme="${esc(opt.theme||'standard')}">${list.map((e,k)=>`<div class="sg-cell"><button type="button" class="sg-slot" data-sg-key="${esc(e.key??k)}" aria-label="${esc(e.name)} 상세 정보" aria-haspopup="dialog" aria-expanded="false" data-sg-name="${esc(e.name)}"><span class="sg-icon" aria-hidden="true">${e.icon||'<span class="sg-empty">◆</span>'}</span></button><template data-sg-info>${e.detail||''}</template>${e.hover?`<template data-sg-peek>${e.hover}</template>`:''}</div>`).join('')}</div></div>`;
+ return `<div class="sg-shelf"><small class="sg-instr sg-instr-pc">아이콘 위에 마우스를 올리면 정보를 보고, 누르면 자세히 볼 수 있어요.</small><small class="sg-instr sg-instr-touch">아이콘을 누르거나 길게 누르면 상품 정보가 떠요.</small><div class="sg-grid" role="group" aria-label="${label}" data-sg-theme="${esc(opt.theme||'standard')}"${opt.theme==='yard'||opt.ship?' data-sg-ships':''}>${list.map((e,k)=>`<div class="sg-cell"><button type="button" class="sg-slot" data-sg-key="${esc(e.key??k)}" aria-label="${esc(e.name)} 상세 정보" aria-haspopup="dialog" aria-expanded="false" data-sg-name="${esc(e.name)}"><span class="sg-icon" aria-hidden="true">${e.icon||'<span class="sg-empty">◆</span>'}</span></button><template data-sg-info>${e.detail||''}</template>${e.hover?`<template data-sg-peek>${e.hover}</template>`:''}</div>`).join('')}</div></div>`;
 }
 const cell=b=>b.closest('.sg-cell');
 function clearPeek(){peek?.box.remove();peek=null;}
@@ -36,10 +36,10 @@ function open(b){
  const box=document.createElement('div');box.className='sg-cover';
  const paper=document.createElement('section');paper.className='sg-paper';paper.setAttribute('role','dialog');paper.setAttribute('aria-modal','true');const title='sgTitle'+(++id);paper.setAttribute('aria-labelledby',title);
  const head=document.createElement('header');head.className='sg-head';
- const back=document.createElement('button');back.type='button';back.className='sg-back';back.textContent='뒤로';back.setAttribute('aria-label','상품 목록으로 돌아가기');
+ const back=document.createElement('button');back.type='button';back.className='sg-back';back.textContent='닫기';back.setAttribute('aria-label','상품 정보 닫기');
  const name=document.createElement('strong');name.id=title;name.textContent=b.dataset.sgName;
  const c=document.createElement('div');c.className='sg-content';c.append(cell(b).querySelector('[data-sg-info]').content.cloneNode(true));
- head.append(back,name);paper.append(head,c);box.append(paper);
+ head.append(name,back);paper.append(head,c);box.append(paper);
  const scrollers=[];for(let e=b.parentElement;e;e=e.parentElement)if(e.scrollHeight>e.clientHeight||e.scrollWidth>e.clientWidth)scrollers.push([e,e.scrollTop,e.scrollLeft]);
  // Outside the grid so grid geometry never changes while the details are open.
  b.closest('.sg-shelf').append(box);active={box,tile:b,scrollers};b.setAttribute('aria-expanded','true');

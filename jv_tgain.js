@@ -209,9 +209,9 @@ function bestStat(i){const s=S();let best=['',0];const D=window.JVDUEL&&JVDUEL.D
 function innHTML(p){const s=init();let h='';const st=stockAt(p);
  if(st.length&&window.JVSHOPGRID?.render){
   const manuals=st.map(t=>{const x=T()[t]||[t,'','',0],tr=tier(t),have=s.tlearn.filter(l=>l.t===t).length,pr=JV.NY(price(t));
-   const detail=`<div class="titem"><b>${x[0]}${'★'.repeat(x[3])}</b> <span class="tg ${tr==='중'?'m':''}">${tr}급</span><small>${x[1]} · ${x[2]}</small><p>익히려면 ${NEED[tr]}일 · ${pr} · 가지고 있는 수련서 ${have}권</p></div>`;
+   const detail=`<p class="sg-manual-effect"><span class="tg ${tr==='중'?'m':''}">${tr}급</span> <b>${x[1]}</b> · ${x[2]}</p><dl class="sg-manual-facts"><div><dt>수련 기간</dt><dd>${NEED[tr]}일</dd></div><div><dt>가격</dt><dd>${pr}</dd></div><div><dt>보유</dt><dd>${have}권</dd></div></dl>`;
    const ii=({항해:5,탐험:6,해전:7,백병:8,교역:9,외교:10,지원:12})[x[1]]??15;
-   return {key:'manual:'+t,name:x[0],icon:`<span aria-hidden="true" style="display:inline-block;width:44px;height:44px;background:url(assets/ui/jv_ui_stat_icons.webp) ${ii/15*100}% 0/1600% 100% no-repeat"></span>`,hover:`<small>${tr}급 · ${x[1]} · ${pr}</small>`,detail:detail+`<button class="btn sm${s.gold>=price(t)?' main':' dis'}" data-tbuy="${t}">사기 −${pr}</button>`};
+   return {key:'manual:'+t,name:x[0],icon:`<span aria-hidden="true" style="display:inline-block;width:44px;height:44px;background:url(assets/ui/jv_ui_stat_icons.webp) ${ii/15*100}% 0/1600% 100% no-repeat"></span>`,hover:`<small>${tr}급 · ${x[1]} · ${pr}</small>`,detail:detail+`<div class="sg-actions"><button class="btn sm${s.gold>=price(t)?' main':' dis'}" data-tbuy="${t}">사기</button></div>`};
   });
   h+=`<div class="pcard"><b>🥋 ${p.ko.split('(')[0]} 수련소 — 수련서</b>${JVSHOPGRID.render(manuals,{label:'수련소 수련서',theme:'training'})}</div>`;
  }else if(st.length){h+=`<div class="pcard"><b>🥋 ${p.ko.split('(')[0]} 수련소 — 수련서</b> <small>하급 ${NEED['하']}일 · 중급 ${NEED['중']}일</small><div class="tshop">`;

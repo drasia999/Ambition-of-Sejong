@@ -124,7 +124,7 @@ function reason(group,id,cost){
 function category(type,title,cost,rows,shelf){
  const offers=rows.map(([id,name,sub])=>({type,id,name,sub,cost,why:reason(type,id,cost)}));
  const entries=shelf?offers.map(o=>JVTCATALOG.entry(o)).filter(Boolean):[];
- const grid=entries.length===offers.length&&shelf?JVSHOPGRID.render(entries,{label:title,theme:'token'}):'';
+ const grid=entries.length===offers.length&&shelf?JVSHOPGRID.render(entries,{label:title,theme:'token',ship:type==='ship'}):'';
  const fallback=()=>`<div class="qt-fallback-products">${offers.map(o=>window.JVTCATALOG?.row(o)||`<div><b>${esc(o.name)}</b> <small>${esc(o.sub)}</small> <button class="btn sm" type="button" data-qtex="${o.type}:${o.id}" ${o.why?'disabled':''}>${esc(o.why||'교환하기')}</button></div>`).join('')}</div>`;
  return `<details name="qt-category" data-qt-section="${cost}"${shelf&&cost===10?' open':''}><summary><b>${title} · ${cost}개</b> <small>${rows.length}종</small></summary>${grid||fallback()}</details>`;
 }

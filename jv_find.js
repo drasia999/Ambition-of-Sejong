@@ -349,7 +349,7 @@ function marketEntry(n,p,mode){
  const act=(type,k,n0,unit,txt)=>`<button type="button" class="btn sm${k==='max'?' main':''}" data-mgrid-act="${type}" data-mgrid-name="${mEsc(n)}" data-mgrid-n="${k}" ${n0?'':'disabled'}>${txt} ${n0}개 · ${type==='buy'?'−':'+'}${j.NY(unit*n0)}</button>`;
  const calc=(store||sell)&&g?`<button type="button" class="btn sm" data-mgrid-act="calc" data-mgrid-name="${mEsc(n)}">🧮 계산기</button>`:'';
  const buy=store?`<section><h4>매입</h4><p>${pr?.buy?`개당 ${j.NY(pr.buy)} · 지금 살 수 있는 수량 ${mb}개`:'이 항구에서는 팔지 않아요.'}</p>${mb?`<div class="mgrid-actions">${act('buy',1,1,pr.buy,'사기')}${mb>1?act('buy',10,Math.min(mb,10),pr.buy,'사기'):''}${act('buy','max',mb,pr.buy,'최대')}</div>`:pr?.buy?`<small>${s.gold<pr.buy?'돈이 모자라요.':j.cargoUsed()>=j.capOf()?'짐칸이 가득 찼어요.':'오늘은 더 살 수 없어요.'}</small>`:''}</section>`:'';
- const sales=store||sell?`<section><h4>판매</h4><p>개당 ${actualSell} · 팔 수 있는 수량 ${ms}개</p>${ms?`<div class="mgrid-actions">${act('sell',1,1,pr.sell,'팔기')}${ms>1?act('sell',10,Math.min(ms,10),pr.sell,'팔기'):''}${act('sell','max',ms,pr.sell,'최대')}</div>`:`<small>${c?.n?'이 항구는 지금 더 사지 않아요.':'가진 물건이 없어요.'}</small>`}</section>`:'';
+ const sales=store||sell?`<section${c?.n?'':' class="mgrid-sale-empty"'}><h4>판매</h4><p>${c?.n?`개당 ${actualSell} · 팔 수 있는 수량 ${ms}개`:'가진 물건이 없어요.'}</p>${ms?`<div class="mgrid-actions">${act('sell',1,1,pr.sell,'팔기')}${ms>1?act('sell',10,Math.min(ms,10),pr.sell,'팔기'):''}${act('sell','max',ms,pr.sell,'최대')}</div>`:`<small>${c?.n?'이 항구는 지금 더 사지 않아요.':'가진 물건이 없어요.'}</small>`}</section>`:'';
  const detail=`<div class="shop-market-detail">${head}${mode==='open'&&pr?`<p>이 항구 판매가 ${actualSell}</p>`:''}${buy}${sales}<div class="mgrid-actions">${calc}</div></div>`;
  const hover=`${head}${pr?`<p>${fees}</p>`:''}`;
  return {key:mode+':'+n,name:n,icon:icon(n,50),detail,hover};
@@ -663,7 +663,7 @@ function mBtn(id,m){const a=m.split(':'),s=S(),r=R();
 function innHTML(p){if(!S())return '';tick();const r=R(),s=S();let h='';
  const here=list().filter(id=>!has(id)&&r.at[id]===p.i);
  if(here.length){h+=`<div class="pcard rcc"><b>🧭 이 항구의 이름난 사람</b>`;for(const id of here){const c=C()[id],L=LG[id],k=cond(id);if(!r.met[id])r.met[id]=s.day;
-  h+=`<div class="rcr"><img class="${gcl(id)}" ${fcAttr(C()[id])} src="${face(id)}" alt=""><span><b>${c.ko}</b>${gtag(id)} <small>${c.role} · ${c.who.split(' · ')[0]} · 봉급 달마다 ${J().NY(wage(id))}</small><br>`+(k.ok?`<small>「${L.l||'함께 가겠소.'}」</small><br>${L.m.map(m=>mBtn(id,m)).join(' ')}`:`<small>아직 당신을 잘 몰라요 — ${k.txt}</small>`)+`<div class="row rcbr">${bondHTML(id)}</div></span></div>`;}
+  h+=`<div class="rcr"><button type="button" class="rc-portrait-btn" data-rcprofile="${id}" aria-haspopup="dialog" aria-label="${c.ko} 인물 정보"><img class="${gcl(id)}" ${fcAttr(c)} src="${face(id)}" alt=""></button><span><b>${c.ko}</b>${gtag(id)} <small>${c.role} · ${c.who.split(' · ')[0]} · 봉급 달마다 ${J().NY(wage(id))}</small><br>`+(k.ok?`<small>「${L.l||'함께 가겠소.'}」</small><br>${L.m.map(m=>mBtn(id,m)).join(' ')}`:`<small>아직 당신을 잘 몰라요 — ${k.txt}</small>`)+`<div class="row rcbr">${bondHTML(id)}</div></span></div>`;}
   h+=`</div>`;}
  h+=hireHTML(p);
  const done=r.rum===s.day;h+=`<div class="pcard"><b>🍶 사람 소문</b> <small>술값 ${J().NY(RUMC)} · 하루 한 번</small><div class="row" style="margin-top:4px"><button class="btn sm ${done||s.gold<RUMC?'dis':'main'}" data-rcrum="1">🍶 이름난 사람 소문 듣기</button><button class="btn sm main" data-rcasklist="1">📍 이름 대고 묻기 ${J().NY(ASKC)}</button><button class="btn sm" data-rcbook="1">👥 명사록</button></div></div>`;
@@ -832,6 +832,7 @@ document.addEventListener('click',e=>{const t=e.target;if(!t.closest)return;
  const a=t.closest('[data-rc]');if(a){e.stopPropagation();const r0=act(a.dataset.rc);if(has(a.dataset.rc.split('|')[0]))document.querySelectorAll('.rcw').forEach(w=>w.remove());return r0;}
  const b=t.closest('[data-rchire]');if(b){e.stopPropagation();return hire(b.dataset.rchire);}
  if(t.closest('[data-rcrum]')){e.stopPropagation();return rumor();}
+ const profile=t.closest('[data-rcprofile]');if(profile){e.stopPropagation();return window.JVTCATALOG?.showPerson?.(profile.dataset.rcprofile,profile);}
  if(t.closest('[data-rcbook]')){e.stopPropagation();return book();}
  const o1=t.closest('[data-rcone]');if(o1){e.stopPropagation();return one(o1.dataset.rcone);}
  const sk=t.closest('[data-rcask]');if(sk){e.stopPropagation();if(sk.classList.contains('dis'))return;return ask(sk.dataset.rcask);}
