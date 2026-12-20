@@ -311,7 +311,7 @@ addEventListener('scroll',close,true);addEventListener('resize',close);window.XP
 <button class="btn sm" id="aVoyageFree" aria-pressed="false">보급·피로 소모 없음: 끔</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.39.32 · 2026-12-20</div>
+<div id="ver">v0.39.33 · 2026-12-20</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -373,6 +373,7 @@ const BGM={};G.regions.forEach(r=>BGM[r.id]=`jv_bgm_sea${String(r.id).padStart(2
 // v0.9.7 새 바다 17~26 음악(NB1)이 오기 전엔 비슷한 바다 음악을 빌려 씀
 ['title','quarters','court_joseon','court_east','event_sad','event_tense','tavern_east','tavern_west','discover','world','guild','port_joseon','port_japan','port_caribbean','port_ming','port_seasia','port_india','port_arabia','port_africa','port_europe','port_northsea','storm','duel','battle1','battle2'].forEach(k=>BGM[k]='jv_bgm_'+k);
 for(const [r,src] of [[27,2],[28,25],[29,20],[30,20],[31,24],[32,18],[33,18],[34,17],[35,20]])BGM[r]=BGM[src];
+BGM.token_shop='jv_bgm_token_shop';
 BGM.am_crossing='jv_bgm_am_crossing';BGM.am_harbor='jv_bgm_am_harbor';BGM.am_landfall='jv_bgm_am_landfall';
 BGM.port_ryukyu='jv_bgm_port_ryukyu'; // 12-19 시온·J: 나하 항구 전용 곡 (Gemini, 107초 반복용)
 const TRADE_BGM={
@@ -660,7 +661,7 @@ const PK2={url:null,p:null,get(){if(!this.p)this.p=fetch(asrc('bgm/jv_bgm_pack2.
 function playBgm(id){AU.want=id;const f=BGM[id];if(AU.cur===f)return;AU.cur=f;if(AU.bgm){const o=AU.bgm;fadeOut(o);}AU.bgm=null;if(!f||!AU.unlocked)return;
  if(f.startsWith('pack2:')){const [st,du]=PACK2[f.slice(6)];if(!PK2.url){PK2.get().then(()=>{if(AU.cur===f){AU.cur=null;playBgm(id);}});return;}const a=new Audio(PK2.url);a.preload='auto';a.volume=0;const go=()=>{try{a.currentTime=st;}catch(e){}a.play().catch(()=>{});};if(a.readyState>=1)go();else a.addEventListener('loadedmetadata',go,{once:true});
   a.addEventListener('timeupdate',()=>{if(a.currentTime>=st+du-.12||a.currentTime<st-.5){try{a.currentTime=st;}catch(e){}}});a.addEventListener('ended',()=>{try{a.currentTime=st;a.play().catch(()=>{});}catch(e){}});AU.bgm=a;fadeIn(a);return;}
- const a=new Audio(asrc(`bgm/${f}.mp3`,'?v=1'));a.addEventListener('error',()=>{const u=`${A}bgm/${f}.mp3?v=1`;if(AU.bgm!==a||AU.want!==id)return;const backup=TRADE_BGM_FALLBACK[id];if(backup){playBgm(backup);return;}if(!a.src.endsWith(u.slice(-30))){a.src=u;a.play().catch(()=>{});}},{once:true});a.loop=id!=='am_landfall';if(id==='am_landfall')a.addEventListener('ended',()=>{if(AU.bgm===a)playBgm('am_harbor');},{once:true});a.volume=0;a.play().catch(()=>{});AU.bgm=a;fadeIn(a);}
+ const a=new Audio(asrc(`bgm/${f}.mp3`,'?v=1'));a.addEventListener('error',()=>{const u=`${A}bgm/${f}.mp3?v=1`;if(AU.bgm!==a||AU.want!==id)return;const backup=id==='token_shop'&&S?.inPort!=null?portMusic(PORTS[S.inPort]):TRADE_BGM_FALLBACK[id];if(backup){playBgm(backup);return;}if(!a.src.endsWith(u.slice(-30))){a.src=u;a.play().catch(()=>{});}},{once:true});a.loop=id!=='am_landfall';if(id==='am_landfall')a.addEventListener('ended',()=>{if(AU.bgm===a)playBgm('am_harbor');},{once:true});a.volume=0;a.play().catch(()=>{});AU.bgm=a;fadeIn(a);}
 function fadeOut(a){let v=a.volume;const t=setInterval(()=>{v-=0.05;if(v<=0){a.pause();clearInterval(t);}else a.volume=v;},60);}
 function fadeIn(a){let v=0;const t=setInterval(()=>{v+=0.05;if(v>=AU.vol||AU.bgm!==a){clearInterval(t);if(AU.bgm===a)a.volume=AU.vol;}else a.volume=v;},60);}
 function unlockAudio(){sfxInit();if(SFX.ctx&&SFX.ctx.state==='suspended')SFX.ctx.resume();if(AU.unlocked)return;AU.unlocked=true;AU.cur=null;playBgm(AU.want);}
@@ -1903,7 +1904,7 @@ function portHeaderHTML(p,view=false){
 function portTabs(tab){
  return PTABS.map(([id,t,ic])=>`<button class="ptab${tab===id?' on':''}" data-tab="${id}"><span style="background-position:calc(${-ic} * var(--isz,30px)) 0"></span>${t}</button>`+(id==='main'?(window.JVQTOKEN?.tab(tab)||''):'')).join('');
 }
-let curTab='main';function portUI(tab){tab=tab||'main';if(tab==='tokens'&&!window.JVQTOKEN?.available())tab='main';curTab=tab;const p=PORTS[S.inPort];try{if(curTab==='yard')playBgm('shipyard');else if(AU.want==='shipyard'&&p)playBgm(portMusic(p));}catch(e){}const ship=FS();crewSync();show('panel');stopSea();
+let curTab='main';function portUI(tab){tab=tab||'main';if(tab==='tokens'&&!window.JVQTOKEN?.available())tab='main';curTab=tab;const p=PORTS[S.inPort];try{if(curTab==='tokens')playBgm('token_shop');else if(curTab==='yard')playBgm('shipyard');else if((AU.want==='shipyard'||AU.want==='token_shop')&&p)playBgm(portMusic(p));}catch(e){}const ship=FS();crewSync();show('panel');stopSea();
  const pn=$('panel');pn.classList.add('port');const pk=portKey(p),bgu=PBG.now(pk);
  pn.style.backgroundImage=bgu?`url(${bgu}), url(${MAPF(REG[p.region])})`:`url(${MAPF(REG[p.region])})`;if(!bgu&&PBG.has(pk))PBG.url(pk).then(u=>{if(u&&S&&S.inPort===p.i&&pn.classList.contains('port'))pn.style.backgroundImage=`url(${u}), url(${MAPF(REG[p.region])})`;});
  const days=supDays();
@@ -3109,9 +3110,9 @@ window.SFX=SFX;window.JV={shipMaxHP,canDockHere,drawSharedSeaFog,markVoyageFog,f
 <script src="jv_traits.js?v=3"></script>
 <script src="jv_duel.js?v=26"></script><script src="jv_naval.js?v=52"></script>
 <script src="jv_bio_data.js?v=1"></script><script src="jv_bio.js?v=1"></script>
-<script src="jv_help.js?v=1"></script><script src="jv_char.js?v=20"></script><script src="jv_tgain.js?v=13"></script><script src="jv_notice.js?v=1"></script><script src="jv_skill.js?v=10"></script>
-<script src="jv_story.js?v=38"></script><script src="jv_quest.js?v=13"></script><script src="jv_items.js?v=15"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find.js?v=221"></script><script src="jv_supply.js?v=5"></script><script src="jv_supply_villages.js?v=8"></script><script src="jv_comp.js?v=30"></script><script src="jv_post.js?v=19"></script>
-<script src="jv_quest_tokens.js?v=3"></script>
+<script src="jv_help.js?v=2"></script><script src="jv_char.js?v=20"></script><script src="jv_tgain.js?v=13"></script><script src="jv_notice.js?v=1"></script><script src="jv_skill.js?v=10"></script>
+<script src="jv_story.js?v=38"></script><script src="jv_quest.js?v=13"></script><script src="jv_items.js?v=16"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find.js?v=221"></script><script src="jv_supply.js?v=5"></script><script src="jv_supply_villages.js?v=8"></script><script src="jv_comp.js?v=30"></script><script src="jv_post.js?v=19"></script>
+<script src="jv_token_catalog.js?v=1"></script><script src="jv_quest_tokens.js?v=4"></script>
 <script src="jv_am_story.js?v=1"></script><script src="jv_am_trade.js?v=1"></script><script src="jv_am_recruits.js?v=3"></script>
 <script src="jv_cinematic_data.js?v=3"></script><script src="jv_cinematic.js?v=5"></script>
 <script src="jv_america_epic_data.js?v=1"></script><script src="jv_america_epic_chapters.js?v=2"></script><script src="jv_america_epic.js?v=4"></script>

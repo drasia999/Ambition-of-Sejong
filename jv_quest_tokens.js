@@ -91,12 +91,19 @@ function storyShipAllowed(id){
  const token=!!s?.questToken?.redeemed?.['ship:'+id];
  return !finished&&shipCount(id)<(token?2:1);
 }
+const SHOP_SHIPS=[[4,12],[5,18]];
+function regularShips(tier){
+ return Object.values(J().SHIP).filter(s=>SHIP_GRADE[s.id]===tier&&!own(SHIP_STORIES,s.id))
+  .sort((a,b)=>a.ko.localeCompare(b.ko,'ko'))
+  .map(s=>[s.id,s.ko,'']);
+}
 const SHOP_GEAR=['chart','ladle','dujeong','medbook','market_scale','steady_gunbed','water','highdeck'];
 function goods(){
  const heroes=new Set(J().HEROES.map(h=>h.id));
  return [
  ['gear','장비',10,SHOP_GEAR.filter(id=>window.JVITEM?.IT[id]).map(id=>[id,JVITEM.IT[id].ko+(JVITEM.IT[id].slot==='ship'?'':' (명품)'),JVITEM.IT[id].desc])],
  ['crew','전설 인물',15,Object.keys(C()?.C||{}).filter(id=>C().grade(id)==='L'&&!heroes.has(id)).map(id=>[id,C().C[id].ko,C().C[id].role]).sort((a,b)=>a[1].localeCompare(b[1],'ko'))],
+ ...SHOP_SHIPS.map(([tier,cost])=>['ship',tier+'티어 배',cost,regularShips(tier)]),
  ['ship','전설 배',20,[['baochuan',J().SHIP.baochuan.ko,'정화 이야기 보상과 별도로 1척을 받을 수 있어요.']]],
  ['ship','특별 전설 배',30,[['yeoldu',J().SHIP.yeoldu.ko,'이순신 이야기 보상과 별도로 1척을 받을 수 있어요.']]]
  ];
@@ -106,9 +113,10 @@ function reason(group,id,cost){
  const s=S(),t=s.questToken,balance=t?.balance??0;
  if(group==='crew'&&(C().has(id)||(s.fl||[]).some(f=>f.ld===id||(f.sb||[]).includes(id))||t?.redeemed?.['crew:'+id]))return '이미 영입했어요';
  if(group==='ship'){
-  if(t?.redeemed?.['ship:'+id])return '이미 교환했어요';
-  const count=shipCount(id);
-  if(count>=2)return '이미 2척을 받았어요';
+  if(own(SHIP_STORIES,id)){
+   if(t?.redeemed?.['ship:'+id])return '이미 교환했어요';
+   if(shipCount(id)>=2)return '이미 2척을 받았어요';
+  }
   if((s.fleet?.length||0)>=(J().fleetMax||5)&&(!window.JVFL||typeof yardGrade!=='function'||!yardGrade(J().PORTS[s.inPort])))return '함대가 가득 찼어요. 조선소가 있는 항구에서 교환하세요';
  }
  return balance<cost?'토큰 '+(cost-balance)+'개 부족':'';
@@ -116,8 +124,8 @@ function reason(group,id,cost){
 function card(){
  if(!available())return '';
  const balance=S().questToken?.balance||0;
- return `<section class="pcard qt-shop"><header class="qt-heading"><i class="qt-coin" aria-hidden="true"></i><div><small>${esc(home())}</small><h3>토큰 상점</h3></div><b class="qt-balance" aria-label="보유 토큰 ${balance}개">${balance}개 보유</b></header><p><small>인물 의뢰나 이야기를 끝내면 장비와 토큰을 받아요. 유적이나 보물을 처음 발견하면 토큰 1개를 받아요. 이야기 중간, 일반 고용, 토큰 영입에는 지급하지 않아요.</small></p>
- ${goods().map(([type,title,cost,rows])=>`<details data-qt-section="${cost}"><summary><b>${title} · ${cost}개</b></summary><div style="display:grid;gap:5px;margin:6px 0">${rows.map(([id,name,sub])=>{const why=reason(type,id,cost);return `<div style="display:flex;gap:6px;justify-content:space-between;align-items:center;flex-wrap:wrap;border-top:1px solid #bba67c;padding-top:4px"><span><b>${esc(name)}</b><br><small>${esc(sub)}</small></span><button class="btn sm" type="button" data-qtex="${type}:${id}" ${why?'disabled':''}>${why?esc(why):'교환하기'}</button></div>`;}).join('')}</div></details>`).join('')}</section>`;
+ return `<section class="pcard qt-shop"><header class="qt-heading qt-hero"><img class="qt-hero-art" src="assets/ui/jv_ui_token_exchange.webp" width="1248" height="702" decoding="async" alt=""><div class="qt-hero-inner"><i class="qt-coin" aria-hidden="true"></i><div><small>${esc(home())} · 항해 보상 교환소</small><h3>토큰 상점</h3></div><b class="qt-balance" aria-label="보유 토큰 ${balance}개">${balance}개 보유</b></div></header><p class="qt-guide"><small>품목을 펼치면 가격과 능력을 거래 전에 볼 수 있어요. 4·5티어 배는 다시 교환할 수 있어요. 보선과 열두 척은 각각 토큰으로 한 척만 교환할 수 있어요.<br>인물 이야기·의뢰를 끝내거나 유적·보물을 처음 발견하면 토큰을 받아요.</small></p>
+ ${goods().map(([type,title,cost,rows])=>`<details name="qt-category" data-qt-section="${cost}"><summary><b>${title} · ${cost}개</b> <small>${rows.length}종</small></summary><div style="display:grid;gap:5px;margin:6px 0">${rows.map(([id,name,sub])=>{const why=reason(type,id,cost);return window.JVTCATALOG?.row({type,id,name,sub,cost,why})||`<div style="display:flex;gap:6px;justify-content:space-between;align-items:center;flex-wrap:wrap;border-top:1px solid #bba67c;padding-top:4px"><span><b>${esc(name)}</b><br><small>${esc(sub)}</small></span><button class="btn sm" type="button" data-qtex="${type}:${id}" ${why?'disabled':''}>${why?esc(why):'교환하기'}</button></div>`;}).join('')}</div></details>`).join('')}</section>`;
 }
 function offer(key){for(const [type,,cost,rows] of goods()){for(const [id,name] of rows)if(key===type+':'+id)return {type,id,name,cost};}return null;}
 function trade(offer){
@@ -131,7 +139,7 @@ function trade(offer){
   const ship={id,hp:1,posts:{}},p=J().PORTS[s.inPort];
   if(s.fleet.length<(J().fleetMax||5))s.fleet.push(ship);
   else{ship.at=p.ko;JVFL.dock().push(ship);}
-  buy.redeemed['ship:'+id]=1;
+  if(own(SHIP_STORIES,id))buy.redeemed['ship:'+id]=1;
  }
  buy.balance-=cost;return true;
 }
@@ -147,16 +155,41 @@ function confirm(opener){
   if(e.target===w||e.target===no)return close();
   if(e.target!==yes||yes.disabled)return;
   if(S()!==s||s.inPort!==p||!locally())return close();
+  const willDock=x.type==='ship'&&s.fleet.length>=(J().fleetMax||5);
   yes.disabled=true;if(!trade(x)){J().toast('지금은 교환할 수 없어요.');return close();}
   const old=opener.closest('.pbody')?.scrollTop||0;w.remove();
   J().autosave();J().portUI('tokens');
   const group=document.querySelector('[data-qt-section="'+x.cost+'"]');if(group)group.open=true;
   const body=group?.closest('.pbody');if(body)body.scrollTop=old;
   group?.querySelector('summary')?.focus({preventScroll:true});
-  J().toast(esc(x.name)+' 교환 완료 · 토큰 '+s.questToken.balance+'개 남음'+(x.type==='ship'&&s.dock?.some(f=>f.id===x.id&&f.at===J().PORTS[p].ko)?' · 조선소에 맡겼어요.':''),3200);
+  J().toast(esc(x.name)+' 교환 완료 · 토큰 '+s.questToken.balance+'개 남음'+(willDock?' · 조선소에 맡겼어요.':''),3200);
  };
 }
-document.addEventListener('click',e=>{const b=e.target.closest?.('[data-qtex]');if(b&&!b.disabled)confirm(b);});
+document.addEventListener('click',e=>{
+ const side=e.target.closest?.('[data-qt-side]');
+ if(side&&locally()){
+  const id=side.dataset.qtSide;
+  if(!J().SHIP[id]||!offer('ship:'+id))return;
+  shipView(id,null,true);
+  const v=document.querySelector('.shipv'),x=v?.querySelector('button[data-svclose]');
+  if(v&&x){
+   v.setAttribute('role','dialog');v.setAttribute('aria-modal','true');v.setAttribute('aria-label',J().SHIP[id].ko+' 옆모습');
+   x.setAttribute('aria-label','옆모습 닫기');x.focus({preventScroll:true});
+   const back=()=>side.isConnected&&side.focus({preventScroll:true});
+   v.addEventListener('click',ev=>{if(ev.target===v||ev.target.closest('button[data-svclose]'))queueMicrotask(back);});
+   v.addEventListener('keydown',ev=>{
+    if(ev.key==='Escape'){ev.preventDefault();ev.stopPropagation();v.remove();back();return;}
+    if(ev.key!=='Tab')return;
+    const list=[...v.querySelectorAll('button:not([disabled]),summary')].filter(e=>e.getClientRects().length);
+    if(!list.length)return;
+    if(ev.shiftKey&&document.activeElement===list[0]){ev.preventDefault();list.at(-1).focus();}
+    else if(!ev.shiftKey&&document.activeElement===list.at(-1)){ev.preventDefault();list[0].focus();}
+   });
+  }
+  return;
+ }
+ const b=e.target.closest?.('[data-qtex]');if(b&&!b.disabled)confirm(b);
+});
 function tab(current){
  if(!available())return '';
  const selected=current==='tokens';
@@ -175,6 +208,14 @@ css.textContent=`
 .qt-heading h3{margin:2px 0 0;font-size:19px;color:inherit}.qt-heading small{color:#f2d28c}.qt-heading .qt-coin{width:34px;height:34px}.qt-heading .qt-coin::after{font-size:20px}
 .qt-heading .qt-balance{margin-inline-start:auto;padding:4px 8px;border:1px solid #a57727;border-radius:99px;background:#ffedb0;color:#422a0d;font-size:13px;white-space:nowrap}
 .qt-shop details{margin:7px 0;padding:6px;border:1px solid #bba371;border-radius:6px;background:#fff3d6}.qt-shop summary{cursor:pointer;padding:5px;color:#593710}
+.qt-shop .qt-heading.qt-hero{display:block;position:relative;isolation:isolate;overflow:hidden;padding:0;min-height:142px;border-color:#bb8c2c;background:#2b2929;color:#fff2d1;border-radius:11px}
+.qt-hero-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:52% 51%;z-index:-2}
+.qt-hero::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#19141af2 0%,#252025c4 35%,#2c1f1570 64%,#301c0c33),linear-gradient(0deg,#231818be,transparent 74%);z-index:-1}
+.qt-hero-inner{display:flex;min-height:142px;box-sizing:border-box;align-items:flex-end;gap:12px;flex-wrap:wrap;padding:16px 18px;box-shadow:inset 0 0 0 2px #f9d4826b}
+.qt-hero-inner .qt-coin{width:42px;height:42px}.qt-hero-inner h3{font-size:clamp(21px,3vw,31px);line-height:1.08;text-shadow:0 2px 3px #150c05}
+.qt-guide{border-inline-start:3px solid #b99043;padding:5px 8px;color:#493821;line-height:1.5}
+.qt-shop [data-qt-section]>summary small{color:#6b5536;margin-left:5px}
+@media(max-width:450px){.qt-hero-inner{min-height:122px;padding:9px 10px;gap:7px}.qt-hero-inner .qt-coin{width:29px;height:29px}.qt-hero-inner .qt-balance{font-size:12px}.qt-shop .qt-heading.qt-hero{min-height:122px}}
 @media(max-height:390px){.qt-tab .qt-coin{width:17px;height:17px}.qt-tab .qt-coin::after{font-size:10px}}
 @media(max-width:450px){.qt-tab b{font-size:12px}.qt-heading h3{font-size:17px}}
 `;

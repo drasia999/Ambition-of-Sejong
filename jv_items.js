@@ -165,8 +165,21 @@ let ver=1;
 // 끼운 곳이 사라졌으면(동료가 떠남·배를 팖) 창고로
 function norm(){const Q=st(),pp=new Set(party()),fk=new Set(fleetKeys().map(f=>f.k));for(const x of Q.bag){if(!x.on)continue;if(x.on.w&&!pp.has(x.on.w))x.on=null;else if(x.on.k&&!fk.has(x.on.k))x.on=null;}
  const s=S();s.items=Q.bag.map(x=>x.id);}
+const itemQuality=(t,q)=>t.leg?3:(t.slot==='ship'||t.slot==='carry')?0:Math.max(0,Math.min(2,q|0));
+function shopPreview(id,quality){
+ const t=IT[id];if(!t)return null;
+ const q=itemQuality(t,quality),stats={...t.st},skills={...t.sk},fx={...t.fx};
+ if(q>0&&q<3){
+  const stat=t.slot==='weapon'?1:t.slot==='armor'?4:null;
+  if(stat!=null)stats[stat]=(stats[stat]||0)+q*2;
+  if(t.slot==='tool')for(const k in skills)skills[k]+=q*2;
+  if(t.opt&&OPT[t.opt])fx[t.opt]=(fx[t.opt]||0)+OPT[t.opt][q-1];
+  if(id==='quadrant'&&q===2)fx.rng=(fx.rng||0)+1;
+ }
+ return {id,q,slot:t.slot,slotName:SLOTN[t.slot],grade:t.slot==='ship'||t.slot==='carry'?null:QN[q],stats,skills,fx,desc:t.desc,ic:t.ic};
+}
 function give(id,q,silent){const t=IT[id];if(!t)return null;const Q=st();if(t.leg&&Q.bag.some(x=>x.id===id))return null;
- const x={u:++Q.n,id,q:t.leg?3:(t.slot==='ship'||t.slot==='carry')?0:Math.max(0,Math.min(2,q|0))};Q.bag.push(x);ver++;norm();if(!silent)J().toast(`🎁 ${nm(x)}을(를) 얻었어요`,2400);return x;}
+ const x={u:++Q.n,id,q:itemQuality(t,q)};Q.bag.push(x);ver++;norm();if(!silent)J().toast(`🎁 ${nm(x)}을(를) 얻었어요`,2400);return x;}
 function nm(x){const t=IT[x.id];return (x.q===3?'傳 ':x.q?QN[x.q]+' ':'')+t.ko;}
 function priceOf(x){const t=IT[x.id];return Math.round(t.price*QM[x.q]);}
 // 인물 장비
@@ -553,5 +566,5 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-sgpick],[d
   if(!equip(u,fi,ou))return sgRedraw(fi);
   J().toast(`⚓ ${nm(x)} ${from?from+'에서 옮겨 장착':old?'교체':'장착'}${old?' · '+jo(nm(old),'은','는')+' 창고로':''}`,2000);SG=null;try{J().FS();}catch(z){}return sgRedraw(fi);}},true);
 try{invCss();}catch(e){}
-window.JVITEM={fleetKeys,openInv,closeInv,autoPeople,autoShips,shipGearHTML,lockWhy,fit,gainShip,IT,onShip,L,give,reward,stB,skB,eqOf,shipFx,applyFS,stormRed,fatRed,affMul,fameMul,xpMul,morB,preB,melB,priceFx,tradeSrc,duelFx,open,close,portCard,charHTML,showInfo,hideInfo,bodyHTML,shopList,buy,sell,equip,unequip,norm,carried,get ver(){return ver}};
+window.JVITEM={shopPreview,fleetKeys,openInv,closeInv,autoPeople,autoShips,shipGearHTML,lockWhy,fit,gainShip,IT,onShip,L,give,reward,stB,skB,eqOf,shipFx,applyFS,stormRed,fatRed,affMul,fameMul,xpMul,morB,preB,melB,priceFx,tradeSrc,duelFx,open,close,portCard,charHTML,showInfo,hideInfo,bodyHTML,shopList,buy,sell,equip,unequip,norm,carried,get ver(){return ver}};
 })();
