@@ -90,8 +90,10 @@
   const s=entries.find(e=>e.id===selected);
   const count={all:entries.length,ready:entries.filter(e=>e.kind!=='locked').length,locked:entries.filter(e=>e.kind==='locked').length};
   const summary=root.querySelector('[data-wv-summary]');
-  const tt='전체 '+count.all+' · 갈 수 있음 '+count.ready;
+  const step=Math.min(3,Math.max(0,Number(context.state?.tier)||0));
+  const tt=(step===3&&!count.locked?'3단계 완료 · 모든 해역 열림 ('+count.all+'/'+count.all+')':'해역 '+step+'단계 · 전체 '+count.all+' · 갈 수 있음 '+count.ready);
   if(summary.textContent!==tt)summary.textContent=tt;
+  if(!count.locked&&mode==='locked')mode='all';
   const detail=s?context.detail(s):'';
   const roster=entries.map(e=>e.id+'='+e.kind+'='+e.indirect+'='+e.name).join('|');
   const redraw=mode+'#'+selected+'#'+roster+'#'+detail;
@@ -102,7 +104,7 @@
   const scroll=body.querySelector('.wv-dir-list')?.scrollTop||0;
   key=redraw;
   const active=e=>mode==='all'||(mode==='locked'?e.kind==='locked':e.kind!=='locked');
-  body.innerHTML='<div class="wv-dir-actions" aria-label="해역별 표시">'+Object.keys(tabs).map(k=>`<button type="button" class="btn sm ${k===mode?'main':''}" aria-pressed="${k===mode}" data-wv-kind-tab="${k}">${tabs[k]} ${count[k]}</button>`).join('')+'</div>'+
+  body.innerHTML='<div class="wv-dir-actions" aria-label="해역별 표시">'+Object.keys(tabs).filter(k=>k!=='locked'||count.locked>0).map(k=>`<button type="button" class="btn sm ${k===mode?'main':''}" aria-pressed="${k===mode}" data-wv-kind-tab="${k}">${tabs[k]} ${count[k]}</button>`).join('')+'</div>'+
    '<div class="wv-dir-list" aria-label="세계 해역명">'+entries.filter(active).map(e=>`<button class="btn sm ${e.id===selected?'main':''}" type="button" data-wv-item="${e.id}" data-wv-kind="${e.kind}" aria-pressed="${e.id===selected}">${shortId(e.id)} ${h(e.name)}<small>${label(e)}</small></button>`).join('')+'</div>'+
    '<div class="wv-dir-detail" aria-live="polite">'+(s?`<b>${h(s.name)}</b> · ${label(s)}<br>`+detail:'<small>해역을 고르면 지도 위치와 항로 또는 해금 조건을 보여줘요.</small>')+'</div>';
   body.querySelector('.wv-dir-list').scrollTop=scroll;

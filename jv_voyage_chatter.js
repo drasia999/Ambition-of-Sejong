@@ -22,21 +22,34 @@ function style(){
  if(D.getElementById('voyChatStyle'))return;
  const el=D.createElement('style');el.id='voyChatStyle';el.textContent=`
 #voyChatCard{position:fixed;left:max(8px,env(safe-area-inset-left));bottom:max(54px,calc(env(safe-area-inset-bottom) + 48px));z-index:28;width:min(358px,calc(100vw - 16px));box-sizing:border-box;background:#f7ecd7;color:#302316;border:1px solid #b89249;border-radius:9px;padding:7px 9px;box-shadow:0 2px 8px #160e084b;font-size:13px;line-height:1.3}
+#voyChatCard{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:9px;align-items:start}
+#voyChatCard .vc-portrait{width:50px;height:62px;margin-top:2px;flex:none;display:grid;place-items:center;overflow:hidden;box-sizing:border-box;border:1px solid #ae864e;border-radius:6px;background:#e4d0a8;font-size:22px;line-height:1;color:#645230}
+#voyChatCard .vc-portrait img{width:100%;height:100%;object-fit:cover;object-position:50% 23%;display:block}#voyChatCard .vc-content{min-width:0}
 #voyChatCard b,#voyChatCard p{margin:0 0 4px;overflow-wrap:anywhere}#voyChatCard .vc-head,#voyChatCard .vc-options{display:flex;align-items:center;gap:5px;flex-wrap:wrap}#voyChatCard .vc-head b{margin-right:auto}#voyChatCard button{font:inherit;color:inherit;background:#fff9ec;border:1px solid #bc9d66;border-radius:5px;padding:3px 6px;min-height:29px}
-@media(max-height:460px){#voyChatCard{bottom:43px;font-size:12px}}
+@media(max-height:460px),(max-width:380px){#voyChatCard{bottom:43px;font-size:12px;column-gap:7px}#voyChatCard .vc-portrait{width:41px;height:51px}}
 `;D.head.append(el);
 }
 function positionCard(){
  const hud=D.getElementById('hudB');if(card&&hud?.classList.contains('on'))card.style.bottom=Math.max(8,W.innerHeight-hud.getBoundingClientRect().top+6)+'px';
 }
 W.addEventListener('resize',positionCard);
-function show(name,e){
+function portrait(m,c){
+ const tile=D.createElement('div');tile.className='vc-portrait';tile.setAttribute('aria-hidden','true');tile.textContent='⚓';
+ const ids=[...new Set([c?.pt,m.id])].filter(id=>typeof id==='string'&&/^[a-z0-9_-]+$/i.test(id));
+ if(!ids.length)return tile;
+ const img=D.createElement('img');img.alt='';img.decoding='async';let i=0;
+ img.onerror=()=>{if(++i<ids.length)img.src='assets/portraits/jv_pt_'+ids[i]+'.webp';else{img.remove();tile.textContent='⚓';}};
+ tile.replaceChildren(img);img.src='assets/portraits/jv_pt_'+ids[0]+'.webp';return tile;
+}
+function show(m,e){
+ const c=W.JVCOMP?.C?.[m.id],name=c?.ko||m.ko||'갑판의 동료';
  close();style();const box=D.createElement('aside');box.id='voyChatCard';box.setAttribute('aria-label','항해 중 동료 한마디');
+ const content=D.createElement('div');content.className='vc-content';box.append(portrait(m,c),content);
  const hd=D.createElement('div');hd.className='vc-head';const title=D.createElement('b');title.textContent=name;hd.append(title);
  function button(txt,fn,to=hd){const x=D.createElement('button');x.type='button';x.textContent=txt;x.onclick=fn;to.append(x);}
- button('닫기',close);box.append(hd);
- const p=D.createElement('p');p.setAttribute('role','status');p.textContent=e.text;box.append(p);
- if(e.choices.length){const opts=D.createElement('div');opts.className='vc-options';for(const answer of e.choices)button(answer,()=>{opts.remove();p.textContent='동료가 가볍게 고개를 끄덕였어요.';until=Date.now()+3400;},opts);box.append(opts);}
+ button('닫기',close);content.append(hd);
+ const p=D.createElement('p');p.setAttribute('role','status');p.textContent=e.text;content.append(p);
+ if(e.choices.length){const opts=D.createElement('div');opts.className='vc-options';for(const answer of e.choices)button(answer,()=>{opts.remove();p.textContent='동료가 가볍게 고개를 끄덕였어요.';until=Date.now()+3400;},opts);content.append(opts);}
  D.body.append(box);card=box;positionCard();until=Date.now()+(e.choices.length?14000:9200);
 }
 function entries(s,m){
@@ -51,12 +64,12 @@ function drawEvent(s,st){
  const crew=getCrew(s);
  let hint;if(Math.random()<.15)try{hint=W.JVVOYHINT?.lookup?.(s);}catch(_){}
  if(hint&&typeof hint.key==='string'&&hint.key&&typeof hint.text==='string'&&hint.text.trim()&&hint.key!==st.hint){
-  const m=crew[rnd(crew.length)];st.hint=hint.key;show(W.JVCOMP?.C?.[m.id]?.ko||'갑판의 동료',{text:hint.text,choices:[]});return true;
+  const m=crew[rnd(crew.length)];st.hint=hint.key;show(m,{text:hint.text,choices:[]});return true;
  }
  const choices=crew.map(m=>[m,entries(s,m).filter(e=>e.key!==st.line)]).filter(p=>p[1].length);
  if(!choices.length)return false;
  const [m,rows]=choices[rnd(choices.length)],named=rows.filter(e=>e.named),pool=named.length&&Math.random()<.7?named:rows.filter(e=>!e.named),pick=pool.length?pool:rows,e=pick[rnd(pick.length)];
- st.line=e.key;show(W.JVCOMP?.C?.[m.id]?.ko||m.ko||'갑판의 동료',e);return true;
+ st.line=e.key;show(m,e);return true;
 }
 function tick(){
  const s=W.JV?.S,day=s?.day;
