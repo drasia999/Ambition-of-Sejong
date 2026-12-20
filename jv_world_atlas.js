@@ -36,8 +36,9 @@ both(CN,'wx_na_east_1','카리브에서 북쪽 해안으로',10,11,{allow:caribb
 both('wx_japan_east_2','wx_mariana_1','서태평양 섬길',13,14,{via:[[143,30],[145,24],[145,18]]});
 both('마쓰마에','wx_kamchatka_1','북태평양으로',15,16,{via:[[143,41],[150,43],[155,47],[158,50]]});
 both('wx_mariana_2','wx_hawaii_1','태평양 가운데로',31,34,{via:[[152,19],[168,25],[181,28],[194,25],[201,23]]});
+for(const row of (window.JVNORTH_LINKS||[]))both(...row);
 for(const [r,ports] of Object.entries(byRegion)){
- if(r==='23'||r==='28')continue;
+ if(r==='23'||r==='28'||+r>=31)continue;
  const [f,t]=ports;
  if(f&&t)both(f,t,'이 해역 안의 연안 항로',5,5,{fixed:false});
 }

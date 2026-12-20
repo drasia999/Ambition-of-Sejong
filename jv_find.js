@@ -3687,6 +3687,7 @@ const RG=r=>((J().REG||{})[r]||{}).ko||'';
 function items(){const s=S();if(!s)return [];const out=[];
  const am=window.JVAM?.journal();if(am)out.push({cat:'story',ico:'🧭',title:am.title,step:am.step,goal:am.goal,go:am.port==null?[]:[am.port],state:'go',note:'카리브 첫 원정',act:am.port==null?null:{pi:am.port,tab:'main'}});
  out.push(...(window.JVWORLDSTORY?.journal()||[]));
+ out.push(...(window.JVGLOBALSTORY?.journal()||[]));
  // 📖 이야기
  if(window.JVSAGA&&JVSAGA.list)for(const x of JVSAGA.list()){const pi=x.stp.port?PI(x.stp.port):null;
   const G0=(JVSAGA.SG||{})[x.id]||{},isC=!!G0.who;out.push({act:pi!=null?{pi,tab:'main'}:null,cat:isC?'tie':'story',ico:isC?'💞':'📖',title:x.ko,step:/^main_/.test(x.id)?'':`${x.k+1}/${x.n}단계`,goal:`「${x.stp.t}」${x.stp.fight?' ⚔ 해전 있음':''}`,go:pi!=null?[pi]:[],sea:x.stp.port?null:x.stp.sea,
@@ -3727,6 +3728,7 @@ function count(){return items().length;}
 function completedLog(){
  const s=S(),counts=s.qs?.done||0,seen=new Set(),rows=[];
  for(const title of window.JVWORLDSTORY?.completed()||[])rows.push(`<div class="sgrow">📖 <b>${title}</b> <small>해역 이야기 완료</small></div>`);
+ for(const title of window.JVGLOBALSTORY?.completed()||[])rows.push(`<div class="sgrow">📖 <b>${title}</b> <small>세계 해도 완료</small></div>`);
  const am=window.JVAM?.completed();if(am)rows.push(`<div class="sgrow">🧭 <b>${am}</b> <small>카리브 첫 원정 완료</small></div>`);
  for(const id of ['am_guide','am_trader','am_boatwright','am_current_reader']){const c=window.JVCOMP?.C?.[id];if(c&&JVCOMP.has(id)){seen.add(id);rows.push(`<div class="sgrow">👥 <b>${c.ko}</b> <small>합류</small></div>`);}}
  for(const q of (window.JVCOMP?.qs?.()||[])){
