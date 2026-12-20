@@ -82,7 +82,7 @@ const css=`#postw{background:#14202c url(${A0}maps/jv_map_world_oldview.webp) ce
 @media(max-height:420px){.pslot{width:62px;min-height:62px}.pslot img{width:36px;height:36px}.pfl{min-height:44px}.pfl img{width:32px;height:32px}.pwh h2{font-size:18px}.pwt{min-height:40px}.pwt img{height:32px;width:32px}.pch{width:52px}.pch img{width:38px;height:38px}}`;
 const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 const scr=document.createElement('div');scr.id='postw';scr.className='scr';document.body.appendChild(scr);
-let cur=0,back=null,sel=null,modal=null,directPreview=false,returnFocus=null,candSort='score',listMode=false;
+let cur=0,back=null,backTarget='',sel=null,modal=null,directPreview=false,returnFocus=null,candSort='score',listMode=false;
 function chip(w){return `<div class="pch" data-pw="${w}" role="button" tabindex="0" aria-label="${nameOf(w)}"><img draggable="false" class="${window.JVCOMP&&JVCOMP.grade?'g'+JVCOMP.grade(w):''}" src="${face(w)}" onerror="this.style.visibility='hidden'"><span>${nameOf(w)}</span></div>`;}
 function pos(id,k){const v=LAY[id]||{r:1.5,deck:.6,bot:.95,x0:.05,x1:.95,mx:.5};const W=v.x1-v.x0,dk=v.deck,hb=v.bot-v.deck;
  return {cap:[v.x0+W*.22,dk-.05],nav:[v.x0+W*.06,dk+hb*.5],bos:[v.x0+W*.52,dk-.03],gun:[v.x0+W*.74,dk+hb*.42],sur:[v.x0+W*.07,Math.max(.14,dk-.24)],obs:[v.mx,.1]}[k];}
@@ -118,12 +118,17 @@ window.addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;i
 });
 window.addEventListener('pointercancel',()=>{if(drag?.g)drag.g.remove();drag=null;scr.querySelectorAll('.hot').forEach(x=>x.classList.remove('hot'));});
 function selectChip(w){sel=sel===w?null:w;scr.querySelectorAll('.pch').forEach(x=>x.classList.toggle('sel',x.dataset.pw===sel));}
-function leave(){closeModal(false);scr.classList.remove('on');if(back)back();}
+function leave(){
+ const done=back,target=backTarget;
+ back=null;backTarget='';closeModal(false);scr.classList.remove('on');
+ if(done)done();
+ if(target)document.querySelector('#panel.on '+target)?.focus({preventScroll:true});
+}
 function slotClick(el){const ps=el.dataset.ps;if(sel){drop(sel,ps);return;}if(ps==='pool')return;const [i,k]=ps.split(':');showCandidates(+i,k,el);}
 scr.addEventListener('click',e=>{const t=e.target;
  if(modal){
-  if(t.closest('[data-pcancel]')||t===modal.el){if(directPreview)leave();else closeModal();return;}
-  if(t.closest('[data-pconfirm]')){confirmAuto();return;}
+  if(t.closest('[data-pcancel]')||t===modal.el){if(directPreview||modal.empty)leave();else closeModal();return;}
+  if(t.closest('[data-pconfirm]')){confirmAuto(t.closest('[data-pconfirm]').dataset.pconfirm==='stay');return;}
   const cand=t.closest('[data-pchoose]');if(cand&&modal.job){const {i,k}=modal.job;if(assign(cand.dataset.pchoose,i,k)){closeModal(false);draw();scr.querySelector(`[data-ps="${i}:${k}"]`)?.focus();}return;}
   const rm=t.closest('[data-prelease]');if(rm&&modal.job){const {i,k}=modal.job;if(release(rm.dataset.prelease)){closeModal(false);draw();scr.querySelector(`[data-ps="${i}:${k}"]`)?.focus();}return;}
   return;
@@ -138,7 +143,7 @@ scr.addEventListener('change',e=>{if(e.target.matches('[data-psort]')&&modal?.jo
 scr.addEventListener('keydown',e=>{
  e.stopPropagation();
  if(modal){
-  if(e.key==='Escape'){e.preventDefault();if(directPreview)leave();else closeModal();}
+  if(e.key==='Escape'){e.preventDefault();if(directPreview||modal.empty)leave();else closeModal();}
   if(e.key==='Tab'){const fs=[...modal.el.querySelectorAll('button:not(:disabled),select')];if(!fs.length)return;const first=fs[0],last=fs.at(-1);if((e.shiftKey&&document.activeElement===first)||(!e.shiftKey&&document.activeElement===last)){e.preventDefault();(e.shiftKey?last:first).focus();}}
   return;
  }
@@ -191,7 +196,7 @@ function closeModal(focus=true){modal?.el.remove();modal=null;scr.querySelector(
 function mountModal(h,extra,focus){
  closeModal(false);returnFocus=focus||null;const el=document.createElement('div');el.className='pwmodal';el.innerHTML=`<div class="pwbox" role="dialog" aria-modal="true" aria-labelledby="pwtitle">${h}</div>`;
  scr.querySelector('.pw')?.setAttribute('inert','');scr.appendChild(el);modal={el,...extra};
- const cancel=el.querySelector('[data-pcancel]');cancel?.focus();
+ const cancel=el.querySelector('[data-pcancel],[data-pconfirm]');cancel?.focus();
  queueMicrotask(()=>{if(modal?.el===el&&!el.contains(document.activeElement))cancel?.focus();});
 }
 function showAuto(focus,msg=''){
@@ -202,19 +207,20 @@ function showAuto(focus,msg=''){
   rows+=`<tr class="shipline"><th colspan="3">${i===0?'기함':(i+1)+'번 배'} · ${J().SHIP[S().fleet[i].id].ko}</th></tr>`;
   rows+=plan.filter(j=>j.i===i||(i===0&&j.i===-1)).map(j=>`<tr><td>${j.n}</td><td class="was">${j.was?nameOf(j.was):'비어 있음'}</td><td>${j.next?'<b>'+nameOf(j.next)+'</b>':j.was?'그대로':'비어 있음'}</td></tr>`).join('');
  }
- mountModal(`<h3 id="pwtitle">직책 자동 분배 미리 보기</h3><p>${msg|| (changes.length?`빈 직책 ${changes.length}개를 채워요. 이미 맡은 직책은 그대로 둬요.`:'채울 수 있는 빈 직책이 없어요.')}</p><div class="pwscroll"><table><thead><tr><th scope="col">직책</th><th scope="col">현재</th><th scope="col">분배 후</th></tr></thead><tbody>${rows}</tbody></table></div><div class="pwfoot"><button class="btn sm" data-pcancel>취소</button><button class="btn sm main" data-pconfirm ${changes.length?'':'disabled'}>확인</button></div>`,{plan},focus);
+ mountModal(`<h3 id="pwtitle">직책 자동 분배 미리 보기</h3><p>${msg|| (changes.length?`빈 직책 ${changes.length}개를 채워요. 이미 맡은 직책은 그대로 둬요.`:'채울 수 있는 빈 직책이 없어요.')}</p><div class="pwscroll"><table><thead><tr><th scope="col">직책</th><th scope="col">현재</th><th scope="col">분배 후</th></tr></thead><tbody>${rows}</tbody></table></div><div class="pwfoot">${changes.length?'<button class="btn sm" data-pcancel>취소</button>':''}${!directPreview&&changes.length?'<button class="btn sm" data-pconfirm="stay">적용 후 계속 배치</button>':''}<button class="btn sm main" data-pconfirm="leave">${changes.length?'확인하고 돌아가기':'닫기'}</button></div>`,{plan,empty:!changes.length},focus);
 }
-function confirmAuto(){
- if(blocked())return;
+function confirmAuto(stay){
+ if(!modal?.plan||blocked())return;
  const plan=planAuto(),changes=plan.filter(j=>j.next);
  if(JSON.stringify(plan)!==JSON.stringify(modal.plan)){showAuto(returnFocus,'함대 구성이 바뀌었어요. 새 미리 보기를 확인해 주세요.');return;}
- if(!changes.length)return;
+ if(!changes.length){leave();return;}
+ closeModal(false);
  const s=S();
  for(const {i,k,next} of changes)(i<0?s.fpost:s.fleet[i].posts)[k]=next;
  try{J().FS();}catch(e){}
  try{J().autosave();}catch(e){}
  J().toast(`빈 직책 ${changes.length}개를 채웠어요`);
- if(directPreview)leave();else{closeModal(false);draw();scr.querySelector('[data-pauto]')?.focus();}
+ if(directPreview||!stay)leave();else{draw();scr.querySelector('[data-pauto]')?.focus();}
 }
 function showCandidates(i,k,focus,refocus=false){
  const ho=holder({i,k}),lk=combatLock();
@@ -236,6 +242,8 @@ function combatLock(){
 }
 function open(onBack,i,opts={}){
  if(blocked()||!(S()?.fleet||[]).length)return false;
+ const from=document.activeElement;
+ backTarget=from?.matches?.('[data-fleetpost]')?'[data-fleetpost]':from?.matches?.('[data-post]')?'[data-post]':'';
  closeModal(false);back=onBack||null;cur=i>=0?i:0;sel=null;directPreview=!!opts.preview;
  draw();document.querySelectorAll('.scr').forEach(x=>x.classList.toggle('on',x===scr));
  if(directPreview)showAuto();else scr.querySelector('[data-pback]')?.focus();
