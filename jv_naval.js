@@ -208,9 +208,10 @@ body:has(#navw.quick-sea.on) #toast{z-index:39!important;pointer-events:none!imp
 function log(m){const e=document.getElementById('nLog');if(e){e.innerHTML=m;e.style.display=m?'':'none';}}
 // 이 값들은 전투 중에만 살아 있으며 저장 파일에 쓰지 않는다.
 function sigOf(sh,effect){return sh?.side==='p'&&alive(sh)?(sh.sig||[]).filter(x=>x.effect===effect&&sigReady(sh,x)).sort((a,b)=>b.power-a.power)[0]:null;}
-function sigReady(sh,x){const used=sh.sigUsed?.[x.id];return ['evade','armor','aim'].includes(x.effect)?used!==B.turn&&sh.sigPhase?.[x.effect]!==B.turn:used==null;}
+function sigReady(sh,x){const used=sh.sigUsed?.[x.id];return ['evade','armor','aim','aid'].includes(x.effect)?used!==B.turn&&sh.sigPhase?.[x.effect]!==B.turn:used==null;}
 function sigUse(sh,x){(sh.sigUsed??={})[x.id]=B.turn;(sh.sigPhase??={})[x.effect]=B.turn;const [sx,sy]=px(sh.q,sh.r);addFloat(sx,sy-hs*.75,'✦ '+x.name,'#ffe6a1');B.sigLog=(B.sigLog||[]).concat({who:x.who,name:x.name,turn:B.turn}).slice(-8);}
 function sigAvoid(a,b){if(a.side!=='e'||a.side===b.side)return false;const x=sigOf(b,'evade');if(!x||Math.random()>=x.power)return false;sigUse(b,x);log(`🛡 ${x.who} · ${x.name}: ${b.ko}에 향한 공격을 막았어요`);return true;}
+function sigCrewLoss(a,b,loss,opt){const x=!opt.force&&a.side==='e'&&loss>=2&&sigOf(b,'aid');if(!x)return loss;const reduced=Math.round(loss*(1-x.power));if(reduced<loss)sigUse(b,x);return reduced;}
 function sigSheet(){const rows=ships('p').flatMap(sh=>(sh.sig||[]).map(x=>`<div class="pcard" style="padding:5px;margin:4px 0"><b>${x.name}</b> · ${x.who} (${x.roleName})<br><small>${sh.ko} · ${sigReady(sh,x)?'발동 가능':'사용함'} · ${x.desc}</small></div>`));
  const recent=(B.sigLog||[]).slice(-4).reverse().map(x=>`${x.turn}턴 · ${x.who} 「${x.name}」`).join('<br>');
  pop(`<b>✦ 직책 고유 기술</b><p><small>지정 직책을 맡은 배에서 조건이 맞으면 자동으로 발동해요. 전설 기술 게이지를 쓰지 않아요.</small></p>${rows.join('')||'<p>현재 발동할 수 있는 인물이 없어요.</p>'}${recent?`<p><small><b>최근 발동</b><br>${recent}</small></p>`:''}<button class="btn main" data-n="popx">닫기</button>`);
@@ -347,6 +348,7 @@ async function fire(a,b,opt){opt=opt||{};busy=true;const [x1,y1]=px(a.q,a.r),[x2
  else{const t0=lands[0][0];for(const [t,h,ofx,ofy] of lands){setTimeout(()=>{if(h){addFx({i:6,x:x2+ofx,y:y2+ofy,sz:hs*.9,dur:600,grow:true});sfx('cannon_hit',.45);b.shake=1;setTimeout(()=>b.shake=0,160);}else{addFx({i:4,x:x2+ofx*1.6,y:y2+ofy*1.6,sz:hs*.8,dur:650,grow:true});sfx('cannon_splash',.35);}},t-t0);}await sleep((lands[lands.length-1][0]-t0));}
  if(hits){sfx('cannon_hit',.7);b.shake=1;setTimeout(()=>b.shake=0,300);}else sfx('cannon_splash',.6);
  const ward=!opt.force&&a.side==='e'&&(hd||cd)&&sigOf(b,'armor');if(ward){hd=Math.round(hd*(1-ward.power));cd=Math.round(cd*(1-ward.power));sigUse(b,ward);}
+ cd=sigCrewLoss(a,b,cd,opt);
  const hp0=b.hp,crew0=b.crew;b.hp=Math.max(0,b.hp-hd);b.crew=Math.max(0,b.crew-cd);if(!opt.force&&!opt.extra)fcDamage(a,b,hp0-b.hp,crew0-b.crew,true);if(hits&&!grape&&Math.random()<(.12+(pat==='five'?.05:0))*(hot?2:1)*hits/vol)burn(b,2);if(hits&&chain){b.chainT=a.side==='p'?B.turn:B.turn+1;}
  addFloat(x2,y2-hs*.3,hits?`-${hd}${cd?` 👥-${cd}`:''}`:'빗나감',hits?'#ffb0a0':'#cfe6ff');
  log(`${a.side==='p'?'🔵':'🔴'} ${a.ko} ${arc==='bow'?'이물 포':'옆구리 포'}${chain?' 쇠사슬탄':hot?' 달군 철환':''} ${vol}발 → ${hits}발 맞음${hits?` (내구 −${hd}${cd?`, 선원 −${cd}`:''})`:''}`);

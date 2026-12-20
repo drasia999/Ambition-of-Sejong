@@ -9,6 +9,7 @@ const text={
  volley:n=> '해전당 한 번, 일반 포격 직후 적이 살아 있으면 기본 화력의 '+pct(n)+'로 한 번 더 쏴요. 전열의 두 번째 사격과 중복되지 않아요.',
  evade:n=> '적의 일반 포격과 직접 사격을 '+pct(n)+' 확률로 무효화해요. 한 턴에 한 번까지만 막아요.',
  armor:n=> '턴마다 처음 맞는 적 일반 포격의 내구·선원 피해를 '+pct(n)+' 줄여요.',
+ aid:n=> '턴마다 처음으로 적의 일반 포격에 선원 피해를 2명 이상 입으면, 선원 피해만 '+pct(n)+' 줄여요.',
  aim:n=> '턴마다 첫 일반 포격의 명중률이 '+Math.round(n*100)+'%p 올라요.',
  melee:n=> '해전당 한 번, 첫 일반 백병전에서 이 배의 백병 전투력이 '+pct(n)+' 올라요.',
  repair:n=> '해전당 한 번, 새 턴에 내구가 절반 이하이면 최대 내구의 '+pct(n)+'를 회복해요.',
@@ -54,6 +55,27 @@ const rows={
  gyebaek:['bos','evade','황산의 방패',.25,'resolve','황산의 결의',.28],
  choiyeon:['gun','volley','손질한 예비 총통',.36],
  cailong:['bos','melee','보선 해병의 구령',.14,'precision','해병의 첫 칼',.16],
+ // 직책 고유 기술 2차: 기존 동료 20명.
+ yijongmu:['cap','melee','아소만의 군령',.21],
+ luqingying:['cap','armor','복건 수군의 진형',.23],
+ vascodagama:['cap','aim','곶을 도는 일제 사격',.14],
+ tsukishimarei:['bos','melee','파도 사이 한 걸음',.16,'precision','달빛 첫 칼',.20],
+ goeunhae:['bos','evade','물결에 몸을 낮춰',.20],
+ jangyeongsil:['bos','repair','선체 점검표',.13],
+ davinci:['bos','repair','겹판의 설계',.16],
+ seondeok:['nav','evade','별빛이 가리킨 물길',.23],
+ nakandakarichiru:['nav','evade','세 섬의 바람',.19],
+ wangjinghong:['nav','armor','보선 호위 대열',.22],
+ ibnmajid:['nav','evade','계절풍의 빈틈',.24],
+ yisunji:['sur','aim','칠정의 눈금',.12],
+ pirireis:['sur','aim','해도에 찍은 거리',.13],
+ yunharin:['sur','evade','별자리로 읽는 암초',.18],
+ tranthihoa:['gun','volley','홍하의 예비 장전',.38],
+ danbi:['gun','aim','흔들려도 한 점',.10],
+ minaseshino:['mil','armor','두 번째 방어선',.21],
+ suyao:['trd','repair','비단 상단의 여분 선재',.10],
+ yiye:['dip','evade','바다 건너 들은 신호',.18],
+ hansodam:['med','aid','선실의 약상자',.30],
 };
 const book=Object.freeze(Object.fromEntries(Object.entries(rows).map(([id,[role,effect,name,power,de,dn,dp]])=>[id,Object.freeze({
  sea:Object.freeze({role,effect,name,power,desc:text[effect](power)}),
@@ -66,6 +88,7 @@ function salvageFor(state){
 }
 const TRADE=Object.freeze({
  jangbogo:Object.freeze({kind:'buy',name:'청해진의 단골값',label:'반값 매입'}),
+ suyao:Object.freeze({kind:'buy',name:'남경 상단의 단골값',label:'반값 매입'}),
  wangzhi:Object.freeze({kind:'sell',name:'바다 상단의 웃돈',label:'두 배 판매'}),
  parameswara:Object.freeze({kind:'sell',name:'말라카의 큰손',label:'두 배 판매'}),
 });
