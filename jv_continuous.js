@@ -160,7 +160,8 @@
     const cross=transit?.s===s&&transit.alive(),physical=!!(s.oceanRun||s.oceanFree);
     const [x0,y0,x1,y1]=r.bbox;
     const pos=cross?virtual(transit):cam.free?[x0+cam.fx/IW*(x1-x0),y1-cam.fy/IH*(y1-y0),s.head*Math.PI/180]:[s.lon,s.lat,s.head*Math.PI/180];
-    const k=(cross||s.oceanRun?clamp(w/106,4.5,9.5):physical?clamp(w/36,13,28):clamp(w/15,38,76))*clamp(zoom,1,4);
+    // 같은 해도 배율로 근해·외해·자동 건너기를 이어서 그린다.
+    const k=clamp(w/15,38,76)*clamp(zoom,1,4);
     const xy=(lon,lat,raw=false)=>[w/2+((raw?lon:unwrap(lon,pos[0]))-pos[0])*k,h/2+(pos[1]-lat)*k];
     const keep=new Set();
     function crop(im,x,y,w0,h0){
@@ -183,7 +184,7 @@
         if(x<w&&x+ww>0)crop(global,x,y,ww,hh);
       }
     }
-    if(!cross&&!s.oceanRun){
+    {
       const i0=Math.floor((pos[0]-w/(2*k)+180)/45),i1=Math.floor((pos[0]+w/(2*k)+180)/45);
       const j0=clamp(Math.floor((82-pos[1]-h/(2*k))/38),0,3),j1=clamp(Math.floor((82-pos[1]+h/(2*k))/38),0,3);
       for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){
@@ -198,12 +199,12 @@
       const [x,y]=xy(m.bbox[0],m.bbox[3]);
       return x<w&&y<h&&x+(m.bbox[2]-m.bbox[0])*k>0&&y+(m.bbox[3]-m.bbox[1])*k>0;
     }).sort((a,b)=>(b.bbox[2]-b.bbox[0])*(b.bbox[3]-b.bbox[1])-(a.bbox[2]-a.bbox[0])*(a.bbox[3]-a.bbox[1])||a.id-b.id);
-    if(!cross&&!s.oceanRun)for(const m of visible.slice(0,7))draw(softEdges(chartArt(mapFile(m),keep)),m.bbox);
+    for(const m of visible.slice(0,7))draw(softEdges(chartArt(mapFile(m),keep)),m.bbox);
     for(const z of zones){
       if(!z.ids.some(id=>id===s.sea||s.open.includes(id)))continue;
       const [x,y]=xy(z.bbox[0],z.bbox[3]);
       if(x>=w||y>=h||x+(z.bbox[2]-z.bbox[0])*k<=0||y+(z.bbox[3]-z.bbox[1])*k<=0)continue;
-      if(!cross){draw(chartArt('assets/continuous/'+z.id+'.webp',keep),z.bbox);if(z.ids.includes(s.sea))preload(z);}
+      draw(chartArt('assets/continuous/'+z.id+'.webp',keep),z.bbox);if(z.ids.includes(s.sea))preload(z);
     }
     trimArt(keep);
     const view={pos:pos.slice(0,2),scale:k,width:w,height:h};
@@ -218,7 +219,8 @@
       if(cross)ribbon(transit.pts,'#a0653e');else if(s.oceanRun)ribbon(s.oceanRun.points,'#a0653e');else if(s.oceanTarget?.length)ribbon([[s.lon,s.lat],...s.oceanTarget],'#a0653e');
       window.JVSEAPORTS?.paint(ctx,lastMarks,{width:w,height:h});
       ctx.save();ctx.translate(w/2,h/2);ctx.rotate(pos[2]);const sh=img('assets/ships/jv_ship_'+s.ship+'_top.webp');
-      if(sh.ok){const f=53*sh.width/sh.height;ctx.shadowColor='#231b16';ctx.shadowBlur=5;ctx.drawImage(sh,-f/2,-26,f,53);}
+      // 일반 항해와 배 크기도 같아야 해역 전환에서 갑자기 커 보이지 않는다.
+      if(sh.ok){const f=48*sh.width/sh.height;ctx.shadowColor='#231b16';ctx.shadowBlur=5;ctx.drawImage(sh,-f/2,-24,f,48);}
       ctx.restore();return true;
     }
     if(!portScene){

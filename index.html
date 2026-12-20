@@ -299,7 +299,7 @@ addEventListener('scroll',close,true);addEventListener('resize',close);window.XP
 <button class="btn sm" id="aPort">🏯 항구 관리</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.39.9 · 2026-12-20</div>
+<div id="ver">v0.39.10 · 2026-12-20</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -730,7 +730,7 @@ function goEdge(dir){cancelChart();const m=edgeMode(dir);if(m&&m.lock){warnSeaGa
 function seaRun(){const r=new Set(S.runR||[]);if(S.sea!=null)r.add(S.sea);return Math.max(1,r.size);}
 function xpMom(){const n=seaRun();return [0,.6,.9,1.2,1.5,1.8][Math.min(5,n)];}
 function xpMul(){if(!S)return 1;if(S.inPort!=null)return .5*.3;return .5*xpMom()*(S.sea<=3?.7:1);}
-function enterRegion(rid,announce=true){const old=S.sea;const tpI=target&&target.portI!=null?target.portI:null;const goOn=S.out!=null||(path&&path.length>0)||(target&&target.exit!=null);if(old!=null&&old!==rid&&REG[old]){XF={rid:old,t0:performance.now(),dur:1100,zm:(REG[rid].bbox[2]-REG[rid].bbox[0])/(REG[old].bbox[2]-REG[old].bbox[0])};}if(!S.runR)S.runR=[];for(const x of [old,rid])if(x!=null&&!S.runR.includes(x))S.runR.push(x);followShip();S.sea=rid;subHold=null;for(const [sb,pa] of SUBR)if(pa===rid&&old===sb)subHold=sb;path=null;S.out=null;target=null;const [gx,gy]=toGrid(rid,S.lon,S.lat);if(!(window.JVCONT?.position(S)===true)&&!isSea(rid,gx,gy)){const n=nearestSea(rid,gx,gy,25);if(n){const [lo,la]=fromGrid(rid,n[0]+.5,n[1]+.5);S.lon=lo;S.lat=la;}}
+function enterRegion(rid,announce=true){const old=S.sea;const tpI=target&&target.portI!=null?target.portI:null;const goOn=S.out!=null||(path&&path.length>0)||(target&&target.exit!=null);if(old!=null&&old!==rid&&REG[old]){XF={rid:old,t0:performance.now(),dur:1100,zm:1};}if(!S.runR)S.runR=[];for(const x of [old,rid])if(x!=null&&!S.runR.includes(x))S.runR.push(x);followShip();S.sea=rid;subHold=null;for(const [sb,pa] of SUBR)if(pa===rid&&old===sb)subHold=sb;path=null;S.out=null;target=null;const [gx,gy]=toGrid(rid,S.lon,S.lat);if(!(window.JVCONT?.position(S)===true)&&!isSea(rid,gx,gy)){const n=nearestSea(rid,gx,gy,25);if(n){const [lo,la]=fromGrid(rid,n[0]+.5,n[1]+.5);S.lon=lo;S.lat=la;}}
  if(!S.visited.includes(rid)){S.visited.push(rid);if(announce){toast(`새 바다 발견! 「${REG[rid].ko}」<br>세계지도에 정확한 해안선이 그려졌어요`,3200);sfx('ui_discover');}}else if(announce)toast(`「${REG[rid].ko}」에 들어섰습니다`);
  img(MAPF(REG[rid]));playBgm(rid);autosave();updEdges();
  // J 12-19 「둔문에 못 들어가」: 항구로 가다 바다 경계를 넘으면 목표가 지워져 멈췄음 → 새 바다에 그 항구 부두가 있으면 이어서 감
@@ -2220,17 +2220,17 @@ cv.addEventListener('pointerup',e=>{cv.style.cursor='';const wasDrag=dragging;dr
  if(S.auto){S.auto=null;toast('자동 항해를 그만뒀어요',1200);}
  if(window.JVCONT&&(gx<0||gy<0||gx>=GW||gy>=GH)){const out=[[0,-gy],[90,gx-GW],[180,gy-GH],[270,-gx]].sort((a,b)=>b[1]-a[1])[0];goEdge(out[0]);return;}
  setTarget(gx,gy,null,edgeDir(gx,gy));if(path&&target&&target.exit!=null){const n=neighborOf(target.exit);if(n)toast(`경계 너머 「${n.ko}」로 넘어갑니다`,1500);else target.exit=null;}});
-cv.addEventListener('wheel',e=>{zoom=Math.max(1,Math.min(4,zoom*(e.deltaY<0?1.12:1/1.12)));e.preventDefault();},{passive:false});
+cv.addEventListener('wheel',e=>{if(!S||scene!=='sea'||S.inPort!=null||seaMenuOn()||!e.deltaY)return;zoom=Math.max(1,Math.min(4,zoom*(e.deltaY<0?1.12:1/1.12)));e.preventDefault();},{passive:false});
 function josaRo(w){const c=w.replace(/\(.*\)/,'').trim().slice(-1).charCodeAt(0)-44032;if(c<0||c>11171)return '로';const jong=c%28;return (jong===0||jong===8)?'로':'으로';}
 const KM={ArrowLeft:'left',a:'left',A:'left',ArrowRight:'right',d:'right',D:'right',ArrowUp:'up',w:'up',W:'up'};
-addEventListener('keydown',e=>{if(battleVoyage||document.querySelector('.voy-ask,.goask'))return;if(KM[e.key]){keys[KM[e.key]]=true;e.preventDefault();}if(e.key===' '&&scene==='sea'&&S&&S.inPort==null&&!document.querySelector('.awask')&&!(window.JVNAV&&JVNAV.B)){e.preventDefault();pauseSea();}if(e.key==='m'||e.key==='M'){if(scene==='sea')openWorld();}if(e.key==='Enter'&&nearPort&&scene==='sea')enterPort(nearPort.i);});
+addEventListener('keydown',e=>{if(battleVoyage||document.querySelector('.voy-ask,.goask'))return;if(KM[e.key]){keys[KM[e.key]]=true;e.preventDefault();}if(e.key===' '&&scene==='sea'&&S&&S.inPort==null&&!document.querySelector('.awask')&&!(window.JVNAV&&JVNAV.B)){e.preventDefault();pauseSea();}if((e.key==='m'||e.key==='M')&&!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&scene==='sea'&&S?.inPort==null&&S&&!seaMenuOn()&&!document.querySelector('.awask')&&!e.target?.closest?.('input,textarea,select,[contenteditable]'))openWorld();if(e.key==='Enter'&&nearPort&&scene==='sea'&&!seaMenuOn()&&canDockHere(nearPort))enterPort(nearPort.i);});
 addEventListener('keyup',e=>{if(KM[e.key])keys[KM[e.key]]=false;});
 $('hudL').addEventListener('click',e=>{if(e.target.closest('[data-seapause]'))return pauseSea();if(e.target.closest('[data-awstop]')&&S&&(S.auto||S.oceanRun)){stopOceanOrder('자동 항해를 그만뒀어요');updHud();}});
 $('bStop').onclick=()=>{if(S)stopOceanOrder(S.auto||S.oceanRun?'자동 항해를 그만뒀어요':null);};$('bFollow').onclick=followShip;
 $('bFast').onclick=()=>{fast=fast===1?2:fast===2?4:1;$('bFast').textContent='▶ ×'+fast;};
 $('bZoomIn').onclick=()=>zoom=Math.min(4,zoom*1.25);$('bZoomOut').onclick=()=>zoom=Math.max(1,zoom/1.25);
 document.querySelectorAll('.edge').forEach(b=>document.body.appendChild(b));document.querySelectorAll('.edge').forEach(b=>b.onclick=()=>{if(S&&scene==='sea'&&S.inPort==null)goEdge(+b.dataset.ed);});
-$('bWorld').onclick=openWorld;$('bPort').onclick=()=>{if(canDockHere(nearPort))enterPort(nearPort.i);};
+$('bWorld').onclick=()=>{if(S&&scene==='sea'&&S.inPort==null&&!seaMenuOn())openWorld();};$('bPort').onclick=()=>{if(canDockHere(nearPort))enterPort(nearPort.i);};
 $('bChar').onclick=()=>{stopSea();if(window.JVCHAR)JVCHAR.open('stat',()=>backSea());};
 $('bAdv').onclick=()=>{stopSea();show('panel');$('panelIn').innerHTML=`<h2>💹 교역 조언</h2><p>${dateStr(S.day)} · ${REG[S.sea].ko} · 짐 ${cargoUsed()}/${cap(FS())}</p>${seaAdvise()}<div class="row" style="justify-content:center;margin-top:8px"><button class="btn main" data-close="1">계속 항해</button></div>`;};
 
@@ -2462,7 +2462,7 @@ window.SFX=SFX;window.JV={drawSharedSeaFog,markVoyageFog,fogVisiblePort:fogPortV
 <script src="jv_north_links.js?v=1"></script>
 <script src="jv_world_atlas.js?v=2"></script>
 <script src="jv_seamless_fog.js?v=3"></script><script src="jv_seamless_ports.js?v=1"></script><script src="jv_seamless_gate.js?v=1"></script>
-<script src="jv_continuous.js?v=3"></script><script src="jv_world_directory.js?v=4"></script>
+<script src="jv_continuous.js?v=4"></script><script src="jv_world_directory.js?v=4"></script>
 <script src="jv_planet_nav.js?v=1"></script>
 <script src="jv_global_ocean_routes.js?v=1"></script>
 <script src="jv_coast_steer.js?v=1"></script><script src="jv_global_ocean.js?v=3"></script>
