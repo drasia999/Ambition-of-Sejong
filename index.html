@@ -299,7 +299,7 @@ addEventListener('scroll',close,true);addEventListener('resize',close);window.XP
 <button class="btn sm" id="aPort">🏯 항구 관리</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.39.8 · 2026-12-20</div>
+<div id="ver">v0.39.9 · 2026-12-20</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -703,14 +703,14 @@ function lockTierLine(k){
  const areas=[...new Set(x.ps.map(p=>REG[p.region]?.ko.split(' (')[0]).filter(Boolean))];
  const names=areas.slice(0,4).join('·')+(areas.length>4?' 등':'');
  const level=k=>x.ps.reduce((v,p)=>Math.max(v,ivl(p,k)),0),ck=(k,a)=>`${level(k)}/${x.L} ${a.length?'✓':'미달'}`;
- return `<b>${k}단계</b> · ${names||'앞선 해역'}의 항구에서 상업·공업·조선을 각각 <b>${x.L}단계</b> 이상 올려요. 세 투자는 서로 다른 항구여도 돼요.<br>상업 ${ck('com',x.com)} · 공업 ${ck('ind',x.ind)} · 조선 ${ck('ship',x.ship)} · 명성 합 ${f}/${x.fame}`;
+ return `<b>${k+1}단계 해역 열기</b> · ${names||'앞선 해역'}의 항구에서 상업·공업·조선을 각각 <b>${x.L}단계</b> 이상 올려요. 세 투자는 서로 다른 항구여도 돼요.<br>상업 ${ck('com',x.com)} · 공업 ${ck('ind',x.ind)} · 조선 ${ck('ship',x.ship)} · 명성 합 ${f}/${x.fame}`;
 }
 function lockHow(rid){
  if(!S||!S.open||S.open.includes(rid))return '';
  const k=TIERS.findIndex(t=>t.includes(rid)),next=(S.tier||0)+1;
  if(k<0||k>LAST_SEA_TIER){const active=Math.min(next,LAST_SEA_TIER);return `<small>3단계에 도달하면 남은 해역이 모두 열려요.<br>${lockTierLine(active)}<br>투자는 항구의 「조합·조선소·항구」 탭에서 해요.</small>`;}
  if(k===0)return '<small>출발 해역에 들어서거나, 이곳으로 이어지는 항로를 먼저 확인하세요.</small>';
- const need=k>next?`먼저 ${next}단계 해역을 열어야 해요.<br>${lockTierLine(next)}<br>이 해역의 다음 조건: ${lockTierLine(k)}`:lockTierLine(k);
+ const need=k>next?`먼저 ${next+1}단계 해역을 열어야 해요.<br>${lockTierLine(next)}<br>이 해역의 다음 조건: ${lockTierLine(k)}`:lockTierLine(k);
  return `<small>${need}<br>투자는 항구의 「조합·조선소·항구」 탭에서 해요.</small>`;
 }
 function warnSeaGate(r){
@@ -953,7 +953,8 @@ const TIERS_HERO={gileanes:[[14,15,22],[24,16,23,13],[12,21,11],[10,8,9,7,6,20,2
  graceomalley:[[14,15,22],[24,16,23,13],[12,21,11],[10,8,9,7,6,20,25],[1,2,3,4,5,17,18,19,26]],
  niccolo:[[11,10,21,12],[13,8,9,7],[6,5,4,20,23],[16,24,14,15,22,19],[1,2,3,17,18,25,26]]};
 let TIERS=TIERS_E;function setTiers(h){TIERS=TIERS_HERO[h]||TIERS_E;}
-const LAST_SEA_TIER=3,TIER_FAME=[0,100,300,600];
+// 저장의 tier는 첫 해역 묶음=0. 화면은 그것을 1단계로 세므로 세 번째 해역은 tier=2.
+const LAST_SEA_TIER=2,TIER_FAME=[0,100,300];
 function tierNeed(k){const L=k+1;let ps=PORTS.filter(p=>p.kind!=='find'&&TIERS[k-1].includes(p.region));if(!ps.length)ps=PORTS.filter(p=>p.kind!=='find'&&TIERS.slice(0,k).some(t=>t.includes(p.region)));const has=K=>ps.filter(p=>ivl(p,K)>=L);return {k,L,ps,com:has('com'),ind:has('ind'),ship:has('ship'),fame:TIER_FAME[k]};}
 function tierOk(n){return n.com.length&&n.ind.length&&n.ship.length&&fameT()+fameB()>=n.fame;}
 function regUnlock(quiet=false){if(!S||!S.open)return;if(S.tier==null)S.tier=0;const n=[];while(S.tier<LAST_SEA_TIER){const nd=tierNeed(S.tier+1);if(!tierOk(nd))break;S.tier++;for(const r of TIERS[S.tier])if(!S.open.includes(r)){S.open.push(r);n.push(String(r).padStart(2,'0')+' '+REG[r].ko.split(' ')[0]);}}
@@ -962,7 +963,7 @@ function regUnlock(quiet=false){if(!S||!S.open)return;if(S.tier==null)S.tier=0;c
 function openFinalSeas(s){if(!Array.isArray(s?.open)||!(s.tier>=LAST_SEA_TIER))return false;const before=s.open.length;for(const id of Object.keys(REG).map(Number))if(!s.open.includes(id))s.open.push(id);return s.open.length!==before;}
 function regNext(){if(!S||!S.open)return null;const t=S.tier||0;if(t>=LAST_SEA_TIER)return null;return tierNeed(t+1);}
 function regNextHTML(){const x=regNext();if(!x)return '';const nm=a=>a.length?'✓ '+a[0].ko:'✗';const f=fameT()+fameB();const rs=TIERS[x.k].filter(r=>!S.open.includes(r)).map(r=>String(r).padStart(2,'0')).join('·');
- return `<p>🌊 다음 바다 ${x.k}단계 <b>${x.k===LAST_SEA_TIER?'(남은 해역 모두 열림)':rs||'(이미 열림)'}</b> — ${TIERS[x.k-1].map(r=>String(r).padStart(2,'0')).join('·')} 바다 항구에 투자 <b>${x.L}레벨</b>: 💰상업 ${nm(x.com)} · ⚒공업 ${nm(x.ind)} · ⚓조선 ${nm(x.ship)} · 명성 합 ${f}/${x.fame}${f>=x.fame?' ✓':''}</p>`;}
+ return `<p>🌊 다음 바다 ${x.k+1}단계 <b>${x.k===LAST_SEA_TIER?'(남은 해역 모두 열림)':rs||'(이미 열림)'}</b> — ${TIERS[x.k-1].map(r=>String(r).padStart(2,'0')).join('·')} 바다 항구에 투자 <b>${x.L}레벨</b>: 💰상업 ${nm(x.com)} · ⚒공업 ${nm(x.ind)} · ⚓조선 ${nm(x.ship)} · 명성 합 ${f}/${x.fame}${f>=x.fame?' ✓':''}</p>`;}
 function fameCheck(){if(!S)return;regUnlock();const r=fameRk(),b=rkB();if(S._fr==null||S._fb==null){S._fr=r;S._fb=b;return;}
  if(r>S._fr){S._fr=r;toast(`💰 상업 명성 「${FAME[r][1]}」! <br><small>${FAME[r][2]}</small>`,4200);sfx('jingle_promote',.8);}else if(r<S._fr)S._fr=r;
  if(b>S._fb){S._fb=b;setTimeout(()=>{toast(`⚔ 전투 명성 「${FAMEB[b][1]}」! <br><small>${FAMEB[b][2]}</small>`,4200);sfx('jingle_promote',.8);},r>S._fr-1?0:0);}else if(b<S._fb)S._fb=b;}
@@ -2234,7 +2235,7 @@ $('bChar').onclick=()=>{stopSea();if(window.JVCHAR)JVCHAR.open('stat',()=>backSe
 $('bAdv').onclick=()=>{stopSea();show('panel');$('panelIn').innerHTML=`<h2>💹 교역 조언</h2><p>${dateStr(S.day)} · ${REG[S.sea].ko} · 짐 ${cargoUsed()}/${cap(FS())}</p>${seaAdvise()}<div class="row" style="justify-content:center;margin-top:8px"><button class="btn main" data-close="1">계속 항해</button></div>`;};
 
 const TUT=[
-['🌊 새 바다 열기',['처음 갈 수 있는 바다는 주인공마다 달라요. 1·2단계는 투자와 명성으로 열고, 3단계에 도달하면 남아 있는 해역이 모두 열려요.','다음 단계로 가려면 지금 단계의 항구에서 상업·공업·조선을 올려요. 세 분야를 서로 다른 항구에 투자해도 돼요. 1단계는 투자 2레벨, 2단계는 3레벨, 3단계는 4레벨이 필요해요.','필요한 명성 합은 차례로 100·300·600이에요. 항구에서 다음 단계에 모자란 것이 보여요.','일부 이야기는 여정을 진행하면서 특정 해역을 먼저 열어 줘요. 먼바다로 나갈 때는 식량과 물을 넉넉히 채우세요.']],
+['🌊 새 바다 열기',['처음 주어지는 바다가 1단계예요. 두 번째 해역은 투자와 명성으로 열고, 세 번째 해역에 도달하면 남은 해역도 전부 열려요.','다음 단계로 가려면 지금 단계의 항구에서 상업·공업·조선을 올려요. 세 분야를 서로 다른 항구에 투자해도 돼요. 2단계 해역은 투자 2레벨, 3단계 해역은 투자 3레벨이 필요해요. 그 뒤에는 더 투자하지 않아도 돼요.','필요한 명성 합은 차례로 100과 300이에요. 항구에서 다음 단계에 모자란 것이 보여요.','일부 이야기는 여정을 진행하면서 특정 해역을 먼저 열어 줘요. 먼바다로 나갈 때는 식량과 물을 넉넉히 채우세요.']],
 ['🏠 대기소와 임무',['배에서 내린 동료는 모항(해람 한양(경강)·아카네 아카마가세키·린 천주) 대기소에 머물러요. 모항 「항구」 탭의 대기소 카드에서 들어가요.','대기소에서 동료를 고르고(최대 3명) 임무를 눌러 맡겨요. 점수 = 임무의 주 능력치와 숙련의 평균 × 호감 발휘율. 여러 명이면 가장 높은 사람 + 나머지 25%씩.','임무는 12가지: 교역소 관리(투자한 항구, 30일마다 이익)·측량 원정·소문 모으기·외교 사절·선원 모집·선원 훈련·제자 가르치기·연구·조선소 감독·해적 토벌·유적 탐사·요양.','결과는 대성공·성공·반쯤·실패. 해적 토벌·유적 탐사는 위험해서 실패하면 다쳐요. 다친 사람은 요양만 할 수 있어요.','결과는 항구에 들를 때 편지로 와요. 임무 칸은 처음 3칸, 모항에서 증축하면 8칸까지.','「⚙ 자동 파견」은 쉬는 사람을 점수 높은 임무에 넣어요. 다친 사람은 요양으로.']],
 ['🏯 조정과 벼슬',['주인공마다 섬기는 조정이 있어요. 해람은 한양(경강), 아카네는 효고, 린은 천진에서 조정에 들어요.','조정에서 왕명을 하나 받아 해내고 아뢰면 총애·하사금·명성을 얻어요. 그만두면 총애 −5, 기한을 넘기면 −10이에요.','벼슬은 9단계예요. 총애와 명성(상업+전투)이 함께 차야 오르고, 높은 단계는 해낸 왕명 수도 봐요.','벼슬이 오르면 달마다 1일에 녹봉을 받고, 고국 항구에서 혜택이 생겨요.']],
 ['⛵ 항해와 함대',['함대 속도는 가장 느린 배에 맞춰요.','짐칸과 선원은 함대의 모든 배를 더해요.','배를 팔면 산 값의 일부만 돌려받아요. 조선 투자를 한 항구에서는 더 받아요.']],
@@ -2451,7 +2452,7 @@ setInterval(()=>{if(worldOn&&$('panel').classList.contains('on')&&$('wcv'))drawW
 window.SFX=SFX;window.JV={drawSharedSeaFog,markVoyageFog,fogVisiblePort:fogPortVis,clearChartMovement,clearOceanPath,stopOceanOrder,finishOcean,enterOceanCoast,oceanDay,oceanLegName,openCoast,lockedCoast,lockedCoastRegion,projectedSeaGate,investmentSeaGate,warnSeaGate,get npcs(){return npcs},GUARD,get flXY(){return flXY},flVis,fleetMax:FLEET_MAX,crewMax,evWait:()=>evBusy()||!!portEvents.live,estWarn,estR,estTxt,estShort,estWho,portMusic,get AU(){return AU},voyEst,hereLL,supDays,marketGoods,awAsk,amRouteLeg,amChart,voyagePreview,voyageLabel,useDay,dateStr,dateOf,priceOf,capOf:()=>cap(FS()),FS,tradeQ,maxBuy,maxSell,calcUI,prot,protInfo,pirOn,softFoes,merchOnly,YARD_REG,route,regAdj,enterRegion,regUnlock,regNext,newDay,FAR,subCheck,autoGo,REG,GOODS,SPEC,specOf,portUI:(...a)=>portUI(...a),portByName,natOf,sfxLoop,sfxHas:n=>!!sfxFind(n),addFB,rkB,fameB,fameT,supCost,shipPrice,shipSell,marketGoods,marketExtra,supMul,hireMul,canBuyShip,PORTS,SHIP,portRevenue,monthIdx,npcList,invOf,invLv,yardBase,tradeFx,priceOf:(...a)=>priceOf(...a),yardGrade,portAff,natOf,goEdge,neighborOf,updEdges,HEROES,portKey,playBgm,NY,sfx,toast,autosave,get curTab(){return curTab},cargoUsed,cap:()=>cap(FS()),useDayF:()=>useDay(),supMax:()=>supMax(FS()),get cam(){return cam},get keys(){return keys},get S(){return S},set S(v){S=v},PORTS,REG,newGame,stepSea,setTarget,enterPort,portUI,openWorld,windAt,speedFactor,astar,toGrid,fromGrid,isSea,tryLeave,toTitle,load,save,get path(){return path},get scene(){return scene},startSea};
 </script>
 <script src="jv_traits.js?v=3"></script>
-<script src="jv_duel.js?v=26"></script><script src="jv_naval.js?v=45"></script>
+<script src="jv_duel.js?v=26"></script><script src="jv_naval.js?v=46"></script>
 <script src="jv_bio_data.js?v=1"></script><script src="jv_bio.js?v=1"></script>
 <script src="jv_char.js?v=19"></script><script src="jv_tgain.js?v=12"></script><script src="jv_skill.js?v=9"></script>
 <script src="jv_story.js?v=37"></script><script src="jv_quest.js?v=12"></script><script src="jv_items.js?v=14"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find.js?v=212"></script><script src="jv_supply.js?v=5"></script><script src="jv_supply_villages.js?v=1"></script><script src="jv_comp.js?v=28"></script><script src="jv_post.js?v=19"></script>
@@ -2461,7 +2462,7 @@ window.SFX=SFX;window.JV={drawSharedSeaFog,markVoyageFog,fogVisiblePort:fogPortV
 <script src="jv_north_links.js?v=1"></script>
 <script src="jv_world_atlas.js?v=2"></script>
 <script src="jv_seamless_fog.js?v=3"></script><script src="jv_seamless_ports.js?v=1"></script><script src="jv_seamless_gate.js?v=1"></script>
-<script src="jv_continuous.js?v=3"></script><script src="jv_world_directory.js?v=3"></script>
+<script src="jv_continuous.js?v=3"></script><script src="jv_world_directory.js?v=4"></script>
 <script src="jv_planet_nav.js?v=1"></script>
 <script src="jv_global_ocean_routes.js?v=1"></script>
 <script src="jv_coast_steer.js?v=1"></script><script src="jv_global_ocean.js?v=3"></script>

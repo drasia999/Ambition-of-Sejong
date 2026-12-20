@@ -90,7 +90,7 @@
   const s=entries.find(e=>e.id===selected);
   const count={all:entries.length,ready:entries.filter(e=>e.kind!=='locked').length,locked:entries.filter(e=>e.kind==='locked').length};
   const summary=root.querySelector('[data-wv-summary]');
-  const step=Math.min(3,Math.max(0,Number(context.state?.tier)||0));
+  const step=Math.min(3,1+Math.max(0,Number(context.state?.tier)||0));
   const tt=(step===3&&!count.locked?'3단계 완료 · 모든 해역 열림 ('+count.all+'/'+count.all+')':'해역 '+step+'단계 · 전체 '+count.all+' · 갈 수 있음 '+count.ready);
   if(summary.textContent!==tt)summary.textContent=tt;
   if(!count.locked&&mode==='locked')mode='all';
