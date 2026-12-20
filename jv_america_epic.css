@@ -19,3 +19,17 @@
 .am-epic-actions small{margin:.2rem .25rem 0}
 .am-epic-prep,.am-epic-next{padding:.4rem .55rem;background:#ede2c9}
 @media (max-height:420px){.am-epic-art{height:4.6rem}}
+
+.am-epic-pages{margin:.6rem 0 .9rem}
+.am-epic-talk{display:grid;grid-template-columns:minmax(4.9rem,auto) minmax(0,1fr);gap:.5rem;padding:.34rem 0;border-top:1px solid #d8c6a3}
+.am-epic-talk p{margin:0}
+.am-epic-talk b{font-size:.92em;color:#66451e;padding-block-start:.12rem}
+.am-epic-echo{padding:.42rem .52rem;margin:.55rem 0;background:#efe2c5;border:1px solid #c9ae7e;border-inline-start:3px solid #a58248}
+.am-epic-narration{line-height:1.6}
+.am-epic-ornament{padding:.4rem .52rem;border:1px solid #ceb88f;border-radius:.3rem;background:#f9efd9;margin:.55rem 0}
+.am-epic-ornament summary{font-weight:700;cursor:pointer;min-height:1.6rem}
+.am-epic-ornament p,.am-epic-ornament ol{margin:.4rem 0 .12rem}
+.am-epic-ornament ol{padding-inline-start:1.35rem}
+.am-epic-ornament li{padding:.24rem 0}
+.am-epic-recap li b{display:block}
+@media(max-width:500px){.am-epic-talk{grid-template-columns:minmax(0,1fr);gap:.12rem}}

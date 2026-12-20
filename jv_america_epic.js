@@ -1,7 +1,7 @@
 /* 미국 대륙 이야기. 기존 항로, 저장 불러오기, 인물 영입은 변경하지 않는다. */
 (()=>{
 'use strict';
-const d=window.JVAMERICA_EPIC_DATA;
+const d=window.JVAMERICA_EPIC_DATA,chronicle=window.JVAMERICA_EPIC_CHAPTERS;
 const j=()=>window.JV,s=()=>j()?.S,q=()=>s()?.americaEpic;
 const by=k=>j()?.PORTS?.find(x=>x.key===k);
 const here=()=>j()?.PORTS?.[s()?.inPort];
@@ -114,6 +114,33 @@ function speaker(id,full){
  const c=d.heroes[id],mine=s()?.hero===id;
  return `<li><img src="assets/portraits/jv_pt_${id}.webp" alt="" loading="eager" decoding="async"><span><b>${esc(c[0])}${mine?' · 나':''}</b><small>${esc(c[1])}</small>${full?`<span>${esc(c[2])}</span>`:''}</span></li>`;
 }
+function prose(beat,isEcho=false){
+ if(!beat)return '';
+ const [name,line]=beat;
+ return name
+  ? `<div class="am-epic-talk${isEcho?' am-epic-echo':''}"><b>${esc(name)}</b><p>${esc(line)}</p></div>`
+  : `<p class="am-epic-narration">${esc(line)}</p>`;
+}
+function chronicleView(i){
+ const extra=chronicle?.beats?.[i];if(!extra)return '';
+ const records=q()?.records||[],previous=records[i-1]?.id;
+ const echo=chronicle.echoes?.[i]?.[previous]||(i===farewell?chronicle.rescue?.[q()?.rescue]:null);
+ const me=chronicle.personal?.[s()?.hero];
+ const voice=me&&(i===0?me[1]:i===3?me[2]:i===farewell?me[3]:null);
+ return `<div class="am-epic-pages" aria-label="이 장의 이야기">${extra.map((row,n)=>prose(row)+(n===0?prose(echo,true):'')).join('')}
+  ${voice?`<details class="am-epic-ornament am-epic-personal"><summary>${esc(me[0])}</summary><p>${esc(voice)}</p></details>`:''}</div>`;
+}
+function recap(i){
+ if(!chronicle)return '';
+ const rows=(q()?.records||[]).slice(0,i).flatMap((r,n)=>{
+  const v=d.scenes[n];if(!v||!r)return [];
+  const learned=n===climax?(chronicle.rescue[r.id]?.[1]||tail(q())):chronicle.record[r.id]||v.options?.find(opt=>opt[0]===r.id)?.[3];
+  const ally=d.allies[r.id?.slice?.(5)];
+  const text=learned||(r.id?.startsWith?.('ally_')&&ally?ally[1]:null);
+  return text?[`<li><b>${esc(v.title)}</b> ${esc(text)}</li>`]:[];
+ });
+ return rows.length?`<details class="am-epic-ornament am-epic-recap"><summary>지금까지의 항해 기록</summary><ol>${rows.join('')}</ol></details>`:'';
+}
 const instructions=v=>v==null?'':`<p class="am-epic-next">다음: <b>${esc(v.ko)}</b> 항구 · 항해일지에서 다시 볼 수 있어요.</p>`;
 function open(p,opener,memory){
  if(active?.isConnected||isBusy())return;
@@ -125,12 +152,12 @@ function open(p,opener,memory){
  box.className='pcard am-epic-dialog';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');
  box.setAttribute('aria-labelledby','am-epic-title');box.tabIndex=-1;
  const branch=memory?d.endings[q().ending]:null,opts=memory?[]:options(i);
- const reveal=i===3||i===climax||i===farewell||memory;
+ const reveal=i===3||i===climax||i===farewell||memory,chapter=memory?farewell:i;
  const upcoming=i===4?'북쪽 회의에서 정한 역할을 바꾸지 않고 구조를 준비해요.':'';
  box.innerHTML=`<article><img class="am-epic-art" src="${raft(v.port)}" alt="" decoding="async"><header><small>${d.title} · ${memory?'완료':(i+1)+'/'+d.scenes.length}</small>
-  <h2 id="am-epic-title">${esc(branch?.[0]||v.title)}</h2></header>
-  <p>${esc(v.brief)}</p>${(i===farewell||memory)&&tail(q())?`<p>${esc(tail(q()))}</p>`:''}
-  <p class="am-epic-quote"><b>${esc(v.lead)}</b> ${esc(v.line)}</p>
+  <h2 id="am-epic-title">${esc(branch?.[0]||v.title)}</h2>${!memory&&chronicle?'<button class="btn sm" data-am-epic-jump type="button">선택으로 가기</button>':''}</header>
+  ${recap(memory?d.scenes.length:i)}<p class="am-epic-narration">${esc(v.brief)}</p>${(i===farewell||memory)&&tail(q())?`<p>${esc(tail(q()))}</p>`:''}
+  <p class="am-epic-quote"><b>${esc(v.lead)}</b> ${esc(v.line)}</p>${chronicleView(chapter)}
   ${reveal?`<ul class="am-epic-roster ${i===3?'am-epic-roster-full':''}" aria-label="여섯 주인공">${v.show.map(x=>speaker(x,i===3)).join('')}</ul>`:`<ul class="am-epic-roster" aria-label="이번에 만나는 주인공">${v.show.map(x=>speaker(x,true)).join('')}</ul>`}
   ${branch?`<p>${esc(branch[2])}</p><p>${esc(hero()[5])}</p><p class="am-epic-prep">${esc(prep(q()))}</p>`:`<p class="am-epic-prep">${esc(upcoming||prep(q()))}</p><div class="am-epic-actions">${opts.map(([k,label,tag,reply,why,note],n)=>`<div><button type="button" class="btn" data-am-epic-choice="${n}"${why?' disabled':''}>${esc(label)}</button>${why||note?`<small>${esc(why||note)}</small>`:''}</div>`).join('')}</div>`}
   <button class="btn" data-am-epic-close type="button">${memory?'닫기':'나중에'}</button></article>`;
@@ -144,12 +171,15 @@ function open(p,opener,memory){
  el.addEventListener('keydown',e=>{
   if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();return;}
   if(e.key!=='Tab')return;
-  const buttons=[...el.querySelectorAll('button:not(:disabled)')];
+  const buttons=[...el.querySelectorAll('summary,button:not(:disabled)')];
   if(e.shiftKey&&(document.activeElement===buttons[0]||document.activeElement===box)){e.preventDefault();buttons.at(-1)?.focus();}
   else if(!e.shiftKey&&document.activeElement===buttons.at(-1)){e.preventDefault();buttons[0]?.focus();}
  });
  el.addEventListener('click',e=>{
   if(e.target===el||e.target.closest('[data-am-epic-close]'))return close();
+  if(e.target.closest('[data-am-epic-jump]')){
+   const b=el.querySelector('[data-am-epic-choice]:not(:disabled)');b?.focus({preventScroll:true});b?.scrollIntoView({block:'center'});return;
+  }
   if(e.target.closest('[data-am-epic-route]')&&changed&&destination&&s()===origin&&here()?.i===p.i){
    close(false);j().awAsk?.(destination);return;
   }
