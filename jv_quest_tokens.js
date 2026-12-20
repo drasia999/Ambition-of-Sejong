@@ -49,11 +49,12 @@ function legacy(){
 }
 const home=()=>J()?.HEROES.find(h=>h.id===S()?.hero)?.port;
 const inHome=()=>!!home()&&J().PORTS[S()?.inPort]?.ko===home();
+const available=()=>!!S()?.questToken?.unlocked&&inHome();
 let teaching=null, scanned=null;
 function calm(){
  const j=J(),s=S();
  return s&&['sea','port'].includes(j.scene)&&!j.evWait?.()&&!window.JVDUEL?.D&&!window.JVCINE?.running&&!window.JVTUT?.guiding?.()
-  &&!document.querySelector('#cjoin[style*="flex"],.calcw,.warew,.awask,.smenu,.voy-ask,.goask,.hstart,.encw,.wxstory,.am-dialog,.am-epic-modal,.jvcine,.mutw');
+  &&!document.querySelector('#cjoin[style*="flex"],.calcw,.warew,.awask,.smenu,.voy-ask,.goask,.hstart,.encw,.wxstory,.am-dialog,.am-epic-modal,.jvcine,.mutw,.jvh-dialog[open]');
 }
 function teach(){
  const s=S();if(!calm()||!window.JVSTORY)return;
@@ -69,24 +70,26 @@ function teach(){
  if(!who)return; // 동료가 실제 승선할 때까지 첫 대화를 미룬다.
  teaching=s;const c=C().C[who];
  JVSTORY.dyn({bg:'sea_talk',s:[[s.hero,'이 토큰이 벌써 열 개야. 도대체 이걸 어디다 쓰는 거지?'],
-  [who,city+' 조합에 가져가 보세요. 그곳에서 토큰을 장비나 다른 보상으로 바꿀 수 있어요.'],
-  [s.hero,'좋아. '+city+' 조합에 갈 일이 하나 더 생겼군.']]},{[who]:{ko:c.ko,pt:c.pt||who}},()=>{
+  [who,city+' 항구의 금빛 「토큰 상점」에 가져가 보세요. 그곳에서 장비나 다른 보상으로 바꿀 수 있어요.'],
+  [s.hero,'좋아. '+city+'에 가면 토큰 상점부터 살펴봐야겠군.']]},{[who]:{ko:c.ko,pt:c.pt||who}},()=>{
     if(teaching===s)teaching=null;if(S()!==s||t.unlocked)return;
-    t.unlocked=true;J().autosave();J().toast('🎟 '+city+' 조합에 토큰 교환소가 열렸어요.',3600);
-    if(s.inPort!=null&&J().curTab==='guild')J().portUI('guild');
+    t.unlocked=true;J().autosave();J().toast('🎟 '+city+'에 토큰 상점이 열렸어요.',3600);
+    if(inHome()&&document.querySelector('#panel.on.port'))J().portUI(J().curTab||'view');
   });
 }
 setInterval(teach,1100);
-const SHIPS=['baochuan','yeoldu'];
+const SHIP_STORIES={baochuan:'zhenghe',yeoldu:'yisunsin'};
 function shipCount(id){
  const s=S(),where=[...(s.fleet||[]),...(s.dock||[]),...(s.sgShip||[]),...(s.fl||[]).flatMap(f=>f.sh||[])];
  return where.filter(f=>(typeof f==='string'?f:f.id)===id).length;
 }
 function storyShipAllowed(id){
- if(!SHIPS.includes(id))return true;
- // 열두 척: 이야기 보상 1척 + 토큰 교환 1척. 보선: 경로와 관계없이 1척.
- const existing=shipCount(id),token=!!S()?.questToken?.redeemed?.['ship:'+id];
- return id==='yeoldu'?existing<(token?2:1):!token&&existing===0;
+ if(!own(SHIP_STORIES,id))return true;
+ const story=SHIP_STORIES[id],s=S(),past=s?.sg?.[story],line=window.JVSAGA?.SG[story];
+ const finished=past?.done&&!past.other&&!past.skip&&!!past.lastEvent?.title&&past.lastEvent.title===line?.steps.at(-1)?.t;
+ // 두 배 모두 이야기로 1척, 토큰으로 1척. 어떤 쪽에서 먼저 받았는지는 상관없어요.
+ const token=!!s?.questToken?.redeemed?.['ship:'+id];
+ return !finished&&shipCount(id)<(token?2:1);
 }
 const SHOP_GEAR=['chart','ladle','dujeong','medbook','market_scale','steady_gunbed','water','highdeck'];
 function goods(){
@@ -94,26 +97,26 @@ function goods(){
  return [
  ['gear','장비',10,SHOP_GEAR.filter(id=>window.JVITEM?.IT[id]).map(id=>[id,JVITEM.IT[id].ko+(JVITEM.IT[id].slot==='ship'?'':' (명품)'),JVITEM.IT[id].desc])],
  ['crew','전설 인물',15,Object.keys(C()?.C||{}).filter(id=>C().grade(id)==='L'&&!heroes.has(id)).map(id=>[id,C().C[id].ko,C().C[id].role]).sort((a,b)=>a[1].localeCompare(b[1],'ko'))],
- ['ship','전설 배',20,[['baochuan',J().SHIP.baochuan.ko,'이야기 보상과 중복해서 받을 수 없어요.']]],
+ ['ship','전설 배',20,[['baochuan',J().SHIP.baochuan.ko,'정화 이야기 보상과 별도로 1척을 받을 수 있어요.']]],
  ['ship','특별 전설 배',30,[['yeoldu',J().SHIP.yeoldu.ko,'이순신 이야기 보상과 별도로 1척을 받을 수 있어요.']]]
  ];
 }
-function locally(){const j=J(),s=S();return !!(s&&s.inPort!=null&&s.questToken?.unlocked&&inHome()&&j.curTab==='guild'&&document.querySelector('#panel.on.port')&&!window.JVSTORY?.running&&!window.JVNAV?.B&&!window.JVDUEL?.D);}
+function locally(){const j=J(),s=S();return !!(s&&s.inPort!=null&&available()&&j.curTab==='tokens'&&document.querySelector('#panel.on.port')&&!window.JVSTORY?.running&&!window.JVNAV?.B&&!window.JVDUEL?.D);}
 function reason(group,id,cost){
  const s=S(),t=s.questToken,balance=t?.balance??0;
  if(group==='crew'&&(C().has(id)||(s.fl||[]).some(f=>f.ld===id||(f.sb||[]).includes(id))||t?.redeemed?.['crew:'+id]))return '이미 영입했어요';
  if(group==='ship'){
   if(t?.redeemed?.['ship:'+id])return '이미 교환했어요';
   const count=shipCount(id);
-  if(id==='yeoldu'&&count>=2||id!=='yeoldu'&&(count||s.sg?.zhenghe?.done&&!s.sg?.zhenghe?.other&&!s.sg?.zhenghe?.skip&&s.sg?.zhenghe?.lastEvent?.title===window.JVSAGA?.SG.zhenghe?.steps.at(-1)?.t))return '이미 받았어요';
+  if(count>=2)return '이미 2척을 받았어요';
   if((s.fleet?.length||0)>=(J().fleetMax||5)&&(!window.JVFL||typeof yardGrade!=='function'||!yardGrade(J().PORTS[s.inPort])))return '함대가 가득 찼어요. 조선소가 있는 항구에서 교환하세요';
  }
  return balance<cost?'토큰 '+(cost-balance)+'개 부족':'';
 }
 function card(){
- if(!S()?.questToken?.unlocked||!inHome())return '';
+ if(!available())return '';
  const balance=S().questToken?.balance||0;
- return `<section class="pcard"><b>🎟 토큰 상점 · 보유 ${balance}개</b><p><small>인물 의뢰나 이야기를 끝내면 장비와 토큰을 받아요. 유적이나 보물을 처음 발견하면 토큰 1개를 받아요. 이야기 중간, 일반 고용, 토큰 영입에는 지급하지 않아요.</small></p>
+ return `<section class="pcard qt-shop"><header class="qt-heading"><i class="qt-coin" aria-hidden="true"></i><div><small>${esc(home())}</small><h3>토큰 상점</h3></div><b class="qt-balance" aria-label="보유 토큰 ${balance}개">${balance}개 보유</b></header><p><small>인물 의뢰나 이야기를 끝내면 장비와 토큰을 받아요. 유적이나 보물을 처음 발견하면 토큰 1개를 받아요. 이야기 중간, 일반 고용, 토큰 영입에는 지급하지 않아요.</small></p>
  ${goods().map(([type,title,cost,rows])=>`<details data-qt-section="${cost}"><summary><b>${title} · ${cost}개</b></summary><div style="display:grid;gap:5px;margin:6px 0">${rows.map(([id,name,sub])=>{const why=reason(type,id,cost);return `<div style="display:flex;gap:6px;justify-content:space-between;align-items:center;flex-wrap:wrap;border-top:1px solid #bba67c;padding-top:4px"><span><b>${esc(name)}</b><br><small>${esc(sub)}</small></span><button class="btn sm" type="button" data-qtex="${type}:${id}" ${why?'disabled':''}>${why?esc(why):'교환하기'}</button></div>`;}).join('')}</div></details>`).join('')}</section>`;
 }
 function offer(key){for(const [type,,cost,rows] of goods()){for(const [id,name] of rows)if(key===type+':'+id)return {type,id,name,cost};}return null;}
@@ -146,7 +149,7 @@ function confirm(opener){
   if(S()!==s||s.inPort!==p||!locally())return close();
   yes.disabled=true;if(!trade(x)){J().toast('지금은 교환할 수 없어요.');return close();}
   const old=opener.closest('.pbody')?.scrollTop||0;w.remove();
-  J().autosave();J().portUI('guild');
+  J().autosave();J().portUI('tokens');
   const group=document.querySelector('[data-qt-section="'+x.cost+'"]');if(group)group.open=true;
   const body=group?.closest('.pbody');if(body)body.scrollTop=old;
   group?.querySelector('summary')?.focus({preventScroll:true});
@@ -154,5 +157,27 @@ function confirm(opener){
  };
 }
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-qtex]');if(b&&!b.disabled)confirm(b);});
-window.JVQTOKEN={grant,awardFind,awardSaga,storyShipAllowed,card};
+function tab(current){
+ if(!available())return '';
+ const selected=current==='tokens';
+ return `<button class="ptab qt-tab${selected?' on':''}" type="button" data-tab="tokens" aria-current="${selected?'page':'false'}"><i class="qt-coin" aria-hidden="true"></i><b>토큰 상점</b></button>`;
+}
+const css=document.createElement('style');
+css.textContent=`
+.prail .ptab.qt-tab{position:relative;border:1px solid #85551c;border-radius:8px;background:linear-gradient(132deg,#fff3c5 4%,#eec66a 43%,#d19d3e 62%,#ffe7a7 95%);color:#3d230b;box-shadow:0 2px 2px #16090566,inset 0 0 0 2px #fff4c475;min-width:0;font-family:inherit}
+.prail .ptab.qt-tab:hover{background:linear-gradient(132deg,#fff9db,#f0ce7b 50%,#ffe9ad);color:#3d230b}
+.prail .ptab.qt-tab.on{border:2px solid #ffd371;background:linear-gradient(140deg,#593616,#2b180c);color:#ffe6a8;box-shadow:0 0 0 1px #6a401a,inset 0 0 0 1px #e9b9537a}
+.prail .ptab.qt-tab:focus-visible{outline:2px solid #fff0aa;outline-offset:1px}
+.qt-tab b{white-space:nowrap;font-size:12px;line-height:1.05}
+.qt-coin{box-sizing:border-box;display:inline-grid;place-items:center;flex:none;width:21px;height:21px;font-style:normal;border:1px solid #67400e;border-radius:50%;background:radial-gradient(circle at 34% 30%,#fff1ac,#efc15b 49%,#b27522 75%);color:#57360e;box-shadow:inset 0 0 0 2px #fff5bc88,0 1px 1px #3b200860}
+.qt-coin::after{content:'✦';font-size:12px;line-height:1}
+.qt-shop .qt-heading{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;margin:0 0 10px;border:1px solid #98702c;border-radius:8px;background:linear-gradient(115deg,#593612,#352114 60%,#654018);color:#fff0c9;box-shadow:inset 0 0 0 2px #e0ad6240}
+.qt-heading h3{margin:2px 0 0;font-size:19px;color:inherit}.qt-heading small{color:#f2d28c}.qt-heading .qt-coin{width:34px;height:34px}.qt-heading .qt-coin::after{font-size:20px}
+.qt-heading .qt-balance{margin-inline-start:auto;padding:4px 8px;border:1px solid #a57727;border-radius:99px;background:#ffedb0;color:#422a0d;font-size:13px;white-space:nowrap}
+.qt-shop details{margin:7px 0;padding:6px;border:1px solid #bba371;border-radius:6px;background:#fff3d6}.qt-shop summary{cursor:pointer;padding:5px;color:#593710}
+@media(max-height:390px){.qt-tab .qt-coin{width:17px;height:17px}.qt-tab .qt-coin::after{font-size:10px}}
+@media(max-width:450px){.qt-tab b{font-size:12px}.qt-heading h3{font-size:17px}}
+`;
+document.head.append(css);
+window.JVQTOKEN={grant,awardFind,awardSaga,storyShipAllowed,card,available,tab};
 })();

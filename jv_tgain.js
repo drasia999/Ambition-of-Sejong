@@ -66,7 +66,7 @@ const RSK={'선장':{nav:40,mel:30,gun:25},'측량사':{sur:45,nav:25},'갑판�
 // 더 높은 값(이순신 65·갑판장 40 등)은 그대로, 상인·학자·의원 등 전투 특성 없는 사람은 그대로. 무력을 그대로 베끼지 않음(100→55, 88→48, 80→43, 70→37)
 const MEL_FLOOR={muMin:70,k:.6,off:5,roles:['선장','갑판장','기함 군사','포수'],tr:['sword1','sword2','braveman','vanguard','onehit']};
 function melFloor(id){const c=window.JVCOMP&&JVCOMP.C[id];if(!c||!c.st)return 0;const g=JVCOMP.grade?JVCOMP.grade(id):'E';if(g!=='L'&&g!=='E')return 0;const mu=c.st[1]||0;if(mu<MEL_FLOOR.muMin)return 0;const tr=((CT[id]&&CT[id].tr)||[]).concat(c.dtr||[]);return (MEL_FLOOR.roles.includes(c.role)||tr.some(t=>MEL_FLOOR.tr.includes(t)))?Math.round(mu*MEL_FLOOR.k-MEL_FLOOR.off):0;}
-function compSkill(id,raw){const c=window.JVCOMP&&JVCOMP.C[id];const b={nav:10,sur:8,gun:8,mel:10,trd:8,dip:8,rep:8,med:5};const o=Object.assign(b,(c&&RSK[c.role])||{},LEGSK[id]||{});if(!raw)o.mel=Math.max(o.mel,melFloor(id));for(const k in o)o[k]*=10;return o;} // 숙련 0~1000
+function compSkill(id,raw){const initial=window.JVAMRECRUITS?.initialSkills?.(id);if(initial)return initial;const c=window.JVCOMP&&JVCOMP.C[id];const b={nav:10,sur:8,gun:8,mel:10,trd:8,dip:8,rep:8,med:5};const o=Object.assign(b,(c&&RSK[c.role])||{},LEGSK[id]||{});if(!raw)o.mel=Math.max(o.mel,melFloor(id));for(const k in o)o[k]*=10;return o;} // 숙련 0~1000
 // 업적: 계열, 무엇을 세나, 문턱 ★/★★/★★★ (★ 짱쌤 확인 전)
 const ACH=[
  ['survey','가 본 바다',s=>s.visited.length,[3,6,10]],

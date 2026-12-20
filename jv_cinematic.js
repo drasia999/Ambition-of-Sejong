@@ -37,8 +37,14 @@ function build(kind,s,opt={}){
  if(!h)return null;
  // 결말 다시 보기는 당시 출연진을 유지한다. 기록이 없는 옛 완료 저장은 추정하지 않는다.
  const cast=roster(s,opt.cast).sort((a,b)=>rank(b,kind==='turning'?kind:opt.rescue)-rank(a,kind==='turning'?kind:opt.rescue));
- const lead=cast[0], ending=kind==='epilogue', main=lead&&(helpers[lead.id]?.[ending?1:0]||generic(lead,ending));
- const cameo=cast[1];
+ const ending=kind==='epilogue', chosen=window.JVAMERICA_EPIC?.aidChoice?.(s);
+ // 구조에 특정 전설을 지명했다면 다시 보기에서도 당시 승선한 그 동료만 공을 기록한다.
+ const selected=ending&&chosen?.startsWith('ally_')&&window.JVCOMP?.grade?.(chosen.slice(5))==='L'?chosen.slice(5):null;
+ const lead=selected?cast.find(x=>x.id===selected):cast[0];
+ const main=lead&&(helpers[lead.id]?.[ending?1:0]||generic(lead,ending));
+ const cameo=cast.find(x=>x.id!==lead?.id);
+ const linked=window.JVAMERICA_EPIC?.intervention?.(kind);
+ const aid=linked&&cast.some(m=>m.id===linked.id)?linked:null;
  const shot=(path,txt,face='',sec=4)=>photo(path,txt,face,sec);
  const closeup=(path,txt,point,sec=3)=>photo(path,txt,'',sec,point,1.26);
  if(kind==='evidence')return {hero,title:'같은 인장, 다른 배',cast,shots:[
@@ -51,6 +57,7 @@ function build(kind,s,opt={}){
   painted(shot(data.night,'안개가 돛을 삼키고 작은 종소리가 두 번 들렸다. 세야는 마지막 한 번이 아직 울리지 않았다고 말했다.','',5),'shared_bell'),
   closeup(data.night,'한 사람이 귀를 기울이자 갑판의 다른 사람들이 노 젓는 소리까지 멈췄다.','61% 64%'),
   shot(data.day,'그레이스가 빈 등불 하나를 기함에 건넸다. 가장 뒤에 선 배가 들 불이었다.','graceomalley',4),
+  ...(aid?[shot(data.day,aid.text,aid.id,6)]:[]),
   shot(data.day,'멀리 내보낼 배와 여울에 띄울 작은 배가 준비를 마쳤다. 마지막 배를 어떤 방법으로 데려올지는 선장이 정한다.',hero,5)
  ]};
 
@@ -58,9 +65,9 @@ function build(kind,s,opt={}){
   shot(data.caribbean,'여섯 선장의 이름이 든 종이가 다른 포구에도 도착했다. 세야가 빈 의자에 종을 놓고, 누리 아저씨의 이름부터 읽었다.'),
   painted(closeup(data.meeting,'탁자 바깥에 남겨 둔 의자는 여전히 비어 있었다. 서류를 읽을 때마다 사람들은 그쪽을 흘끗 봤다.','29% 65%'),'shared_council'),
   painted(shot(data.meeting,h[1],hero,6),'shared_council'),
-  ...(lead?[shot(data.day,main,lead.id,5)]:[]),
+  ...(aid?[shot(data.day,aid.text,aid.id,6)]:[]),
   closeup(data.caribbean,'문 밖에는 부두에 도착하는 배마다 다른 깃발을 달고 있었다. 한 사람의 신호만으로는 여섯 척이 움직일 수 없었다.','76% 58%'),
-  shot(data.meeting,'세야가 남쪽에 갇힌 배의 이름을 읽었다. 첫 배를 보내기 전에, 누가 무엇을 맡을지 정해야 했다.',cameo?.id||'',6)
+  shot(data.meeting,'세야가 남쪽에 갇힌 배의 이름을 읽었다. 첫 배를 보내기 전에, 누가 무엇을 맡을지 정해야 했다.','',6)
  ]};
  if(ending)return {hero,title:names.epilogue,cast,shots:[
   painted(shot(data.night,rescue[opt.rescue]||'어두운 물길에서 마지막 배가 나왔다. 부두에 남은 사람들은 이름을 불렀다.','',5),'shared_rescue'),

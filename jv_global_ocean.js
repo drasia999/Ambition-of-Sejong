@@ -72,9 +72,16 @@
  }
  function hold(s,forAtlas,u){
   const h=forAtlas?s.auto?.amReserve:s.oceanReserve;
-  if(!h)return;
-  const f=Math.min(Math.max(0,h.food||0),Math.max(0,u-s.food)),w=Math.min(Math.max(0,h.water||0),Math.max(0,u*1.2-s.water));
-  s.food+=f;s.water+=w;h.food-=f;h.water-=w;
+  if(!h||!(u>0))return;
+  // newDay checks what remains after today's ration. Filling only one ration
+  // leaves the ordinary stores empty at that check even while reserve remains.
+  // Move reserve into regular stores before they reach the three-day warning.
+  const max=J().supMax(),topUp=(key,rate)=>{
+   if(s[key]>rate*4)return;
+   const moved=Math.min(Math.max(0,h[key]||0),Math.max(0,max-s[key]));
+   s[key]+=moved;h[key]-=moved;
+  };
+  topUp('food',u);topUp('water',u*1.2);
  }
  // Only the story's named Atlantic crossings retain their directed pacing.
  const storyRun=run=>run.kind==='atlas'&&['am_west','am_east'].includes(run.id);
@@ -155,7 +162,7 @@
   if(!path||path.length<2){J().toast('안전한 물길을 찾지 못했어요.',1800);return false;}
   J().clearOceanPath();s.oceanFree=true;s.oceanTarget=path.slice(1);s.oceanTurn=null;return true;
  }
- function tickFree(s,dt,keys,speed,turn){
+ function tickFree(s,dt,keys,speed,turn,atHeading){
   s.oceanDayAcc=(s.oceanDayAcc||0)+dt;
   while(s.oceanDayAcc>=10){s.oceanDayAcc-=10;hold(s,false,(J().voyageUseDay?.()??J().useDay()));J().oceanDay();if(s.inPort!=null||J().S!==s)return true;}
   if(s.mut){s.spd=0;return true;}
@@ -171,6 +178,7 @@
   }
   s.head=(s.head+360)%360;s.spd=0;
   if(!move)return true;
+  if(atHeading)speed=atHeading(s.head);
   const a=[s.lon,s.lat],v=Math.max(0,speed)*dt/10,c=Math.max(.25,Math.cos(s.lat*Math.PI/180));
   const wrap=q=>[norm(q[0]),clamp(q[1],-78,83)];
   const check=p=>{const q=wrap(p),locked=J().lockedCoastRegion?.(q)||J().investmentSeaGate?.(q);
@@ -196,12 +204,12 @@
   }
   return true;
  }
- function tick(s,dt,keys,speed,turn,atHeading){
+ function tick(s,dt,keys,speed,turn,atHeading,liveRig=false){
   if(!s||s.inPort!=null)return false;
   if(pending?.s===s)return true;
-  if(s.oceanRun&&(keys.up||keys.left||keys.right)){J().stopOceanOrder();return tickFree(s,dt,keys,speed,turn);}
+  if(s.oceanRun&&(keys.up||keys.left||keys.right)){J().stopOceanOrder();return tickFree(s,dt,keys,speed,turn,liveRig?atHeading:null);}
   if(tickRun(s,dt,speed,atHeading))return true;
-  return s.oceanFree?tickFree(s,dt,keys,speed,turn):false;
+  return s.oceanFree?tickFree(s,dt,keys,speed,turn,liveRig?atHeading:null):false;
  }
  function settle(s){
   paintHUD(null);

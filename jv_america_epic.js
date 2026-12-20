@@ -62,8 +62,11 @@ function options(i){
     k==='inquiry'&&points(v,'proof')<2?'증언 협력 2 필요':k==='chart'&&points(v,'pilot')<2?'물길 협력 2 필요':'']);
  }
  const v=d.scenes[i],out=[...v.options];
- if(v.own){const me=hero();out.unshift(['lead_'+s().hero,me[3],me[4],ownName()+'의 방식으로 연합에 힘을 보탰어요.']);}
- if(v.allies)for(const [id,[name,txt,tag]] of Object.entries(d.allies))if(present(id))out.push(['ally_'+id,txt,tag,name+'의 도움으로 준비를 끝냈어요.']);
+ if(v.own){const me=hero(),role=chronicle?.summit?.[s().hero];out.unshift(['lead_'+s().hero,me[3],me[4],role?.[2]||ownName()+'의 방식으로 연합에 힘을 보탰어요.']);}
+ if(v.allies){
+  for(const [id,[name,txt,tag]] of Object.entries(d.allies))if(present(id))out.push(['ally_'+id,txt,tag,name+'의 도움으로 준비를 끝냈어요.']);
+  for(const m of onboardLegends())if(!Object.hasOwn(d.allies,m.id))out.push(['ally_'+m.id,m.name+'에게 부탁한다 · '+m.plan,m.tag,m.name+'와 함께 준비했어요. '+m.prep]);
+ }
  return out;
 }
 function fresh(i,p,origin){
@@ -112,9 +115,43 @@ function battle(i,p,origin){
    }});
  }catch(e){fightPending=null;waitForPort(p);j().toast?.('해전을 열 수 없어요. 다른 구조 방법을 고를 수 있어요.');console.error(e);}
 }
+// 공유 컷신과 대화창이 같은 실제 승선 동료를 사용한다. 별도 보상·저장 변경 없음.
+const aidPlans={
+ pilot:['현지 배잡이와 물길을 확인한다','현지 배잡이와 함께, 물목 표지와 실제 수심이 맞는지 확인했어요.'],
+ proof:['두 포구의 명단을 확인한다','양쪽 선원에게 같은 이름인지 물어 증언서와 출항 명단을 대조했어요.'],
+ supply:['대기선까지 보낼 물과 식량을 챙긴다','늦은 배에 보낼 물과 식량을 분리해 현지 보급선에 맡겼어요.'],
+ escort:['구조선이 드나들 자리를 확보한다','작은 구조선이 들어오는 동안 큰 배가 기다릴 물자리를 확인했어요.']
+};
+const namedPlans={yisunsin:'escort',jangyeongsil:'pilot',jangbogo:'supply',zhenghe:'escort',yisunji:'pilot',mahuan:'proof',ibnmajid:'pilot'};
+const aidTag=(id,speciality)=>namedPlans[id]||(/교역|상인|보급/.test(speciality)?'supply':/통역|외교|협상/.test(speciality)?'proof':/측량|항해|천문|항로|해도/.test(speciality)?'pilot':'escort');
+function onboardLegends(){
+ const comp=window.JVCOMP,seen=new Set();
+ if(!chronicle?.fallback)return [];
+ return current().flatMap(m=>{
+  const id=m?.id,c=comp?.C?.[id];
+  if(!id||seen.has(id)||id===s()?.hero||m.fl||m.home||!c||comp?.grade?.(id)!=='L')return [];
+  seen.add(id);
+  const speciality=[c.role,c.who,c.skill].filter(x=>typeof x==='string').join(' ');
+  const exact=Object.hasOwn(chronicle.obstacles,id)?chronicle.obstacles[id]:null;
+  const match=chronicle.fallback.findIndex(([rule])=>!rule||rule.test(speciality));
+  const tag=aidTag(id,speciality),[plan,prep]=aidPlans[tag];
+  return [{id,name:c.ko,beats:exact||chronicle.fallback[match][1],rank:exact?0:match+1,tag,plan,prep}];
+ });
+}
+const aidChoice=(state=s())=>state?.americaEpic?.records?.[climax-1]?.id;
+function intervention(kind){
+ const stage=kind==='turning'?0:kind==='decision'?1:null;
+ if(stage===null)return null;
+ const pool=onboardLegends();
+ // 마지막 구조 장면은 사구 만(5장)에서 플레이어가 직접 선택했고,
+ // 여전히 승선한 전설만 사용한다. 그 동료를 다른 사람으로 바꾸지 않는다.
+ const prior=aidChoice();
+ const selected=stage===1?(prior?.startsWith('ally_')?pool.find(m=>m.id===prior.slice(5)):null):pool.sort((a,b)=>a.rank-b.rank)[0];
+ return selected?{id:selected.id,name:selected.name,text:selected.beats[stage]}:null;
+}
 function speaker(id,full){
  const c=d.heroes[id],mine=s()?.hero===id;
- return `<li><img src="assets/portraits/jv_pt_${id}.webp" alt="" loading="eager" decoding="async"><span><b>${esc(c[0])}${mine?' · 나':''}</b><small>${esc(c[1])}</small>${full?`<span>${esc(c[2])}</span>`:''}</span></li>`;
+ return `<li><img src="assets/portraits/jv_pt_${id}.webp" alt="" loading="eager" decoding="async"><span><b>${esc(c[0])}${mine?' · 나':''}</b><small>${esc(c[1])}</small>${full?`<span>${esc(chronicle?.summit?.[id]?.[1]||c[2])}</span>`:''}</span></li>`;
 }
 function prose(beat,isEcho=false){
  if(!beat)return '';
@@ -127,10 +164,12 @@ function chronicleView(i){
  const extra=chronicle?.beats?.[i];if(!extra)return '';
  const records=q()?.records||[],previous=records[i-1]?.id;
  const echo=chronicle.echoes?.[i]?.[previous]||(i===farewell?chronicle.rescue?.[q()?.rescue]:null);
- const me=chronicle.personal?.[s()?.hero];
+ const me=chronicle.personal?.[s()?.hero],aim=chronicle.summit?.[s()?.hero]?.[0];
+ const help=intervention(i===3?'turning':i===climax?'decision':'');
+ const opening=i===0&&aim?[ownName(),aim]:null;
  const voice=me&&(i===0?me[1]:i===3?me[2]:i===farewell?me[3]:null);
- return `<div class="am-epic-pages" aria-label="이 장의 이야기">${extra.map((row,n)=>prose(row)+(n===0?prose(echo,true):'')).join('')}
-  ${voice?`<details class="am-epic-ornament am-epic-personal"><summary>${esc(me[0])}</summary><p>${esc(voice)}</p></details>`:''}</div>`;
+ return `<div class="am-epic-pages" aria-label="이 장의 이야기">${extra.map((row,n)=>prose(row)+(n===0?prose(echo,true)+prose(opening):'')).join('')}
+  ${help?prose([help.name,help.text],true):''}${voice?`<details class="am-epic-ornament am-epic-personal"><summary>${esc(me[0])}</summary><p>${esc(voice)}</p></details>`:''}</div>`;
 }
 function recap(i){
  if(!chronicle)return '';
@@ -138,7 +177,9 @@ function recap(i){
   const v=d.scenes[n];if(!v||!r)return [];
   const learned=n===climax?(chronicle.rescue[r.id]?.[1]||tail(q())):chronicle.record[r.id]||v.options?.find(opt=>opt[0]===r.id)?.[3];
   const ally=d.allies[r.id?.slice?.(5)];
-  const text=learned||(r.id?.startsWith?.('ally_')&&ally?ally[1]:null);
+  const selected=r.id?.startsWith?.('ally_')?r.id.slice(5):null;
+  const member=selected&&window.JVCOMP?.C?.[selected];
+  const text=learned||(ally?ally[1]:member?member.ko+'와 함께 구조를 준비했다.':null);
   return text?[`<li><b>${esc(v.title)}</b> ${esc(text)}</li>`]:[];
  });
  return rows.length?`<details class="am-epic-ornament am-epic-recap"><summary>지금까지의 항해 기록</summary><ol>${rows.join('')}</ol></details>`:'';
@@ -247,5 +288,5 @@ document.addEventListener('click',e=>{
  }
  open(p,b,memory);
 },true);
-window.JVAMERICA_EPIC={render,journal,completed,isActive:()=>!!q()&&!q().ending};
+window.JVAMERICA_EPIC={render,journal,completed,intervention,aidChoice,isActive:()=>!!q()&&!q().ending};
 })();

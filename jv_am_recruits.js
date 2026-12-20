@@ -38,11 +38,10 @@ function recruit(portKey,progress,id){
  const s=window.JV?.S,c=DATA[id];
  if(!s||!Object.hasOwn(DATA,id)||c.port!==portKey||!register()||P().has(id)||!ready(id,progress))return false;
  if(window.JVNAV?.B&&!JVNAV.B.over||window.JVDUEL?.D&&!JVDUEL.D.result||window.JVSTORY?.running)return false;
- const skills=s.cskill||(s.cskill={});
- if(!skills[id])skills[id]={...c.sk};
  P().join(id,c.aff,'','recruit:'+id);
  return true;
 }
-window.JVAMRECRUITS={register,ready,html,recruit};
+function initialSkills(id){return Object.hasOwn(DATA,id)?{...DATA[id].sk}:null;}
+window.JVAMRECRUITS={register,ready,html,recruit,initialSkills};
 register();
 })();
