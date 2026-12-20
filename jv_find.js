@@ -3721,6 +3721,7 @@ const J=()=>window.JV,S=()=>J()&&J().S;
 const P=i=>J().PORTS[i],PN=i=>(P(i)||{}).ko||'-',PI=n=>{const p=J().PORTS.find(x=>x.ko===n);return p?p.i:null;};
 const RG=r=>((J().REG||{})[r]||{}).ko||'';
 // 항목: {cat,ico,title,step,goal,go:[항구 번호],state:'go'|'wait'|'need'|'on',note}
+function logDifficulty(q){return q&&q.state!=='ret'&&(q.kind==='hunt'||q.kind==='bounty')?(window.JVQ?.dzTag?.(q)||''):'';}
 function items(){const s=S();if(!s)return [];const out=[];
  const am=window.JVAM?.journal();if(am)out.push({cat:'story',ico:'🧭',title:am.title,step:am.step,goal:am.goal,go:am.port==null?[]:[am.port],state:'go',note:'카리브 첫 원정',act:am.port==null?null:{pi:am.port,tab:'main'}});
  out.push(...(window.JVWORLDSTORY?.journal()||[]));
@@ -3748,7 +3749,7 @@ function items(){const s=S();if(!s)return [];const out=[];
    if(q.state==='ret'){go=[q.from];act={pi:q.from,tab:'guild'};state='go';note=`잡았어요 — <b>${PN(q.from)}</b> 조합으로 데려가세요`;}
    else if(kn.length){go=kn;act={pi:kn[0],tab:'main'};state='go';note=`${kn.map(k=>`<b>${PN(k)}</b>`).join(' · ')}에서 봤다는 소문이 있어요`;}
    else note='어디 있는지 아직 몰라요 — 주막에서 수소문하세요';}
-  const rb=(q.kind==='deliver'&&((s.cargo[q.g]||{}).n||0)>=q.n)||q.state==='ret';out.push({rb,act,cat:'quest',ico:({deliver:'📦',hunt:'⚔',bounty:'🔎'})[q.kind]||'📜',title:q.title+(q.state!=='ret'&&JVQ.dzTag?JVQ.dzTag(q):''),step:dl,goal,go,state,note,prep:q.kind==='deliver'?(rb?`납품할 ${q.g} ${q.n}개를 갖고 있어요`:`부족한 ${q.g} ${Math.max(0,q.n-((s.cargo[q.g]||{}).n||0))}개 마련`):'',learn:!go.length&&q.state!=='ret'});}
+  const rb=(q.kind==='deliver'&&((s.cargo[q.g]||{}).n||0)>=q.n)||q.state==='ret';if(act&&(q.kind==='hunt'||q.kind==='bounty'))act.questId=q.id;out.push({rb,act,cat:'quest',ico:({deliver:'📦',hunt:'⚔',bounty:'🔎'})[q.kind]||'📜',title:q.title,difficulty:logDifficulty(q),step:dl,goal,go,state,note,prep:q.kind==='deliver'?(rb?`납품할 ${q.g} ${q.n}개를 갖고 있어요`:`부족한 ${q.g} ${Math.max(0,q.n-((s.cargo[q.g]||{}).n||0))}개 마련`):'',learn:!go.length&&q.state!=='ret'});}
  // 👥 처음 동료
  if(window.JVCOMP&&JVCOMP.qs)for(const q of JVCOMP.qs()){if(JVCOMP.has(q.id))continue;const c=JVCOMP.C[q.id]||{};const ok=JVCOMP.needOk(q);const pi=PI(q.port);
   out.push({act:ok&&pi!=null?{pi,tab:q.tab||'main'}:null,cat:'comp',ico:'👥',title:`${c.ko||q.id} 합류`,step:c.role||'',goal:q.t||'',go:ok&&pi!=null?[pi]:[],state:ok?'go':'need',
@@ -3850,7 +3851,7 @@ function win(launch,initial){if(initial)logTab=initial;else if(launch)logTab='al
  const L=items(),CAT=[['story','📖 본 이야기'],['tie','💞 동료 이야기'],['comp','👥 동료 만나기'],['quest','📜 의뢰'],['court','🏯 왕명']],TABS=[['all','전체'],['story','📖 본 이야기'],['mate','💞 동료'],['job','📜 의뢰·왕명'],['explore','🔍 탐사'],['done','✓ 완료']];
  const tag=it=>it.state==='go'?'<b class="go">지금 가능</b>':it.state==='wait'?'<b class="wt">기다리는 중</b>':it.state==='need'?'<b class="dn">조건 필요</b>':'<b class="wt">진행 중</b>';
  const where=it=>{if(!it.go.length)return it.sea?`📍 ${RG(it.sea)}`:'';return '📍 '+it.go.map(i=>{const p=P(i);const here=p&&p.region===s.sea;return `<b>${p?p.ko:'-'}</b>${here?' <span class="lhere">이 바다 ✨</span>':` <small>(${RG(p.region)})</small>`}`;}).join(' · ');};
- const row=(it,i)=>`<div class="sgrow${it.rb?' qrb':''}"><div>${it.ico} <b>${it.title}</b> <small>${it.step}</small> ${tag(it)}</div>${it.goal?`<div>🎯 ${it.goal}</div>`:''}${where(it)?`<div>${where(it)}</div>`:''}<div><small>${it.note}</small></div>${it.act?`<button class="btn sm main lgo" data-lgo="${i}">▶ 바로 가기</button>`:''}</div>`;
+ const row=(it,i)=>`<div class="sgrow${it.rb?' qrb':''}"><div>${it.ico} <b>${safeLog(it.title)}</b>${it.difficulty||''} <small>${it.step}</small> ${tag(it)}</div>${it.goal?`<div>🎯 ${it.goal}</div>`:''}${where(it)?`<div>${where(it)}</div>`:''}<div><small>${it.note}</small></div>${it.act?`<button class="btn sm main lgo" data-lgo="${i}">▶ 바로 가기</button>`:''}</div>`;
  const COLS=[['story','📖 본 이야기',['story']],['job','📜 의뢰·왕명',['quest','court']],['mate','💞 동료 이야기',['tie','comp']]];
  let h='<div class="lcols"'+(logTab==='all'?'':' style="grid-template-columns:minmax(0,1fr)"')+'>'+COLS.filter(([k])=>logTab==='all'||logTab===k).map(([k,t,cs])=>{const g=L.filter(x=>cs.includes(x.cat));let b='';for(const [c,tt] of CAT){if(!cs.includes(c))continue;const gg=g.filter(x=>x.cat===c);if(gg.length)b+=`<div class="lgrp lg_${c}">${cs.length>1?`<h5 class="lsub">${tt} <small>${gg.length}</small></h5>`:''}`+gg.map(x=>row(x,L.indexOf(x))).join('')+'</div>';}
   return `<div class="lcol lc_${k}"><h4 class="lcat">${t} <small>${g.length}</small></h4>${b||'<p class="lnone">없어요</p>'}</div>`;}).join('')+'</div>';
@@ -3878,7 +3879,7 @@ function goAsk(a,title,q,pending){const s=S(),j=J(),pre=j.voyagePreview(q);
  const safe=v=>String(v).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
  document.querySelector('.goask')?.remove();
  const h=`<div class="awask goask" style="z-index:9800" role="dialog" aria-modal="true" aria-label="의뢰 항구 정보"><div class="pcard" style="width:min(520px,94vw);max-height:88vh;overflow:auto"><b style="font-size:18px">의뢰 항구 정보</b>
-  <p>📜 ${safe(title||'의뢰')}${a.buy?` · 살 물품: <b>${safe(a.buy)}</b>`:''}</p>${pre.html}
+  <p>📜 ${safe(title||'의뢰')}${logDifficulty(a.questId!=null?window.JVQ?.st().act.find(it=>it.id===a.questId):null)}${a.buy?` · 살 물품: <b>${safe(a.buy)}</b>`:''}</p>${pre.html}
   <div class="row" style="justify-content:center;gap:6px;flex-wrap:wrap">
    ${ok?`<button class="btn main" data-gogo="1">⛵ ${j.voyageLabel(pre)}</button>`:''}
    ${via?`<button class="btn${ok?'':' main'}" data-govia="${via.p.i}">⚓ ${via.p.ko}까지 먼저 (${j.estTxt(j.estR(via.d1,via.p.i))})</button>`:''}
