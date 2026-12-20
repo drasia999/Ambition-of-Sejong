@@ -4,10 +4,12 @@
   if(new URLSearchParams(location.search).get('chart')==='legacy')return;
   const data=window.JVCONT_DATA;
   if(!data)return;
-  const zones=Object.entries(data.zones).map(([id,z])=>({...z,id,bytes:null,pending:false}));
-  const routes=Object.values(data.routes);
+  const zones=Object.entries({...data.zones,...window.JVTERRAIN?.zones}).map(([id,z])=>({...z,id,bytes:null,pending:false}));
+  const routes=Object.values({...data.routes,...window.JVTERRAIN?.routes});
   const j=()=>window.JV;
   const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+  const baseScale=w=>clamp(w/15,38,76);
+  const minZoom=(w,h)=>Math.max(.001,Math.min(w*.96/360,h*.80/142)/baseScale(w));
   const unwrap=(x,ref)=>x+360*Math.round((ref-x)/360);
   const bounds=(a,z)=>a[0]>=z.bbox[0]&&a[0]<z.bbox[2]&&a[1]>z.bbox[1]&&a[1]<=z.bbox[3];
   const dist=(a,b)=>Math.hypot((a[0]-unwrap(b[0],a[0]))*.82,a[1]-b[1]);
@@ -58,7 +60,7 @@
   }
   function zoneAt(s,p){return zones.find(z=>z.ids.includes(s.sea)&&bounds(p,z));}
   function canBridge(s,z,b){
-    if(z.id==='gibraltar'&&s.sea===14&&b[0]>-5.36&&b[1]>=35.74&&b[1]<=36.25&&!s.open.includes(15))return -1;
+    if(z.id==='gibraltar'&&s.sea===14&&b[0]>-5.36&&b[1]>=35.74&&b[1]<=36.25&&!s.open.includes(15))return -15;
     if(z.id==='gibraltar'){
       if(s.sea===14&&b[0]>-3.22&&s.open.includes(15))return 15;
       if(s.sea===15&&b[0]<-3.29&&s.open.includes(14))return 14;
@@ -67,28 +69,32 @@
       if(s.sea===27&&b[1]>41.31&&s.open.includes(17))return 17;
       if(s.sea===17&&b[1]<40.96&&s.open.includes(27)&&b[0]>140.45)return 27;
     }
+    if(z.id==='babmandeb'){
+      if(s.sea===11&&b[1]>=12.76&&b[0]<43.58)return s.open.includes(21)?21:-21;
+      if(s.sea===21&&b[1]<=12.57&&b[0]>43.46)return s.open.includes(11)?11:-11;
+    }
     return 0;
   }
   function position(s){
     const p=[s.lon,s.lat],z=zoneAt(s,p);if(!z)return null;preload(z);if(z.bad)return null;return z.bytes?wet(z,p):'pending';
   }
-  function motion(s,a,b){
-    const z=zoneAt(s,b);
-    if(!z)return null;
+  function motion(s,a,b,{legacyRoute=false}={}){
+    const z=zoneAt(s,b)||zoneAt(s,a);
+    if(!z||legacyRoute&&!z.collisionOnly)return null;
     preload(z);
     if(!z.bytes)return null;
     if(!wetLine(z,a,b))return {ok:false};
     const rid=canBridge(s,z,b);
-    if(rid===-1)return {ok:false,locked:15};
+    if(rid<0)return {ok:false,locked:-rid};
     return {ok:true,rid};
   }
   function entry(s,route){
     const z=zones.find(x=>x.id===route.zone);
-    if(!z.ids.includes(s.sea)||!s.open.includes(route.region))return null;
+    if(!z.ids.includes(s.sea))return null;
     const a=[s.lon,s.lat], p=route.points;
     const d0=dist(a,p[0]),d1=dist(a,p.at(-1));
-    const d=Math.min(d0,d1);
-    if(d>(route.zone==='gibraltar'?.52:route.zone==='seto'?.16:.31))return null;
+    const d=Math.min(d0,d1),to=route.zone==='babmandeb'?(d0<=d1?11:21):route.region;
+    if(!s.open.includes(to)||d>(z.passReach??(route.zone==='gibraltar'?.52:route.zone==='seto'?.16:.31)))return null;
     return {z,points:d0<=d1?p:p.slice().reverse(),d};
   }
   function available(s){
@@ -114,7 +120,7 @@
     const f=d>0?Math.min(1,v/d):1,p=[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];
     if(!wetLine(g.z,a,p)){stop();j().toast('얕은 곳을 피해 직접 돌아가세요.',1800);return true;}
     const rid=canBridge(s,g.z,p);
-    if(rid===-1){stop();return true;}
+    if(rid<0){stop();j().warnSeaGate?.(-rid);return true;}
     if(d>.000001)s.head=(Math.atan2(dx,dy)*180/Math.PI+360)%360;
     s.lon=p[0];s.lat=p[1];
     if(rid)j().enterRegion(rid,false);
@@ -161,8 +167,10 @@
     const [x0,y0,x1,y1]=r.bbox;
     const pos=cross?virtual(transit):cam.free?[x0+cam.fx/IW*(x1-x0),y1-cam.fy/IH*(y1-y0),s.head*Math.PI/180]:[s.lon,s.lat,s.head*Math.PI/180];
     // 같은 해도 배율로 근해·외해·자동 건너기를 이어서 그린다.
-    const k=clamp(w/15,38,76)*clamp(zoom,1,4);
-    const xy=(lon,lat,raw=false)=>[w/2+((raw?lon:unwrap(lon,pos[0]))-pos[0])*k,h/2+(pos[1]-lat)*k];
+    const k=baseScale(w)*clamp(zoom,minZoom(w,h),4), minK=baseScale(w)*minZoom(w,h), overview=!portScene&&k<16;
+    const blend=portScene?0:clamp((16-k)/Math.max(1,16-minK),0,1);
+    const centerLat=pos[1]+(9-pos[1])*blend, detail=1-clamp((23-k)/15,0,1);
+    const xy=(lon,lat,raw=false)=>[w/2+((raw?lon:unwrap(lon,pos[0]))-pos[0])*k,h/2+(centerLat-lat)*k];
     const keep=new Set();
     function crop(im,x,y,w0,h0){
       const t=Math.max(0,y), l=Math.max(0,x), bw=Math.min(w,x+w0)-l,bh=Math.min(h,y+h0)-t;
@@ -184,16 +192,16 @@
         if(x<w&&x+ww>0)crop(global,x,y,ww,hh);
       }
     }
-    {
+    if(detail>.015){
+      ctx.save();ctx.globalAlpha=detail;
       const i0=Math.floor((pos[0]-w/(2*k)+180)/45),i1=Math.floor((pos[0]+w/(2*k)+180)/45);
-      const j0=clamp(Math.floor((82-pos[1]-h/(2*k))/38),0,3),j1=clamp(Math.floor((82-pos[1]+h/(2*k))/38),0,3);
+      const j0=clamp(Math.floor((82-centerLat-h/(2*k))/38),0,3),j1=clamp(Math.floor((82-centerLat+h/(2*k))/38),0,3);
       for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){
         const [x,y]=xy(-180+i*45,82-j*38,true),w0=45*k,h0=38*k;
         if(x>=w||x+w0<=0||y>=h||y+h0<=0)continue;
         const t=chartArt('assets/continuous/world/'+((i%8+8)%8)+'_'+j+'.webp',keep);
         if(t.ok)crop(t,x,y,w0,h0);
       }
-    }
     const visible=Object.values(all).filter(m=>{
       if(!s.open.includes(m.id)&&m.id!==s.sea)return false;
       const [x,y]=xy(m.bbox[0],m.bbox[3]);
@@ -204,16 +212,37 @@
       if(!z.ids.some(id=>id===s.sea||s.open.includes(id)))continue;
       const [x,y]=xy(z.bbox[0],z.bbox[3]);
       if(x>=w||y>=h||x+(z.bbox[2]-z.bbox[0])*k<=0||y+(z.bbox[3]-z.bbox[1])*k<=0)continue;
-      draw(chartArt('assets/continuous/'+z.id+'.webp',keep),z.bbox);if(z.ids.includes(s.sea))preload(z);
+      if(!z.collisionOnly)draw(chartArt('assets/continuous/'+z.id+'.webp',keep),z.bbox);if(z.ids.includes(s.sea))preload(z);
+    }
+    ctx.restore();
     }
     trimArt(keep);
-    const view={pos:pos.slice(0,2),scale:k,width:w,height:h};
+    const view={pos:[pos[0],centerLat],scale:k,width:w,height:h};
     const native=window.JV;
-    native?.drawSharedSeaFog?.(ctx,view);
-    lastMarks=window.JVSEAPORTS?.visible(s,view,native?.PORTS||[],{visible:p=>native?.fogVisiblePort?.(p)})||[];
-    window.JVHAMLET?.paint(ctx,s,xy,w,h);
+    if(overview){ctx.save();ctx.globalAlpha=1-blend*.89;native?.drawSharedSeaFog?.(ctx,view);ctx.restore();}
+    else native?.drawSharedSeaFog?.(ctx,view);
+    lastMarks=overview?[]:window.JVSEAPORTS?.visible(s,view,native?.PORTS||[],{visible:p=>native?.fogVisiblePort?.(p)})||[];
+    if(!overview)window.JVHAMLET?.paint(ctx,s,xy,w,h);
     function ribbon(pts,color){ctx.beginPath();pts.forEach(([a,b],i)=>{const [x,y]=xy(a,b);ctx[i?'lineTo':'moveTo'](x,y);});ctx.strokeStyle=color;ctx.lineWidth=2;ctx.setLineDash([5,5]);ctx.stroke();ctx.setLineDash([]);}
     const since=performance.now();
+    if(overview){
+      near.style.display='none';
+      const point=xy(pos[0],pos[1]);
+      lastFrame={center:[w/2,h/2],pos:pos.slice(0,2),scale:k,region:s.sea,overview:true,point,worldSpan:w/k};
+      if(cross)ribbon(transit.pts,'#a0653e');else if(s.oceanRun)ribbon(s.oceanRun.points,'#a0653e');
+      ctx.save();ctx.translate(...point);ctx.rotate(pos[2]);
+      const sh=img('assets/ships/jv_ship_'+s.ship+'_top.webp'),sz=48-30*blend;
+      if(sh.ok){const sw=sz*sh.width/sh.height;ctx.drawImage(sh,-sw/2,-sz/2,sw,sz);}
+      else{ctx.fillStyle='#f4d481';ctx.strokeStyle='#3f2b1f';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-8);ctx.lineTo(5,6);ctx.lineTo(-5,6);ctx.closePath();ctx.fill();ctx.stroke();}
+      ctx.restore();
+      if(blend>.1){
+        ctx.save();ctx.globalAlpha=Math.min(1,(blend-.1)*2.3);
+        ctx.font='600 13px system-ui';ctx.textAlign='center';
+        const title='세계 해도 · ＋ 확대',x=w/2,y=Math.max(64,h*.21),tw=ctx.measureText(title).width;
+        ctx.fillStyle='#25201ce8';ctx.fillRect(x-tw/2-10,y-16,tw+20,23);ctx.fillStyle='#ffeed1';ctx.fillText(title,x,y);ctx.restore();
+      }
+      return true;
+    }
     if(cross||physical){
       near.style.display='none';lastFrame={center:[w/2,h/2],pos:pos.slice(0,2),scale:k,region:s.sea};
       if(cross)ribbon(transit.pts,'#a0653e');else if(s.oceanRun)ribbon(s.oceanRun.points,'#a0653e');else if(s.oceanTarget?.length)ribbon([[s.lon,s.lat],...s.oceanTarget],'#a0653e');
@@ -243,5 +272,5 @@
     return {x:-cx,y:-cy,s:(x1-x0)*k/IW,sy:(y1-y0)*k/IH};
   }
   function hide(){near.style.display='none';}
-  window.JVCONT={paint,position,motion,drive,available:()=>available(j().S).map(v=>v.r.id),guide:()=>!!guide,stop,voyage,hide,wetAt:(id,p)=>wet(zones.find(x=>x.id===id),p),marks:()=>lastMarks,status:()=>({frame:lastFrame,cross:transit?.leg.id??null,guide:guide?.id??null,lastPassed,lastCross})};
+  window.JVCONT={paint,minZoom,position,motion,drive,available:()=>available(j().S).map(v=>v.r.id),guide:()=>!!guide,stop,voyage,hide,wetAt:(id,p)=>wet(zones.find(x=>x.id===id),p),marks:()=>lastMarks,status:()=>({frame:lastFrame,cross:transit?.leg.id??null,guide:guide?.id??null,lastPassed,lastCross})};
 })();

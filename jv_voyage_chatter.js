@@ -21,16 +21,20 @@ function active(s){
 function style(){
  if(D.getElementById('voyChatStyle'))return;
  const el=D.createElement('style');el.id='voyChatStyle';el.textContent=`
-#voyChatCard{position:fixed;left:max(8px,env(safe-area-inset-left));bottom:max(54px,calc(env(safe-area-inset-bottom) + 48px));z-index:28;width:min(358px,calc(100vw - 16px));box-sizing:border-box;background:#f7ecd7;color:#302316;border:1px solid #b89249;border-radius:9px;padding:7px 9px;box-shadow:0 2px 8px #160e084b;font-size:13px;line-height:1.3}
+#voyChatCard{position:fixed;left:50%;transform:translateX(-50%);bottom:max(54px,calc(env(safe-area-inset-bottom) + 48px));z-index:28;width:min(438px,calc(100vw - 24px));box-sizing:border-box;background:#f7ecd7;color:#302316;border:1px solid #b89249;border-radius:9px;padding:7px 9px;box-shadow:0 4px 16px #160e0870;font-size:14px;line-height:1.3}
 #voyChatCard{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:9px;align-items:start}
 #voyChatCard .vc-portrait{width:50px;height:62px;margin-top:2px;flex:none;display:grid;place-items:center;overflow:hidden;box-sizing:border-box;border:1px solid #ae864e;border-radius:6px;background:#e4d0a8;font-size:22px;line-height:1;color:#645230}
 #voyChatCard .vc-portrait img{width:100%;height:100%;object-fit:cover;object-position:50% 23%;display:block}#voyChatCard .vc-content{min-width:0}
 #voyChatCard b,#voyChatCard p{margin:0 0 4px;overflow-wrap:anywhere}#voyChatCard .vc-head,#voyChatCard .vc-options{display:flex;align-items:center;gap:5px;flex-wrap:wrap}#voyChatCard .vc-head b{margin-right:auto}#voyChatCard button{font:inherit;color:inherit;background:#fff9ec;border:1px solid #bc9d66;border-radius:5px;padding:3px 6px;min-height:29px}
-@media(max-height:460px),(max-width:380px){#voyChatCard{bottom:43px;font-size:12px;column-gap:7px}#voyChatCard .vc-portrait{width:41px;height:51px}}
+@media(max-height:460px),(max-width:380px){#voyChatCard{bottom:43px;font-size:13px;column-gap:7px}#voyChatCard .vc-portrait{width:41px;height:51px}}
 `;D.head.append(el);
 }
 function positionCard(){
- const hud=D.getElementById('hudB');if(card&&hud?.classList.contains('on'))card.style.bottom=Math.max(8,W.innerHeight-hud.getBoundingClientRect().top+6)+'px';
+ const hud=D.getElementById('hudB');if(!card)return;
+ const bottom=Math.max(W.innerHeight*.16,hud?.classList.contains('on')?W.innerHeight-hud.getBoundingClientRect().top+8:54);
+ card.style.bottom=bottom+'px';card.style.maxHeight=Math.max(78,W.innerHeight/2-bottom-28)+'px';
+ const content=card.querySelector('.vc-content');if(content){content.style.overflow='auto';content.style.maxHeight=Math.max(60,W.innerHeight/2-bottom-42)+'px';}
+
 }
 W.addEventListener('resize',positionCard);
 function portrait(m,c){
