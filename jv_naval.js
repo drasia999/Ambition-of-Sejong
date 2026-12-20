@@ -19,6 +19,19 @@ function pxToHex(x,y){x-=ox;y-=oy;const q=(SQ3/3*x-y/3)/hs,r=(2/3*y)/hs;return h
 function hround(q,r){let s=-q-r;let rq=Math.round(q),rr=Math.round(r),rs=Math.round(s);const dq=Math.abs(rq-q),dr=Math.abs(rr-r),ds=Math.abs(rs-s);if(dq>dr&&dq>ds)rq=-rr-rs;else if(dr>ds)rr=-rq-rs;return {q:rq,r:rr};}
 const sfx=(k,v)=>{try{J().sfx(k,v)}catch(e){}};const sfxLoop=(k,v)=>{try{return J().sfxLoop(k,v)}catch(e){return ()=>{}}};
 // 포 크기별 소리 (설계 jv_naval_fx_design): 화포 0~1 소형, 2~3 중형, 4~5 대형, 6+ 대함포
+// 함종은 작은 보정만 준다. 티어·포문 수·배 고유 특성이 주된 차이이며 열두 척은 예외다.
+const NAV_ROLE={
+ '군':{crew:.10,hook:.025,shell:.07},
+ '균':{crew:.04,hook:.01,shell:.02},
+ '상':{crew:-.08,hook:-.025,shell:-.05},
+ '탐':{crew:-.05,hook:.02,shell:-.04},
+};
+const roleOf=sh=>sh?.id==='yeoldu'?null:NAV_ROLE[sh?.s?.role];
+const shellMul=sh=>1+(roleOf(sh)?.shell||0);
+function deckMul(sh){const base=trOf(sh).mel||1,d=roleOf(sh)?.crew||0;
+ // 특화형 배는 이미 큰 고유 백병 보너스를 받으므로 같은 방향의 함종 보정은 절반만 쓴다.
+ return base+d*(base>1&&d>0?.5:1);
+}
 const gunSnd=a=>{const g=a.guns||0;return g>=6?'naval_gun_xl':g>=4?'naval_gun_l':g>=2?'naval_gun_m':'naval_gun_s';};
 const toast=(m,t)=>{try{J().toast(m,t)}catch(e){}};
 const rnd=(a,b)=>a+Math.random()*(b-a);
@@ -230,7 +243,7 @@ async function fire(a,b,opt){opt=opt||{};if(a.side==='p'&&!opt.force)fcAdd(a,'at
   else{const ofx=rnd(-hs*.25,hs*.25)+px2*sp*hs*.5,ofy=rnd(-hs*.25,hs*.25)+py2*sp*hs*.5;addFx({i:2,w:chain?4:undefined,wk:chain?1.8:1,x:mx,y:my,x2:x2+ofx,y2:y2+ofy,sz:hs*.45,rot:ang,dur:380,fade:false,arc:hs*.4});lands.push([TT[i]*1000,i<nHit,ofx,ofy]);}
   if(i<shots-1)await sleep((TT[i+1]-TT[i])*1000);}
  await sleep(Math.max(0,380-gap));sfx('cannon_whistle',.3);
- let hd=0,cd=0;for(let i=0;i<hits;i++){hd+=grape?rnd(1,3):rnd(5,10);cd+=grape?rnd(2,4):rnd(0,1.4);}hd=Math.round(hd*(trOf(b).armor||1)*(chain?.5:1)*(b.shieldT>=B.turn&&B.phase!==b.side?.65:1)*(opt.mul||1)*atkM(a)*(b.side==='p'&&B.ironT>=B.turn?.4:1));cd=Math.round(cd*(trOf(b).crewArm||1)*(opt.mul||1)*atkM(a));
+ let hd=0,cd=0;for(let i=0;i<hits;i++){hd+=grape?rnd(1,3):rnd(5,10);cd+=grape?rnd(2,4):rnd(0,1.4);}hd=Math.round(hd*shellMul(a)*(trOf(b).armor||1)*(chain?.5:1)*(b.shieldT>=B.turn&&B.phase!==b.side?.65:1)*(opt.mul||1)*atkM(a)*(b.side==='p'&&B.ironT>=B.turn?.4:1));cd=Math.round(cd*shellMul(a)*(trOf(b).crewArm||1)*(opt.mul||1)*atkM(a));
  if(pat==='fan'){for(let k=0;k<7;k++){const ofx=rnd(-hs*.6,hs*.6),ofy=rnd(-hs*.6,hs*.6);addFx({i:k<Math.ceil(7*hits/Math.max(1,vol))?6:4,x:x2+ofx,y:y2+ofy,sz:hs*.5,dur:500,grow:true});}}
  else{const t0=lands[0][0];for(const [t,h,ofx,ofy] of lands){setTimeout(()=>{if(h){addFx({i:6,x:x2+ofx,y:y2+ofy,sz:hs*.9,dur:600,grow:true});sfx('cannon_hit',.45);b.shake=1;setTimeout(()=>b.shake=0,160);}else{addFx({i:4,x:x2+ofx*1.6,y:y2+ofy*1.6,sz:hs*.8,dur:650,grow:true});sfx('cannon_splash',.35);}},t-t0);}await sleep((lands[lands.length-1][0]-t0));}
  if(hits){sfx('cannon_hit',.7);b.shake=1;setTimeout(()=>b.shake=0,300);}else sfx('cannon_splash',.6);
@@ -368,7 +381,7 @@ async function aiW(e,stage){const foes=ships(e.side==='e'?'p':'e');if(!foes.leng
 // ---------- 백병전 ----------
 const UNIT={haeram:['joseon_sword','joseon_spear','joseon_archer'],akane:['japan_naginata','japan_archer','joseon_sword'],lin:['ming_shield','ming_spear','joseon_archer'],gileanes:['euro_crossbow','future_musketeer','ba_spear'],niccolo:['arab_saber','euro_crossbow','ba_spear'],graceomalley:['ba_axe','euro_crossbow','ba_hook'],ba:['ba_axe','ba_hook','ba_spear'],south:['malay_kris','ba_spear','ba_hook'],arab:['arab_saber','ba_spear','ba_axe'],euro:['euro_crossbow','future_musketeer','ba_axe']};
 // 갈고리 걸기 ★ (J 12-16): 붙기 전에 갈고리를 던져 걸려야 백병전. 확률 55% + (백병 숙련 − 적 항해)/20 + 선원 많으면 +10%, 적이 더 빠르면 −10% (15~90%)
-function hookChance(a,b){if(a.side==='p'&&B.zcgT>=B.turn)return 1;const am=a.side==='p'?(a.melSk||400):a.mel,bn=b.side==='p'?(b.nav||300):(b.nav||300);let c=.55+(am-bn)/2000+(a.crew>b.crew?.1:0)-((b.s.spd||0)>(a.s.spd||0)?.1:0)+(trOf(a).hookAtk||0)-(trOf(b).hookDef||0);if(trOf(b).hookImm)return 0;if(b.side==='p'&&B.yuanT>=B.turn)return 0;return Math.max(.1,Math.min(.9,c));}
+function hookChance(a,b){if(a.side==='p'&&B.zcgT>=B.turn)return 1;const am=a.side==='p'?(a.melSk||400):a.mel,bn=b.side==='p'?(b.nav||300):(b.nav||300);let c=.55+(am-bn)/2000+(a.crew>b.crew?.1:0)-((b.s.spd||0)>(a.s.spd||0)?.1:0)+(trOf(a).hookAtk||0)-(trOf(b).hookDef||0)+(roleOf(a)?.hook||0);if(trOf(b).hookImm)return 0;if(b.side==='p'&&B.yuanT>=B.turn)return 0;return Math.max(.1,Math.min(.9,c));}
 async function grapple(a,b,auto){busy=true;const ch=hookChance(a,b),ok=(B&&B.sure)||Math.random()<ch;const [x1,y1]=px(a.q,a.r),[x2,y2]=px(b.q,b.r);
  B.rope={x1,y1,x2,y2,t0:performance.now(),ok};sfx('naval_grapple',.8);log(`🪝 ${a.side==='p'?'우리가':'적이'} 갈고리를 던져요… (걸릴 확률 ${Math.round(ch*100)}%)`);
  await sleep(700);if(!ok){B.rope.cut=performance.now();sfx('naval_rope_snap',.7);log(a.side==='p'?'🪝 갈고리가 빗나갔어요! 이번 차례는 끝':'🪝 적의 갈고리를 쳐냈어요!');await sleep(600);B.rope=null;busy=false;return false;}
@@ -441,7 +454,7 @@ function offOf(sh){const s=S(),side=sh.side;if(side==='e'){const c=sh.cap||{};if
 function offMul(o){return Math.max(.7,1+(o.cap.mu-60)/150+(o.cap.tong-60)/300+(o.bos.mu-50)/180+((o.bos.che||50)-50)/400-(o.bos.gen?.05:0));}// ★ v0.6.1 무력 크게
 function morMul(m){return .6+Math.max(0,m)/100*.6;}
 function powerOf(sh,mul){const bd=B.board,sk=(sh.side==='p'?(sh.melSk||400):sh.mel);const o=bd&&bd.off?bd.off[sh.side]:offOf(sh);const mor=bd&&bd.mor?bd.mor[sh.side]:60;
- const ib=sh.side==='p'&&window.JVITEM?1+JVITEM.melB(bd&&bd.foeBA):1;const tb=sh.side==='p'&&window.JVTECH?JVTECH.melMul():1;return sh.crew*(.6+sk/1000*.8)*offMul(o)*morMul(mor)*ib*tb*(trOf(sh).mel||1)*(mul||1)*(sh.side==='p'&&B.yuanT>=B.turn?1.5:1)*(sh.side==='e'&&B.zcgT>=B.turn?.5:1)*(sh.side==='p'&&B.starT>=B.turn?1.5:1)*atkM(sh);}
+ const ib=sh.side==='p'&&window.JVITEM?1+JVITEM.melB(bd&&bd.foeBA):1;const tb=sh.side==='p'&&window.JVTECH?JVTECH.melMul():1;return sh.crew*(.6+sk/1000*.8)*offMul(o)*morMul(mor)*ib*tb*deckMul(sh)*(mul||1)*(sh.side==='p'&&B.yuanT>=B.turn?1.5:1)*(sh.side==='e'&&B.zcgT>=B.turn?.5:1)*(sh.side==='p'&&B.starT>=B.turn?1.5:1)*atkM(sh);}
 
 // ---------- 척준경 「홀로 적진에」 연출 (J 12-19) ----------
 function animTo(sh,x2,y2,ms){return new Promise(res=>{const [x1,y1]=sh.anim||px(sh.q,sh.r);if(B.fast||!ms){sh.anim=[x2,y2];return res();}const a0=sh.ang!=null?sh.ang:sh.f*60;const th=Math.atan2(y2-y1,x2-x1)*180/Math.PI+90;const d=((th-a0+540)%360)-180;const t0=performance.now();
@@ -516,16 +529,16 @@ async function enemyPhase(){B.phase='e';B.sel=null;info();log('🔴 적 차례')
  else for(const e of ships('e')){if(!B||B.over)return;e.mp=mpOf(e);await aiTurn(e);await sleep(150);}
  if(!B||B.over)return;await fireTick();newTurn();}
 // v0.35.18 J 12-20: 백병 판단 — 적 AI와 자동 전투 아군이 같은 규칙을 각자 편에서 씀 ★
-// 상대 선원이 우리보다 적고 백병 힘이 adv배 이상·갈고리 확률 hookMin 이상일 때만 붙음. 다가가는 자리에서 받을 포격이 선체의 risk를 넘거나 선체가 lowHp 아래면 다가가지 않고 포격·움직임
+// 상대보다 선원이 많거나 비슷하고 백병 힘이 adv배 이상·갈고리 확률 hookMin 이상일 때만 붙음. 다가가는 자리에서 받을 포격이 선체의 risk를 넘거나 선체가 lowHp 아래면 다가가지 않고 포격·움직임
 const BD_AI={adv:1.3,hookMin:.2,risk:.45,lowHp:.3,shot:3.5};
-function bdAdv(e,t){if(!e||!t||!alive(t)||!alive(e))return 0;if(!(e.crew>t.crew))return 0;const r=powerOf(e)/Math.max(1,powerOf(t));if(r<BD_AI.adv||hookChance(e,t)<BD_AI.hookMin)return 0;return r;}
-function bdRisk(e,g){let d=0;for(const p of ships(e.side==='e'?'p':'e'))if(p!==e&&canFire(p,g))d+=(p.guns||2)*BD_AI.shot;return d/Math.max(1,e.hp);}
+function bdAdv(e,t){if(!e||!t||!alive(t)||!alive(e))return 0;if(e.id==='yeoldu'||t.id==='yeoldu'){if(!(e.crew>t.crew))return 0;}else if(e.crew<t.crew*.9)return 0;const r=powerOf(e)/Math.max(1,powerOf(t));if(r<BD_AI.adv||hookChance(e,t)<BD_AI.hookMin)return 0;return r;}
+function bdRisk(e,g){let d=0;for(const p of ships(e.side==='e'?'p':'e'))if(p!==e&&canFire(p,g))d+=(p.guns||2)*BD_AI.shot*(e.id==='yeoldu'?1:shellMul(p));return d/Math.max(1,e.hp);}
 async function bdGo(e,t){if(e.bdT===B.turn)return false;e.bdT=B.turn;await grapple(e,t,true);return true;}
 // v0.35.18 J 12-20: 해전 스킵 — 첫 턴, 아무 배도 움직이기 전에만. 힘 비교(배 수·지금 내구·선원·포술·지휘/항해·장비 효과)로 유리·불리·피해 위험을 먼저 보여 주고, 확인하면 연출 없이 같은 결과 창(over)으로. 유리해도 승리·무피해 보장 없음 ★
 // 나포·교체는 하지 않음(적은 가라앉거나 달아남). 이야기 결전·튜토리얼 해전은 막고 까닭을 보여 줌
 const SKIP={k:7,pMin:.06,pMax:.94,fire:.6};
 function skipOpen(){return B&&!B.over&&B.turn===1&&B.phase==='p'&&!B.skipDone&&!ships('p').some(x=>x.acted||x.mp<mpOf(x));}
-function sidePow(side){let f=0,m=0;for(const sh of ships(side)){const gun=side==='p'?(sh.gunSk||300):(sh.gun||300),nav=side==='p'?(sh.nav||200):(sh.nav||300);f+=Math.max(1,sh.hp)*(1+(sh.guns||2)*.1)*(.6+gun/1000)*(1+(sh.accB||0)+(sh.relB||0)*.5)*(.9+nav/2500);m+=powerOf(sh);}return {f,m,n:ships(side).length,crew:ships(side).reduce((a,x)=>a+x.crew,0),hp:ships(side).reduce((a,x)=>a+x.hp,0),hpMax:ships(side).reduce((a,x)=>a+x.hpMax,0)};}
+function sidePow(side){let f=0,m=0;for(const sh of ships(side)){const gun=side==='p'?(sh.gunSk||300):(sh.gun||300),nav=side==='p'?(sh.nav||200):(sh.nav||300);f+=Math.max(1,sh.hp)*(1+(sh.guns||2)*.1)*(.6+gun/1000)*(1+(sh.accB||0)+(sh.relB||0)*.5)*(.9+nav/2500)*shellMul(sh);m+=powerOf(sh);}return {f,m,n:ships(side).length,crew:ships(side).reduce((a,x)=>a+x.crew,0),hp:ships(side).reduce((a,x)=>a+x.hp,0),hpMax:ships(side).reduce((a,x)=>a+x.hpMax,0)};}
 function skipEst(){const P=sidePow('p'),E=sidePow('e');const share=SKIP.fire*P.f/Math.max(1,P.f+E.f)+(1-SKIP.fire)*P.m/Math.max(1,P.m+E.m);const p=Math.max(SKIP.pMin,Math.min(SKIP.pMax,1/(1+Math.exp(-SKIP.k*(share-.5)))));return {P,E,share,p};}
 function skipPop(){if(!skipOpen())return;if(B.noSkip){pop(`<b>⏩ 결과 바로 보기</b><p>${B.noSkip}</p><div class="row" style="justify-content:center"><button class="btn main" data-skp="no">확인</button></div>`);}
  else{const x=skipEst(),P=x.P,E=x.E;const lv=x.p>=.7?'유리':x.p>=.45?'비슷':'불리';const risk=x.share>=.65?'작음':x.share>=.45?'보통':'큼';
