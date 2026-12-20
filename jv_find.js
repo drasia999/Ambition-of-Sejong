@@ -75,15 +75,41 @@ function pop(p,out){document.querySelector('.fdw')?.remove();const k=KN[p.k];
 document.addEventListener('click',e=>{const t=e.target.closest('[data-fdx]');if(t){document.querySelector('.fdw')?.remove();return;}
  const b=e.target.closest('[data-fdbook]');if(b){book(+b.dataset.fdbook||S().sea);return;}
  const r=e.target.closest('[data-fdrum]');if(r){if(r.classList.contains('dis'))return J().toast('오늘은 더 들을 바다 소문이 없대요');rumor();return;}},true);
-// 주막: 바다 소문 (단서)
-const RUM=40;function rumorHTML(p){const s=S(),d=st();const done=d.rumDay===s.day&&d.rumP===p.i;const left=FP.filter(q=>(q.r===p.region||q.r===p.region+1)&&!gotOk(q)&&(d.clue[q.id]||0)<needOf(q)).length;
- return `<div class="pcard"><b>🌊 바다 소문</b> <small>술값 ${J().NY(RUM)} · 하루 한 번 · 남은 곳 ${left}</small><div class="row" style="margin-top:4px"><button class="btn sm ${done||!left||s.gold<RUM?'dis':'main'}" data-fdrum="1">🍶 바다 소문 듣기</button><button class="btn sm" data-fdbook="${p.region}">📖 발견록</button></div></div>`;}
-function rumor(){const s=S(),d=st();const p=J().PORTS[s.inPort];if(!p)return;if(s.gold<RUM)return J().toast('돈이 모자라요');
- const L=FP.filter(q=>(q.r===p.region||q.r===p.region+1)&&!gotOk(q)&&(d.clue[q.id]||0)<needOf(q));if(!L.length)return J().toast('이 근처 바다 이야기는 다 들었대요');
- L.sort((a,b)=>(a.r!==p.region)-(b.r!==p.region)||(d.clue[a.id]||0)-(d.clue[b.id]||0)||Math.random()-.5);const q=Math.random()<.75?L[0]:L[Math.random()*L.length|0];
- s.gold-=RUM;d.rumDay=s.day;d.rumP=p.i;addPiece(q);J().sfx('ui2_rumor',.7);
- const reg=J().REG[q.r].ko.split(' ')[0];showPiece(q,`🍶 "${reg} 바다에 ${KN[q.k][0]}${/legend|relic|ttr/.test(q.k)?'(옛이야기 속 보물)':''}이(가) 있대요. 어느 뱃사람이 그린 해도 한 귀퉁이를 술값 대신 받아 뒀다며 보여 주네요."`);
- try{J().autosave();J().portUI(J().curTab);}catch(e){}}
+// 주막의 조각 지도와 항해일지의 탐사 안내는 같은 발견록을 쓴다.
+const RUM=40;
+function openSurvey(r){const s=S();return !!s&&(r===s.sea||(s.open||[]).includes(r));}
+function rumorSites(p){const d=st();return FP.filter(q=>q.r===p.region&&openSurvey(q.r)&&!gotOk(q)&&(d.clue[q.id]||0)<needOf(q));}
+function guideCost(){return st().guideUsed?RUM:0;}
+function rumorHTML(p){const s=S(),d=st(),price=guideCost(),left=rumorSites(p).length;
+ const why=d.rumDay===s.day&&d.rumP===p.i?'오늘 이 주막의 소문은 이미 들었어요.':!left?'이 해역의 새 소문은 더 없어요. 발견록의 조각 지도를 확인하세요.':s.gold<price?'술값이 모자라요.':'';
+ return `<div class="pcard"><b>🗺 유적·보물 소문</b><p>주막에서 이 해역의 조사 단서를 들을 수 있어요. 들은 소문은 항해일지에서 다시 확인할 수 있어요.</p><small>${price?'술값 '+J().NY(price):'첫 소문 무료'} · 이 주막에서 하루 한 번</small>${why?`<p><small>${why}</small></p>`:''}<div class="row" style="margin-top:4px"><button class="btn sm main" data-fdrum="1"${why?' disabled':''}>🍶 소문 듣기</button><button class="btn sm" data-fdbook="${p.region}">📖 발견록</button></div></div>`;}
+function surveyInstruction(q){const d=st(),s=S(),rg=J().REG[q.r].ko,c=d.clue[q.id]||0;
+ const sail=s.sea===q.r?(s.inPort!=null?'출항한 뒤 ':''):rg+'에 도착한 뒤 ';
+ return c<needOf(q)?`이 해역 주막의 다음 소문이나 조사 중에 조각을 더 찾아요. ${sail}해도의 ? 원 안으로 들어가 주변을 조사해 보세요.`:`조각을 모았어요. ${sail}해도의 ✕ 표식 근처에서 주변을 조사하세요.`;
+}
+function guideHTML(r){const s=S(),d=st();if(r!=null&&!openSurvey(r))return '';
+ const last=(d.guideLog||[]).map(t=>({q:BY[t.id],port:J().PORTS[t.port]})).filter(v=>v.q&&openSurvey(v.q.r)&&(!r||v.q.r===r)&&!gotOk(v.q)).slice(0,3);
+ const p=s.inPort!=null?J().PORTS[s.inPort]:null,local=r||s.sea;
+ const active=FP.filter(q=>q.r===local&&!gotOk(q)&&(d.clue[q.id]||0)>0);
+ if(!last.length&&active.length)last.push({q:active[0],port:null});
+ return `<section class="pcard fd-guide"><b>🔍 유적·보물은 어디서 찾나요?</b>
+  ${last.length?last.map(({q,port})=>`<p><b>${q.n}</b> · ${J().REG[q.r].ko} · 조각 ${Math.min(d.clue[q.id]||0,needOf(q))}/${needOf(q)}${port?` <small>· ${port.ko} 주막에서 들음</small>`:''}<br><small>${surveyInstruction(q)}</small></p>`).join(''):`<p>${p?`${p.ko} 항구의 <b>주막 → 소문 듣기</b>`:'가까운 항구에 들어가 <b>주막 → 소문 듣기</b>'}에서 첫 단서를 받아요.</p>`}
+  <small>항해할 때 PC는 <b>F</b>, 모바일은 <b>내 배 → 주변 조사</b>. 한 번 조사하면 다음 날 다시 할 수 있어요.</small></section>`;
+}
+function rumor(){
+ const s=S(),d=st(),p=J().PORTS[s.inPort];if(!p)return;
+ if(d.rumDay===s.day&&d.rumP===p.i)return J().toast('오늘 이 주막의 소문은 이미 들었어요');
+ const price=guideCost(),L=rumorSites(p);if(!L.length)return J().toast('이 해역에서 더 들을 소문은 없어요');
+ if(s.gold<price)return J().toast('돈이 모자라요');
+ const guide=L.filter(q=>/^(ruins|landmark|cache|wreck)$/.test(q.k));
+ const keep=(d.guideLog||[]).map(t=>t.id),pick=guide.length&&!d.guideUsed?guide:L;
+ const q=pick.slice().sort((a,b)=>Number(keep.includes(b.id))-Number(keep.includes(a.id))||(d.clue[b.id]||0)-(d.clue[a.id]||0)||(a.id<b.id?-1:1))[0];
+ s.gold-=price;d.guideUsed=1;d.rumDay=s.day;d.rumP=p.i;addPiece(q);
+ d.guideLog=[{id:q.id,port:p.i,day:s.day},...(d.guideLog||[]).filter(t=>t.id!==q.id)].slice(0,5);
+ J().sfx('ui2_rumor',.7);
+ showPiece(q,`「이 해역에서 ${KN[q.k][0]} 소문을 들었어요. 뱃사람이 맡겨 둔 해도 조각이에요.」<br><small>${surveyInstruction(q)} 항해일지에서 다시 볼 수 있어요.</small>`);
+ try{J().autosave();J().portUI(J().curTab);}catch(e){}
+}
 // 지도 그리기: 단서 받은 곳 ? (단서가 많을수록 원이 작음), 찾은 곳 작은 표시
 const MIC={};function MICO(k){const u=window.JVMICO&&JVMICO[k];if(!u)return null;let im=MIC[k];if(!im){im=MIC[k]=new Image();im.src=u;}return im.complete&&im.naturalWidth?im:null;}
 // J 12-19: 찾은 보물 그림은 지우고 유적만 남김. 항구와 겹치면 밖으로 밀고 흐리게.
@@ -117,7 +143,7 @@ let bookR=1;function book(r){bookR=r||1;document.querySelector('.fdbk')?.remove(
  const tabs=Object.keys(J().REG).map(Number).map(i=>{const all=FP.filter(p=>p.r===i),n=all.filter(p=>d.got[p.id]!=null).length;return `<button class="btn sm ${i===bookR?'main':''}" data-fdbook="${i}">${String(i).padStart(2,'0')} ${n}/${all.length}${d.reg[i]!=null?' 🏆':''}</button>`;}).join('');
  const L=FP.filter(p=>p.r===bookR).map(p=>{const g=d.got[p.id]!=null,c=d.clue[p.id]||0,k=KN[p.k];return g?`<div class="fdent got"><div class="fdth" style="${bgOf(p)}"></div><div><b>${k[1]} ${p.n}</b><small>${k[0]} · 찾음</small><p>${p.d}</p></div></div>`:`<div class="fdent">${c?frag(p,72):'<div class="fdth q">?</div>'}<div><b>${c?`${k[1]} ${p.n}`:'??? '}</b><small>${c?fragLine(p):'아직 모르는 곳'}</small></div></div>`;}).join('');
  const tot=FP.filter(p=>d.got[p.id]!=null).length;
- document.body.insertAdjacentHTML('beforeend',`<div class="awask fdbk"><div class="pcard fdbook"><div class="fdhd"><b style="font-size:18px">📖 발견록</b> <small>모두 ${tot}/${FP.length} · 옛 해도 조각(유물) ${d.frag||0} · 해역을 다 모으면 명성 +40·상금</small><button class="btn sm" data-fdx2="1">✕ 닫기</button></div><div class="fdtabs">${tabs}</div><h3>${J().REG[bookR].ko}</h3><div class="fdlist">${L}</div></div></div>`);
+ document.body.insertAdjacentHTML('beforeend',`<div class="awask fdbk"><div class="pcard fdbook"><div class="fdhd"><b style="font-size:18px">📖 발견록</b> <small>모두 ${tot}/${FP.length} · 옛 해도 조각(유물) ${d.frag||0} · 해역을 다 모으면 명성 +40·상금</small><button class="btn sm" data-fdx2="1">✕ 닫기</button></div><div class="fdtabs">${tabs}</div><h3>${J().REG[bookR].ko}</h3>${guideHTML(bookR)}<div class="fdlist">${L}</div></div></div>`);
  document.querySelector('.fdbk').addEventListener('click',e=>{if(e.target.classList.contains('fdbk')||e.target.closest('[data-fdx2]'))document.querySelector('.fdbk')?.remove();});}
 {const css=document.createElement('style');css.textContent=`.fdcard{max-width:460px}.fdimg{height:170px;border-radius:8px;background-size:cover;background-position:center;position:relative;margin-bottom:6px;border:2px solid #8a6a40}.fdimg span{position:absolute;left:6px;bottom:6px;background:#2b2118cc;color:#fff4dc;padding:2px 8px;border-radius:10px;font-size:13px}.fdout{background:#fff7e3;border:1px solid #cdb98c;border-radius:8px;padding:5px 8px;font-size:14px;line-height:1.5}
 .fdbook{width:min(94vw,900px);max-height:88vh;display:flex;flex-direction:column}.fdhd{display:flex;align-items:center;gap:8px}.fdhd small{flex:1}.fdtabs{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:4px;margin:6px 0;flex:none;padding-bottom:2px}.fdtabs .btn{min-width:58px;flex:none}.fdbook h3{margin:2px 0;font-size:15px}.fdlist{min-height:0;flex:1}.fdlist{overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px}.fdent{display:flex;gap:8px;background:#f3ead2;border:1.5px solid #b9a77f;border-radius:8px;padding:6px;font-size:13px}.fdent.got{background:#fffaf0}.fdent b{display:block;font-size:14px}.fdent small{color:#5a4a36}.fdent p{margin:2px 0 0;line-height:1.35}.fdth{width:72px;height:56px;flex:none;border-radius:6px;background-size:cover;background-position:center;border:1px solid #8a6a40}.frag{position:relative;background:#e9dcbc;border:2px solid #8a6a40;border-radius:4px;overflow:hidden;flex:none;box-shadow:0 2px 6px #0005}.frag i{position:absolute;top:0;bottom:0;background-repeat:no-repeat;border-right:1px dashed #8a6a4088}.frag i.no{background:repeating-linear-gradient(45deg,#e9dcbc,#e9dcbc 6px,#dfd0ac 6px,#dfd0ac 12px);display:flex;align-items:center;justify-content:center}.frag i.no b{color:#a08a60;font-size:22px}.frag em{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#c0281c;font-style:normal;font-weight:900;font-size:34px;text-shadow:0 0 3px #fff,0 0 6px #fff}.fdth.q{display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:900;color:#8a7a5a;background:#e2d6b8}`;document.head.appendChild(css);}
@@ -135,7 +161,7 @@ function departAdvice(){const s=S();if(!s||s.inPort!=null)return;const d=st();co
  else{if(v<55&&Math.random()<.25)a+=90*(Math.random()<.5?1:-1);dir=D4[Math.round(((a%360)+360)%360/90)%4];}
  const sure=v>=85?'틀림없이':v>=70?'아마':v>=55?'대충':'어쩌면';const what=o.done?'✕ 표시한 곳':`조각 지도 속 「${o.p.n}」`;
  const ch=(o.done?'곳':o.p.n.replace(/\(.*\)/,'').trim()).slice(-1).charCodeAt(0)-44032,eun=(ch>=0&&ch<11172&&ch%28)?'은':'는';J().toast(`🧭 ${nm(nv.w)}(항해 판단 ${v}): "${what}${eun} ${sure} ${dir}쪽${dist}에 있을 것 같습니다."${v<55?'<br><small>항해 판단이 낮아 틀릴 수도 있어요</small>':''}`,5200);J().sfx('ui2_clue',.5);}
-window.JVFIND={advise,advWho,advCands,ADV,departAdvice,navigator,frag,needOf,addPiece,showPiece,FP,KN,survey,found,rumorHTML,rumor,draw,daily,book,st,grid,surveyor,nearest,clueTo,scoreOf,nm};
+window.JVFIND={guideHTML,advise,advWho,advCands,ADV,departAdvice,navigator,frag,needOf,addPiece,showPiece,FP,KN,survey,found,rumorHTML,rumor,draw,daily,book,st,grid,surveyor,nearest,clueTo,scoreOf,nm};
 })();
 // jv_market.js — 시세 급등·급락 v0.1 (port v0.1 2장, 2026-12-17) ★수치 J 확인 전
 // 사건이 항구 하나에 생기고(같은 해역 다른 항구엔 30%만), 15~45일 이어진 뒤 15일 동안 서서히 돌아옴. 해역마다 2~4건.
@@ -1034,7 +1060,7 @@ function reward(id,rw){const s=S();const t=[];if(rw.gold){s.gold+=rw.gold;t.push
  if(rw.hg){s.hgrow=(s.hgrow||[0,0,0,0,0]).map((v,i)=>v+(rw.hg[i]||0));t.push('💪 '+(rw.note||'주인공 능력치 +'));}else if(rw.note)t.push(rw.note);
  if(rw.open){const n=openReg(rw.open);if(n.length){t.push('🌊 새 바다: '+n.join(', '));try{J().sfx('jingle_discover',.7);}catch(e){}}}
  return t.join(' · ');}
-function advance(id,p){const g=st()[id],L=SG[id].steps,stp=L[g.k];if(window.JVTIE)JVTIE.take(stp);const t=reward(id,stp.rw||{});g.k++;g.t=S().day+(stp.wait!=null?stp.wait:(SG[id].wait||8));
+function advance(id,p){const g=st()[id],L=SG[id].steps,stp=L[g.k];if(window.JVTIE)JVTIE.take(stp);const t=reward(id,stp.rw||{});g.k++;g.lastEvent={day:S().day,title:stp.t};g.t=S().day+(stp.wait!=null?stp.wait:(SG[id].wait||8));
  const fin=()=>{while(g.k<L.length&&!stepOk(L[g.k]))g.k++;if(g.k>=L.length){g.done=1;J().toast(`📖 「${SG[id].ko}」을 마쳤어요!<br>${t}`,5000);try{J().sfx('jingle_legend',.8);}catch(e){}if(SG[id].join&&window.JVTIE)setTimeout(()=>JVTIE.join(id),600);}else J().toast(`📖 ${stp.t} — ${t}<br>다음: <b>${L[g.k].port}</b> (${SG[id].wait||8}일 뒤부터)`,4200);try{const nx=L[g.k],dd=Math.max(0,g.t-S().day);if(window.jvThink&&!window.SAGA_FAST)jvThink(jvThinkTxt(dd,nx.port,(nx.t||'').split('—').pop().trim(),nx.port?null:(nx.sea!=null&&J().REG[nx.sea]?J().REG[nx.sea].ko.split(' ')[0]:null)));}catch(e){}try{J().autosave();}catch(e){}try{if(S().inPort!=null)J().portUI('main');}catch(e){}};
  if(stp.end&&p)scene(p,lines(stp.end),fin);else fin();}
 function fight(id,p,stp){const s=S();const f=[];while(f.length<stp.fight.n)f.push(...mkFoes(p.region,stp.fight.tier));let foes=f.slice(0,stp.fight.n);const who=stp.fight.captain,hero=who&&J().HEROES.find(x=>x.id===who),st=hero&&window.JVDUEL?.DH?.[who]?.st;
@@ -3697,7 +3723,7 @@ function items(){const s=S();if(!s)return [];const out=[];
  // 📖 이야기
  if(window.JVSAGA&&JVSAGA.list)for(const x of JVSAGA.list()){const pi=x.stp.port?PI(x.stp.port):null;
   const G0=(JVSAGA.SG||{})[x.id]||{},isC=!!G0.who;out.push({act:pi!=null?{pi,tab:'main'}:null,cat:isC?'tie':'story',ico:isC?'💞':'📖',title:x.ko,step:/^main_/.test(x.id)?'':`${x.k+1}/${x.n}단계`,goal:`「${x.stp.t}」${x.stp.fight?' ⚔ 해전 있음':''}`,go:pi!=null?[pi]:[],sea:x.stp.port?null:x.stp.sea,
-   state:x.ok?'go':x.wait>0?'wait':'need',note:x.ok?(x.stp.port?`<b>${x.where}</b> 항구에 들어가면 바로 시작해요`:`<b>${x.where}</b>에 들어서면 시작해요`):x.wait>0?`⏳ ${x.wait}일 뒤(${J().dateStr(Math.ceil(JVSAGA.st()[x.id].t))})부터 <b>${x.where}</b>에서 시작해요`:`조건: ${x.why}`});}
+   waitDays:x.wait,state:x.ok?'go':x.wait>0?'wait':'need',note:x.ok?(x.stp.port?`<b>${x.where}</b> 항구에 들어가면 바로 시작해요`:`<b>${x.where}</b>에 들어서면 시작해요`):x.wait>0?`⏳ ${x.wait}일 뒤(${J().dateStr(Math.ceil(JVSAGA.st()[x.id].t))})부터 <b>${x.where}</b>에서 시작해요`:`조건: ${x.why}`});}
  // 📜 의뢰
  if(window.JVQ&&s.qs)for(const q of JVQ.st().act){
   if(q.kind==='story'){const stp=(JVQ.STORY[q.hero]||[])[q.k];if(!stp)continue;const pi=PI(stp.port);
@@ -3753,6 +3779,35 @@ function completedLog(){
  }
  return `${counts?`<p>완료한 조합 의뢰: <b>${counts}건</b></p>`:'완료한 조합 의뢰가 없어요.'}${rows.join('')}`;
 }
+const safeLog=v=>String(v??'').replace(/<[^>]*>/g,'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+function nearLog(L){
+ const s=S(),[lon,lat,rid]=J().hereLL(),open=new Set(s.open||[]);
+ const inNear=a=>a<=Math.max(1.9,Math.min(3.2,(J().REG[rid]?.bbox?.[3]-J().REG[rid]?.bbox?.[1]||12)*.22));
+ const distance=p=>Math.hypot((((p.lon-lon+540)%360)-180)*Math.max(.27,Math.cos(lat*Math.PI/180)),p.lat-lat);
+ return L.flatMap((it,i)=>{
+  if(it.state!=='go'&&!(it.state==='wait'&&it.waitDays<=5))return [];
+  const sites=it.go.map(P).filter(p=>p&&open.has(p.region)).sort((a,b)=>distance(a)-distance(b));
+  const p=sites[0],d=p?(p.i===s.inPort?0:distance(p)):it.sea===rid?1.7:Infinity;
+  if(!inNear(d))return [];
+  const where=p?p.i===s.inPort?'지금 이 항구':p.ko:RG(rid);
+  return [{i,it,where,d,p}];
+ }).sort((a,b)=>a.d-b.d||Number(b.it.state==='go')-Number(a.it.state==='go')||a.i-b.i).slice(0,3);
+}
+function recentLog(){
+ const s=S(),rows=[],add=(day,title,what)=>{if(Number.isFinite(day)&&day<=s.day&&day>=s.day-20&&title)rows.push({day,title,what});};
+ for(const g of Object.values(s.sg||{})){const x=g.lastEvent;if(x)add(x.day,x.title,'이야기 진행');}
+ for(const q of s.qs?.act||[])add(q.lastEvent||q.start,q.title,q.lastEvent?'조합에 보고할 차례':'의뢰 수락');
+ for(const e of s.qs?.recent||[])add(e.day,e.title,'의뢰 완료');
+ const finds=new Map((window.JVFIND?.FP||[]).map(p=>[p.id,p]));
+ for(const [id,day] of Object.entries(s.fd?.got||{}))add(day,finds.get(id)?.n,'발견');
+ for(const r of s.fd?.guideLog||[])add(r.day,finds.get(r.id)?.n,'주막에서 단서 획득');
+ return rows.sort((a,b)=>b.day-a.day).filter((x,i,L)=>L.findIndex(z=>z.title===x.title&&z.what===x.what)===i).slice(0,3);
+}
+function logTop(L){
+ const near=nearLog(L),recent=recentLog(),s=S();
+ return `<div class="log-top"><section aria-label="가까운 일"><b>📍 가까운 일</b>${near.length?near.map(a=>`<div class="log-mini"><span><b>${safeLog(a.it.title)}</b><small>${safeLog(a.where)} · ${a.it.state==='wait'?`${a.it.waitDays}일 뒤`:'지금 가능'}</small></span>${a.it.act&&a.it.state==='go'?`<button class="btn sm" data-lgo="${a.i}"${a.p?` data-lnear="${a.p.i}"`:''}>확인</button>`:''}</div>`).join(''):'<small>지금 가까운 곳에 새로 진행할 일이 없어요.</small>'}</section>
+ <section aria-label="최근 진행"><b>🕒 최근 진행</b>${recent.length?recent.map(x=>`<div class="log-mini"><span><b>${safeLog(x.title)}</b><small>${x.day===s.day?'오늘':J().dateStr(x.day)} · ${x.what}</small></span></div>`).join(''):'<small>최근 20일간 기록된 진행이 없어요.</small>'}</section></div>`;
+}
 let logTab='all',logReturn=null;
 function win(launch){const s=S();if(!s)return;try{window.JV&&JV.sfx&&JV.sfx('quest_log',.6);}catch(e){}let w=document.querySelector('.sgwin.jvlog');if(w)w.remove();if(launch)logReturn=launch;w=document.createElement('div');w.className='sgwin warew jvlog';
  const L=items(),CAT=[['story','📖 본 이야기'],['tie','💞 동료 이야기'],['comp','👥 동료 만나기'],['quest','📜 의뢰'],['court','🏯 왕명']],TABS=[['all','전체'],['story','📖 본 이야기'],['mate','💞 동료'],['job','📜 의뢰·왕명'],['done','✓ 완료']];
@@ -3762,11 +3817,11 @@ function win(launch){const s=S();if(!s)return;try{window.JV&&JV.sfx&&JV.sfx('que
  const COLS=[['story','📖 본 이야기',['story']],['job','📜 의뢰·왕명',['quest','court']],['mate','💞 동료 이야기',['tie','comp']]];
  let h='<div class="lcols"'+(logTab==='all'?'':' style="grid-template-columns:minmax(0,1fr)"')+'>'+COLS.filter(([k])=>logTab==='all'||logTab===k).map(([k,t,cs])=>{const g=L.filter(x=>cs.includes(x.cat));let b='';for(const [c,tt] of CAT){if(!cs.includes(c))continue;const gg=g.filter(x=>x.cat===c);if(gg.length)b+=`<div class="lgrp lg_${c}">${cs.length>1?`<h5 class="lsub">${tt} <small>${gg.length}</small></h5>`:''}`+gg.map(x=>row(x,L.indexOf(x))).join('')+'</div>';}
   return `<div class="lcol lc_${k}"><h4 class="lcat">${t} <small>${g.length}</small></h4>${b||'<p class="lnone">없어요</p>'}</div>`;}).join('')+'</div>';
- w.innerHTML=`<div class="pcard wbox" style="display:block"><b>📜 항해일지</b> <small>오늘 ${J().dateStr(s.day)}</small>${window.XP?XP('바다 지도에서 <b>반짝이는 금빛 고리</b>가 지금 갈 항구예요.<br>흐린 고리는 며칠 기다리면 이야기가 시작되는 항구예요.<br>이야기 한 단계를 마치면 다음 단계는 며칠 뒤부터 열려요.'):''}<div class="row" style="gap:4px;flex-wrap:wrap;margin:6px 0">${TABS.map(([k,t])=>`<button class="btn sm${logTab===k?' main':''}" data-logtab="${k}" aria-pressed="${logTab===k}">${t}</button>`).join('')}</div>${logTab==='done'?completedLog():L.length?h:'<p>지금 진행 중인 일이 없어요. 항구 조합에서 의뢰를 받아 보세요.</p>'}<button class="btn sm" data-lgx="1">닫기</button></div>`;
+ w.innerHTML=`<div class="pcard wbox" style="display:block"><b>📜 항해일지</b> <small>오늘 ${J().dateStr(s.day)}</small>${logTab==='all'?logTop(L)+(window.JVFIND?.guideHTML()||''):''}${window.XP?XP('바다 지도에서 <b>반짝이는 금빛 고리</b>가 지금 갈 항구예요.<br>흐린 고리는 며칠 기다리면 이야기가 시작되는 항구예요.<br>이야기 한 단계를 마치면 다음 단계는 며칠 뒤부터 열려요.'):''}<div class="row" style="gap:4px;flex-wrap:wrap;margin:6px 0">${TABS.map(([k,t])=>`<button class="btn sm${logTab===k?' main':''}" data-logtab="${k}" aria-pressed="${logTab===k}">${t}</button>`).join('')}</div>${logTab==='done'?completedLog():L.length?h:'<p>지금 진행 중인 일이 없어요. 항구 조합에서 의뢰를 받아 보세요.</p>'}<button class="btn sm" data-lgx="1">닫기</button></div>`;
  const close=()=>{w.remove();logReturn?.focus();logReturn=null;};
  document.body.appendChild(w);w.querySelector(`[data-logtab="${logTab}"]`)?.focus();
  w.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();close();}});
- w.onclick=e=>{const a=e.target.closest('[data-logtab]');if(a){logTab=a.dataset.logtab;win();return;}const b=e.target.closest('[data-lgo]');if(b){const it=L[+b.dataset.lgo];if(it&&it.act){close();goAct(it.act,it.title);}return;}if(e.target===w||e.target.closest('[data-lgx]'))close();};}
+ w.onclick=e=>{const a=e.target.closest('[data-logtab]');if(a){logTab=a.dataset.logtab;win();return;}const b=e.target.closest('[data-lgo]');if(b){const it=L[+b.dataset.lgo];if(it&&it.act){const near=Number(b.dataset.lnear),act=Number.isInteger(near)&&it.go.includes(near)&&!it.act.buy?{...it.act,pi:near}:it.act;close();goAct(act,it.title);}return;}if(e.target===w||e.target.closest('[data-lgx]'))close();};}
 // ▶ 바로 가기: 자동 항해 → 도착하면 그 탭 열기(사야 하면 계산기까지)
 function bestBuyPort(g){const s=S(),j=J();const [lo,la,rid]=j.hereLL();let best=null,bd=1e9;
  for(const p of j.PORTS){if(p.kind==='find'||!s.seenPorts.includes(p.i))continue;let gs;try{gs=j.marketGoods(p);}catch(e){continue;}if(!gs.some(x=>x.n===g))continue;

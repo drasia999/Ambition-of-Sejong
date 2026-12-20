@@ -5,7 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>세종의 야망</title>
 <meta name="claude:search" content="1430년대 조선에서 출발하는 대항해 시험판 게임. 주인공을 골라 한지 채색 지도 위에서 배를 직접 몰고, 계절풍을 타며 항구에서 교역하고 세계지도를 밝혀 나간다. 항해·무역 시뮬레이션, 성인용.">
-<style>.wpl{font-size:11.5px;color:#7a3b12}
+<style>
+.jvlog .log-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:8px 0}
+.jvlog .log-top>section{min-width:0;padding:7px 9px;border:1px solid #b39355;background:#f6ecd6;border-radius:8px}
+.jvlog .log-top small{display:block;line-height:1.3}
+.jvlog .log-mini{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 0;border-top:1px solid #cfbb92;margin-top:3px}
+.jvlog .log-mini b{overflow-wrap:anywhere}.jvlog .log-mini button{flex-shrink:0}
+.jvlog .fd-guide p{margin:5px 0}
+@media(max-width:520px){.jvlog .log-top{grid-template-columns:1fr}.jvlog .log-top>section{padding:5px 8px}}
+.wpl{font-size:11.5px;color:#7a3b12}
 :root{--paper:#efe4c8;--paper2:#e4d5b0;--ink:#2b2118;--jok:#1f3f66;--hwang:#b5762e;--red:#9b2d20}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#1c2a36;font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none;touch-action:none}
@@ -300,7 +308,7 @@ addEventListener('scroll',close,true);addEventListener('resize',close);window.XP
 <button class="btn sm" id="aVoyageFree" aria-pressed="false">보급·피로 소모 없음: 끔</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.39.18 · 2026-12-20</div>
+<div id="ver">v0.39.19 · 2026-12-20</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -1949,7 +1957,7 @@ function drawWorld(c=$('wcv')){if(!c?.isConnected||!S)return;const view=c._view|
  if(z>=2.5){const vs=(adminMap?G.regions.slice():S.visited.map(id=>REG[id]).filter(Boolean)).sort((p,q)=>(q.bbox[2]-q.bbox[0])*(q.bbox[3]-q.bbox[1])-(p.bbox[2]-p.bbox[0])*(p.bbox[3]-p.bbox[1]));for(const r of vs){const [X0,X1]=boxX(r,W);const Y0=wy(r.bbox[3],H),Y1=wy(r.bbox[1],H);const l=(X0-view.cx)*z+W/2,rr=(X1-view.cx)*z+W/2,t=(Y0-view.cy)*z+H/2,b=(Y1-view.cy)*z+H/2;if(rr<0||l>W||b<0||t>H)continue;const im=img(MAPF(r));if(im.ok)x.drawImage(im,X0,Y0,X1-X0,Y1-Y0);else if(!im.bad)setTimeout(()=>drawWorld(c),300);}}
  x.beginPath();x.rect(0,0,W,H);for(const id of S.visited){const r=REG[id];const [X0,X1]=boxX(r,W);const Y0=wy(r.bbox[3],H),Y1=wy(r.bbox[1],H);x.rect(X1,Y0,X0-X1,Y1-Y0);}
  if(!adminMap){const shared=!!(fogOn()&&window.JVCONT&&window.JVSEAGOFOG);
- if(shared){x.save();x.translate(view.cx-W/(2*z),view.cy-H/(2*z));drawSharedSeaFog(x,{pos:[view.cx/W*360-30,80-view.cy/H*142],scale:W/360,scaleY:H/142,width:W/z,height:H/z,pixelBoost:z});x.restore();}
+ if(shared){x.save();x.translate(view.cx-W/(2*z),view.cy-H/(2*z));drawSharedSeaFog(x,{pos:[view.cx/W*360-30,80-view.cy/H*142],scale:W/360,scaleY:H/142,width:W/z,height:H/z,pixelBoost:z,inland:true});x.restore();}
  else if(fogOn()){x.fillStyle='#e2d2ac';x.fill('evenodd');}
  if(fogOn()&&!shared)for(const id of S.visited){if(fogDone(id))continue;const r=REG[id];if(!r)continue;const [X0,X1]=boxX(r,W);const Y0=wy(r.bbox[3],H),Y1=wy(r.bbox[1],H);x.drawImage(fogCanvas(id,true),X0,Y0,(X1-X0)*FW*FOG.K/GW,(Y1-Y0)*FH*FOG.K/GH);}
  }
@@ -2246,7 +2254,7 @@ function worldFogAt(lon,lat){
 }
 function drawSharedSeaFog(ctx,f){
  if(!window.JVSEAGOFOG||!fogOn())return;
- fogEnsureOwner();JVSEAGOFOG.draw(ctx,S,f,fogSources,seaFogRevision);
+ fogEnsureOwner();const land=f.inland?window.JVINLAND?.layer(S,fogPct):null;JVSEAGOFOG.draw(ctx,S,f,fogSources,seaFogRevision,land);
 }
 function markVoyageFog(lon,lat){
  if(!window.JVCONT||!window.JVSEAGOFOG||!fogOn())return;
@@ -2702,17 +2710,17 @@ setInterval(()=>{if(worldOn&&$('panel').classList.contains('on')&&$('wcv'))drawW
 window.SFX=SFX;window.JV={shipMaxHP,canDockHere,drawSharedSeaFog,markVoyageFog,fogVisiblePort:fogPortVis,clearChartMovement,clearOceanPath,stopOceanOrder,finishOcean,enterOceanCoast,oceanDay,voyageUseDay,oceanLegName,openCoast,lockedCoast,lockedCoastRegion,projectedSeaGate,investmentSeaGate,warnSeaGate,get npcs(){return npcs},GUARD,get flXY(){return flXY},flVis,fleetMax:FLEET_MAX,crewMax,evWait:()=>evBusy()||!!portEvents.live,estWarn,estR,estTxt,estShort,estWho,portMusic,get AU(){return AU},voyEst,hereLL,supDays,marketGoods,awAsk,amRouteLeg,amChart,voyagePreview,voyageLabel,useDay,dateStr,dateOf,priceOf,capOf:()=>cap(FS()),FS,tradeQ,maxBuy,maxSell,calcUI,prot,protInfo,pirOn,softFoes,merchOnly,YARD_REG,route,regAdj,enterRegion,regUnlock,regNext,newDay,FAR,subCheck,autoGo,REG,GOODS,SPEC,specOf,portUI:(...a)=>portUI(...a),portByName,natOf,sfxLoop,sfxHas:n=>!!sfxFind(n),addFB,rkB,fameB,fameT,supCost,shipPrice,shipSell,marketGoods,marketExtra,supMul,hireMul,canBuyShip,PORTS,SHIP,portRevenue,monthIdx,npcList,invOf,invLv,yardBase,tradeFx,priceOf:(...a)=>priceOf(...a),yardGrade,portAff,natOf,goEdge,neighborOf,updEdges,HEROES,portKey,playBgm,NY,sfx,toast,autosave,get curTab(){return curTab},cargoUsed,cap:()=>cap(FS()),useDayF:()=>useDay(),supMax:()=>supMax(FS()),get cam(){return cam},get keys(){return keys},get S(){return S},set S(v){S=v},PORTS,REG,newGame,stepSea,setTarget,enterPort,portUI,openWorld,windAt,speedFactor,astar,toGrid,fromGrid,isSea,tryLeave,toTitle,load,save,get path(){return path},get scene(){return scene},startSea};
 </script>
 <script src="jv_traits.js?v=3"></script>
-<script src="jv_duel.js?v=26"></script><script src="jv_naval.js?v=48"></script>
+<script src="jv_duel.js?v=26"></script><script src="jv_naval.js?v=49"></script>
 <script src="jv_bio_data.js?v=1"></script><script src="jv_bio.js?v=1"></script>
 <script src="jv_char.js?v=20"></script><script src="jv_tgain.js?v=12"></script><script src="jv_skill.js?v=9"></script>
-<script src="jv_story.js?v=37"></script><script src="jv_quest.js?v=12"></script><script src="jv_items.js?v=15"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find.js?v=215"></script><script src="jv_supply.js?v=5"></script><script src="jv_supply_villages.js?v=2"></script><script src="jv_comp.js?v=28"></script><script src="jv_post.js?v=19"></script>
+<script src="jv_story.js?v=37"></script><script src="jv_quest.js?v=13"></script><script src="jv_items.js?v=15"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find.js?v=216"></script><script src="jv_supply.js?v=5"></script><script src="jv_supply_villages.js?v=2"></script><script src="jv_comp.js?v=28"></script><script src="jv_post.js?v=19"></script>
 <script src="jv_am_story.js?v=1"></script><script src="jv_am_trade.js?v=1"></script><script src="jv_am_recruits.js?v=1"></script>
 <script src="jv_cinematic_data.js?v=3"></script><script src="jv_cinematic.js?v=4"></script>
 <script src="jv_america_epic_data.js?v=1"></script><script src="jv_america_epic_chapters.js?v=1"></script><script src="jv_america_epic.js?v=3"></script>
 <script src="jv_north_links.js?v=1"></script>
 <script src="jv_world_atlas.js?v=2"></script>
-<script src="jv_seamless_fog.js?v=3"></script><script src="jv_seamless_ports.js?v=1"></script><script src="jv_seamless_gate.js?v=1"></script>
-<script src="jv_continuous.js?v=5"></script><script src="jv_world_directory.js?v=4"></script>
+<script src="jv_inland_data.js?v=1"></script><script src="jv_inland.js?v=1"></script><script src="jv_seamless_fog.js?v=4"></script><script src="jv_seamless_ports.js?v=1"></script><script src="jv_seamless_gate.js?v=1"></script>
+<script src="jv_continuous.js?v=6"></script><script src="jv_world_directory.js?v=4"></script>
 <script src="jv_planet_nav.js?v=1"></script>
 <script src="jv_global_ocean_routes.js?v=1"></script>
 <script src="jv_coast_steer.js?v=1"></script><script src="jv_global_ocean.js?v=4"></script>

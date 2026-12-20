@@ -61,7 +61,7 @@
   if(!s?.fog)return true;
   select(s);return test(s,x,y)||legacy(typeof sources==='function'?sources():sources,x,y);
  }
- function draw(ctx,s,f,sourcesFor,legacyRev=0){
+ function draw(ctx,s,f,sourcesFor,legacyRev=0,inland=null){
   if(!s?.fog||!f||!f.scale)return;
   select(s);
   const {width:w,height:h,scale:k,scaleY:ky=k,pixelBoost:boost=1}=f,[lon,lat]=f.pos;
@@ -70,7 +70,7 @@
   const step=2**Math.floor(Math.log2(Math.max(.0625,4/(Math.max(k,ky)*boost))));
   const x0=Math.floor((lon-w/(2*k))/step)-2,y0=Math.floor((90-lat-h/(2*ky))/step)-2;
   const ww=Math.ceil(w/(k*step))+6,hh=Math.ceil(h/(ky*step))+6;
-  const key=[x0,y0,ww,hh,step,serial,legacyRev].join('/');
+  const key=[x0,y0,ww,hh,step,serial,legacyRev,inland?.key||''].join('/');
   if(!canvas)canvas=document.createElement('canvas');
   if(workKey!==key){
    canvas.width=ww;canvas.height=hh;
@@ -80,7 +80,7 @@
    for(let yy=0;yy<hh;yy++){
     const y=90-(y0+yy+.5)*step;
     for(let xx=0;xx<ww;xx++){
-     const x=(x0+xx+.5)*step;if(test(s,x,y)||legacy(src,x,y))continue;
+     const x=(x0+xx+.5)*step;if(test(s,x,y)||legacy(src,x,y)||inland?.visible(x,y))continue;
      const j=4*(yy*ww+xx),phase=norm(x);
      const v=Math.sin(phase*21+y*8)*4+Math.sin(y*20-phase*7)*3+Math.sin(phase*6+y*29)*2;
      im.data[j]=228+v;im.data[j+1]=233+v;im.data[j+2]=234+v;im.data[j+3]=255;

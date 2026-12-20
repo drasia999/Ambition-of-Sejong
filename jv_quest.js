@@ -76,7 +76,7 @@ function giveRew(q){const s=S(),rw=q.rew||{};const out=[];if(rw.gold){s.gold+=rw
  // J 12-19: 조합 의뢰 보상 — 의뢰 낸 항구 상업 투자 +보상금 25% ★
  try{if(q.kind!=='story'&&q.from!=null&&rw.gold){const p=port(q.from);if(p){const add=Math.round(rw.gold*INV_RW/100)*100||Math.round(rw.gold*INV_RW);if(!s.inv)s.inv={};const o=s.inv[p.ko]=s.inv[p.ko]||{com:0,ind:0,ship:0};const l0=J().invLv(o.com);o.com+=add;const l1=J().invLv(o.com);out.push(`🏦 ${p.ko} 상업 투자 +${NY(add)}${l1>l0?` (상업 ${l1}단계!)`:''}`);}}}catch(e){}
  return out.join(' · ');}
-function finish(q,ok){const Q=st();Q.act=Q.act.filter(a=>a!==q);if(ok){Q.done++;const t=giveRew(q);sfx('jingle_title',.6);toast(`✅ 의뢰 완료 「${q.title}」<br>${t}`,4200);}else{Q.fail++;S().fameX=(S().fameX||0)-3;toast(`⌛ 의뢰 「${q.title}」 기한이 지나 실패했어요 (상업 명성 −3)`,3200);sfx('ui_wrong',.6);}J().autosave();}
+function finish(q,ok){const Q=st();Q.act=Q.act.filter(a=>a!==q);if(ok){Q.done++;Q.recent=[{day:today(),title:q.title},...(Q.recent||[])].slice(0,8);const t=giveRew(q);sfx('jingle_title',.6);toast(`✅ 의뢰 완료 「${q.title}」<br>${t}`,4200);}else{Q.fail++;S().fameX=(S().fameX||0)-3;toast(`⌛ 의뢰 「${q.title}」 기한이 지나 실패했어요 (상업 명성 −3)`,3200);sfx('ui_wrong',.6);}J().autosave();}
 function checkDue(){const Q=st();for(const q of Q.act.slice())if(q.kind!=='story'&&q.due&&today()>q.due&&q.state!=='ret')finish(q,false);}
 // ---------- 수소문 ----------
 const ASK_COST=30;
@@ -129,7 +129,7 @@ function huntPosition(p,rid,id){const d=p.dock?.find(x=>x[0]===rid);if(!d)return
  const a=nearestSea(rid,d[1],d[2],6);if(!a)return null;const [x,y]=a,CB=compOf(rid),label=CB.lb[y*GW+x], choices=[];
  for(let dy=-8;dy<=8;dy++)for(let dx=-8;dx<=8;dx++){const i=x+dx,j=y+dy,dist=Math.hypot(dx,dy);if(dist<3||dist>8||!isSea(rid,i,j)||CB.lb[j*GW+i]!==label)continue;choices.push([i,j,Math.abs(dist-5)]);}
  if(!choices.length)return fromGrid(rid,x+.5,y+.5);choices.sort((a,b)=>a[2]-b[2]);const [i,j]=choices[Math.floor(hs(id)*Math.min(8,choices.length))];return fromGrid(rid,i+.5,j+.5);}
-function huntWin(qid){const q=st().act.find(a=>a.id===qid);if(!q)return;q.state='ret';setTimeout(()=>toast(`⚔ ${q.name}를 무찔렀어요! ${pname(q.from)} 조합에 보고하세요`,3600),600);J().autosave();}
+function huntWin(qid){const q=st().act.find(a=>a.id===qid);if(!q)return;q.state='ret';q.lastEvent=today();setTimeout(()=>toast(`⚔ ${q.name}를 무찔렀어요! ${pname(q.from)} 조합에 보고하세요`,3600),600);J().autosave();}
 // ---------- 이야기 의뢰 (주인공마다 1장 동선) ----------
 const STORY={
  haeram:[{port:'제포(내이포)',t:'왜관의 서신',s:['제포 왜관. 역관이 봉한 서신을 내민다.',['haeram','이게 대마도주에게 갈 서신이오?'],'「바닷길을 재러 가는 배이니 막지 말아 달라」는 내용이다.',['haeram:s','대마도로 가겠소.']],rw:{gold:300,sk:{dip:20}}},

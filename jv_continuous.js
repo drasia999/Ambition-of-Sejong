@@ -217,7 +217,7 @@
     ctx.restore();
     }
     trimArt(keep);
-    const view={pos:[pos[0],centerLat],scale:k,width:w,height:h};
+    const view={pos:[pos[0],centerLat],scale:k,width:w,height:h,inland:!portScene&&k<22};
     const native=window.JV;
     if(overview){ctx.save();ctx.globalAlpha=1-blend*.89;native?.drawSharedSeaFog?.(ctx,view);ctx.restore();}
     else native?.drawSharedSeaFog?.(ctx,view);
