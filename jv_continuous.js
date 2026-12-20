@@ -223,7 +223,7 @@
     if(overview){ctx.save();ctx.globalAlpha=1-blend*.89;native?.drawSharedSeaFog?.(ctx,view);ctx.restore();}
     else native?.drawSharedSeaFog?.(ctx,view);
     lastMarks=window.JVSEAPORTS?.visible(s,view,native?.PORTS||[],{visible:p=>overview?(s.open.includes(p.region)&&native?.knownP?.(p)):native?.fogVisiblePort?.(p)})||[];
-    if(!overview)window.JVHAMLET?.paint(ctx,s,xy,w,h);
+    window.JVHAMLET?.paint(ctx,s,xy,w,h,!overview,overview);
     function ribbon(pts,color){ctx.beginPath();pts.forEach(([a,b],i)=>{const [x,y]=xy(a,b);ctx[i?'lineTo':'moveTo'](x,y);});ctx.strokeStyle=color;ctx.lineWidth=2;ctx.setLineDash([5,5]);ctx.stroke();ctx.setLineDash([]);}
     const since=performance.now();
     if(overview){
