@@ -142,20 +142,23 @@
   }
   s.head=(s.head+360)%360;s.spd=0;
   if(!move)return true;
-  const h=s.head*Math.PI/180,v=Math.max(0,speed)*dt/10;
-  const q=[norm(s.lon+v*Math.sin(h)/Math.max(.25,Math.cos(s.lat*Math.PI/180))),clamp(s.lat+v*Math.cos(h),-78,83)];
-  const wet=nav()?.waterLine([s.lon,s.lat],q);
-  const known=J().openCoast(q),locked=J().lockedCoastRegion?.(q)||J().investmentSeaGate?.(q);
-  if(locked||wet===false&&!known){
-   s.oceanTurn=null;delete s.oceanTarget;
-   if(locked)J().warnSeaGate?.(locked);
-   else if(Date.now()-lang>2250){lang=Date.now();J().toast('뭍 앞이에요. 물길로 돌아가세요.',2000);}
+  const a=[s.lon,s.lat],v=Math.max(0,speed)*dt/10,c=Math.max(.25,Math.cos(s.lat*Math.PI/180));
+  const wrap=q=>[norm(q[0]),clamp(q[1],-78,83)];
+  const check=p=>{const q=wrap(p),locked=J().lockedCoastRegion?.(q)||J().investmentSeaGate?.(q);
+   if(locked)return {ok:false,locked};
+   const wet=nav()?.waterLine(a,q),known=J().openCoast(q);
+   return {ok:wet===true||!!known,known,wet};};
+  const step=window.JVCOAST?.choose(s,a,s.head,v,c,check);
+  if(step?.result?.locked){s.oceanTurn=null;delete s.oceanTarget;J().warnSeaGate?.(step.result.locked);return true;}
+  if(!step?.p){
+   if(check(a).wet!=null&&Date.now()-lang>2250){lang=Date.now();J().toast('뭍 앞이에요. 물길로 돌아가세요.',2000);}
    return true;
   }
-  if(wet==null&&!known)return true;
+  const q=wrap(step.p),known=step.result.known;
+  s.head=step.head;
   const next=J().projectedSeaGate?.(q);
   if(next&&!known)J().warnSeaGate?.(next);
-  s.lon=q[0];s.lat=q[1];s.spd=speed;
+  s.lon=q[0];s.lat=q[1];s.spd=speed*step.mult;
   if(known&&distance(q,[known.cx,known.cy])>.005){
    const autoGoal=!!s.oceanTarget?.length;
    // A hand-picked offshore waypoint can cross the chart margin without being snapped.
