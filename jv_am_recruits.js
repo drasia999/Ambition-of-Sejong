@@ -40,7 +40,7 @@ function recruit(portKey,progress,id){
  if(window.JVNAV?.B&&!JVNAV.B.over||window.JVDUEL?.D&&!JVDUEL.D.result||window.JVSTORY?.running)return false;
  const skills=s.cskill||(s.cskill={});
  if(!skills[id])skills[id]={...c.sk};
- P().join(id,c.aff);
+ P().join(id,c.aff,'','recruit:'+id);
  return true;
 }
 window.JVAMRECRUITS={register,ready,html,recruit};

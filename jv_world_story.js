@@ -86,7 +86,7 @@
   if(b.dataset.wx==='join'){
    const pers=people[p.region],rec=s().worldChapter?.[p.region];
    if(!pers||rec?.step!==2||path(p.region,d)[1]?.i!==p.i||JVCOMP.has(pers[0]))return;
-   const id=pers[0];b.disabled=true;s().cskill||={};s().cskill[id]||={...pers[6]};JVCOMP.join(id,65,pers[5]);
+   const id=pers[0];b.disabled=true;s().cskill||={};s().cskill[id]||={...pers[6]};JVCOMP.join(id,65,pers[5],'recruit:'+id);
   }
  },true);
  function journal(){
