@@ -3685,6 +3685,7 @@ const P=i=>J().PORTS[i],PN=i=>(P(i)||{}).ko||'-',PI=n=>{const p=J().PORTS.find(x
 const RG=r=>((J().REG||{})[r]||{}).ko||'';
 // 항목: {cat,ico,title,step,goal,go:[항구 번호],state:'go'|'wait'|'need'|'on',note}
 function items(){const s=S();if(!s)return [];const out=[];
+ const am=window.JVAM?.journal();if(am)out.push({cat:'story',ico:'🧭',title:am.title,step:am.step,goal:am.goal,go:am.port==null?[]:[am.port],state:'go',note:'카리브 첫 원정',act:am.port==null?null:{pi:am.port,tab:'main'}});
  // 📖 이야기
  if(window.JVSAGA&&JVSAGA.list)for(const x of JVSAGA.list()){const pi=x.stp.port?PI(x.stp.port):null;
   const G0=(JVSAGA.SG||{})[x.id]||{},isC=!!G0.who;out.push({act:pi!=null?{pi,tab:'main'}:null,cat:isC?'tie':'story',ico:isC?'💞':'📖',title:x.ko,step:/^main_/.test(x.id)?'':`${x.k+1}/${x.n}단계`,goal:`「${x.stp.t}」${x.stp.fight?' ⚔ 해전 있음':''}`,go:pi!=null?[pi]:[],sea:x.stp.port?null:x.stp.sea,
@@ -3724,6 +3725,8 @@ function targets(){const m={};try{for(const it of items())for(const i of it.go){
 function count(){return items().length;}
 function completedLog(){
  const s=S(),counts=s.qs?.done||0,seen=new Set(),rows=[];
+ const am=window.JVAM?.completed();if(am)rows.push(`<div class="sgrow">🧭 <b>${am}</b> <small>카리브 첫 원정 완료</small></div>`);
+ for(const id of ['am_guide','am_trader','am_boatwright','am_current_reader']){const c=window.JVCOMP?.C?.[id];if(c&&JVCOMP.has(id)){seen.add(id);rows.push(`<div class="sgrow">👥 <b>${c.ko}</b> <small>합류</small></div>`);}}
  for(const q of (window.JVCOMP?.qs?.()||[])){
   if(!JVCOMP.has(q.id)||seen.has(q.id))continue;
   const c=JVCOMP.C[q.id];if(!c)continue;
@@ -5255,6 +5258,7 @@ window.JVTUT={T,LS,TEACH,pool,openStone,show,want,get q(){return q},guiding,get 
 const J=()=>window.JV,S=()=>window.JV&&JV.S;
 // k: b = 전투, v = 항해. tg: 목표 고르기(any = 아무 적, r3 = 스킬 배에서 3칸 안). d = 설명
 const T={
+ am_guide:{k:'v',ic:'🌊',ko:'여울 읽기',days:14,cd:40,d:'14일 동안 바람과 물길을 미리 살펴 폭풍으로 선원을 잃지 않아요.'},
  yisunsin:{k:'b',ic:'⚔',ko:'생즉사 사즉생',sl:'전 함대가 적선에 붙는다',vo:'vo_yisunsin',line:'살려고 하면 죽을 것이요, 죽자고 달려들면 살 것이다!',d:'우리 배 모두가 적 배를 1척씩 맡아 바로 옆에 붙고 백병전을 벌여요. 우리 백병전 힘 ×1.35, 우리 선원이 그 적보다 적으면 모자란 만큼 더 세져요(최대 ×1.875). 모든 백병전 결과는 한 화면에 한꺼번에 보여 줘요. 이 백병전에서 우리 선원 피해는 절반이고, 부상병(쓰러진 선원의 20%)은 항구에 가지 않고 그 자리에서 바로 회복해요'},
  choemuseon:{k:'b',ic:'🎇',ko:'화통 일제 사격',vo:'vo_choemuseon',line:'모든 화통, 저 배를 겨눠라. 한꺼번에 쏴라!',sl:'전 함대가 한꺼번에 불을 뿜는다',tg:'any',d:'아직 행동하지 않은 우리 배가 모두 제자리에서 돌아 고른 적 배를 옆구리에 두고, 사거리를 무시하고 한꺼번에 화포를 쏜 뒤 원래 자세로 돌아와요. 피해 2배, 모두 반드시 맞고, 쏜 배들은 이번 턴 행동이 끝나요'},
  cheokjungyeong:{k:'b',ic:'⚡',ko:'홀로 적진에',line:'물러서라. 저 배의 장수는 내가 맡는다!',d:'척준경의 배가 적 기함 가까이 다가가고, 척준경이 홀로 날아올라 기함 갑판에 내려서요. 적 선장을 무릎 꿇리면 그 기함은 싸움에서 빠져나가요. 그 뒤 2턴 동안 우리 공격 피해 ×1.5, 우리가 받는 피해 절반'},
@@ -5310,7 +5314,7 @@ function use(id){const s=S(),L=st(),t=T[id];if(!t||t.k!=='v'||left(id)>0)return 
  let cw=0;try{if(window.JVCUT&&JVCUT.has(id))cw=JVCUT.show(id,nm(id),t,2300)||0;if(window.JVCUT&&JVCUT.has('sc_'+id)){const c0=cw;cw+=2350;setTimeout(()=>{try{JVCUT.show('sc_'+id,nm(id),{ic:t.ic,ko:t.ko,line:t.sl||''},2200);J().sfx('sc_'+id,.8);}catch(e){}},c0?c0+150:0);}}catch(e){}try{J().sfx(t.vo||'wpn_flag',t.vo?1:.7);}catch(e){}setTimeout(()=>{try{J().toast(`${t.ic} ${nm(id)} — 「${t.ko}」!${t.line?'<br>「'+t.line+'」':''} ${t.d}`,3200);}catch(e){}},cw?cw+150:0);try{J().updHud&&J().updHud();}catch(e){}return true;}
 // index 가 부르는 값
 function ledger(){const s=S(),j=J();const out=[];try{for(const n in s.cargo||{}){let best=null;for(const pi of s.seenPorts||[]){const p=j.PORTS[pi];const g=(j.GOODS||[]).find(x=>x.n===n)||{n};const pr=j.priceOf(g,p,s.day);if(pr&&pr.sell&&(!best||pr.sell>best[1]))best=[p.ko,pr.sell];}if(best)out.push(`${n} → ${best[0]} (${best[1]}냥)`);}}catch(e){}setTimeout(()=>{try{j.toast('📒 압둘라의 장부<br>'+(out.length?out.slice(0,6).join('<br>'):'실은 물건이 없어요'),6000);}catch(e){}},3400);}
-const X={noStorm:()=>on('h_gileanes'),spd:()=>(on('icheon')?1.25:1)*(on('graceomalley')?2:1)*(on('h_gileanes')?1.2:1),useMul:()=>on('magellan')?.5:1,buy:()=>on('jangbogo')?.15:0,qty:()=>on('parameswara')?1.2:1,
+const X={noStorm:()=>on('h_gileanes')||on('am_guide'),spd:()=>(on('icheon')?1.25:1)*(on('graceomalley')?2:1)*(on('h_gileanes')?1.2:1),useMul:()=>on('magellan')?.5:1,buy:()=>on('jangbogo')?.15:0,qty:()=>on('parameswara')?1.2:1,
  sell:(r)=>(on('jangbogo')?.15:0)+(on('h_niccolo')?.1:0)+(on('shohashi')&&r&&!r.buy?.2:0),noPir:()=>on('zhenghe'),noLang:()=>on('wangzhi')};
 function win(){const s=S();if(!s)return;let w=document.querySelector('.lskwin');if(w)w.remove();w=document.createElement('div');w.className='sgwin warew lskwin';
  const v=has('v'),b=has('b');const row=id=>{const t=T[id],l=t.k==='v'?left(id):0,o=t.k==='v'&&on(id);
