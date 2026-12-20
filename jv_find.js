@@ -343,28 +343,38 @@ function legacyMarketHTML(p,gs){const s=S();const used=J().cargoUsed(),cp=J().ca
 const mEsc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 function marketEntry(n,p,mode){
  const j=J(),s=S(),store=mode==='market',sell=mode==='sell',c=s.cargo?.[n],g=j.GOODS.find(x=>x.n===n);
- const pr=p&&g?j.priceOf(g,p,s.day):null, mb=store&&pr?.buy?j.maxBuy(g,p,pr):0, ms=(store||sell)&&pr?.sell&&c?.n?j.maxSell(g,p):0;
- const actualSell=c?.n&&pr?.sell?j.NY(pr.sell):'—',fees=`${pr?.buy?`매입 ${j.NY(pr.buy)}`:'이 항구에서 매입 불가'} · ${pr?.sell?`판매 ${j.NY(pr.sell)}`:'판매 불가'}`;
+ const pr=p&&g?j.priceOf(g,p,s.day):null, mb=store&&pr?.buy?j.maxBuy(g,p,pr):0, ms=sell&&pr?.sell&&c?.n?j.maxSell(g,p):0;
+ const actualSell=c?.n&&pr?.sell?j.NY(pr.sell):'—',fees=store?`살 값 ${pr?.buy?j.NY(pr.buy):'—'}`:`팔 값 ${actualSell}`;
  const head=`<p><b>${mEsc(n)}</b>${pr?.spec==='spec'?' · 명산품':pr?.spec==='relay'?' · 중계품':pr?.extra?' · 조합 물건':pr?.local?' · 고장 물건':''} ${pr?tagOf(pr):''}</p><p>내 짐칸 ${c?.n||0}개${c?.n?` · 산 값 ${j.NY(c.avg)}`:''}</p>`;
  const act=(type,k,n0,unit,txt)=>`<button type="button" class="btn sm${k==='max'?' main':''}" data-mgrid-act="${type}" data-mgrid-name="${mEsc(n)}" data-mgrid-n="${k}" ${n0?'':'disabled'}>${txt} ${n0}개 · ${type==='buy'?'−':'+'}${j.NY(unit*n0)}</button>`;
- const calc=(store||sell)&&g?`<button type="button" class="btn sm" data-mgrid-act="calc" data-mgrid-name="${mEsc(n)}">🧮 계산기</button>`:'';
+ const calc=(store||sell)&&g?`<button type="button" class="btn sm" data-mgrid-act="calc" data-mgrid-mode="${store?'buy':'sell'}" data-mgrid-name="${mEsc(n)}">🧮 계산기</button>`:'';
  const buy=store?`<section><h4>매입</h4><p>${pr?.buy?`개당 ${j.NY(pr.buy)} · 지금 살 수 있는 수량 ${mb}개`:'이 항구에서는 팔지 않아요.'}</p>${mb?`<div class="mgrid-actions">${act('buy',1,1,pr.buy,'사기')}${mb>1?act('buy',10,Math.min(mb,10),pr.buy,'사기'):''}${act('buy','max',mb,pr.buy,'최대')}</div>`:pr?.buy?`<small>${s.gold<pr.buy?'돈이 모자라요.':j.cargoUsed()>=j.capOf()?'짐칸이 가득 찼어요.':'오늘은 더 살 수 없어요.'}</small>`:''}</section>`:'';
- const sales=store||sell?`<section${c?.n?'':' class="mgrid-sale-empty"'}><h4>판매</h4><p>${c?.n?`개당 ${actualSell} · 팔 수 있는 수량 ${ms}개`:'가진 물건이 없어요.'}</p>${ms?`<div class="mgrid-actions">${act('sell',1,1,pr.sell,'팔기')}${ms>1?act('sell',10,Math.min(ms,10),pr.sell,'팔기'):''}${act('sell','max',ms,pr.sell,'최대')}</div>`:`<small>${c?.n?'이 항구는 지금 더 사지 않아요.':'가진 물건이 없어요.'}</small>`}</section>`:'';
- const detail=`<div class="shop-market-detail">${head}${mode==='open'&&pr?`<p>이 항구 판매가 ${actualSell}</p>`:''}${buy}${sales}<div class="mgrid-actions">${calc}</div></div>`;
+ const sales=sell?`<section><h4>판매</h4><p>개당 ${actualSell} · 팔 수 있는 수량 ${ms}개</p>${ms?`<div class="mgrid-actions">${act('sell',1,1,pr.sell,'팔기')}${ms>1?act('sell',10,Math.min(ms,10),pr.sell,'팔기'):''}${act('sell','max',ms,pr.sell,'최대')}</div>`:`<small>${c?.n?'이 항구는 지금 더 사지 않아요.':'가진 물건이 없어요.'}</small>`}</section>`:'';
+ const detail=`<div class="shop-market-detail mgrid-oneway">${head}${mode==='open'&&pr?`<p>이 항구 판매가 ${actualSell}</p>`:''}${buy}${sales}<div class="mgrid-actions">${calc}</div></div>`;
  const hover=`${head}${pr?`<p>${fees}</p>`:''}`;
- return {key:mode+':'+n,name:n,icon:icon(n,50),detail,hover};
+ return {key:mode+':'+n,name:n,icon:icon(n,sell?34:36)+(sell?`<b class="mgrid-qty">${Number(c?.n)||0}</b>`:''),detail,hover};
 }
 function marketHTML(p,gs){
  if(!window.JVSHOPGRID)return legacyMarketHTML(p,gs);
  const s=S(),used=J().cargoUsed(),cp=J().capOf(),HL=hotList(p);
  if(HL.length&&s._glow!==p.i+':'+s.day){s._glow=p.i+':'+s.day;setTimeout(()=>J().sfx?.('sell_glow',.6),400);}
- const names=[...new Set(gs.filter(g=>J().priceOf(g,p,s.day).buy).map(g=>g.n).concat(Object.keys(s.cargo||{}).filter(n=>s.cargo[n]?.n)))];
- return `<div class="wbar"><button class="btn main${HL.length?' wglow':''}" data-ware="sell">💰 팔기${HL.length?` <small>💹 ${HL.length}</small>`:''}</button><button class="btn" data-ware="open">📦 창고 보기 <small>${used}/${cp}</small></button><button class="btn" data-ware="find">🔍 물품 찾기</button></div>`+(names.length?JVSHOPGRID.render(names.map(n=>marketEntry(n,p,'market')),{label:'시장 교역품'}):'<p>이 항구에는 거래할 교역품이 없어요.</p>');
+ const local=[...new Set(gs.filter(g=>J().priceOf(g,p,s.day).buy).map(g=>g.n))];
+ const cargo=Object.keys(s.cargo||{}).filter(n=>s.cargo[n]?.n>0);
+ const shelf=(names,mode,label)=>JVSHOPGRID.render(names.map(n=>marketEntry(n,p,mode)),{label,guide:false});
+ return `<div class="mgrid-split"><section class="pcard mgrid-pane" aria-labelledby="mgrid-shop-title">
+  <header class="mgrid-head"><h3 id="mgrid-shop-title">항구 상품</h3><small>${local.length}종</small></header>
+  <button class="btn sm mgrid-sidebtn" type="button" data-ware="find">🔍 물품 찾기</button>
+  ${shelf(local,'market','항구에서 살 물품')||'<p class="mgrid-empty">파는 상품이 없어요.</p>'}
+ </section><section class="pcard mgrid-pane" aria-labelledby="mgrid-cargo-title">
+  <header class="mgrid-head"><h3 id="mgrid-cargo-title">내 짐칸</h3><small>${used}/${cp}칸</small></header>
+  <button class="btn sm mgrid-sidebtn${HL.length?' wglow':''}" type="button" data-marketbulk="1" ${cargo.length?'':'disabled'}>적재품 전부 팔기</button>
+  ${shelf(cargo,'sell','내 짐칸에서 팔 물품')||'<p class="mgrid-empty">짐칸이 비어 있어요.</p>'}
+ </section></div>`;
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest?.('[data-mgrid-act]');if(!b||b.disabled||!S()||S().inPort==null)return;
  const {mgridAct:act,mgridName:n,mgridN:q}=b.dataset,w=b.closest('.market-grid-ware');
- if(act==='calc'){w?.remove();return J().calcUI(n);}
+ if(act==='calc'){const mode=b.dataset.mgridMode;w?.remove();return J().calcUI(n,mode);}
  if(act!=='buy'&&act!=='sell')return;
  const box=w?.querySelector('.wbox'),y=box?.scrollTop||0;J().tradeQ(act,n,q==='max'?'max':+q);
  if(w?.isConnected){wareWin('sell');const next=document.querySelector('.market-grid-ware .wbox');if(next)next.scrollTop=y;const tile=[...(next?.querySelectorAll('[data-sg-key]')||[])].find(x=>x.dataset.sgKey==='sell:'+n);(tile||next?.querySelector('button'))?.focus({preventScroll:true});}
@@ -379,7 +389,7 @@ function buyWin(n){const p=P();if(!p)return;const s=S();const g=J().GOODS.find(x
   <div class="wbtns">${[1,10].map(k=>`<button class="btn ${opt(k)?'':'dis'}" data-wq="${k}">${k}개<small>−${J().NY(opt(k)*pr.buy)}</small></button>`).join('')}<button class="btn main ${mb?'':'dis'}" data-wq="max">최대 ${mb}개<small>−${J().NY(mb*pr.buy)}</small></button><button class="btn" data-wq="calc">🧮 계산기</button></div>
   ${mb?'':`<p><small>${s.gold<pr.buy?'돈이 모자라요':J().cargoUsed()>=J().capOf()?'짐칸이 가득 찼어요':'오늘은 더 살 수 없어요 · 며칠 뒤 다시 들어와요'}</small></p>`}<button class="btn sm" data-wx="1">닫기</button></div>`,(e,w)=>{
   const b=e.target.closest('[data-wq]');if(!b||b.classList.contains('dis'))return;const k=b.dataset.wq;w.remove();
-  if(k==='calc')return J().calcUI(n);J().tradeQ('buy',n,k==='max'?'max':Math.min(+k,mb));
+  if(k==='calc')return J().calcUI(n,'buy');J().tradeQ('buy',n,k==='max'?'max':Math.min(+k,mb));
   [...document.querySelectorAll('#panelIn [data-wbuy]')].find(x=>x.dataset.wbuy===n)?.focus({preventScroll:true});});}
 document.addEventListener('keydown',e=>{const c=e.target.closest?.('[data-wbuy]');if(!c||e.repeat||e.key!=='Enter'&&e.key!==' ')return;e.preventDefault();c.click();});
 // 창고 창 (mode: open = 보기, sell = 팔기)
@@ -403,7 +413,7 @@ function sellPick(n){const p=P();if(!p)return;const s=S();const g=J().GOODS.find
   <div class="wbtns"><button class="btn main ${ms?'':'dis'}" data-wq="max">전체 팔기 ${ms}개<small>+${J().NY(ms*pr.sell)}</small></button><button class="btn ${ms?'':'dis'}" data-wq="10">10개씩 팔기<small>+${J().NY(Math.min(10,ms)*pr.sell)}</small></button><button class="btn" data-wq="calc">🧮 계산기</button></div>
   ${ms?'':'<p><small>이 항구는 지금 이 물건을 더 사지 않아요 · 며칠 뒤 회복</small></p>'}<div class="row" style="gap:6px"><button class="btn sm" data-wback="1">◀ 다른 물건</button><button class="btn sm" data-wx="1">닫기</button></div></div>`,(e,w)=>{
   if(e.target.closest('[data-wback]'))return wareWin('sell');const b=e.target.closest('[data-wq]');if(!b||b.classList.contains('dis'))return;const k=b.dataset.wq;
-  if(k==='calc'){w.remove();return J().calcUI(n);}
+  if(k==='calc'){w.remove();return J().calcUI(n,'sell');}
   J().tradeQ('sell',n,k==='max'?'max':Math.min(10,ms));setTimeout(()=>{const left=S().cargo[n]&&S().cargo[n].n;if(k==='10'&&left)sellPick(n);else wareWin('sell');},120);});}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-wbuy],[data-ware],[data-mktlist]');if(!t||!S())return;
  if(t.dataset.wbuy){J().sfx('ui_click',.5);return buyWin(t.dataset.wbuy);}

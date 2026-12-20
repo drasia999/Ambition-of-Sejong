@@ -42,10 +42,6 @@ body:has(.sg-cover) #toast{z-index:101}
 .sg-content .shop-market-detail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 10px}
 .sg-content .shop-market-detail>p,.sg-content .shop-market-detail>.mgrid-actions{grid-column:1/-1;margin:0}
 .sg-content .shop-market-detail section{min-width:0;margin:0}
-.sg-content .shop-market-detail:has(.mgrid-sale-empty){grid-template-columns:1fr}
-.sg-content .shop-market-detail .mgrid-sale-empty{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
-.sg-content .shop-market-detail .mgrid-sale-empty :is(h4,p){margin:0}
-.sg-content .shop-market-detail .mgrid-sale-empty small{display:none}
 .sg-content .shop-market-detail .btn{padding-inline:10px;margin:0}
 .sg-content .shop-market-detail h4{margin:0 0 3px}
 .sg-manual-effect{margin:3px 0 7px;line-height:1.35}
@@ -53,3 +49,19 @@ body:has(.sg-cover) #toast{z-index:101}
 .sg-manual-facts div{min-width:0;text-align:center}.sg-manual-facts dt{font-size:11px}.sg-manual-facts dd{margin:1px 0 0;font-weight:800;white-space:nowrap}
 .sg-actions{display:flex;justify-content:flex-end}
 @media(max-width:320px){.sg-content .shop-market-detail{grid-template-columns:1fr}}
+
+/* Market shelves share the painted slots; buy and sell stay in their own columns. */
+.mgrid-split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(5px,1vw,12px);margin:2px 0 8px;align-items:stretch}
+.pbody .mgrid-split .mgrid-pane{display:flex;flex-flow:column nowrap;align-items:stretch;min-width:0;padding:clamp(5px,1vw,11px);margin:0}
+.mgrid-head{display:flex;align-items:baseline;justify-content:space-between;gap:2px 6px;flex-wrap:wrap;padding-bottom:5px;margin-bottom:3px;border-bottom:1px solid #b59a70}
+.mgrid-head h3{font:800 clamp(14px,2.1vw,19px)/1.2 'Harbor Ledger Serif','AppleMyungjo','Batang',serif;color:#2c463f;margin:0;white-space:nowrap}
+.mgrid-head small{color:#594a35;white-space:nowrap}
+.mgrid-split .sg-shelf{width:100%;min-width:0}
+.mgrid-split .sg-grid{grid-template-columns:repeat(auto-fill,minmax(min(49px,100%),1fr));gap:4px;margin:4px 0 6px}
+.mgrid-split .sg-slot{position:relative;max-width:74px;min-height:44px;margin-inline:auto;padding:4px}
+.mgrid-split .sg-icon{overflow:hidden}
+.mgrid-qty{position:absolute;z-index:1;bottom:3px;right:5px;color:#fff6df;background:#33291dd9;border-radius:3px;padding:0 3px;font:800 11px/1.25 system-ui,sans-serif}
+.mgrid-pane .mgrid-empty{color:#695a45;font-size:13px;margin:8px 0}
+.mgrid-pane .mgrid-sidebtn{align-self:flex-start;max-width:100%;min-height:36px;white-space:normal;margin:0 0 2px;padding:3px 6px}
+.sg-content .mgrid-oneway{grid-template-columns:minmax(0,1fr)}
+@media(pointer:coarse){.mgrid-pane .mgrid-sidebtn{min-height:44px}}
