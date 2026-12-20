@@ -76,13 +76,38 @@
   const f=Math.min(Math.max(0,h.food||0),Math.max(0,u-s.food)),w=Math.min(Math.max(0,h.water||0),Math.max(0,u*1.2-s.water));
   s.food+=f;s.water+=w;h.food-=f;h.water-=w;
  }
- function at(run,p){
+ // Only the story's named Atlantic crossings retain their directed pacing.
+ const storyRun=run=>run.kind==='atlas'&&['am_west','am_east'].includes(run.id);
+ function routeMeta(run){
   let meta=caches.get(run);
-  if(!meta){const ds=run.points.slice(1).map((q,i)=>distance(run.points[i],q));meta={ds,sum:ds.reduce((u,v)=>u+v,0)};caches.set(run,meta);}
-  let d=meta.sum*p,i=0;
-  while(i<meta.ds.length-1&&d>meta.ds[i])d-=meta.ds[i++];
-  const a=run.points[i],b=run.points[i+1],f=meta.ds[i]?d/meta.ds[i]:0;
-  return [norm(a[0]+dx(a[0],b[0])*f),a[1]+(b[1]-a[1])*f,(360+180/Math.PI*Math.atan2(dx(a[0],b[0]),b[1]-a[1]))%360];
+  if(meta)return meta;
+  const ds=[],head=[],ends=[];let sum=0;
+  for(let i=0;i<run.points.length-1;i++){
+   const a=run.points[i],b=run.points[i+1],lat=(a[1]+b[1])*.5,lo=dx(a[0],b[0])*Math.max(.25,Math.cos(lat*Math.PI/180));
+   ds.push(distance(a,b));head.push((360+180/Math.PI*Math.atan2(lo,b[1]-a[1]))%360);ends.push(sum+=ds[i]);
+  }
+  meta={ds,head,ends,sum};caches.set(run,meta);return meta;
+ }
+ function segment(meta,d){
+  let l=0,r=meta.ends.length-1;while(l<r){const m=(l+r)>>1;if(meta.ends[m]<=d)l=m+1;else r=m;}return l;
+ }
+ function at(run,p){
+  const m=routeMeta(run),d=m.sum*p,i=segment(m,d),a=run.points[i],b=run.points[i+1];
+  const f=p>=1?1:m.ds[i]?clamp((d-(i?m.ends[i-1]:0))/m.ds[i],0,1):0;
+  return [norm(a[0]+dx(a[0],b[0])*f),a[1]+(b[1]-a[1])*f,m.head[i]];
+ }
+ function sailDistance(run,dt,speed,atHeading){
+  const m=routeMeta(run);if(m.sum<1e-9)return {progress:1,spd:0};
+  const start=clamp(run.progress||0,0,1)*m.sum;let d=start,i=segment(m,d),left=dt;
+  while(left>1e-9&&i<m.ends.length){
+   const remain=m.ends[i]-d;if(remain<1e-9){d=m.ends[i++];continue;}
+   const rate=Math.max(0,atHeading?.(m.head[i])??speed)/10;
+   if(!Number.isFinite(rate)||!rate)break;
+   const span=rate*left;
+   if(span<remain){d+=span;break;}
+   d=m.ends[i++];left-=remain/rate;
+  }
+  return {progress:clamp(d/m.sum,0,1),spd:dt>0?(d-start)*10/dt:0};
  }
  function finish(s,a){
   if(a.kind==='atlas'){
@@ -97,14 +122,18 @@
   delete s.oceanRun;delete s.oceanFree;delete s.oceanDayAcc;
   s.spd=0;J().finishOcean(a);
  }
- function tickRun(s,dt){
+ function tickRun(s,dt,speed,atHeading){
   const a=s.oceanRun;
   if(!a)return false;
   if(!Array.isArray(a.points)||a.points.length<2||!Number.isSafeInteger(a.days)||a.days<0||a.kind==='atlas'&&s.auto?.pi!==a.pi){cancel(s);return true;}
   if(s.mut){s.spd=0;return true;}
-  const duration=a.days?clamp(a.days*.37,4.8,25):1.7;
-  a.progress=clamp((a.progress||0)+dt/duration,0,1);
-  const [x,y,h]=at(a,a.progress);s.lon=x;s.lat=y;s.head=h;s.spd=1;J().markVoyageFog?.(x,y);
+  if(storyRun(a)){
+   const duration=a.days?clamp(a.days*.37,4.8,25):1.7;
+   a.progress=clamp((a.progress||0)+dt/duration,0,1);s.spd=1;
+  }else{
+   const moved=sailDistance(a,dt,speed,atHeading);a.progress=moved.progress;s.spd=moved.spd;
+  }
+  const [x,y,h]=at(a,a.progress);s.lon=x;s.lat=y;s.head=h;J().markVoyageFog?.(x,y);
   const target=Math.min(a.days,Math.floor(a.progress*a.days+1e-7));
   while(a.done<target){
    a.done++;hold(s,a.kind==='atlas',(J().voyageUseDay?.()??J().useDay()));J().oceanDay();
@@ -167,11 +196,11 @@
   }
   return true;
  }
- function tick(s,dt,keys,speed,turn){
+ function tick(s,dt,keys,speed,turn,atHeading){
   if(!s||s.inPort!=null)return false;
   if(pending?.s===s)return true;
   if(s.oceanRun&&(keys.up||keys.left||keys.right)){J().stopOceanOrder();return tickFree(s,dt,keys,speed,turn);}
-  if(tickRun(s,dt))return true;
+  if(tickRun(s,dt,speed,atHeading))return true;
   return s.oceanFree?tickFree(s,dt,keys,speed,turn):false;
  }
  function settle(s){

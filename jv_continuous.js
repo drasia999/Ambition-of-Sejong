@@ -168,6 +168,7 @@
     const pos=cross?virtual(transit):cam.free?[x0+cam.fx/IW*(x1-x0),y1-cam.fy/IH*(y1-y0),s.head*Math.PI/180]:[s.lon,s.lat,s.head*Math.PI/180];
     // 같은 해도 배율로 근해·외해·자동 건너기를 이어서 그린다.
     const k=baseScale(w)*clamp(zoom,minZoom(w,h),4), minK=baseScale(w)*minZoom(w,h), overview=!portScene&&k<16;
+    document.body.classList.toggle('chart-overview',overview);
     const blend=portScene?0:clamp((16-k)/Math.max(1,16-minK),0,1);
     const centerLat=pos[1]+(9-pos[1])*blend, detail=1-clamp((23-k)/15,0,1);
     const xy=(lon,lat,raw=false)=>[w/2+((raw?lon:unwrap(lon,pos[0]))-pos[0])*k,h/2+(centerLat-lat)*k];
@@ -221,7 +222,7 @@
     const native=window.JV;
     if(overview){ctx.save();ctx.globalAlpha=1-blend*.89;native?.drawSharedSeaFog?.(ctx,view);ctx.restore();}
     else native?.drawSharedSeaFog?.(ctx,view);
-    lastMarks=overview?[]:window.JVSEAPORTS?.visible(s,view,native?.PORTS||[],{visible:p=>native?.fogVisiblePort?.(p)})||[];
+    lastMarks=window.JVSEAPORTS?.visible(s,view,native?.PORTS||[],{visible:p=>overview?(s.open.includes(p.region)&&native?.knownP?.(p)):native?.fogVisiblePort?.(p)})||[];
     if(!overview)window.JVHAMLET?.paint(ctx,s,xy,w,h);
     function ribbon(pts,color){ctx.beginPath();pts.forEach(([a,b],i)=>{const [x,y]=xy(a,b);ctx[i?'lineTo':'moveTo'](x,y);});ctx.strokeStyle=color;ctx.lineWidth=2;ctx.setLineDash([5,5]);ctx.stroke();ctx.setLineDash([]);}
     const since=performance.now();
@@ -230,6 +231,7 @@
       const point=xy(pos[0],pos[1]);
       lastFrame={center:[w/2,h/2],pos:pos.slice(0,2),scale:k,region:s.sea,overview:true,point,worldSpan:w/k};
       if(cross)ribbon(transit.pts,'#a0653e');else if(s.oceanRun)ribbon(s.oceanRun.points,'#a0653e');
+      ctx.save();for(const {p,x,y} of lastMarks){if(p.i===s.inPort)continue;ctx.fillStyle='#954733';ctx.strokeStyle='#fff0cb';ctx.lineWidth=1.25;ctx.beginPath();ctx.arc(x,y,3.1,0,Math.PI*2);ctx.fill();ctx.stroke();}ctx.restore();
       ctx.save();ctx.translate(...point);ctx.rotate(pos[2]);
       const sh=img('assets/ships/jv_ship_'+s.ship+'_top.webp'),sz=48-30*blend;
       if(sh.ok){const sw=sz*sh.width/sh.height;ctx.drawImage(sh,-sw/2,-sz/2,sw,sz);}
@@ -238,7 +240,7 @@
       if(blend>.1){
         ctx.save();ctx.globalAlpha=Math.min(1,(blend-.1)*2.3);
         ctx.font='600 13px system-ui';ctx.textAlign='center';
-        const title='세계 해도 · ＋ 확대',x=w/2,y=Math.max(64,h*.21),tw=ctx.measureText(title).width;
+        const title='세계 해도 · 항구 점을 누르면 자동 항해',x=w/2,y=Math.max(64,h*.21),tw=ctx.measureText(title).width;
         ctx.fillStyle='#25201ce8';ctx.fillRect(x-tw/2-10,y-16,tw+20,23);ctx.fillStyle='#ffeed1';ctx.fillText(title,x,y);ctx.restore();
       }
       return true;
@@ -271,6 +273,6 @@
     const [cx,cy]=xy(x0,y1);
     return {x:-cx,y:-cy,s:(x1-x0)*k/IW,sy:(y1-y0)*k/IH};
   }
-  function hide(){near.style.display='none';}
+  function hide(){near.style.display='none';document.body.classList.remove('chart-overview');}
   window.JVCONT={paint,minZoom,position,motion,drive,available:()=>available(j().S).map(v=>v.r.id),guide:()=>!!guide,stop,voyage,hide,wetAt:(id,p)=>wet(zones.find(x=>x.id===id),p),marks:()=>lastMarks,status:()=>({frame:lastFrame,cross:transit?.leg.id??null,guide:guide?.id??null,lastPassed,lastCross})};
 })();
