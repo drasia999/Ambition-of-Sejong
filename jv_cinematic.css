@@ -1,0 +1,29 @@
+.jvcine{position:fixed;inset:0;z-index:10000;background:#16130f;color:#fff1d4;display:grid;place-items:center;touch-action:manipulation}
+.jvcine[hidden],.jvcine [hidden]{display:none!important}
+.jvcine-screen{position:relative;width:100%;height:100%;overflow:hidden;display:grid;grid-template-rows:auto 1fr auto;isolation:isolate}
+.jvcine-canvas,.jvcine-field{position:absolute;inset:0;pointer-events:none}
+.jvcine-field{opacity:0;background:linear-gradient(130deg,#343227,#18100c);background-size:cover;transition:opacity .55s}
+.jvcine-field.on{opacity:1;transform:scale(var(--jvcine-zoom,1));animation:jvcine-drift 8s ease-out both}
+.jvcine-screen::after{content:'';position:absolute;z-index:1;inset:0;background:linear-gradient(#0a080bd9,transparent 30%,transparent 48%,#0e0a07f1 90%);pointer-events:none}
+.jvcine-person{position:absolute;z-index:1;right:8%;bottom:16%;width:min(32vw,290px);height:min(58vh,520px);object-fit:contain;object-position:center bottom;filter:drop-shadow(0 7px 10px #120c0abf)}
+.jvcine-person.come{animation:jvcine-appear .40s ease-out both}
+.jvcine-head,.jvcine-foot{z-index:2;position:relative;padding-inline:max(14px,5vw);max-width:100%;box-sizing:border-box}
+.jvcine-head{grid-row:1;display:flex;align-items:start;justify-content:space-between;gap:12px;padding-top:max(12px,env(safe-area-inset-top));text-shadow:0 2px 8px #000}
+.jvcine h2{margin:4px 0;font-size:clamp(20px,4vw,42px);line-height:1.15;color:inherit}
+.jvcine small,.jvcine-count{letter-spacing:.07em;color:#f4d69f}
+.jvcine-foot{grid-row:3;padding-bottom:max(12px,env(safe-area-inset-bottom));max-height:min(58vh,560px);overflow:auto;background:linear-gradient(transparent,#110b08c7 44%)}
+.jvcine-line{max-width:720px;margin:0 0 7px;padding:10px 12px;border-inline-start:2px solid #d5ad61;background:#16100bd9;border-radius:4px;overflow-wrap:anywhere}
+.jvcine-line strong{color:#f4d69f}
+.jvcine-line strong:empty{display:none}
+.jvcine-line p{margin:2px 0;font-size:clamp(15px,2vw,21px);line-height:1.38}
+.jvcine-party{white-space:normal;overflow-wrap:anywhere;font-size:13px;max-width:720px;margin:4px 0;color:#fff0d3}
+.jvcine-actions,.jvcine-actions>div{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.jvcine-actions{justify-content:space-between}
+.jvcine button{background:#24180feb;color:#ffebc1;border:1px solid #b49257;border-radius:5px;padding:5px 10px;min-height:38px;font:inherit;font-size:14px;white-space:nowrap}
+.jvcine button:disabled{opacity:.4}
+.jvcine button:focus-visible{outline:2px solid #ffe3a2;outline-offset:-3px}
+@keyframes jvcine-drift{from{transform:scale(calc(var(--jvcine-zoom,1) + .015))}to{transform:scale(calc(var(--jvcine-zoom,1) + .075))}}
+@keyframes jvcine-appear{from{transform:translateY(6px);opacity:0}to{transform:translateY(0);opacity:1}}
+@media(max-width:580px){.jvcine-person{width:min(58vw,295px);height:49vh;right:5%;bottom:26%}.jvcine-head small{font-size:11px}}
+@media(max-height:420px){.jvcine-person{height:54vh;bottom:18%}.jvcine-head,.jvcine-foot{padding-inline:14px}.jvcine-foot{max-height:56vh}}
+@media(prefers-reduced-motion:reduce){.jvcine-field,.jvcine-field.on,.jvcine-person.come{animation:none;transition:none}}

@@ -80,6 +80,7 @@ function move(i,p,k,tag){
 function writeEnd(i,p,k){
  const v=ensure();
  v.ending=k;v.endedDay=s().day;
+ if(window.JVCINE?.castIds&&!Array.isArray(v.rescueCast))v.rescueCast=window.JVCINE.castIds();
  const o=s();
  o.fameX=(o.fameX||0)+24;
  o.log??=[];
@@ -89,6 +90,7 @@ function writeEnd(i,p,k){
 }
 function finishRescue(i,p,k){
  const v=ensure();v.rescue=k;
+ if(window.JVCINE?.castIds)v.rescueCast=window.JVCINE.castIds();
  return move(i,p,k,null);
 }
 const waitForPort=p=>{j().playBgm?.(j().portMusic?.(p)||s().sea);j().portUI?.('main');};
@@ -142,8 +144,24 @@ function recap(i){
  return rows.length?`<details class="am-epic-ornament am-epic-recap"><summary>지금까지의 항해 기록</summary><ol>${rows.join('')}</ol></details>`:'';
 }
 const instructions=v=>v==null?'':`<p class="am-epic-next">다음: <b>${esc(v.ko)}</b> 항구 · 항해일지에서 다시 볼 수 있어요.</p>`;
+// Keep the story usable when cinematics are absent or declined.
+let cinePending=null;
+function playCine(kind,{opener,onDone,ending,rescue,cast}){
+ if(cinePending)return false;
+ const player=window.JVCINE;if(!player?.play)return false;
+ const token={};cinePending=token;
+ let accepted=false,returned=false,finished=false;
+ const finish=()=>{if(finished||cinePending!==token)return;finished=true;
+  if(returned){cinePending=null;if(accepted)onDone?.();}};
+ try{accepted=player.play(kind,{opener,onDone:finish,ending,rescue,cast})===true;}catch(e){accepted=false;}
+ returned=true;
+ if(!accepted){if(cinePending===token)cinePending=null;return false;}
+ if(finished){cinePending=null;onDone?.();}
+ return true;
+}
+const epilogueButton='<button class="btn main" type="button" data-am-epic-cine>마지막 연출 보기</button>';
 function open(p,opener,memory){
- if(active?.isConnected||isBusy())return;
+ if(active?.isConnected||cinePending||isBusy())return;
  const v=memory?d.scenes[farewell]:scene(),i=idx(),origin=s();if(!v)return;
  if(!memory&&!fresh(i,p,origin))return;
  if(memory&&(p.key!=='sa_east_cove'||!d.endings[q()?.ending]))return;
@@ -160,7 +178,7 @@ function open(p,opener,memory){
   <p class="am-epic-quote"><b>${esc(v.lead)}</b> ${esc(v.line)}</p>${chronicleView(chapter)}
   ${reveal?`<ul class="am-epic-roster ${i===3?'am-epic-roster-full':''}" aria-label="여섯 주인공">${v.show.map(x=>speaker(x,i===3)).join('')}</ul>`:`<ul class="am-epic-roster" aria-label="이번에 만나는 주인공">${v.show.map(x=>speaker(x,true)).join('')}</ul>`}
   ${branch?`<p>${esc(branch[2])}</p><p>${esc(hero()[5])}</p><p class="am-epic-prep">${esc(prep(q()))}</p>`:`<p class="am-epic-prep">${esc(upcoming||prep(q()))}</p><div class="am-epic-actions">${opts.map(([k,label,tag,reply,why,note],n)=>`<div><button type="button" class="btn" data-am-epic-choice="${n}"${why?' disabled':''}>${esc(label)}</button>${why||note?`<small>${esc(why||note)}</small>`:''}</div>`).join('')}</div>`}
-  <button class="btn" data-am-epic-close type="button">${memory?'닫기':'나중에'}</button></article>`;
+  ${branch&&window.JVCINE?.play?epilogueButton:''}<button class="btn" data-am-epic-close type="button">${memory?'닫기':'나중에'}</button></article>`;
  document.body.append(el);box.focus({preventScroll:true});
  let changed=false,destination=null;
  const close=(focus=true)=>{
@@ -169,6 +187,7 @@ function open(p,opener,memory){
   if(focus){if(opener?.isConnected)opener.focus();else document.querySelector('[data-am-epic]')?.focus();}
  };
  el.addEventListener('keydown',e=>{
+  if(cinePending)return;
   if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();return;}
   if(e.key!=='Tab')return;
   const buttons=[...el.querySelectorAll('summary,button:not(:disabled)')];
@@ -176,6 +195,13 @@ function open(p,opener,memory){
   else if(!e.shiftKey&&document.activeElement===buttons.at(-1)){e.preventDefault();buttons[0]?.focus();}
  });
  el.addEventListener('click',e=>{
+  const cine=e.target.closest('[data-am-epic-cine]');
+  if(cine){
+   const v=q();if(!v?.ending||s()!==origin||here()?.i!==p.i)return;
+   playCine('epilogue',{opener:cine,ending:v.ending,rescue:v.rescue,cast:v.rescueCast||[],onDone:()=>{if(cine.isConnected)cine.focus();}});
+   return;
+  }
+  if(cinePending)return;
   if(e.target===el||e.target.closest('[data-am-epic-close]'))return close();
   if(e.target.closest('[data-am-epic-jump]')){
    const b=el.querySelector('[data-am-epic-choice]:not(:disabled)');b?.focus({preventScroll:true});b?.scrollIntoView({block:'center'});return;
@@ -194,14 +220,32 @@ function open(p,opener,memory){
   else next=move(i,p,k,tag);
   changed=true;destination=next;
   box.innerHTML=`<h2 id="am-epic-title">${esc(v.title)}</h2><p>${esc(result)}</p>${after}${instructions(next)}
-   <div class="row">${next?'<button class="btn main" type="button" data-am-epic-route>항로와 보급 보기</button>':''}<button class="btn" type="button" data-am-epic-close>닫기</button></div>`;
+   <div class="row">${next?'<button class="btn main" type="button" data-am-epic-route>항로와 보급 보기</button>':''}${i===farewell&&window.JVCINE?.play?epilogueButton:''}<button class="btn" type="button" data-am-epic-close>닫기</button></div>`;
   box.scrollTop=0;box.querySelector('button')?.focus();
+  // The ending record and award are already saved; this does not write progress.
+  if(i===farewell){
+   const v=q();
+   playCine('epilogue',{opener:null,ending:v?.ending,rescue:v?.rescue,cast:v?.rescueCast||[],onDone:()=>{
+    if(active===el&&el.isConnected&&s()===origin)box.querySelector('button')?.focus();
+   }});
+  }
  });
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest?.('[data-am-epic]'),p=here();
  if(!b||!p||!document.querySelector('#panel.on.port'))return;
- e.stopPropagation();open(p,b,b.dataset.amEpic==='memory');
+ e.stopPropagation();
+ if(cinePending)return;
+ const memory=b.dataset.amEpic==='memory',origin=s(),i=idx(),kind=({2:'evidence',3:'turning',6:'decision'})[i];
+ if(!memory&&kind&&origin?.cinematics?.[kind]!==true&&!isBusy()&&!active?.isConnected&&fresh(i,p,origin)){
+  if(playCine(kind,{opener:b,onDone:()=>{
+   if(s()!==origin)return;
+   (origin.cinematics??={})[kind]=true;
+   j().autosave?.();
+   if(fresh(i,p,origin))open(p,b,false);
+  }}))return;
+ }
+ open(p,b,memory);
 },true);
 window.JVAMERICA_EPIC={render,journal,completed,isActive:()=>!!q()&&!q().ending};
 })();

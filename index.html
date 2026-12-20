@@ -229,6 +229,7 @@ addEventListener('scroll',close,true);addEventListener('resize',close);window.XP
 <style>.card .hbio{list-style:none;padding:0;margin:4px 0}.card .hbiop{font-size:13px;line-height:1.5;margin:4px 0 0;text-align:left}</style>
 <link rel="stylesheet" href="jv_fleet_polish.css">
 <link rel="stylesheet" href="jv_america_epic.css?v=2">
+<link rel="stylesheet" href="jv_cinematic.css?v=2">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -298,7 +299,7 @@ addEventListener('scroll',close,true);addEventListener('resize',close);window.XP
 <button class="btn sm" id="aPort">🏯 항구 관리</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.39.1 · 2026-12-20</div>
+<div id="ver">v0.39.4 · 2026-12-20</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -651,7 +652,13 @@ function portByName(n){return PORTS.find(p=>p.ko===n);}
 function newGame(hid){const h=HEROES.find(x=>x.id===hid);const p=portByName(h.port);const sh=SHIP[h.ship];setTiers(hid);
  S={melFixV:1,v:SAVE_VER,skv:2,fbv:1,hero:hid,day:0,sea:p.region,lon:p.lon,lat:p.lat,head:180,gold:h.gold,crew:crewMax(sh),ship:h.ship,food:supMax(sh),water:supMax(sh),cargo:{},open:TIERS[0].slice(),visited:[p.region],seenPorts:[p.i],inPort:p.i,log:[]};
  const d=p.dock.find(d=>d[0]===p.region);const [lon,lat]=fromGrid(p.region,d[1]+.5,d[2]+.5);S.lon=lon;S.lat=lat;fogNew(p.i);
- startSea();enterPort(p.i,true);setTimeout(()=>{if(!(window.JVSTORY&&JVSTORY.opening(hid)))heroStart(hid);},300);}
+ const state=S;startSea();enterPort(p.i,true);
+ let proceeded=false;
+ const proceed=()=>{if(proceeded||S!==state||scene==='title')return;proceeded=true;if(!window.JVSTORY?.opening(hid))heroStart(hid);};
+ setTimeout(()=>{if(S!==state||scene==='title')return;
+  let accepted=false;try{accepted=window.JVCINE?.play('opening',{onDone:proceed})===true;}catch(e){console.warn('오프닝을 재생하지 못했어요',e);}
+  if(!accepted)proceed();
+ },300);}
 function migrate(o){if(!o||typeof o!=='object')return null;if(!o.v)o.v=1;if(o.v<2){o.crew=(o.crew||1)*4;o.v=2;}if(!o.fleet)o.fleet=[{id:o.ship}];if(!o.open)o.open=START_OPEN.slice();if(!o.seenPorts)o.seenPorts=[];if(!o.skv){const x=m=>{if(m)for(const k in m)m[k]=Math.min(1000,(m[k]||0)*10);};x(o.skill);if(o.cskill)for(const w in o.cskill)x(o.cskill[w]);o.skx={};o.skv=2;}if(!o.fbv){const n=o.navy||{};o.fameBX=(o.fameBX||0)+(n.win||0)*10+(n.lose||0)*2-(n.flee||0)*3+(n.cap||0)*3+(n.sunk||0);o.fbv=1;o._fb=null;}if(!o.melFixV){o.melFixV=1;if(o.cskill&&window.JVTR&&JVTR.melFloor)for(const w in o.cskill){const d=JVTR.compSkill(w).mel-JVTR.compSkill(w,1).mel;if(d>0&&o.cskill[w])o.cskill[w].mel=Math.min(1000,(o.cskill[w].mel||0)+d);}}/* v0.35.18 J 12-20: 무력·백병 — 옛 저장은 전투형 인물 백병 처음값 차이만 한 번 더함 */return o;}
 function save(key){try{crewSync();S.saved=Date.now();localStorage.setItem(key,JSON.stringify(S));return true;}catch(e){toast('저장하지 못했어요 (게임은 계속됩니다)');return false;}}
 function load(key){try{const o=migrate(JSON.parse(localStorage.getItem(key)));if(!o)return false;S=o;amWaiting=null;farWait=null;dayAcc=0;setTiers(S.hero);FS();crewSync();startSea();if(S.inPort!=null)enterPort(S.inPort,true);return true;}catch(e){toast('불러오지 못했어요');return false;}}
@@ -2412,10 +2419,12 @@ window.SFX=SFX;window.JV={drawSharedSeaFog,markVoyageFog,fogVisiblePort:fogPortV
 </script>
 <script src="jv_traits.js?v=3"></script>
 <script src="jv_duel.js?v=26"></script><script src="jv_naval.js?v=45"></script>
-<script src="jv_char.js?v=18"></script><script src="jv_tgain.js?v=12"></script><script src="jv_skill.js?v=9"></script>
-<script src="jv_story.js?v=37"></script><script src="jv_quest.js?v=12"></script><script src="jv_items.js?v=14"></script><script src="jv_flags.js?v=1"></script><script src="jv_find.js?v=210"></script><script src="jv_supply.js?v=5"></script><script src="jv_supply_villages.js?v=1"></script><script src="jv_comp.js?v=28"></script><script src="jv_post.js?v=18"></script>
+<script src="jv_bio_data.js?v=1"></script><script src="jv_bio.js?v=1"></script>
+<script src="jv_char.js?v=19"></script><script src="jv_tgain.js?v=12"></script><script src="jv_skill.js?v=9"></script>
+<script src="jv_story.js?v=37"></script><script src="jv_quest.js?v=12"></script><script src="jv_items.js?v=14"></script><script src="jv_flags.js?v=1"></script><script src="jv_find.js?v=211"></script><script src="jv_supply.js?v=5"></script><script src="jv_supply_villages.js?v=1"></script><script src="jv_comp.js?v=28"></script><script src="jv_post.js?v=18"></script>
 <script src="jv_am_story.js?v=1"></script><script src="jv_am_trade.js?v=1"></script><script src="jv_am_recruits.js?v=1"></script>
-<script src="jv_america_epic_data.js?v=1"></script><script src="jv_america_epic_chapters.js?v=1"></script><script src="jv_america_epic.js?v=2"></script>
+<script src="jv_cinematic_data.js?v=3"></script><script src="jv_cinematic.js?v=4"></script>
+<script src="jv_america_epic_data.js?v=1"></script><script src="jv_america_epic_chapters.js?v=1"></script><script src="jv_america_epic.js?v=3"></script>
 <script src="jv_north_links.js?v=1"></script>
 <script src="jv_world_atlas.js?v=2"></script>
 <script src="jv_seamless_fog.js?v=3"></script><script src="jv_seamless_ports.js?v=1"></script><script src="jv_seamless_gate.js?v=1"></script>

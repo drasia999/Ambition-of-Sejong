@@ -5225,7 +5225,7 @@ function overlayUp(el){if(window.storyOn&&storyOn())return true;if(window.navOn&
 const DTX={hi:'공격 차례예요! 「⬆ 상단」은 가장 세게 베는 공격이에요. 눌러 보세요.',lo:'이번엔 「⬇ 하단」! 약하지만 맞히면 상대가 휘청여서 다음 공격이 약해져요.',mid:'「➡ 중단」을 누르세요. 막혀도 필살 막대가 차요.',sp:'💥 필살 막대가 가득 찼어요! 「💥 필살기」는 막을 수 없어요. 눌러서 끝내세요!',back:'이겼어요! 「← 주막으로」를 눌러 돌아가요.'};
 function duelTx(k,D){if(D.turn!=='p'&&!D.result){const dir={hi:'위로 들렸어요',mid:'허리 높이에 있어요',lo:'아래로 처졌어요'}[k];const hk={hi:'⬆ 상단',mid:'➡ 중단',lo:'⬇ 하단'}[k];return `상대가 공격해요! 아래 「👁 기색」을 보세요. 칼끝이 ${dir}.<br>같은 높이를 막으면 피해가 없어요. 「${hk} 막기」를 누르세요.`;}return DTX[k]||'';}
 let calmT=0;
-function gtick(){if(!guiding()){if(G)G.mode=null;hideG();return;}const s=S(),t=T(),g=t.g;g.seen=g.seen||{};
+function gtick(){if(window.JVCINE?.isPlaying?.()){if(G)G.mode=null;hideG();calmT=Date.now();return;}if(!guiding()){if(G)G.mode=null;hideG();return;}const s=S(),t=T(),g=t.g;g.seen=g.seen||{};
  if(!window.JVCOMP||!J().PORTS)return;if(!G||G.hero!==s.hero)G={hero:s.hero,t0:Date.now(),mode:'wait'};G.steps=build(s.hero);
  // 1대1 안내 (어느 단계든 끼어듦)
  if(window.duelOn&&duelOn()){const D=JVDUEL.D;G.mode='wait';const k=D&&D.tut?JVDUEL.tutWant():null;const el=k&&q$(`#dBtns [data-d="${k}"]`);
@@ -5246,12 +5246,12 @@ function gtick(){if(!guiding()){if(G)G.mode=null;hideG();return;}const s=S(),t=T
  if(el&&G.scrolled!==el){G.scrolled=el;try{el.scrollIntoView({block:'nearest',inline:'nearest'});}catch(e){}}
  G.mode='show';G.el=el;G.noclick=cur.k==='N'&&!G.tabFix;
  hl(el,true);card(cur.who,tx,cur.k==='N'&&!G.tabFix?(cur.btn||'다음 ▶'):'',el);}
-function guard(e){if(!e.isTrusted||!G||!G.mode||!guiding())return;const tg=e.target;if(!(tg instanceof Element))return;if(tg.closest('#tutG,#jvSOS,#jvSOSw'))return;
+function guard(e){if(window.JVCINE?.isPlaying?.()||!e.isTrusted||!G||!G.mode||!guiding())return;const tg=e.target;if(!(tg instanceof Element))return;if(tg.closest('#tutG,#jvSOS,#jvSOSw'))return;
  if(G.mode==='show'){if(G.el&&!G.noclick&&G.el.contains(tg))return;/* J 12-19 멈춤 점검: 반짝이는 곳이 다른 창에 가려져 있으면 막지 않음 */if(G.el){const r=G.el.getBoundingClientRect();const top=r.width?document.elementFromPoint(r.x+r.width/2,r.y+r.height/2):null;if(!G.el.isConnected||!r.width||!top||!G.el.contains(top)&&!top.closest('#tutG'))return;}}
  else if(G.mode==='wait'){if(tg.closest(ALLOW_WAIT)||G.cur?.marketRecovery&&domTab()==='market'&&tg.closest('#panelIn .pbody'))return;}
  e.stopPropagation();e.stopImmediatePropagation();if(e.cancelable)e.preventDefault();}
 ['pointerdown','mousedown','touchstart','pointerup','mouseup','touchend','click','dblclick','contextmenu'].forEach(t=>window.addEventListener(t,guard,{capture:true,passive:false}));
-window.addEventListener('keydown',e=>{if(!e.isTrusted||!G||!G.mode||!guiding())return;if((window.storyOn&&storyOn())||(window.navOn&&navOn()))return;if(G.mode==='wait'&&document.querySelector('#cjoin[style*="flex"],.hstart,#jvsum'))return;e.stopPropagation();e.stopImmediatePropagation();e.preventDefault();},true);
+window.addEventListener('keydown',e=>{if(window.JVCINE?.isPlaying?.()||!e.isTrusted||!G||!G.mode||!guiding())return;if((window.storyOn&&storyOn())||(window.navOn&&navOn()))return;if(G.mode==='wait'&&document.querySelector('#cjoin[style*="flex"],.hstart,#jvsum'))return;e.stopPropagation();e.stopImmediatePropagation();e.preventDefault();},true);
 addEventListener('resize',()=>{if(G&&G.mode==='show'&&G.el){hl(G.el,true);}});
 setInterval(()=>{try{gtick();}catch(e){console.error(e);}},250);
 setInterval(()=>{try{if(G&&G.mode==='show'&&G.el&&G.el.isConnected)hl(G.el,true);}catch(e){}},60);

@@ -21,6 +21,15 @@ const css=`#charw{background:#14202c url(${A0}maps/jv_map_world_oldview.webp) ce
 .chead{display:flex;gap:6px;align-items:center;padding:0 4px 6px;border-bottom:2px solid #8a6a40;flex-wrap:wrap}
 .chead .btn{margin:0}.chead .sp{flex:1}
 .cbody{flex:1;overflow:auto;padding:6px 4px}
+.cbio{min-width:0;margin:0 0 8px;border:1px solid #ba9e6c;border-radius:7px;background:#fcf4de;color:#3e321f}
+.cbio summary{min-width:0;min-height:44px;box-sizing:border-box;cursor:pointer;padding:6px 9px;color:#29433a;overflow-wrap:anywhere}
+.cbio summary:focus-visible{outline:2px solid #365257;outline-offset:-2px;border-radius:6px}
+.cbio .cbio-title{font-weight:800;margin-inline-end:6px}
+.cbio .cbio-hook{font-size:13px;color:#543d24}
+.cbio-content{padding:0 9px 7px;color:#3e321f;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+.cbio-content p{margin:5px 0 8px}
+@media(max-width:400px){.cbio summary{padding:5px 7px}.cbio .cbio-hook{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.cbio[open] .cbio-hook{display:inline}}
+
 .ci{display:inline-block;width:22px;height:22px;vertical-align:-6px;margin-right:4px;background:url(${A0}ui/jv_ui_stat_icons.webp) 0 0/1600% 100% no-repeat}
 #charw .tslot{border:0;border-radius:0;background:url(${A0}ui/jv_ui_trait_slot.webp) center/100% 100% no-repeat;padding:7px 15%;min-height:50px}
 #charw .tslot.u{background-image:url(${A0}ui/jv_ui_trait_slot_legend.webp);padding:8px 16%}
@@ -109,8 +118,21 @@ function tact(tid,kind){const TR=window.JVTR;if(!TR)return;let err='';const cb=s
   const tnm=/^L\d+$/.test(tid)?(JV.S.tlearn[+tid.slice(1)]||{}).t:tid;if(kind==='gv'){err=TR.give(tid,who);if(!err){JV.toast(/^L/.test(tid)?`📖 「${TR.nm(tnm)}」 수련서를 ${hero().ko}의 칸에 끼웠어요. 항해하면 익힘이 쌓여요`:`「${TR.nm(tnm)}」을(를) ${hero().ko}에게 줬어요`);try{sfx('ui_levelup',.7);}catch(x){}}}
   else if(kind==='mv'){err=TR.take(tid,who);if(!err){JV.toast(`「${TR.nm(tnm)}」을(를) 빼서 특성첩에 넣었어요${/^L/.test(tid)?' (익힘은 그대로 남아요)':''}`);try{sfx('ui_page',.6);}catch(x){}}}
   if(err){JV.toast(err);try{sfx('ui_wrong',.6);}catch(x){}return;}try{JV.autosave();}catch(x){}draw();const nb=scr.querySelector('.cbody');if(nb)nb.scrollTop=top;}
+let bioSave=null;
+const expandedBio=new Set();
+function bioHTML(id){
+ if(bioSave!==JV.S){bioSave=JV.S;expandedBio.clear();}
+ const bio=window.JVBIO?.of?.(id);
+ if(!bio)return '';
+ const hook=typeof bio.hook==='string'?bio.hook.trim():'';
+ const paragraphs=(Array.isArray(bio.story)?bio.story:[]).filter(x=>typeof x==='string'&&x.trim());
+ if(!hook&&!paragraphs.length)return '';
+ const text=str=>str.replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[m]);
+ return paragraphs.length?`<details class="cbio"${expandedBio.has(id)?' open':''}><summary><span class="cbio-title">인물 이야기</span>${hook?`<span class="cbio-hook">${text(hook)}</span>`:''}</summary><div class="cbio-content">${paragraphs.map(x=>`<p>${text(x)}</p>`).join('')}</div></details>`:
+  `<section class="cbio"><div class="cbio-content"><b class="cbio-title">인물 이야기</b><span class="cbio-hook">${text(hook)}</span></div></section>`;
+}
 function body(){const S=JV.S,c=hero(),T=window.JV_TRAITS||{},TR=window.JVTR;let h='';
- if(tab==='stat'){h+=`<div class="csec">능력치 <small>1~100 · 빨간 점선 = 전설 평균</small></div>`;
+ if(tab==='stat'){h+=bioHTML(c.isH?'hero':c.id)+`<div class="csec">능력치 <small>1~100 · 빨간 점선 = 전설 평균</small></div>`;
   const avg=[69,60,80,71,66];c.st.forEach((v,i)=>h+=bar(ST[i],STX[i],v,'',avg[i],i));
   if(window.JVITEM){const ib=JVITEM.stB(c.isH?'hero':c.id);if(ib.some(v=>v))h+=`<p style="font-size:13px;margin:2px 0">🎒 장비 보너스: ${ib.map((v,i)=>v?ST[i]+' +'+v:'').filter(Boolean).join(' · ')} <small>(아래 능력치 효과에도 모두 더해져요)</small></p>`;}
   if(window.JVSTAT&&c.isH){const L=JVSTAT.lines();h+=`<div class="csec">⚙ 지금 능력치 효과 <small>장비 포함 · 60이 기준 · 80이면 확실히 느껴져요 ★</small></div><div class="stfx">${L.map((l,i)=>`<div><b>${ST[i]}</b> ${l.join(' · ')}</div>`).join('')}</div>`;}
@@ -168,8 +190,14 @@ scr.addEventListener('keydown',e=>{
  e.stopPropagation();
  if(e.key==='Escape'&&scr.querySelector('.csort details[open]')){
   e.preventDefault();scr.querySelector('.csort details').open=false;scr.querySelector('[data-csort-menu]')?.focus();
+ }else if(e.key==='Escape'){
+  const details=scr.querySelector('.cbio[open]');
+  if(details){e.preventDefault();details.open=false;expandedBio.delete(who);details.querySelector('summary')?.focus();}
  }
 });
+scr.addEventListener('toggle',e=>{if(!e.target.matches?.('details.cbio')||!scr.contains(e.target))return;
+ if(e.target.open)expandedBio.add(who);else expandedBio.delete(who);
+},true);
 scr.addEventListener('click',e=>{const TR=window.JVTR;
  const role=e.target.closest('[data-cpost],[data-cauto]');
  if(role&&window.JVPOST){if(role.disabled)return;
