@@ -1,0 +1,21 @@
+.am-epic-card{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:space-between;align-items:center;border-inline-start:3px solid #a58248}
+.am-epic-card small,.am-epic-card b{display:block}
+.am-epic-card p{margin:.28rem 0}
+.am-epic-overlay.awask{z-index:9870}
+.am-epic-dialog.pcard{display:block;width:min(44rem,calc(100vw - 1.5rem));max-height:calc(100vh - 1.5rem);max-height:calc(100dvh - 1.5rem);overflow:auto;overscroll-behavior:contain;box-sizing:border-box;margin:0;padding:clamp(.65rem,2.5vw,1.25rem);border:2px solid #9d7b44;color:#31261a;background:#f7edda}
+.am-epic-dialog h2{margin:.3rem 0 .6rem}
+.am-epic-dialog p{line-height:1.52;margin:.55rem 0}
+.am-epic-dialog small{display:block}
+.am-epic-art{width:100%;height:clamp(5rem,23dvh,10rem);object-fit:cover;object-position:center 40%;border-radius:.35rem;display:block;margin-bottom:.6rem}
+.am-epic-quote{border-inline-start:3px solid #a4834d;padding-inline-start:.65rem}
+.am-epic-roster{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:.45rem;margin:.7rem 0;padding:0;list-style:none}
+.am-epic-roster-full{grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr))}
+.am-epic-roster li{display:flex;align-items:flex-start;min-width:0;gap:.45rem;padding:.42rem;border:1px solid #bda77e;border-radius:.32rem;background:#fff7e4}
+.am-epic-roster img{width:2.7rem;height:3.35rem;object-fit:cover;object-position:50% 18%;border-radius:.24rem}
+.am-epic-roster li span span{display:block;margin-top:.2rem;font-size:.92em;line-height:1.42}
+.am-epic-roster small,.am-epic-actions small{color:#654724}
+.am-epic-actions{display:grid;gap:.45rem;margin:.7rem 0}
+.am-epic-actions button{display:block;width:100%;min-height:2.75rem;white-space:normal;text-align:start}
+.am-epic-actions small{margin:.2rem .25rem 0}
+.am-epic-prep,.am-epic-next{padding:.4rem .55rem;background:#ede2c9}
+@media (max-height:420px){.am-epic-art{height:4.6rem}}

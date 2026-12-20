@@ -1,0 +1,177 @@
+/* 미국 대륙 이야기. 기존 항로, 저장 불러오기, 인물 영입은 변경하지 않는다. */
+(()=>{
+'use strict';
+const d=window.JVAMERICA_EPIC_DATA;
+const j=()=>window.JV,s=()=>j()?.S,q=()=>s()?.americaEpic;
+const by=k=>j()?.PORTS?.find(x=>x.key===k);
+const here=()=>j()?.PORTS?.[s()?.inPort];
+const idx=()=>q()?.step??0;
+const scene=()=>d.scenes[idx()];
+const proofLabel={pilot:'물길',proof:'증언',supply:'보급',escort:'호위'};
+const climax=d.scenes.length-2,farewell=d.scenes.length-1;
+const current=()=>Array.isArray(s()?.party)?s().party:[];
+const present=id=>current().some(m=>m.id===id&&!m.fl&&!m.home);
+const hero=()=>d.heroes[s()?.hero];
+const esc=v=>String(v??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[k]);
+const points=(v,t)=>v?.records?.filter(r=>r.tag===t).length||0;
+const prep=v=>Object.keys(proofLabel).map(k=>proofLabel[k]+' '+points(v,k)).join(' · ');
+const ownName=()=>hero()?.[0]||'우리 선장';
+const isBusy=()=>!!(window.JVSTORY?.running||window.JVNAV?.B||(window.JVDUEL?.D&&!window.JVDUEL.D.result)||document.querySelector('.awask,#story.on,#duel.on,#navw.on,.wxstory'));
+const raft=k=>'assets/am_carib/jv_bg_am_'+({am_dominica:'dominica',am_boriken:'boriken',am_hispaniola:'hispaniola'}[k]||'meeting')+'.webp';
+const tail=v=>({convoy:'안쪽 물길로 피란선을 데려왔어요. 나루가 마지막 배의 이름을 불렀어요.',parley:'포구의 증언과 보급표를 본 상대 선원들이 두 번째 줄부터 닻을 올렸어요. 시로가 마지막 배를 이끌었어요.',local:'현지 선장들이 좁은 물목을 여러 번 오가며 피란선의 마지막 사람까지 옮겼어요. 큰 배들은 움직이지 않고 작은 배가 들어올 자리를 비워 뒀어요.',battle:'전투가 끝났지만 여섯 선장은 쫓아가지 않았어요. 그레이스가 돌아가는 마지막 배 뒤에서 등불을 들었어요.'})[v?.rescue]||'';
+function ready(p,i){
+ if(p?.key!==d.scenes[i]?.port)return '';
+ const a=window.JVAM?.state?.();
+ if(i===0&&!a?.accessGranted)return '먼저 샘물 만의 여울 표지를 찾아 주거나 현지 장터에서 교환하세요.';
+ if(i===1&&!a?.eastRouteKnown)return '이 포구에서 「귀항길 듣기」를 마치면 붉은 절벽 포구를 오갈 수 있어요.';
+ return '';
+}
+function render(p,tab){
+ const v=q(),want=scene(),i=idx();
+ if(tab!=='main'||!p||!hero())return '';
+ if(v?.ending&&p.key==='sa_east_cove')return `<section class="pcard am-epic-card"><b>⚓ ${d.title} · 완료</b><p>${esc(d.endings[v.ending][0])}</p><button class="btn sm" data-am-epic="memory">마지막 장 다시 보기</button></section>`;
+ if(!want||want.port!==p.key)return '';
+ if(i===0&&!window.JVAM?.state?.()?.started)return '';
+ const why=ready(p,i);
+ return `<section class="pcard am-epic-card"><div><small>아메리카 대서사 · ${i+1}/${d.scenes.length}</small><b>⚓ ${d.title}</b><p>${esc(want.title)}${why?' · '+esc(why):''}</p></div>${why?'':'<button type="button" class="btn sm main" data-am-epic="read">이야기 이어가기</button>'}</section>`;
+}
+function journal(){
+ if(!hero()||q()?.ending||(!q()&&!window.JVAM?.state?.()?.accessGranted))return [];
+ const v=scene(),p=v&&by(v.port);
+ if(!p)return [];
+ const why=ready(p,idx());
+ const a=here(),known=p.i===a?.i||s()?.seenPorts?.includes(p.i)||s()?.fknown?.includes(p.i)||window.JVATLAS?.isKnown?.(p);
+ return [{cat:'story',ico:'⚓',title:d.title,step:`${idx()+1}/${d.scenes.length}`,
+  goal:esc(v.title),go:known?[p.i]:[],state:known&&!why?'go':'need',
+  note:esc(why||p.ko+' 항구에서 이야기를 이어가요.'),act:known?{pi:p.i,tab:'main'}:null}];
+}
+function completed(){return d.endings[q()?.ending]?[d.title+' · '+d.endings[q().ending][0]]:[];}
+function options(i){
+ if(i===climax){
+  const v=q(),pilot=points(v,'pilot'),proof=points(v,'proof'),supply=points(v,'supply'),escort=points(v,'escort');
+  return [
+   ['convoy','나루와 현지 배잡이의 안쪽 물길로 피란선을 빼낸다',null,'',pilot<2?'물길 협력이 2 필요해요. 현지 작은 배의 도움으로 구조할 수도 있어요.':''],
+   ['parley','증언을 읽고 현지 선장들과 봉쇄선을 물린다',null,'',proof<2||supply<1?'증언 2와 보급 1이 필요해요.':''],
+   ['battle','해전으로 봉쇄선을 물리친다',null,'',!window.JVNAV?.start?'해전을 열 수 없어요.':!s()?.crew?'전투하려면 선원이 필요해요.':'',escort>=2?'호위선이 한쪽을 맡아요. 적 1척.':'적 2척. 패배하거나 이탈하면 다른 방법으로 다시 시도할 수 있어요.'],
+   ['local','현지 작은 배에 맡겨 한 척씩 옮긴다',null,'피란선이 멀리 돌아와 우리 배보다 늦게 닿았지만, 마지막 사람까지 무사했어요. 큰 배를 세우고 작은 배가 다닐 자리를 비워 둔 덕분이에요.','','필요한 준비 없음 · 전투 없음']
+  ];
+ }
+ if(i===farewell){
+  const v=q();
+  return Object.entries(d.endings).map(([k,[name,txt,reply]])=>[k,name+' · '+txt,null,reply,
+    k==='inquiry'&&points(v,'proof')<2?'증언 협력 2 필요':k==='chart'&&points(v,'pilot')<2?'물길 협력 2 필요':'']);
+ }
+ const v=d.scenes[i],out=[...v.options];
+ if(v.own){const me=hero();out.unshift(['lead_'+s().hero,me[3],me[4],ownName()+'의 방식으로 연합에 힘을 보탰어요.']);}
+ if(v.allies)for(const [id,[name,txt,tag]] of Object.entries(d.allies))if(present(id))out.push(['ally_'+id,txt,tag,name+'의 도움으로 준비를 끝냈어요.']);
+ return out;
+}
+function fresh(i,p,origin){
+ return s()===origin&&idx()===i&&!q()?.ending&&here()?.i===p.i&&scene()?.port===p.key&&!ready(p,i);
+}
+function ensure(){return s().americaEpic??={step:0,records:[],hero:s().hero};}
+function move(i,p,k,tag){
+ const v=ensure();
+ v.records.push({id:k,tag:tag||null,port:p.i,day:s().day});
+ v.step=i+1;
+ j().autosave?.();
+ return scene()&&by(scene().port);
+}
+function writeEnd(i,p,k){
+ const v=ensure();
+ v.ending=k;v.endedDay=s().day;
+ const o=s();
+ o.fameX=(o.fameX||0)+24;
+ o.log??=[];
+ const name=d.title+' · '+d.endings[k][0];if(!o.log.includes(name))o.log.push(name);
+ move(i,p,k,null);
+ return '탐험 명성 +24 · 완료 기록은 항해일지에서 확인할 수 있어요.';
+}
+function finishRescue(i,p,k){
+ const v=ensure();v.rescue=k;
+ return move(i,p,k,null);
+}
+const waitForPort=p=>{j().playBgm?.(j().portMusic?.(p)||s().sea);j().portUI?.('main');};
+let active=null,fightPending=null;
+function battle(i,p,origin){
+ if(fightPending||!fresh(i,p,origin))return;
+ const cover=points(q(),'escort')>=2;
+ const foes=[{id:'carrack',crew:64,capt:'봉쇄선장 바르가',gunSk:410,melSk:390}];
+ if(!cover)foes.push({id:'galley',crew:44,capt:'봉쇄 호위선장',gunSk:360,melSk:330});
+ const token={origin,p};fightPending=token;
+ try{window.JVNAV.start({foes:j().softFoes?.(foes)||foes,first:'p',title:'얕은암초의 결전 · 여섯 깃발',bgm:'battle_boss',
+   onDone:(res)=>{
+    if(fightPending!==token)return;fightPending=null;
+    if(!fresh(i,p,origin))return;
+    if(res==='win'){
+     const next=finishRescue(i,p,'battle');
+     waitForPort(p);j().toast?.('피란선을 구했어요. '+(next?.ko||'사구 만')+'에서 마지막 회의를 열어요.',4500);
+    }else{waitForPort(p);j().toast?.('봉쇄선을 넘지 못했어요. 다시 도전하거나 전투 없이 피란선을 옮길 수 있어요.',4500);}
+   }});
+ }catch(e){fightPending=null;waitForPort(p);j().toast?.('해전을 열 수 없어요. 다른 구조 방법을 고를 수 있어요.');console.error(e);}
+}
+function speaker(id,full){
+ const c=d.heroes[id],mine=s()?.hero===id;
+ return `<li><img src="assets/portraits/jv_pt_${id}.webp" alt="" loading="eager" decoding="async"><span><b>${esc(c[0])}${mine?' · 나':''}</b><small>${esc(c[1])}</small>${full?`<span>${esc(c[2])}</span>`:''}</span></li>`;
+}
+const instructions=v=>v==null?'':`<p class="am-epic-next">다음: <b>${esc(v.ko)}</b> 항구 · 항해일지에서 다시 볼 수 있어요.</p>`;
+function open(p,opener,memory){
+ if(active?.isConnected||isBusy())return;
+ const v=memory?d.scenes[farewell]:scene(),i=idx(),origin=s();if(!v)return;
+ if(!memory&&!fresh(i,p,origin))return;
+ if(memory&&(p.key!=='sa_east_cove'||!d.endings[q()?.ending]))return;
+ const el=document.createElement('div'),box=document.createElement('section');
+ el.className='awask am-epic-overlay';el.append(box);active=el;
+ box.className='pcard am-epic-dialog';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');
+ box.setAttribute('aria-labelledby','am-epic-title');box.tabIndex=-1;
+ const branch=memory?d.endings[q().ending]:null,opts=memory?[]:options(i);
+ const reveal=i===3||i===climax||i===farewell||memory;
+ const upcoming=i===4?'북쪽 회의에서 정한 역할을 바꾸지 않고 구조를 준비해요.':'';
+ box.innerHTML=`<article><img class="am-epic-art" src="${raft(v.port)}" alt="" decoding="async"><header><small>${d.title} · ${memory?'완료':(i+1)+'/'+d.scenes.length}</small>
+  <h2 id="am-epic-title">${esc(branch?.[0]||v.title)}</h2></header>
+  <p>${esc(v.brief)}</p>${(i===farewell||memory)&&tail(q())?`<p>${esc(tail(q()))}</p>`:''}
+  <p class="am-epic-quote"><b>${esc(v.lead)}</b> ${esc(v.line)}</p>
+  ${reveal?`<ul class="am-epic-roster ${i===3?'am-epic-roster-full':''}" aria-label="여섯 주인공">${v.show.map(x=>speaker(x,i===3)).join('')}</ul>`:`<ul class="am-epic-roster" aria-label="이번에 만나는 주인공">${v.show.map(x=>speaker(x,true)).join('')}</ul>`}
+  ${branch?`<p>${esc(branch[2])}</p><p>${esc(hero()[5])}</p><p class="am-epic-prep">${esc(prep(q()))}</p>`:`<p class="am-epic-prep">${esc(upcoming||prep(q()))}</p><div class="am-epic-actions">${opts.map(([k,label,tag,reply,why,note],n)=>`<div><button type="button" class="btn" data-am-epic-choice="${n}"${why?' disabled':''}>${esc(label)}</button>${why||note?`<small>${esc(why||note)}</small>`:''}</div>`).join('')}</div>`}
+  <button class="btn" data-am-epic-close type="button">${memory?'닫기':'나중에'}</button></article>`;
+ document.body.append(el);box.focus({preventScroll:true});
+ let changed=false,destination=null;
+ const close=(focus=true)=>{
+  if(active===el)active=null;el.remove();
+  if(changed&&s()===origin&&here()?.i===p.i)j().portUI?.('main');
+  if(focus){if(opener?.isConnected)opener.focus();else document.querySelector('[data-am-epic]')?.focus();}
+ };
+ el.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();return;}
+  if(e.key!=='Tab')return;
+  const buttons=[...el.querySelectorAll('button:not(:disabled)')];
+  if(e.shiftKey&&(document.activeElement===buttons[0]||document.activeElement===box)){e.preventDefault();buttons.at(-1)?.focus();}
+  else if(!e.shiftKey&&document.activeElement===buttons.at(-1)){e.preventDefault();buttons[0]?.focus();}
+ });
+ el.addEventListener('click',e=>{
+  if(e.target===el||e.target.closest('[data-am-epic-close]'))return close();
+  if(e.target.closest('[data-am-epic-route]')&&changed&&destination&&s()===origin&&here()?.i===p.i){
+   close(false);j().awAsk?.(destination);return;
+  }
+  const b=e.target.closest('[data-am-epic-choice]');if(!b||!fresh(i,p,origin)||changed)return;
+  const choice=opts[Number(b.dataset.amEpicChoice)];
+  if(!choice||choice[4]||!options(i).some(x=>x[0]===choice[0]&&!x[4]))return;
+  const [k,label,tag,reply]=choice;
+  if(i===climax&&k==='battle'){close(false);return battle(i,p,origin);}
+  let next,result=reply,after='';
+  if(i===farewell){result=writeEnd(i,p,k);after=`<p>${esc(reply)}</p><p>${esc(hero()[5])}</p>`;j().sfx?.('jingle_legend',.72);}
+  else if(i===climax){next=finishRescue(i,p,k);result=reply||tail(q());}
+  else next=move(i,p,k,tag);
+  changed=true;destination=next;
+  box.innerHTML=`<h2 id="am-epic-title">${esc(v.title)}</h2><p>${esc(result)}</p>${after}${instructions(next)}
+   <div class="row">${next?'<button class="btn main" type="button" data-am-epic-route>항로와 보급 보기</button>':''}<button class="btn" type="button" data-am-epic-close>닫기</button></div>`;
+  box.scrollTop=0;box.querySelector('button')?.focus();
+ });
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest?.('[data-am-epic]'),p=here();
+ if(!b||!p||!document.querySelector('#panel.on.port'))return;
+ e.stopPropagation();open(p,b,b.dataset.amEpic==='memory');
+},true);
+window.JVAMERICA_EPIC={render,journal,completed,isActive:()=>!!q()&&!q().ending};
+})();
