@@ -104,7 +104,7 @@
   if(s.mut){s.spd=0;return true;}
   const duration=a.days?clamp(a.days*.37,4.8,25):1.7;
   a.progress=clamp((a.progress||0)+dt/duration,0,1);
-  const [x,y,h]=at(a,a.progress);s.lon=x;s.lat=y;s.head=h;s.spd=1;
+  const [x,y,h]=at(a,a.progress);s.lon=x;s.lat=y;s.head=h;s.spd=1;J().markVoyageFog?.(x,y);
   const target=Math.min(a.days,Math.floor(a.progress*a.days+1e-7));
   while(a.done<target){
    a.done++;hold(s,a.kind==='atlas',J().useDay());J().oceanDay();
@@ -115,7 +115,7 @@
  }
  function enterFree(s,lon,lat){
   if(!nav())return false;
-  const p=[norm(lon),lat];if(!nav().water(...p)||J().lockedCoast(p))return false;
+  const p=[norm(lon),lat],locked=J().lockedCoastRegion?.(p)||J().investmentSeaGate?.(p);if(locked){J().warnSeaGate?.(locked);return false;}if(!nav().water(...p))return false;
   J().clearOceanPath();s.oceanFree=true;s.lon=p[0];s.lat=p[1];s.oceanDayAcc??=0;s.oceanTurn=s.head;J().autosave();return true;
  }
  function setTarget(s,lon,lat){
@@ -145,13 +145,16 @@
   const h=s.head*Math.PI/180,v=Math.max(0,speed)*dt/10;
   const q=[norm(s.lon+v*Math.sin(h)/Math.max(.25,Math.cos(s.lat*Math.PI/180))),clamp(s.lat+v*Math.cos(h),-78,83)];
   const wet=nav()?.waterLine([s.lon,s.lat],q);
-  const known=J().openCoast(q);
-  if(wet===false&&!known||J().lockedCoast(q)){
+  const known=J().openCoast(q),locked=J().lockedCoastRegion?.(q)||J().investmentSeaGate?.(q);
+  if(locked||wet===false&&!known){
    s.oceanTurn=null;delete s.oceanTarget;
-   if(Date.now()-lang>2250){lang=Date.now();J().toast(J().lockedCoast(q)?'아직 해금되지 않은 해역이에요.':'뭍 앞이에요. 물길로 돌아가세요.',2000);}
+   if(locked)J().warnSeaGate?.(locked);
+   else if(Date.now()-lang>2250){lang=Date.now();J().toast('뭍 앞이에요. 물길로 돌아가세요.',2000);}
    return true;
   }
   if(wet==null&&!known)return true;
+  const next=J().projectedSeaGate?.(q);
+  if(next&&!known)J().warnSeaGate?.(next);
   s.lon=q[0];s.lat=q[1];s.spd=speed;
   if(known&&distance(q,[known.cx,known.cy])>.005){
    const autoGoal=!!s.oceanTarget?.length;

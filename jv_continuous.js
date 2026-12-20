@@ -16,7 +16,7 @@
   document.head.append(css);
   const near=document.createElement('div');near.id='cont-near';document.body.append(near);
   const stamp=document.createElement('div');stamp.id='cont-trip';stamp.className='hbox';document.body.append(stamp);
-  let transit=null,guide=null,lastFrame=null,lastUI='',lastAt=0,lastCross=null,lastPassed=null;
+  let transit=null,guide=null,lastFrame=null,lastMarks=[],lastUI='',lastAt=0,lastCross=null,lastPassed=null;
   const art=new Map(),soft=new WeakMap();
   function softEdges(im){
     if(!im.ok)return im;
@@ -206,11 +206,16 @@
       if(!cross){draw(chartArt('assets/continuous/'+z.id+'.webp',keep),z.bbox);if(z.ids.includes(s.sea))preload(z);}
     }
     trimArt(keep);
+    const view={pos:pos.slice(0,2),scale:k,width:w,height:h};
+    const native=window.JV;
+    native?.drawSharedSeaFog?.(ctx,view);
+    lastMarks=window.JVSEAPORTS?.visible(s,view,native?.PORTS||[],{visible:p=>native?.fogVisiblePort?.(p)})||[];
     function ribbon(pts,color){ctx.beginPath();pts.forEach(([a,b],i)=>{const [x,y]=xy(a,b);ctx[i?'lineTo':'moveTo'](x,y);});ctx.strokeStyle=color;ctx.lineWidth=2;ctx.setLineDash([5,5]);ctx.stroke();ctx.setLineDash([]);}
     const since=performance.now();
     if(cross||physical){
       near.style.display='none';lastFrame={center:[w/2,h/2],pos:pos.slice(0,2),scale:k,region:s.sea};
       if(cross)ribbon(transit.pts,'#a0653e');else if(s.oceanRun)ribbon(s.oceanRun.points,'#a0653e');else if(s.oceanTarget?.length)ribbon([[s.lon,s.lat],...s.oceanTarget],'#a0653e');
+      window.JVSEAPORTS?.paint(ctx,lastMarks,{width:w,height:h});
       ctx.save();ctx.translate(w/2,h/2);ctx.rotate(pos[2]);const sh=img('assets/ships/jv_ship_'+s.ship+'_top.webp');
       if(sh.ok){const f=53*sh.width/sh.height;ctx.shadowColor='#231b16';ctx.shadowBlur=5;ctx.drawImage(sh,-f/2,-26,f,53);}
       ctx.restore();return true;
@@ -235,5 +240,5 @@
     return {x:-cx,y:-cy,s:(x1-x0)*k/IW,sy:(y1-y0)*k/IH};
   }
   function hide(){near.style.display='none';}
-  window.JVCONT={paint,position,motion,drive,available:()=>available(j().S).map(v=>v.r.id),guide:()=>!!guide,stop,voyage,hide,wetAt:(id,p)=>wet(zones.find(x=>x.id===id),p),status:()=>({frame:lastFrame,cross:transit?.leg.id??null,guide:guide?.id??null,lastPassed,lastCross})};
+  window.JVCONT={paint,position,motion,drive,available:()=>available(j().S).map(v=>v.r.id),guide:()=>!!guide,stop,voyage,hide,wetAt:(id,p)=>wet(zones.find(x=>x.id===id),p),marks:()=>lastMarks,status:()=>({frame:lastFrame,cross:transit?.leg.id??null,guide:guide?.id??null,lastPassed,lastCross})};
 })();
