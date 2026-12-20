@@ -110,6 +110,10 @@ function ui(){if(scr)return;scr=document.createElement('div');scr.id='navw';scr.
 #navw{padding:0;background:#0d2433;z-index:40}#navw canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 body:has(#navw.quick-sea.on) #toast{z-index:39!important;pointer-events:none!important}
 #navw.quick-sea{background:transparent}#navw.quick-sea canvas,#navw.quick-sea .ntop,#navw.quick-sea .nlog,#navw.quick-sea .nbar{display:none}
+#navw .nlegend{position:absolute;z-index:6;top:max(75px,13%);right:max(8px,env(safe-area-inset-right));display:grid;gap:3px;justify-items:end;background:#142236ec;border:1px solid #d9b969;border-radius:8px;padding:5px;color:#fff4dc;font-size:12px}
+#navw .nlegend small{white-space:nowrap}#navw .nlegend button{margin:0;min-height:36px;white-space:nowrap}
+#navw .nlegend[hidden],#navw.quick-sea .nlegend{display:none}
+@media(max-height:420px){#navw .nlegend{top:max(66px,15%);padding:3px}#navw .nlegend button{min-height:34px;font-size:12px}}
 #navw .ntop{position:absolute;left:8px;right:8px;top:6px;display:flex;gap:6px;align-items:center;pointer-events:none;color:#fff4dc;font-size:14px;text-shadow:0 1px 2px #000}
 #navw .ntop b{font-size:16px}#navw .ntop .sp{flex:1}#navw .ntop button{pointer-events:auto}
 #navw .ntop{z-index:6;min-width:0}#navw .ntop b,#navw .ntop button{flex-shrink:0}#navw #nTurn{min-width:0}
@@ -128,10 +132,10 @@ body:has(#navw.quick-sea.on) #toast{z-index:39!important;pointer-events:none!imp
 #navw .npop{position:absolute;inset:0;background:#0009;display:flex;align-items:center;justify-content:center;z-index:5}
 #navw .npop .pcard{max-width:520px;width:92%;max-height:90%;overflow:auto}
 @media (max-height:420px){#navw .nbtns{flex-wrap:wrap;max-width:73%;gap:2px}#navw .ntop{font-size:11px;gap:4px}#navw .ntop b{font-size:13px}#navw .nbtns .btn{min-height:34px;padding:1px 6px;font-size:12px;white-space:nowrap}#navw .ninfo{font-size:11px;line-height:1.25;max-height:44px}#navw .ninfo b{font-size:12px}}
-</style><canvas></canvas><div class="ntop"><b>⚔ 해전</b><span id="nTurn"></span><span class="sp"></span><button id="nAutoOff" class="btn sm" data-n="auto" type="button" hidden>⏸ 자동전투 끄기</button><button id="nSkip" class="btn sm" data-n="skip" type="button" title="전력을 비교하고 결과만 봐요" hidden>⏩ 해전 스킵</button><button id="nRules" class="btn sm" data-n="rules" type="button">규칙</button></div><div class="nlog" id="nLog"></div><div class="nbar"><div class="ninfo" id="nInfo"></div><div class="nbtns" id="nBtns"></div></div><div id="nPop"></div>`;
+</style><canvas></canvas><div class="ntop"><b>⚔ 해전</b><span id="nTurn"></span><span class="sp"></span><button id="nAutoOff" class="btn sm" data-n="auto" type="button" hidden>⏸ 자동전투 끄기</button><button id="nSkip" class="btn sm" data-n="skip" type="button" title="전력을 비교하고 결과만 봐요" hidden>⏩ 해전 스킵</button><button id="nRules" class="btn sm" data-n="rules" type="button">규칙</button></div><aside class="nlegend" id="nLegend" aria-label="함대 전설 기술" hidden><div id="nLegendGauge"></div><button class="btn sm" data-n="lsk" id="nLegendBtn" type="button">⭐ 전설 기술</button></aside><div class="nlog" id="nLog"></div><div class="nbar"><div class="ninfo" id="nInfo"></div><div class="nbtns" id="nBtns"></div></div><div id="nPop"></div>`;
  document.body.appendChild(scr);cv=scr.querySelector('canvas');cx=cv.getContext('2d');
  cv.addEventListener('pointerdown',onTap);scr.addEventListener('click',onBtn);
- scr.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const cancel=scr.querySelector('#nPop [data-n="popx"], #nPop [data-tac="no"], #nPop [data-skp="no"]');if(cancel){e.preventDefault();e.stopPropagation();cancel.click();}});
+ scr.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(B?.lskSelect){e.preventDefault();e.stopPropagation();legendCancel();return;}const cancel=scr.querySelector('#nPop [data-n="popx"], #nPop [data-tac="no"], #nPop [data-skp="no"]');if(cancel){e.preventDefault();e.stopPropagation();cancel.click();}});
  addEventListener('resize',()=>{if(B)layout();});}
 function log(m){const e=document.getElementById('nLog');if(e){e.innerHTML=m;e.style.display=m?'':'none';}}
 function wndOf(sh){if(sh.c0==null)return 0;const h=sh.healed||0;return Math.max(0,Math.round(.2*Math.max(0,sh.c0+(sh.addC||0)-sh.crew+h))-h);}
@@ -142,6 +146,7 @@ function info(){const sh=B.sel;const e=document.getElementById('nInfo');if(!e)re
  document.getElementById('nAutoOff').hidden=!B.auto||!playing;
  const overlay=!!document.querySelector('#navw #nPop .npop');
  document.getElementById('nRules').hidden=!playing||overlay;skipButton(overlay);
+ drawLegend();tryLegend();
  if(!sh){e.innerHTML=`<b>배를 고르세요</b><br><small>파란 고리: 우리 배 · 빨간 고리: 적 · 적 함대를 모두 물리치면 승리</small>`;return btns();}
  const arcTxt=allArc(sh)?'사방':'옆구리(이물 조금)';
  e.innerHTML=`<b>${sh.side==='p'?'🔵':'🔴'} ${sh.ko}</b>${sh.capt?` · ${sh.capt}`:''}<br>🛠 내구 ${Math.ceil(sh.hp)}/${sh.hpMax} · 👥 선원 ${sh.crew}/${sh.crewMax}명 · 🩹 부상병 ${wndOf(sh)}명<br>화포 ${sh.guns} · 사거리 ${rangeOf(sh)}칸(${arcTxt})${sh.side==='p'?` · 이동 ${sh.mp}칸 남음 · ${AMK[sh.ammo]||''}`:''}<br><small>${PATK[wpOf(sh).p]||''}${trOf(sh).ko?` · ✦ ${trOf(sh).ko}(${trOf(sh).d})`:''}${sh.smokeT>=B.turn?' · 🌫 연막':''}${sh.shieldT>=B.turn?' · 🛡 방패':''}${sh.fire?' · 🔥 불':''}</small>`;btns();}
@@ -152,12 +157,10 @@ function weaponWhy(sh,k){const w=WD[k],l=wLeft(sh,k);if(!wReady(sh,k))return l==
   if(k==='raid'&&near.length)return '우리보다 선원이 적은 배에만 쓸 수 있어요';
   if(k==='ram'&&near.length)return '끼어들 빈칸이 없어 부딪힐 수 없어요';
   return `닿는 적이 없어요 (${w.r[0]===w.r[1]?w.r[0]:w.r.join('~')}칸${w.bow?', 뱃머리 앞':''})`;}return '';}
-function btns(){const b=document.getElementById('nBtns');if(!b)return;const sh=B.sel;const my=B.phase==='p'&&!busy&&!B.apRun&&!B.auto&&!B.over;let h='';
+function btns(){const b=document.getElementById('nBtns');if(!b)return;const sh=B.sel;const my=B.phase==='p'&&!busy&&!B.apRun&&!B.auto&&!B.over&&!B.lskSelect;let h='';
  if(sh&&sh.side==='p'&&my&&!sh.acted){const bd=ships('e').some(e=>hdist(sh,e)===1),edge=onEdge(sh),rot=sh.mp<1&&!((sh.s.turn>=7||trOf(sh).freeTurn)&&!sh.turned)?'남은 이동 칸이 없어 돌 수 없어요':'',boardWhy=bd?'':'적 배 옆 1칸까지 다가가세요';
   const fireWhy=ships('e').some(e=>canFire(sh,e))?'':ships('e').some(e=>hdist(sh,e)<=rangeOf(sh)&&(sh.guns>0||hdist(sh,e)===1))?'배를 돌려 적을 포가 닿는 방향에 두세요':`적이 사거리 ${sh.guns>0?rangeOf(sh):1}칸 밖에 있어요`;
   h+=`<button class="btn sm${rot?' dis':''}" data-n="rotL" aria-label="왼쪽으로 돌기"${blocked(rot,'왼쪽으로 돌기')}>⟲</button><button class="btn sm${rot?' dis':''}" data-n="rotR" aria-label="오른쪽으로 돌기"${blocked(rot,'오른쪽으로 돌기')}>⟳</button><button class="btn sm" data-n="ammo" title="포탄 바꾸기">${WIC(sh.ammo)?WIC(sh.ammo)+(AMK[sh.ammo]||'').replace(/^\S+ /,''):(AMK[sh.ammo]||'⚫ 철환')}</button><button class="btn sm${fireWhy?' dis':B.aim==='G:fire'?' main':''}" data-n="gun"${blocked(fireWhy,'포격할 적 배를 고르세요')}>포격</button><button class="btn sm${bd?' main':' dis'}" data-n="board"${blocked(boardWhy)}>🪝 갈고리</button>${wList(sh).map(k=>{const W=WD[k],why=weaponWhy(sh,k),l=wLeft(sh,k);return `<button class="btn sm${why?' dis':B.aim===k?' main':''}" data-n="wpn" data-w="${k}"${blocked(why,W.d)}>${WIC(k)||W.ic} ${W.ko}${l?` (${l})`:''}</button>`;}).join('')}<button class="btn sm" data-n="repair">🔧 수리</button>${edge?'<button class="btn sm" data-n="flee" title="선택한 배만 빠져나가요">⛵ 이 배 이탈</button>':''}<button class="btn sm" data-n="wait">대기</button>`;}
- const legs=lskList();
- if(my&&legs.length)h+=`<button class="btn sm${legs.some(id=>!lskOk(id))?' main':''}" data-n="lsk">⭐ 전설 기술${legs.some(id=>!FOC_SUP.has(id))?fcBar():''}</button>`;
  if(my)h+=fleeBtn()+`<button class="btn sm main" data-n="end">턴 끝 ▶</button><button class="btn sm" data-n="auto">🤖 자동전투 전술</button>`;
  if(!B.over&&!B.auto&&(my||B.melAuto))h+=`<button class="btn sm${B.melAuto?' main':''}" data-n="melAuto">${B.melAuto?'⏸ 백병 자동 끄기':'🤖 백병 자동 켜기'}</button>`;
  b.innerHTML=h;const _h=b.parentNode.offsetHeight;if(_h!==btns._h){btns._h=_h;layout();}}
@@ -179,9 +182,9 @@ async function fleeAll(){const f=fleeInfo();if(!f)return;if(!f.near)return toast
  sfx('ui_wrong',.6);log(`💢 도주 실패 (성공률 ${Math.round(f.p*100)}%) — 적이 길을 막았어요. 다음 턴에 다시 시도할 수 있어요`);info();}
 function onEdge(sh){const c=sh.q+(sh.r-(sh.r&1))/2;return sh.r===0||sh.r===ROWS-1||c===0||c===COLS-1;}
 // ---------- 입력 ----------
-async function onTap(ev){if(!B||busy||B.apRun||B.auto||B.board||B.phase!=='p'||B.over)return;const b=cv.getBoundingClientRect();const x=(ev.clientX-b.left)*devicePixelRatio,y=(ev.clientY-b.top)*devicePixelRatio;const h=pxToHex(x,y);if(!inMap(h.q,h.r))return;
+async function onTap(ev){if(!B||busy||B.apRun||B.board||B.phase!=='p'||B.over||(B.auto&&B.lskSelect!=='target')||(B.lskSelect&&B.lskSelect!=='target'))return;const b=cv.getBoundingClientRect();const x=(ev.clientX-b.left)*devicePixelRatio,y=(ev.clientY-b.top)*devicePixelRatio;const h=pxToHex(x,y);if(!inMap(h.q,h.r))return;
  const o=shipAt(h.q,h.r);const sel=B.sel;
- if(B.aim&&B.aim.startsWith('L:')){const id=B.aim.slice(2);B.aim=null;if(o&&lskTargets(id).includes(o)){await lskUse(id,o);return;}info();return;}
+ if(B.lskSelect==='target'&&B.aim?.startsWith('L:')){const id=B.aim.slice(2);if(o&&lskTargets(id).includes(o)){await legendCast(id,o);return;}toast('주황색으로 표시된 적 배를 누르거나 대상 선택을 취소하세요');return;}
  if(B.aim==='G:fire'){B.aim=null;if(o&&sel&&sel.side==='p'&&!sel.acted&&canFire(sel,o)){await fire(sel,o);done(sel);return;}info();return;}
  if(B.aim&&sel&&sel.side==='p'&&!sel.acted){const w=B.aim;B.aim=null;if(o&&wTargets(sel,w).includes(o)){await useW(sel,w,o);if(alive(sel))done(sel);else{info();checkEnd();}return;}info();if(!o||o.side==='e')return;}
  if(o&&o.side==='p'){B.sel=o;B.reach=o.acted?null:reach(o);sfx('ui_click',.4);info();return;}
@@ -189,15 +192,15 @@ async function onTap(ev){if(!B||busy||B.apRun||B.auto||B.board||B.phase!=='p'||B
  if(sel&&sel.side==='p'&&!sel.acted&&B.reach){const t=B.reach[key(h.q,h.r)];if(t&&t.path.length){await moveAlong(sel,t.path);sel.mp-=t.c;B.reach=reach(sel);info();}}}
 async function onBtn(ev){const t=ev.target.closest('[data-n]');if(!t||!B)return;const k=t.dataset.n;
  if(B.over){if(!B.result)return;if(k==='finish')finish();else prizeClick(t,k);return;}
- if(k==='rules'){pop(`<b>⚔ 해전 규칙</b><div style="font-size:13px;line-height:1.5">${RULES}</div><div class="row" style="justify-content:center"><button class="btn main" data-n="popx">닫기</button></div>`);return;}
- if(k==='popx'){pop('');return;}
+ if(k==='rules'){if(B.lskSelect)return;pop(`<b>⚔ 해전 규칙</b><div style="font-size:13px;line-height:1.5">${RULES}</div><div class="row" style="justify-content:center"><button class="btn main" data-n="popx">닫기</button></div>`);return;}
+ if(k==='popx'){if(B.lskSelect==='list')legendCancel();else{pop('');tryLegend();}return;}
  // v0.35.14: 자동 끄기는 언제든 받음(진행 중인 한 동작만 끝나고 멈춤, 남은 자동 명령은 실행 안 함)
  if(k==='melAuto'){B.melAuto=!B.melAuto;log(B.melAuto?'🤖 백병 자동을 켰어요. 붙으면 1대1 여부를 알아서 정하고 1대1도 자동으로 싸워요':'⏸ 백병 자동을 껐어요. 다음 백병부터 직접 골라요');info();return;}
  if(k==='auto'&&B.auto){B.auto=false;B.autoOffT=B.turn;log('⏸ 자동 전투를 껐어요. 지금 하던 동작이 끝나면 직접 명령할 수 있어요');info();return;}
- if(busy||B.apRun||B.auto||B.phase!=='p')return;const sh=B.sel;
+ if(k==='lsk'){if(B.lskSelect){if(B.lskSelect!=='casting')legendCancel();}else{B.lskSelect='queued';drawLegend();tryLegend();}return;}
+ if(k==='lskuse'){if(B.lskSelect!=='list'||busy||B.apRun||B.phase!=='p')return;const id=t.dataset.k,T0=LT()[id],why=lskOk(id);if(why||!T0)return;if(T0.tg){pop('');B.lskSelect='target';B.aim='L:'+id;toast(`${T0.ic} ${T0.ko} — 주황 점선 적을 누르세요`);info();return;}await legendCast(id);return;}
+ if(busy||B.apRun||B.auto||B.lskSelect||B.phase!=='p')return;const sh=B.sel;
  if(t.dataset.why)return toast(t.dataset.why);
- if(k==='lsk'){lskPop();return;}
- if(k==='lskuse'){const id=t.dataset.k,T0=LT()[id];pop('');const why=lskOk(id);if(why)return toast(why);if(T0.tg){B.aim='L:'+id;toast(`${T0.ic} ${T0.ko} — 주황 점선 적을 누르세요`);info();return;}await lskUse(id);return;}
  if(k==='end'){B.sel=null;B.reach=null;await enemyPhase();return;}
  if(k==='fleeAll'){if(B.auto)return;await fleeAll();return;}
  if(k==='auto'){tacPop();return;}
@@ -612,7 +615,7 @@ async function guardTurn(sh,foes){
   await moveAlong(sh,move.path);
   if(B!==b||!B)return 'paused';
   sh.mp=Math.max(0,sh.mp-move.c);
-  if(!B.auto)return 'paused';
+  if(!B.auto||B.lskSelect)return 'paused';
  }
  if(B!==b||!B.auto||!alive(sh))return 'paused';
  if(wList(sh).includes('mend')&&wReady(sh,'mend')&&(sh.hp<sh.hpMax*.40||sh.fire&&sh.hp<sh.hpMax*.70)){await useW(sh,'mend');return;}
@@ -636,14 +639,14 @@ async function aiTurn(e,pl){const foes=ships(e.side==='e'?'p':'e');if(!foes.leng
   let sc=0;const tg=foes.filter(p=>canFire(ghost,p));if(tg.length)sc+=100+Math.max(...tg.map(p=>(1-p.hp/p.hpMax)*40));
   const nd=Math.min(...foes.map(p=>hdist(ghost,p)));const bdHere=bt&&hdist(ghost,bt)===1&&bdRisk(e,ghost)<=BD_AI.risk;if(bdHere)sc+=160;else{sc-=Math.abs(nd-2)*8;if(nd===1&&!(powerOf(e)>powerOf(foes.find(p=>hdist(ghost,p)===1))*1.2))sc-=30;}
   if(e.hp<e.hpMax*.25)sc+=nd*6;sc-=st.c*.5;if(sc>bs){bs=sc;best=st;}}
- if(best&&best.path.length){await moveAlong(e,best.path);if(pl&&!B?.auto){e.mp=Math.max(0,e.mp-best.c);return 'paused';}}
+ if(best&&best.path.length){await moveAlong(e,best.path);if(pl&&(!B?.auto||B.lskSelect)){e.mp=Math.max(0,e.mp-best.c);return 'paused';}}
  if(await tacUse(e))return;if(bt&&alive(bt)&&hdist(e,bt)===1&&bdAdv(e,bt)&&await bdGo(e,bt))return;
  if(await aiW(e,'post'))return;if(!alive(e))return;
  const tg=foes.filter(p=>canFire(e,p)).sort((a,b)=>a.hp-b.hp)[0];
  if(tg){const AL=ammoList(e);e.ammo=(tg.crew>e.crew*1.2||hdist(e,tg)>2)?(AL.includes('chain')&&Math.random()<.3?'chain':AL.includes('hot')&&Math.random()<.4?'hot':'ball'):(Math.random()<.4?'grape':'ball');await fire(e,tg);return;}
  const adj2=foes.filter(p=>alive(p)&&hdist(e,p)===1&&e.crew>=p.crew).sort((a,b)=>a.crew-b.crew)[0];if(adj2&&powerOf(e)>powerOf(adj2)*1.05&&hookChance(e,adj2)>.2){await bdGo(e,adj2);}}
-async function autoPlayer(){if(B.apRun)return;B.apRun=1;try{await autoLoop();}finally{if(B){B.apRun=0;if(!B.auto&&!B.over&&B.phase==='p'){B.sel=ships('p').find(x=>!x.acted)||null;B.reach=B.sel?reach(B.sel):null;info();}}}}
-async function autoLoop(){while(B&&B.auto&&B.phase==='p'&&!B.over){await lskAuto();if(!B||B.over||!B.auto)break;let sh=ships('p').find(x=>!x.acted);if(!sh&&await lskAutoEnd())sh=ships('p').find(x=>!x.acted);if(!B||B.over||!B.auto)break;if(!sh){B.sel=null;await enemyPhase();continue;}B.sel=sh;sh.mp=sh.mp||mpOf(sh);info();if(!B.auto)break;
+async function autoPlayer(){if(!B||B.apRun||B.lskSelect)return;const battle=B;battle.apRun=1;try{await autoLoop();}finally{if(B===battle){B.apRun=0;if(!B.auto&&!B.over&&B.phase==='p'){B.sel=ships('p').find(x=>!x.acted)||null;B.reach=B.sel?reach(B.sel):null;}if(!B.over)info();}}}
+async function autoLoop(){while(B&&B.auto&&B.phase==='p'&&!B.over&&!B.lskSelect){await lskAuto();if(!B||B.over||!B.auto||B.lskSelect)break;let sh=ships('p').find(x=>!x.acted);if(!sh&&await lskAutoEnd())sh=ships('p').find(x=>!x.acted);if(!B||B.over||!B.auto||B.lskSelect)break;if(!sh){B.sel=null;await enemyPhase();continue;}B.sel=sh;sh.mp=sh.mp??mpOf(sh);info();if(!B.auto)break;
   const r=await aiTurn(sh,true);if(!B||B.over||r==='paused')break;if(alive(sh))done(sh);else{info();checkEnd();}await sleep(100);}}
 async function fireTick(){await fshipTick();for(const sh of B.ships.filter(alive)){if(sh.fire){const d=Math.round(sh.hpMax*.04);sh.hp=Math.max(0,sh.hp-d);sh.fire--;if(trOf(sh).fireShort&&sh.fire>0&&!sh._fs){sh._fs=1;sh.fire--;}if(!sh.fire)sh._fs=0;const [x,y]=px(sh.q,sh.r);addFloat(x,y,'🔥-'+d,'#ffb070');if(sh.hp<=0)await sink(sh);}}}
 function newTurn(){if(B.over)return;B.turn++;if(B.turn%3===0&&Math.random()<.5){B.wind=(B.wind+(Math.random()<.5?1:5))%6;log('🌬 바람이 바뀌었어요');}
@@ -794,10 +797,36 @@ function ysSheet(R,idle){if(!B||B.fast)return Promise.resolve();const lab={p:'�
  const w=R.filter(r=>r.res==='p').length;try{sfx2('melee_clash','melee_cry');}catch(e){}
  return new Promise(res=>{pop(`<b>⚔ 생즉사 사즉생 — 함대 백병전</b> <small>${R.length}곳에서 동시에 · 나포 ${w}척</small><div class="yscards">${R.map(card).join('')}${idle.map(ic).join('')}</div><div class="row" style="justify-content:center"><button class="btn main" data-bd="ysok">확인</button></div>`);
   let t=null;const end=()=>{scr.removeEventListener('click',h);clearTimeout(t);pop('');res();};const h=ev=>{if(ev.target.closest('[data-bd="ysok"]'))end();};scr.addEventListener('click',h);if(B.auto)t=setTimeout(end,3500);});}
+function drawLegend(){
+ const e=document.getElementById('nLegend'),btn=document.getElementById('nLegendBtn'),g=document.getElementById('nLegendGauge');if(!e||!btn||!g)return;
+ const L=B&&!B.over?lskList().filter(id=>lskShip(id)):[];e.hidden=!L.length;if(!L.length)return;
+ const stage=B.lskSelect,html=L.some(id=>!FOC_SUP.has(id))?`<small>공용 집중</small> ${fcBar()}`:'<small>지원 기술</small>';
+ if(g.innerHTML!==html)g.innerHTML=html;
+ btn.textContent=stage==='queued'?'예약 취소':stage==='target'?'대상 선택 취소':stage==='list'?'선택 닫기':stage==='casting'?'기술 사용 중':'⭐ 전설 기술';
+ btn.disabled=stage==='casting';btn.title=stage==='queued'?'아군이 조작할 수 있는 시점에 열려요':'전설 기술을 열거나 닫아요';
+}
+function tryLegend(){
+ if(!B||B.lskSelect!=='queued'||B.over||B.phase!=='p'||(B.enemyStarts&&B.turn===1)||busy||B.apRun||B.board||B.lskRun||document.querySelector('#nPop .npop'))return false;
+ if(!lskList().some(id=>lskShip(id))){legendCancel();return false;}
+ B.lskSelect='list';B.aim=null;lskPop();drawLegend();btns();return true;
+}
+function legendResume(){if(!B||B.over)return;info();if(B.auto&&B.phase==='p'&&!B.apRun&&!B.lskSelect)void autoPlayer();}
+function legendCancel(){
+ if(!B||!B.lskSelect||B.lskSelect==='casting')return;
+ const was=B.lskSelect;B.lskSelect=null;
+ if(was==='list')pop('');if(was==='target')B.aim=null;
+ legendResume();
+}
+async function legendCast(id,tg){
+ const battle=B;if(!battle||busy||battle.apRun||!['list','target'].includes(battle.lskSelect))return;
+ const why=lskOk(id);if(why){toast(why);return;}if(LT()[id]?.tg&&!lskTargets(id).includes(tg))return;
+ battle.lskSelect='casting';battle.aim=null;pop('');drawLegend();
+ try{await lskUse(id,tg);}finally{if(B===battle){battle.lskSelect=null;legendResume();}}
+}
 function lskPop(){const L=window.JVLSK?JVLSK.has('b'):[];if(!L.length)return;pop(`<b>⭐ 전설 스킬</b> <small>공격형: 첫 턴 이후, 교전 피해로 집중 충전 · 지원형: 처음부터 사용 가능, 효과 종료 뒤 두 턴 대기 · 공격형만 한 턴에 하나</small>${L.some(id=>!FOC_SUP.has(id))?fcBar(null,1):''}${L.map(id=>{const t=LT()[id];const why=lskOk(id);return `<div style="margin:6px 0;padding:6px;border-bottom:1px dashed #c9b88f"><b>${t.ic} ${t.ko}</b> <small>${JVLSK.nm(id)} · ${FOC_SUP.has(id)?'지원형':'공격형 100'}</small>${FOC_SUP.has(id)?fcBar(id,1):''}<br><small>${t.d}</small><br>${why?`<small style="color:#9b2d20">${why}</small>`:`<button class="btn sm main" data-n="lskuse" data-k="${id}">쓰기</button>`}</div>`;}).join('')}<div class="row" style="justify-content:center"><button class="btn" data-n="popx">닫기</button></div>`);}
 // 자동 전투: 조건 맞으면 씀 ★
 async function lskAuto(){if(!window.JVLSK||!B||B.over)return;const P=ships('p'),E=ships('e');if(!E.length)return;
- for(const id of lskList()){if(B.apRun&&!B.auto)return;if(lskOk(id))continue;const a=lskShip(id);let tg=null,go=false;
+ for(const id of lskList()){if(B.lskSelect||B.apRun&&!B.auto)return;if(lskOk(id))continue;const a=lskShip(id);let tg=null,go=false;
   if(id==='yisunsin')go=E.length>0&&!P.some(autoFragile)&&P.reduce((n,x)=>n+x.crew,0)>=E.reduce((n,x)=>n+x.crew,0)*.6;
   else if(id==='choemuseon'){go=P.filter(x=>!x.acted).length>=2&&P.every(x=>!x.acted);tg=E.slice().sort((u,v)=>u.hp-v.hp)[0];}
   else if(id==='cheokjungyeong')go=E.some(e=>!e.noCap)&&E.length>=1;
@@ -830,7 +859,7 @@ async function lskAutoEnd(){if(!window.JVLSK||!B||B.over)return false;if(!lskLis
 function checkEnd(){if(!B||B.over)return;const p=ships('p'),e=ships('e');
  if(!e.length)return over(B.st.cap.length||B.st.sunk?'win':'win');
  if(!p.length){const fled=B.ships.some(x=>x.side==='p'&&x.gone==='fled');return over(fled?'flee':'lose');}}
-function over(res){if(B)B.ships=B.ships.filter(x=>!x.bought&&!x.temp);B.over=res;B.auto=false;busy=false;const s=S();const st=B.st;if(res==='win')try{J().playBgm('victory');}catch(e){}
+function over(res){if(B)B.ships=B.ships.filter(x=>!x.bought&&!x.temp);B.over=res;B.auto=false;B.lskSelect=null;busy=false;drawLegend();const s=S();const st=B.st;if(res==='win')try{J().playBgm('victory');}catch(e){}
  // 우리 배 상태를 함대에 되돌리기
  const mine=B.ships.filter(x=>x.side==='p');let crew=0;const keep=[];
  for(const m of mine){if(m.gone==='sunk'||m.gone==='captured')continue;const f=s.fleet[m.fi];if(!f)continue;f.crewCount=Math.min(m.crewMax,m.crew);crew+=f.crewCount;f.hp=Math.max(.05,m.hp/m.hpMax);keep.push(f);}

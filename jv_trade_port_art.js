@@ -1,0 +1,2 @@
+/* 신규 교역항의 별도 배경. 없는 파일은 기존 해도로 표시한다. */
+window.JVTRADE_PORT_ART=["pisaarno", "athenspiraeus", "palermo", "rhodes", "varna", "caffa", "sinope", "hullhumber", "leithfirthofforth", "hamburgelbe", "jamaicasouthbight", "brazilgreatbayanchorage", "midatlanticsandybay", "huanchaco", "chonosanchorage", "northpacificrivermouth", "easternsandislandbay", "westernreefanchorage", "southernislandbay", "edinacoast", "southwestafricagreatbay"];

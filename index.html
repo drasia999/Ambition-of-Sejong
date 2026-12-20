@@ -308,7 +308,7 @@ addEventListener('scroll',close,true);addEventListener('resize',close);window.XP
 <button class="btn sm" id="aVoyageFree" aria-pressed="false">보급·피로 소모 없음: 끔</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.39.19 · 2026-12-20</div>
+<div id="ver">v0.39.20 · 2026-12-20</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -317,6 +317,7 @@ addEventListener('scroll',close,true);addEventListener('resize',close);window.XP
 <script src="jv_north_geo.js?v=1"></script>
 <script src="jv_terrain.js?v=1"></script>
 <script src="jv_trade_ports.js?v=1"></script>
+<script src="jv_trade_port_art.js?v=1"></script>
 <script src="jv_continuous_data.js?v=1"></script>
 <script>
 function NY(v){v=Math.round(+v||0);const neg=v<0;v=Math.abs(v);let t;if(v<1e4)t=v.toLocaleString()+'냥';else if(v<1e8){const m=Math.floor(v/1e4),r=v%1e4;t=m.toLocaleString()+'만'+(r?' '+r.toLocaleString():'')+(r?'냥':' 냥');}else{const e=Math.floor(v/1e8),m=Math.floor(v%1e8/1e4);t=e.toLocaleString()+'억'+(m?' '+m.toLocaleString()+'만':'')+' 냥';}return (neg?'−':'')+t;}
@@ -1601,7 +1602,14 @@ function ico(i,sz){sz=sz||22;return `<i class="ico" style="width:${sz}px;height:
 function portKey(p){return p.en.toLowerCase().replace(/[^a-z]/g,'');}
 // v0.9.7 항구 배경 81장 → 해역별 그림판(2열, 칸 1280x720). PBG.url(key) → 잘라 만든 그림 주소(Promise)
 const PBGM={"hanyang":["jv_port_atlas_r01",0],"ganghwa":["jv_port_atlas_r01",1],"haeju":["jv_port_atlas_r01",2],"gunsan":["jv_port_atlas_r01",3],"yeongsanpo":["jv_port_atlas_r01",4],"yeosu":["jv_port_atlas_r01",5],"jeju":["jv_port_atlas_r01",6],"busanpo":["jv_port_atlas_r01",7],"jepo":["jv_port_atlas_r01",8],"yeompo":["jv_port_atlas_r01",9],"tsushima":["jv_port_atlas_r02",0],"hakata":["jv_port_atlas_r02",1],"hirado":["jv_port_atlas_r02",2],"bonotsu":["jv_port_atlas_r02",3],"akamagaseki":["jv_port_atlas_r02",4],"hyogo":["jv_port_atlas_r02",5],"sakai":["jv_port_atlas_r02",6],"dengzhou":["jv_port_atlas_r03",0],"tianjin":["jv_port_atlas_r03",1],"lushun":["jv_port_atlas_r03",2],"jiaozhou":["jv_port_atlas_r03",3],"taicang":["jv_port_atlas_r04",0],"ningbo":["jv_port_atlas_r04",1],"zhoushan":["jv_port_atlas_r04",2],"wenzhou":["jv_port_atlas_r04",3],"naha":["jv_port_atlas_r04",4],"fuzhou":["jv_port_atlas_r05",0],"quanzhou":["jv_port_atlas_r05",1],"zhangzhou":["jv_port_atlas_r05",2],"penghu":["jv_port_atlas_r05",3],"guangzhou":["jv_port_atlas_r06",0],"tuenmun":["jv_port_atlas_r06",1],"qiongzhou":["jv_port_atlas_r06",2],"vandon":["jv_port_atlas_r06",3],"vijaya":["jv_port_atlas_r07",0],"ayutthaya":["jv_port_atlas_r07",1],"tondo":["jv_port_atlas_r07",2],"brunei":["jv_port_atlas_r07",3],"malacca":["jv_port_atlas_r08",0],"pasai":["jv_port_atlas_r08",1],"pattani":["jv_port_atlas_r08",2],"sundakelapa":["jv_port_atlas_r08",3],"gresik":["jv_port_atlas_r08",4],"ternate":["jv_port_atlas_r09",0],"tidore":["jv_port_atlas_r09",1],"ambon":["jv_port_atlas_r09",2],"banda":["jv_port_atlas_r09",3],"pegu":["jv_port_atlas_r10",0],"chittagong":["jv_port_atlas_r10",1],"masulipatnam":["jv_port_atlas_r10",2],"pulicat":["jv_port_atlas_r10",3],"nagapattinam":["jv_port_atlas_r10",4],"galle":["jv_port_atlas_r10",5],"calicut":["jv_port_atlas_r11",0],"cochin":["jv_port_atlas_r11",1],"goa":["jv_port_atlas_r11",2],"cambay":["jv_port_atlas_r11",3],"hormuz":["jv_port_atlas_r11",4],"muscat":["jv_port_atlas_r11",5],"aden":["jv_port_atlas_r11",6],"mogadishu":["jv_port_atlas_r12",0],"malindi":["jv_port_atlas_r12",1],"mombasa":["jv_port_atlas_r12",2],"zanzibar":["jv_port_atlas_r12",3],"kilwa":["jv_port_atlas_r12",4],"mozambiqueis":["jv_port_atlas_r12",5],"sofala":["jv_port_atlas_r12",6],"lisbon":["jv_port_atlas_r14",0],"seville":["jv_port_atlas_r14",1],"bordeaux":["jv_port_atlas_r14",2],"london":["jv_port_atlas_r14",3],"bruges":["jv_port_atlas_r14",4],"lubeck":["jv_port_atlas_r14",5],"barcelona":["jv_port_atlas_r15",0],"marseille":["jv_port_atlas_r15",1],"genoa":["jv_port_atlas_r15",2],"naples":["jv_port_atlas_r15",3],"venice":["jv_port_atlas_r15",4],"tunis":["jv_port_atlas_r15",5],"alexandria":["jv_port_atlas_r15",6],"constantinople":["jv_port_atlas_r15",7],"matsumae":["jv_port_atlas_r17",0],"tosaminato":["jv_port_atlas_r17",1],"jeddah":["jv_port_atlas_r21",0],"suakin":["jv_port_atlas_r21",1],"quseir":["jv_port_atlas_r21",2],"massawa":["jv_port_atlas_r21",3],"bergen":["jv_port_atlas_r22",0],"danzig":["jv_port_atlas_r22",1],"riga":["jv_port_atlas_r22",2],"stockholm":["jv_port_atlas_r22",3]};
-window.PBG={c:{},sh:{},has:k=>!!PBGM[k],now:k=>PBG.c[k]||null,url(k){if(PBG.c[k])return Promise.resolve(PBG.c[k]);const a=PBGM[k];if(!a)return Promise.resolve(null);const f=a[0];
+const tradePortArt=new Set(window.JVTRADE_PORT_ART||[]);
+window.PBG={c:{},sh:{},has:k=>tradePortArt.has(k)||Object.hasOwn(PBGM,k),now:k=>PBG.c[k]||null,url(k){if(PBG.c[k])return Promise.resolve(PBG.c[k]);
+ if(tradePortArt.has(k)){
+  const file=A+'ports/jv_port_'+k+'.webp';
+  if(!PBG.sh[file])PBG.sh[file]=new Promise(resolve=>{const im=new Image();im.onload=()=>resolve(PBG.c[k]=file);im.onerror=()=>{delete PBG.sh[file];resolve(null);};im.src=file;});
+  return PBG.sh[file];
+ }
+ const a=PBGM[k];if(!a)return Promise.resolve(null);const f=a[0];
  if(!PBG.sh[f])PBG.sh[f]=new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=`${A}ports/${f}.webp`;});
  return PBG.sh[f].then(im=>{if(!im)return null;const W=1280,H=720,c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(im,(a[1]%2)*W,Math.floor(a[1]/2)*H,W,H,0,0,W,H);return PBG.c[k]=c.toDataURL('image/jpeg',.88);});}};
 function chip(lab,val,warn){return `<div class="chip${warn?' warn':''}"><small>${lab}</small><b>${val}</b></div>`;}
@@ -2710,7 +2718,7 @@ setInterval(()=>{if(worldOn&&$('panel').classList.contains('on')&&$('wcv'))drawW
 window.SFX=SFX;window.JV={shipMaxHP,canDockHere,drawSharedSeaFog,markVoyageFog,fogVisiblePort:fogPortVis,clearChartMovement,clearOceanPath,stopOceanOrder,finishOcean,enterOceanCoast,oceanDay,voyageUseDay,oceanLegName,openCoast,lockedCoast,lockedCoastRegion,projectedSeaGate,investmentSeaGate,warnSeaGate,get npcs(){return npcs},GUARD,get flXY(){return flXY},flVis,fleetMax:FLEET_MAX,crewMax,evWait:()=>evBusy()||!!portEvents.live,estWarn,estR,estTxt,estShort,estWho,portMusic,get AU(){return AU},voyEst,hereLL,supDays,marketGoods,awAsk,amRouteLeg,amChart,voyagePreview,voyageLabel,useDay,dateStr,dateOf,priceOf,capOf:()=>cap(FS()),FS,tradeQ,maxBuy,maxSell,calcUI,prot,protInfo,pirOn,softFoes,merchOnly,YARD_REG,route,regAdj,enterRegion,regUnlock,regNext,newDay,FAR,subCheck,autoGo,REG,GOODS,SPEC,specOf,portUI:(...a)=>portUI(...a),portByName,natOf,sfxLoop,sfxHas:n=>!!sfxFind(n),addFB,rkB,fameB,fameT,supCost,shipPrice,shipSell,marketGoods,marketExtra,supMul,hireMul,canBuyShip,PORTS,SHIP,portRevenue,monthIdx,npcList,invOf,invLv,yardBase,tradeFx,priceOf:(...a)=>priceOf(...a),yardGrade,portAff,natOf,goEdge,neighborOf,updEdges,HEROES,portKey,playBgm,NY,sfx,toast,autosave,get curTab(){return curTab},cargoUsed,cap:()=>cap(FS()),useDayF:()=>useDay(),supMax:()=>supMax(FS()),get cam(){return cam},get keys(){return keys},get S(){return S},set S(v){S=v},PORTS,REG,newGame,stepSea,setTarget,enterPort,portUI,openWorld,windAt,speedFactor,astar,toGrid,fromGrid,isSea,tryLeave,toTitle,load,save,get path(){return path},get scene(){return scene},startSea};
 </script>
 <script src="jv_traits.js?v=3"></script>
-<script src="jv_duel.js?v=26"></script><script src="jv_naval.js?v=49"></script>
+<script src="jv_duel.js?v=26"></script><script src="jv_naval.js?v=50"></script>
 <script src="jv_bio_data.js?v=1"></script><script src="jv_bio.js?v=1"></script>
 <script src="jv_char.js?v=20"></script><script src="jv_tgain.js?v=12"></script><script src="jv_skill.js?v=9"></script>
 <script src="jv_story.js?v=37"></script><script src="jv_quest.js?v=13"></script><script src="jv_items.js?v=15"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find.js?v=216"></script><script src="jv_supply.js?v=5"></script><script src="jv_supply_villages.js?v=2"></script><script src="jv_comp.js?v=28"></script><script src="jv_post.js?v=19"></script>
