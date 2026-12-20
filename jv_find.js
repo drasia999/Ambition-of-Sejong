@@ -353,7 +353,7 @@ function marketEntry(n,p,mode){
  const detail=`<div class="shop-market-detail mgrid-oneway">${head}${mode==='open'&&pr?`<p>이 항구 판매가 ${actualSell}</p>`:''}${buy}${sales}<div class="mgrid-actions">${calc}</div></div>`;
  // 거래 순간 발동하는 보너스를 빼고, 실제로 팔 수 있는 물건의 개당 시세를 평균 매입가와 비교한다.
  const avg=Number(c?.avg)||0, gain=ms>0&&avg>0?pr.sell-avg:0;
- const profit=gain<=0?0:gain*4>=avg?3:gain*10>=avg?2:1;
+ const profit=gain<=0?0:gain*20>=avg*9?3:gain*10>=avg?2:1;
  const pct=profit?Math.round(gain*1000/avg)/10:0;
  const hover=`${head}${pr?`<p>${fees}</p>`:''}${profit?`<p>매입가보다 ${pct}% 이익</p>`:''}`;
  const price=store?(pr?.buy?j.NY(pr.buy):'구매 불가'):sell?(pr?.sell?actualSell:'판매 불가'):undefined;
