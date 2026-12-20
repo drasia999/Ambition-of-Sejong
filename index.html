@@ -300,7 +300,7 @@ addEventListener('scroll',close,true);addEventListener('resize',close);window.XP
 <button class="btn sm" id="aVoyageFree" aria-pressed="false">보급·피로 소모 없음: 끔</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.39.15 · 2026-12-20</div>
+<div id="ver">v0.39.16 · 2026-12-20</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -1992,6 +1992,55 @@ function oceanDay(){newDay();}
 function enterOceanCoast(id){const r=REG[id];S.lon+=360*Math.round((r.cx-S.lon)/360);enterRegion(id);}
 function finishOcean(a){dayAcc=0;clearOceanPath();enterOceanCoast(a.region);if(a.days)toast(`🌊 ${a.name} · 항해 ${a.days}일`,2300);if(S.auto)autoStep();}
 function oceanLegName(leg){return expeditionLegName(leg);}
+function medWater(lon,lat){
+ if(!inBox(15,lon,lat,0))return null;
+ const g=toGrid(15,lon,lat),near=nearestSea(15,...g,5);if(!near)return null;
+ const [x,y]=near,[sx,sy]=toGrid(15,3.0,39.3).map(Math.floor),m=compOf(15).lb;
+ return m[sy*GW+sx]&&m[y*GW+x]===m[sy*GW+sx]?fromGrid(15,x+.5,y+.5):null;
+}
+// 서유럽 사각 지도 안에 지중해가 겹쳐 들어가므로 지역상 한 칸으로 바로 길을 찾으면 막힐 수 있어요.
+function gibraltarDestination(lon,lat,q=null){
+ if(!window.JVCONT||!window.JVGLOBAL||![14,15].includes(S.sea))return null;
+ if(S.lon<=-5.37&&S.sea===14&&(!q||q.region===15)){
+  const p=medWater(lon,lat);if(p&&p[0]>=-3.29)return {p,rid:15};
+ }
+ if(S.lon>=-3.29&&(S.sea===15||medWater(S.lon,S.lat))&&lon<=-5.47&&(!q||q.region===14)&&inBox(14,lon,lat,0)){
+  const g=nearestSea(14,...toGrid(14,lon,lat),5);if(g){const p=fromGrid(14,g[0]+.5,g[1]+.5);
+   if(window.JVPLANET?.water(...p)===true)return {p,rid:14};}
+ }
+ return null;
+}
+function gibraltarCoast(rid,a,b){
+ const start=toGrid(rid,...a),end=toGrid(rid,...b);
+ if(!isSea(rid,...start)||!isSea(rid,...end)||!inBox(rid,...a,0)||!inBox(rid,...b,0))return null;
+ if(seaLine(rid,...start,...end))return [a,b];
+ const cells=astar(rid,...start.map(Math.floor),...end.map(Math.floor));if(!cells)return null;
+ const grid=[start,...cells.map(([x,y])=>[x+.5,y+.5]),end],clear=[a];
+ for(let i=0;i<grid.length-1;){
+  let j=Math.min(grid.length-1,i+40);
+  while(j>i&&!seaLine(rid,...grid[i],...grid[j]))j--;
+  if(j===i)return null;
+  clear.push(j===grid.length-1?b:fromGrid(rid,...grid[j]));i=j;
+ }
+ return clear;
+}
+function sailGibraltar(goal,order=null){
+ if(!goal)return false;
+ const nav=window.JVPLANET,data=window.JVCONT_DATA?.routes?.gibraltar?.points;
+ if(!nav||!data?.length)return false;
+ if(!S.open.includes(goal.rid)){warnSeaGate(goal.rid);return true;}
+ if(nav.water(S.lon,S.lat)==null){toast('지브롤터 해도를 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요.',1800);return true;}
+ const start=[S.lon,S.lat],lane=goal.rid===15?data:data.slice().reverse();
+ const src=goal.rid===15?14:15;const before=gibraltarCoast(src,start,lane[0])||nav.plan([start,lane[0]]),after=gibraltarCoast(goal.rid,lane.at(-1),goal.p)||nav.plan([lane.at(-1),goal.p]);
+ if(!before||!after){toast('해협 입구까지 이어지는 물길을 잡지 못했어요. 바다 쪽을 눌러 주세요.',2300);return true;}
+ const waypoints=[...before,...lane.slice(1),...after.slice(1)],len=waypoints.slice(1).reduce((a,p,i)=>a+oceanDist(waypoints[i],p),0);
+ const state=S,days=Math.max(1,Math.ceil(len/(Math.max(.4,degPerDay(FS())))));
+ const leg={id:'gibraltar',name:'지브롤터 해협을 지나는 항로',days,waypoints};
+ if(!order){if(S.oceanRun)stopOceanOrder();else cancelChart();clearOceanPath();S.auto=null;}
+ const ok=window.JVGLOBAL.begin(state,order||{state},leg,0,{region:goal.rid,lon:goal.p[0],lat:goal.p[1]},'gibraltar');
+ if(ok&&state.oceanRun)toast('지브롤터 해협을 지나 지정한 바다로 향해요.',1900);
+ return ok;
+}
 function oceanDist(a,b){return Math.hypot((((a[0]-b[0])+540)%360-180)*Math.max(.27,Math.cos(a[1]*Math.PI/180)),a[1]-b[1]);}
 function openCoast(p){let choice=null,best=2.4;for(const q of PORTS){if(q.kind==='find'||!S.open.includes(q.region))continue;const r=REG[q.region],lo=p[0]+360*Math.round((r.cx-p[0])/360),d=oceanDist([lo,p[1]],[q.lon,q.lat]);if(d>=best||!inBox(r.id,lo,p[1],.004))continue;const [gx,gy]=toGrid(r.id,lo,p[1]);if(!isSea(r.id,gx,gy))continue;choice=r;best=d;}return choice;}
 function lockedCoastRegion(p){
@@ -2038,6 +2087,7 @@ function autoStep(){const a=S.auto;if(!a||S.oceanRun)return;const q=PORTS[a.pi];
   amWaiting=a;const hook=leg.atlas?window.JVATLAS:window.JVAM;if(hook?.onCrossing?.(PORTS[a.amFrom],q,leg,resume)!==true)resume();return;
  }
  if(++a.n>80)return autoStop('자동 항해가 길을 잃었어요. 직접 몰아 주세요');
+ const gateGoal=gibraltarDestination(q.lon,q.lat,q);if(gateGoal){if(!S.open.includes(gateGoal.rid)){warnSeaGate(gateGoal.rid);return autoStop();}if(sailGibraltar(gateGoal,a)){if(!S.oceanRun&&S.auto===a)autoStop();return;}}
  const d=q.dock.find(d=>d[0]===S.sea);if(d){setTarget(d[1],d[2],q.i);if(!path)autoStop('항구 앞바다가 막혀 있어요');return;}
  const r=route(S.sea,q.dock.map(d=>d[0]));if(!r||r.length<2)return autoStop('바닷길을 찾지 못해 자동 항해를 멈췄어요');const nx=r[1];
  // 해역은 서로 겹쳐 있어요: 이미 다음 해역 안에 있으면 바로 넘어가고, 아니면 겹친 바다 중 「여기→그 점→목적 항구」가 가장 짧은 점으로 가서 넘어감
@@ -2322,14 +2372,16 @@ cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.
 cv.addEventListener('pointercancel',e=>{pts.delete(e.pointerId);dragging=false;pinch0=null;});
 cv.addEventListener('pointerup',e=>{cv.style.cursor='';const wasDrag=dragging;dragging=false;const wasPinch=pts.size>1||pinch0;pts.delete(e.pointerId);if(wasDrag)return;if(pts.size===0)pinch0&&(pinch0=null);if(wasPinch||!downAt||scene!=='sea'||!S||S.inPort!=null)return;if(Math.hypot(e.clientX-downAt.x,e.clientY-downAt.y)>12||window.JVCONT?.status()?.frame?.overview)return;
  const IW=1672,IH=941;const mx=(e.clientX+cam.x)/cam.s,my=(e.clientY+cam.y)/cam.sy;const gx=mx/IW*GW,gy=my/IH*GH;
- if(S.oceanFree||S.oceanRun){const marked=window.JVSEAPORTS?.hit(window.JVCONT?.marks()||[],e.clientX,e.clientY,15)?.p;if(marked&&knownP(marked)){if(S.oceanRun)stopOceanOrder();awAsk(marked);return;}const g=window.JVCONT?.status()?.frame;const lo=g?g.pos[0]+(e.clientX-CW/2)/g.scale:fromGrid(S.sea,gx,gy)[0],la=g?g.pos[1]-(e.clientY-CH/2)/g.scale:fromGrid(S.sea,gx,gy)[1];if(S.oceanRun)stopOceanOrder();window.JVGLOBAL?.setTarget(S,lo,la);return;}
+ if(S.oceanFree||S.oceanRun){const marked=window.JVSEAPORTS?.hit(window.JVCONT?.marks()||[],e.clientX,e.clientY,15)?.p;if(marked&&knownP(marked)){if(S.oceanRun)stopOceanOrder();awAsk(marked);return;}const g=window.JVCONT?.status()?.frame;const lo=g?g.pos[0]+(e.clientX-CW/2)/g.scale:fromGrid(S.sea,gx,gy)[0],la=g?g.pos[1]-(e.clientY-CH/2)/g.scale:fromGrid(S.sea,gx,gy)[1];if(sailGibraltar(gibraltarDestination(lo,la)))return;if(S.oceanRun)stopOceanOrder();window.JVGLOBAL?.setTarget(S,lo,la);return;}
  if(myShipAt(e.clientX,e.clientY)){surveyMenu();return;}
  {const fv=flAt(e.clientX,e.clientY);if(fv){toast(flTxt(fv),3200);return;}const nh=npcAt(e.clientX,e.clientY);if(nh){if(nh.k==='g'){toast(`🛡 ${nh.nat} ${nh.home} 수비 함대 — 항구 둘레를 지키며 들어온 검은 닻을 쫓아요. 우리와는 싸우지 않아요`,3000);return;}shipMenu(nh);return;}}
  // port tap?
  let hit=null,bd=(14/cam.s)/IW*GW*1.6+1.5;for(const p of PORTS){if((!window.JVCONT&&!inBox(S.sea,p.lon,p.lat,0))||!fogPortVis(p))continue;const [a,b]=toGrid(S.sea,p.lon,p.lat);const d=Math.hypot(a-gx,b-gy);if(d<bd){bd=d;hit=p;}}
  if(window.JVSEAPORTS&&window.JVCONT){const marked=JVSEAPORTS.hit(JVCONT.marks(),e.clientX,e.clientY,15);if(marked)hit=marked.p;}
+ if(hit&&gibraltarDestination(hit.lon,hit.lat,hit)){if(!S.open.includes(hit.region)){warnSeaGate(hit.region);return;}awAsk(hit);return;}
  if(hit&&hit.dock.some(d=>d[0]===S.sea)){awAsk(hit,{mode:canDockHere(hit)?'dock':'manual'});return;}
  if(window.JVCONT&&hit&&knownP(hit)){awAsk(hit);return;}
+ if(sailGibraltar(gibraltarDestination(...fromGrid(S.sea,gx,gy))))return;
  cancelChart();if(pursue){pursue=null;toast('추격을 그만뒀어요',1200);}
  if(S.auto){S.auto=null;toast('자동 항해를 그만뒀어요',1200);}
  if(window.JVCONT&&(gx<0||gy<0||gx>=GW||gy>=GH)){const out=[[0,-gy],[90,gx-GW],[180,gy-GH],[270,-gx]].sort((a,b)=>b[1]-a[1])[0];goEdge(out[0]);return;}
