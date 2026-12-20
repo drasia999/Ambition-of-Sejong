@@ -30,7 +30,21 @@
   {id:'sa_trini',ko:'큰섬 남동쪽 어촌',region:23,world:[-60.93, 10.01]},
   {id:'sa_guyana',ko:'큰물 들머리',region:23,world:[-58.1, 6.89]},
   {id:'sa_cayenne',ko:'초록강 보급포',region:23,world:[-52.16, 5.015]},
-  {id:'sa_amazon',ko:'큰강 바깥섬 어촌',region:23,world:[-49.5, 0.145]}
+  {id:'sa_amazon',ko:'큰강 바깥섬 어촌',region:23,world:[-49.5, 0.145]},
+  // 쿠릴·캄차카부터 날짜변경선 양편의 알류샨과 알래스카까지.
+  {id:'np_kuril',ko:'안개섬 보급기지',region:18,world:[153.29, 48.04]},
+  {id:'np_paramushir',ko:'북쪽 두섬 정박지',region:18,world:[156.35, 50.61]},
+  {id:'np_kamchatka',ko:'화산곶 보급기지',region:18,world:[158.97, 52.62]},
+  {id:'np_bering_isle',ko:'바다사자 섬 보급기지',region:18,world:[165.99, 55]},
+  {id:'np_attu',ko:'서쪽 끝섬 보급기지',region:32,world:[173.175, 52.52]},
+  {id:'np_kiska',ko:'검은바위 섬기지',region:32,world:[177.75, 51.84]},
+  {id:'np_adak',ko:'갈매기 섬기지',region:32,world:[-176.38, 51.75]},
+  {id:'np_atka',ko:'가운데섬 정박지',region:32,world:[-174.14, 52.12]},
+  {id:'np_umnak',ko:'안개초입 정박지',region:32,world:[-169.7, 52.86]},
+  {id:'np_unalaska',ko:'양갈래 만 보급기지',region:32,world:[-166.1, 53.8]},
+  {id:'np_shumagin',ko:'긴섬 줄기 보급기지',region:32,world:[-159.52, 54.96]},
+  {id:'np_kodiak',ko:'큰숲섬 보급기지',region:32,world:[-151.8, 57.13]},
+  {id:'np_bering_str',ko:'두 대륙 사이 정박지',region:32,world:[-168.86, 65.71]}
  ];
  // 유인 정착지만 보급처에 연결해요. 같은 지도 번호와 발견 기록은 유지해요.
  const names={Mpinda:'mpinda',Ughoton:'ughoton',Soya:'soya',Sakhalin:'sakhalin',Guam:'guam',Saipan:'saipan',Yap:'yap',Tumbes:'tumbes','Hawaii Island':'hawaii',Oahu:'oahu'};
