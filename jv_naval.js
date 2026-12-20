@@ -206,6 +206,15 @@ body:has(#navw.quick-sea.on) #toast{z-index:39!important;pointer-events:none!imp
  scr.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(B?.lskSelect){e.preventDefault();e.stopPropagation();legendCancel();return;}const cancel=scr.querySelector('#nPop [data-n="popx"], #nPop [data-tac="no"], #nPop [data-skp="no"]');if(cancel){e.preventDefault();e.stopPropagation();cancel.click();}});
  addEventListener('resize',()=>{if(B)layout();});}
 function log(m){const e=document.getElementById('nLog');if(e){e.innerHTML=m;e.style.display=m?'':'none';}}
+// 이 값들은 전투 중에만 살아 있으며 저장 파일에 쓰지 않는다.
+function sigOf(sh,effect){return sh?.side==='p'&&alive(sh)?(sh.sig||[]).filter(x=>x.effect===effect&&sigReady(sh,x)).sort((a,b)=>b.power-a.power)[0]:null;}
+function sigReady(sh,x){const used=sh.sigUsed?.[x.id];return ['evade','armor','aim'].includes(x.effect)?used!==B.turn&&sh.sigPhase?.[x.effect]!==B.turn:used==null;}
+function sigUse(sh,x){(sh.sigUsed??={})[x.id]=B.turn;(sh.sigPhase??={})[x.effect]=B.turn;const [sx,sy]=px(sh.q,sh.r);addFloat(sx,sy-hs*.75,'✦ '+x.name,'#ffe6a1');B.sigLog=(B.sigLog||[]).concat({who:x.who,name:x.name,turn:B.turn}).slice(-8);}
+function sigAvoid(a,b){if(a.side!=='e'||a.side===b.side)return false;const x=sigOf(b,'evade');if(!x||Math.random()>=x.power)return false;sigUse(b,x);log(`🛡 ${x.who} · ${x.name}: ${b.ko}에 향한 공격을 막았어요`);return true;}
+function sigSheet(){const rows=ships('p').flatMap(sh=>(sh.sig||[]).map(x=>`<div class="pcard" style="padding:5px;margin:4px 0"><b>${x.name}</b> · ${x.who} (${x.roleName})<br><small>${sh.ko} · ${sigReady(sh,x)?'발동 가능':'사용함'} · ${x.desc}</small></div>`));
+ const recent=(B.sigLog||[]).slice(-4).reverse().map(x=>`${x.turn}턴 · ${x.who} 「${x.name}」`).join('<br>');
+ pop(`<b>✦ 직책 고유 기술</b><p><small>지정 직책을 맡은 배에서 조건이 맞으면 자동으로 발동해요. 전설 기술 게이지를 쓰지 않아요.</small></p>${rows.join('')||'<p>현재 발동할 수 있는 인물이 없어요.</p>'}${recent?`<p><small><b>최근 발동</b><br>${recent}</small></p>`:''}<button class="btn main" data-n="popx">닫기</button>`);
+}
 function wndOf(sh){if(sh.c0==null)return 0;const h=sh.healed||0;return Math.max(0,Math.round(.2*Math.max(0,sh.c0+(sh.addC||0)-sh.crew+h))-h);}
 function info(){const sh=B.sel;const e=document.getElementById('nInfo');if(!e)return;
  const playing=!B.over,stopping=!B.auto&&B.apRun&&B.phase==='p';
@@ -232,7 +241,7 @@ function btns(){const b=document.getElementById('nBtns');if(!b)return;const sh=B
   h+=`<button class="btn sm" data-n="move"${blocked(sh.mp>0?'':'남은 이동 칸이 없어요')}>이동</button><button class="btn sm${fireWhy?' dis':B.aim==='G:fire'?' main':''}" data-n="gun"${blocked(fireWhy,'포격할 적 배를 고르세요')}>포격</button><button class="btn sm${bd?' main':' dis'}" data-n="board"${blocked(boardWhy)}>백병전</button>`;
   weapons=wList(sh).map(k=>{const W=WD[k],why=weaponWhy(sh,k),l=wLeft(sh,k);return `<button class="btn sm${why?' dis':B.aim===k?' main':''}" data-n="wpn" data-w="${k}"${blocked(why,W.d)}>${WIC(k)||W.ic} ${W.ko}${l?` (${l})`:''}</button>`;}).join('');
   deck=`<button class="btn sm" data-n="repair">🔧 수리</button>${edge?'<button class="btn sm" data-n="flee" title="선택한 배만 빠져나가요">⛵ 이 배 이탈</button>':''}<button class="btn sm" data-n="wait">대기</button>`;}
- if(my){h+=`<button class="btn sm" data-n="commands" aria-haspopup="dialog">더보기</button><button class="btn sm main" data-n="end">턴 종료</button>`;orders=fleeBtn()+'<button class="btn sm" data-n="auto">자동전투 전술</button>';}
+ if(my){h+=`<button class="btn sm" data-n="commands" aria-haspopup="dialog">더보기</button><button class="btn sm main" data-n="end">턴 종료</button>`;orders=fleeBtn()+'<button class="btn sm" data-n="auto">자동전투 전술</button>';if(ships('p').some(x=>x.sig?.length))orders+='<button class="btn sm" data-n="sig">✦ 고유 기술</button>';}
  if(!B.over&&!B.auto&&(my||B.melAuto)){const mel=`<button class="btn sm${B.melAuto?' main':''}" data-n="melAuto">${B.melAuto?'1:1 자동 끄기':'1:1 자동 켜기'}</button>`;if(my)orders+=mel;else h+=mel;}
  B.cmdMenu=[['조함',nav],['특수 공격',weapons],['정비·대기',deck],['함대 명령',orders]].filter(x=>x[1]);
  b.innerHTML=h;const _h=b.parentNode.offsetHeight;if(_h!==btns._h){btns._h=_h;layout();}}
@@ -281,6 +290,7 @@ async function onBtn(ev){const t=ev.target.closest('[data-n]');if(!t||!B)return;
  if(k==='end'){B.sel=null;B.reach=null;await enemyPhase();return;}
  if(k==='fleeAll'){if(B.auto)return;await fleeAll();return;}
  if(k==='auto'){tacPop();return;}
+ if(k==='sig'){sigSheet();return;}
  if(k==='skip'){skipPop();return;}
  if(!sh||sh.side!=='p'||sh.acted)return;
  if(k==='rotL'||k==='rotR'){const free=freeTurn(sh);if(!free&&sh.mp<1)return toast('이동 칸이 없어 돌 수 없어요');sh.f=(sh.f+(k==='rotR'?1:5))%6;if(free)sh.turned=1;else sh.mp--;sfx('sea_creak',.4);B.reach=reach(sh);info();return;}
@@ -311,10 +321,11 @@ async function moveAlong(sh,path){busy=true;for(const [q,r,f] of path){const [x0
 async function movePlan(sh,step){if(freeTurn(sh)&&!step.ft)sh.turned=1;await moveAlong(sh,step.path);}
 function capt(sh){return sh.side==='p'?(sh.gunSk||400):sh.gun*(sh.noCap?.75:1);}
 async function fire(a,b,opt){opt=opt||{};busy=true;const [x1,y1]=px(a.q,a.r),[x2,y2]=px(b.q,b.r);const d=opt.force?Math.min(hdist(a,b),rangeOf(a)):hdist(a,b);const arc=opt.force?'side':arcOf(a,b);
+ if(!opt.force&&sigAvoid(a,b)){await sleep(320);busy=false;return;}
  // 사격 방식 = 배마다 (WP). 이물 포는 2연사, 산탄은 부채꼴. 2연사 명중 +8%, 5연속 발 수 +15%·명중 −5%, 전열 = 5연속 뒤 절반 한 번 더 ★
  const grape=a.ammo==='grape',chain=a.ammo==='chain',hot=a.ammo==='hot';const wp=wpOf(a).p;const pat=opt.pat||(grape?'fan':(arc==='bow'&&!allArc(a))?'two':wp==='line'?'five':wp);
- let vol=Math.max(1,Math.round((a.guns||.5)*(arc==='bow'?.35:1)*1.2*(1+(a.relB||0))));if(pat==='five')vol=Math.round(vol*1.15);if(opt.half)vol=Math.max(1,Math.ceil(vol/2));
- let hit=.55+(a.accB||0)+capt(a)/1000*.35-.07*(d-1)+accMod(a,b)+(pat==='two'?.08:pat==='five'?-.05:0);if(b.id==='yeoldu')hit-=.15;hit=Math.max(.1,Math.min(.95,hit));if(B&&B.sure)hit=1;
+ let vol=Math.max(1,Math.round((a.guns||.5)*(arc==='bow'?.35:1)*1.2*(1+(a.relB||0))));if(pat==='five')vol=Math.round(vol*1.15);if(opt.half)vol=Math.max(1,Math.ceil(vol/2));if(opt.extra)vol=Math.max(1,Math.round(vol*opt.extra));
+ let hit=.55+(a.accB||0)+capt(a)/1000*.35-.07*(d-1)+accMod(a,b)+(pat==='two'?.08:pat==='five'?-.05:0);if(b.id==='yeoldu')hit-=.15;const sharp=!opt.half&&!opt.extra&&!opt.force&&sigOf(a,'aim');if(sharp){hit+=sharp.power;sigUse(a,sharp);}hit=Math.max(.1,Math.min(.95,hit));if(B&&B.sure)hit=1;
  if(hot&&!opt.half)a.mp=Math.max(0,(a.mp||0)-1);let hits=0;for(let i=0;i<vol;i++)if(Math.random()<hit)hits++;
  const ang=Math.atan2(y2-y1,x2-x1);const gs=gunSnd(a);
  const shots=pat==='five'?5:pat==='three'?3:pat==='two'?2:1;
@@ -335,13 +346,17 @@ async function fire(a,b,opt){opt=opt||{};busy=true;const [x1,y1]=px(a.q,a.r),[x2
  if(pat==='fan'){for(let k=0;k<7;k++){const ofx=rnd(-hs*.6,hs*.6),ofy=rnd(-hs*.6,hs*.6);addFx({i:k<Math.ceil(7*hits/Math.max(1,vol))?6:4,x:x2+ofx,y:y2+ofy,sz:hs*.5,dur:500,grow:true});}}
  else{const t0=lands[0][0];for(const [t,h,ofx,ofy] of lands){setTimeout(()=>{if(h){addFx({i:6,x:x2+ofx,y:y2+ofy,sz:hs*.9,dur:600,grow:true});sfx('cannon_hit',.45);b.shake=1;setTimeout(()=>b.shake=0,160);}else{addFx({i:4,x:x2+ofx*1.6,y:y2+ofy*1.6,sz:hs*.8,dur:650,grow:true});sfx('cannon_splash',.35);}},t-t0);}await sleep((lands[lands.length-1][0]-t0));}
  if(hits){sfx('cannon_hit',.7);b.shake=1;setTimeout(()=>b.shake=0,300);}else sfx('cannon_splash',.6);
- const hp0=b.hp,crew0=b.crew;b.hp=Math.max(0,b.hp-hd);b.crew=Math.max(0,b.crew-cd);if(!opt.force)fcDamage(a,b,hp0-b.hp,crew0-b.crew,true);if(hits&&!grape&&Math.random()<(.12+(pat==='five'?.05:0))*(hot?2:1)*hits/vol)burn(b,2);if(hits&&chain){b.chainT=a.side==='p'?B.turn:B.turn+1;}
+ const ward=!opt.force&&a.side==='e'&&(hd||cd)&&sigOf(b,'armor');if(ward){hd=Math.round(hd*(1-ward.power));cd=Math.round(cd*(1-ward.power));sigUse(b,ward);}
+ const hp0=b.hp,crew0=b.crew;b.hp=Math.max(0,b.hp-hd);b.crew=Math.max(0,b.crew-cd);if(!opt.force&&!opt.extra)fcDamage(a,b,hp0-b.hp,crew0-b.crew,true);if(hits&&!grape&&Math.random()<(.12+(pat==='five'?.05:0))*(hot?2:1)*hits/vol)burn(b,2);if(hits&&chain){b.chainT=a.side==='p'?B.turn:B.turn+1;}
  addFloat(x2,y2-hs*.3,hits?`-${hd}${cd?` 👥-${cd}`:''}`:'빗나감',hits?'#ffb0a0':'#cfe6ff');
  log(`${a.side==='p'?'🔵':'🔴'} ${a.ko} ${arc==='bow'?'이물 포':'옆구리 포'}${chain?' 쇠사슬탄':hot?' 달군 철환':''} ${vol}발 → ${hits}발 맞음${hits?` (내구 −${hd}${cd?`, 선원 −${cd}`:''})`:''}`);
  if(a.side==='p'){B.st.shots+=vol;B.st.hits+=hits;}
  // v0.35.18 J 12-20: 포격으로 선원이 1명 이상에서 0명이 되면 선체가 남아도 바로 침몰(같은 sink 경로 · 나포 후보 아님). 백병전 등 다른 원인의 0명은 그대로
  await sleep(500);if(!b.gone&&(b.hp<=0||(crew0>0&&b.crew<=0))){if(b.hp>0)log(`☠ ${b.ko} 선원이 포격에 모두 쓰러져 배가 가라앉아요`);await sink(b);}busy=false;
- if(wp==='line'&&!opt.half&&!grape&&arc!=='bow'&&alive(b)&&alive(a)){await sleep(250);await fire(a,b,{half:1,pat:'five'});}}
+ if(!B?.over&&!opt.force&&!opt.extra&&!opt.half&&alive(b)&&alive(a)){
+  if(wp==='line'&&!grape&&arc!=='bow'){await sleep(250);await fire(a,b,{half:1,pat:'five'});}
+  else{const extra=a.guns>0&&sigOf(a,'volley');if(extra){sigUse(a,extra);await sleep(250);await fire(a,b,{extra:extra.power,pat:'two'});}}
+ }}
 async function sink(b){b.gone='sunk';b.sinkT=performance.now();const [x,y]=px(b.q,b.r);addFx({i:10,x,y,sz:hs*1.4,dur:1400,grow:true});addFx({i:4,x,y,sz:hs*1.5,dur:1200,grow:true});sfx('cannon_mast',.8);log(`💥 ${b.ko} 가라앉음!`);if(b.side==='e')B.st.sunk++;await sleep(900);checkEnd();}
 // ---------- 용머리 화염 (거북선·열두 척 전용) ★ 앞 2칸 부채꼴, 3턴에 한 번, 맞은 배에는 반드시 불이 붙음 ----------
 const isDragon=sh=>sh&&(sh.id==='geobukseon'||sh.id==='yeoldu');
@@ -427,7 +442,7 @@ async function useW(a,k,b){busy=true;const W=WD[k];const [ax,ay]=px(a.q,a.r);try
  if(k==='flag'){B.flagT=B.flagT||{};B.flagT[a.side]=B.turn+1;emo(ax,ay-hs*.3,'🚩',1.1,1200);sfx2('wpn_flag','town_courtdrum');wlog(a,'깃발 신호! 2턴 동안 우리 배 모두 명중 +10%');return;}
  if(k==='mend'){const h=Math.round(a.hpMax*.2);a.hp=Math.min(a.hpMax,a.hp+h);const f=a.fire;a.fire=0;emo(ax,ay,'🔨',1.1,1200);addFloat(ax,ay,'+'+h,'#8fe08f');sfx2('wpn_shield','port_crate');wlog(a,`응급 수리! 내구 +${h}${f?' · 불을 껐어요':''}`);return;}
  if(k==='shield'){a.shieldT=B.turn+(a.side==='p'?0:1);emo(ax,ay,'🛡',1.1,1200);sfx2('wpn_shield','port_crate');wlog(a,'방패를 세움 (적 차례 동안 피해 −35%)');return;}
- if(!b)return;const [bx,by]=px(b.q,b.r);
+ if(!b)return;if(['mortar','arrow','horoku','naphtha','xbow','cxbow'].includes(k)&&sigAvoid(a,b)){await sleep(300);return;}const [bx,by]=px(b.q,b.r);
  if(k==='ram'){let far=hdist(a,b)===2;if(far){const st=rampath(a,b);if(st){const f=DIRS.findIndex(([dq,dr])=>a.q+dq===st[0]&&a.r+dr===st[1]);await moveAlong(a,[[st[0],st[1],f<0?a.f:f]]);busy=true;}else far=false;}
   a.mp=0;const [x1,y1]=px(a.q,a.r);for(let i=0;i<8;i++){a.anim=[x1+(bx-x1)*.35*Math.sin(i/7*Math.PI),y1+(by-y1)*.35*Math.sin(i/7*Math.PI)];await sleep(28);}a.anim=null;
   sfx2('wpn_ram','cannon_hit');sfx('sea_creak',.7);addFx({i:6,x:(x1+bx)/2,y:(y1+by)/2,sz:hs*1.1,dur:600,grow:true});emo((x1+bx)/2,(y1+by)/2,'💥',1.2);
@@ -469,8 +484,9 @@ async function aiW(e,stage){const foes=ships(e.side==='e'?'p':'e');if(!foes.leng
 // ---------- 백병전 ----------
 const UNIT={haeram:['joseon_sword','joseon_spear','joseon_archer'],akane:['japan_naginata','japan_archer','joseon_sword'],lin:['ming_shield','ming_spear','joseon_archer'],gileanes:['euro_crossbow','future_musketeer','ba_spear'],niccolo:['arab_saber','euro_crossbow','ba_spear'],graceomalley:['ba_axe','euro_crossbow','ba_hook'],ba:['ba_axe','ba_hook','ba_spear'],south:['malay_kris','ba_spear','ba_hook'],arab:['arab_saber','ba_spear','ba_axe'],euro:['euro_crossbow','future_musketeer','ba_axe']};
 // 갈고리 걸기 ★ (J 12-16): 붙기 전에 갈고리를 던져 걸려야 백병전. 확률 55% + (백병 숙련 − 적 항해)/20 + 선원 많으면 +10%, 적이 더 빠르면 −10% (15~90%)
-function hookChance(a,b){if(a.side==='p'&&B.zcgT>=B.turn)return 1;const am=a.side==='p'?(a.melSk||400):a.mel,bn=b.side==='p'?(b.nav||300):(b.nav||300);let c=.55+(am-bn)/2000+(a.crew>b.crew?.1:0)-((b.s.spd||0)>(a.s.spd||0)?.1:0)+(trOf(a).hookAtk||0)-(trOf(b).hookDef||0)+(roleOf(a)?.hook||0);if(trOf(b).hookImm)return 0;if(b.side==='p'&&B.yuanT>=B.turn)return 0;return Math.max(.1,Math.min(.9,c));}
-async function grapple(a,b,auto){busy=true;const ch=hookChance(a,b),ok=(B&&B.sure)||Math.random()<ch;const [x1,y1]=px(a.q,a.r),[x2,y2]=px(b.q,b.r);
+function sigHook(a,b){return !B.lskRun&&!B.lskBd&&hdist(a,b)===1&&!trOf(b).hookImm&&sigOf(a,'hook');}
+function hookChance(a,b){if(sigHook(a,b)||a.side==='p'&&B.zcgT>=B.turn)return 1;const am=a.side==='p'?(a.melSk||400):a.mel,bn=b.side==='p'?(b.nav||300):(b.nav||300);let c=.55+(am-bn)/2000+(a.crew>b.crew?.1:0)-((b.s.spd||0)>(a.s.spd||0)?.1:0)+(trOf(a).hookAtk||0)-(trOf(b).hookDef||0)+(roleOf(a)?.hook||0);if(trOf(b).hookImm)return 0;if(b.side==='p'&&B.yuanT>=B.turn)return 0;return Math.max(.1,Math.min(.9,c));}
+async function grapple(a,b,auto){busy=true;const special=sigHook(a,b),ch=hookChance(a,b),ok=(B&&B.sure)||Math.random()<ch;if(special)sigUse(a,special);const [x1,y1]=px(a.q,a.r),[x2,y2]=px(b.q,b.r);
  B.rope={x1,y1,x2,y2,t0:performance.now(),ok};sfx('naval_grapple',.8);log(`🪝 ${a.side==='p'?'우리가':'적이'} 갈고리를 던져요… (걸릴 확률 ${Math.round(ch*100)}%)`);
  await sleep(700);if(!ok){B.rope.cut=performance.now();sfx('naval_rope_snap',.7);log(a.side==='p'?'🪝 갈고리가 빗나갔어요! 이번 차례는 끝':'🪝 적의 갈고리를 쳐냈어요!');await sleep(600);B.rope=null;busy=false;return false;}
  sfx('port_sack',.6);log('🪝 갈고리가 걸렸어요! 배를 끌어당겨요');B.rope.hold=1;
@@ -493,6 +509,7 @@ async function board(a,b,auto){// a가 b에 붙음
  {const ct=B.board.off.p.cap.tong||60,et=B.board.off.e.cap.tong||57;B.board.mor.p=Math.min(99,B.board.mor.p+Math.round((ct-60)*.4));B.board.mor.e=Math.min(99,B.board.mor.e+Math.round((et-57)*.4));}
  if(window.JVITEM){B.board.foeBA=e.flag==='blackanchor';B.board.mor.p=Math.min(99,B.board.mor.p+JVITEM.morB());const pr=JVITEM.preB();if(pr>0&&e.crew>1){const k=Math.max(1,Math.round(e.crew*pr));e.crew=Math.max(1,e.crew-k);log(`🏹 먼저 쏘기 — 적 선원 ${k}명이 쓰러졌어요`);}}
  if(B.cyB){B.cyB=0;if(e.crew>p.crew){const k=Math.min(e.crew-1,e.crew-p.crew);e.crew-=k;log(`🗡 최영의 기세 — 적 선원 ${k}명이 먼저 쓰러졌어요 (선원 차이만큼)`);}}
+ const sigM=!B.lskBd&&!B.lskRun&&sigOf(p,'melee');if(sigM){B.board.sigMul=1+sigM.power;sigUse(p,sigM);}
  const c0={p:p.crew,e:e.crew};B.board.sp=Q?0:B.fast?.35:1;
  makeUnits();let res=null;if(!Q)stopMel=sfxLoop('naval_melee_mass',.55);
  for(let round=1;round<=4&&!res;round++){const bd=B.board,sp=bd.sp;bd.round=round;bd.phase='fight';bd.loss=null;bd.t0=performance.now();
@@ -526,12 +543,12 @@ const HOTL={cheokjungyeong:'혼자 가겠소. 따라오지 마시오!',choeyeong
 function hotNote(id,e,foe){return new Promise(res=>{sfx('melee_cry',.7);pop(`<b>🔥 ${iga(hotKo(id))} 명령을 기다리지 않아요!</b><p>${foe?`${iga(e.capt||'적 선장')} 1대1을 걸어오자`:`${e.ko}에 붙자마자`} ${iga(hotKo(id))} 앞으로 뛰쳐나갑니다.<br>「${HOTL[id]||'내가 나간다!'}」</p><div class="row" style="justify-content:center"><button class="btn main" data-bd="ok">⚔ 지켜본다</button></div>`);
  const h=ev=>{const t=ev.target.closest('[data-bd]');if(!t)return;scr.removeEventListener('click',h);pop('');res();};scr.addEventListener('click',h);});}
 // v0.35.18 J 12-20: 1:1 자동 — 이 해전에서 켰을 때만. 1대1을 걸지·받을지는 우리 선장 무력과 적 지휘관 무력을 견줘 정하고, 1대1은 자동 일기토로. 해전이 끝나면 꺼짐
-function melDecide(e){const p=B.board&&B.board.p;const my=p?offOf(p).cap.mu||50:50,fo=(e.cap&&e.cap.mu)||57;return my>=fo?'duel':'go';}
+function melDecide(e){const p=B.board&&B.board.p;const o=p?offOf(p):null,w=p&&S().fleet?.[p.fi]?.posts?.bos;const my=Math.max(o?.cap?.mu||50,window.JVSIG?.duelFor(w,S(),p?.fi)?o?.bos?.mu||0:0),fo=(e.cap&&e.cap.mu)||57;return my>=fo?'duel':'go';}
 const MELBTN='<div style="text-align:center;margin-top:6px"><button class="btn sm" data-bd="auto">🤖 1:1 자동 켜기</button></div>';
 function askDuel(e){if(B.melAuto){const c=melDecide(e);log(c==='duel'?'🤖 1:1 자동 — 1대1을 걸어요':'🤖 1:1 자동 — 바로 돌격해요');return Promise.resolve(c);}return new Promise(res=>{pop(`<b>⚔ 백병전 — ${e.ko}에 붙었어요</b><p>적 선원 ${e.crew}명. 바로 돌격할까요, 적 지휘관에게 1대1을 걸까요?<br><small>1대1에서 이기면 적 기세가 크게 꺾이고(우리 힘 ×1.35, 적 ×0.6), 지면 우리 힘이 ×0.75가 돼요.</small></p><div class="row" style="justify-content:center;gap:6px"><button class="btn main" data-bd="go">⚔ 돌격</button><button class="btn" data-bd="duel">🤺 1대1 신청</button></div>${MELBTN}`);
  const h=ev=>{const t=ev.target.closest('[data-bd]');if(!t)return;scr.removeEventListener('click',h);pop('');if(t.dataset.bd==='auto'){B.melAuto=true;info();return res(melDecide(e));}res(t.dataset.bd);};scr.addEventListener('click',h);});}
 function duel(e,sub){return new Promise(res=>{const foe={id:'nav_'+(e.unit||'ba'),ko:e.capt||'적 선장',st:(e.cap.st||[e.cap.tong||57,e.cap.mu||57,40,36,52]),tr:['fire'],sheet:e.duelSheet||'ba_wako',pt:e.pt||'ba_wako',who:e.duelWho,line:'바다는 우리 것이다!'};
- scr.classList.remove('on');try{JVDUEL.start(null,{foe,nav:1,...(sub?{sub}:{}),...(B&&B.melAuto?{autoOn:1}:{}),onBack:w=>{scr.classList.add('on');res(!!w);}});}catch(err){scr.classList.add('on');res(false);}});}
+ scr.classList.remove('on');try{JVDUEL.start(null,{foe,nav:1,duelFi:B?.board?.p?.fi,...(sub?{sub}:{}),...(B&&B.melAuto?{autoOn:1}:{}),onBack:w=>{scr.classList.add('on');res(!!w);}});}catch(err){scr.classList.add('on');res(false);}});}
 // ---------- 백병전 v2 (v0.6.0, J 12-16) ----------
 // 선원 10명 = 유닛 1명(한쪽 최대 24명, 넘으면 1명이 더 많은 선원). 한 합: 달려듦 → 챙챙 → 먼지구름 → 구름이 걷히면 몇몇이 쓰러져 있음. 최대 4합.
 // 힘 = 선원 × 백병 숙련 × 지휘(선장 무력·통솔, 갑판장 무력) × 사기 ★. 사기 15 아래로 떨어지면 항복·도주.
@@ -542,7 +559,7 @@ function offOf(sh){const s=S(),side=sh.side;if(side==='e'){const c=sh.cap||{};if
 function offMul(o){return Math.max(.7,1+(o.cap.mu-60)/150+(o.cap.tong-60)/300+(o.bos.mu-50)/180+((o.bos.che||50)-50)/400-(o.bos.gen?.05:0));}// ★ v0.6.1 무력 크게
 function morMul(m){return .6+Math.max(0,m)/100*.6;}
 function powerOf(sh,mul){const bd=B.board,sk=(sh.side==='p'?(sh.melSk||400):sh.mel);const o=bd&&bd.off?bd.off[sh.side]:offOf(sh);const mor=bd&&bd.mor?bd.mor[sh.side]:60;
- const ib=sh.side==='p'&&window.JVITEM?1+JVITEM.melB(bd&&bd.foeBA):1;const tb=sh.side==='p'&&window.JVTECH?JVTECH.melMul():1;return sh.crew*(.6+sk/1000*.8)*offMul(o)*morMul(mor)*ib*tb*deckMul(sh)*(mul||1)*(sh.side==='p'&&B.yuanT>=B.turn?1.5:1)*(sh.side==='e'&&B.zcgT>=B.turn?.5:1)*(sh.side==='p'&&B.starT>=B.turn?1.5:1)*atkM(sh);}
+ const ib=sh.side==='p'&&window.JVITEM?1+JVITEM.melB(bd&&bd.foeBA):1;const tb=sh.side==='p'&&window.JVTECH?JVTECH.melMul():1;return sh.crew*(.6+sk/1000*.8)*offMul(o)*morMul(mor)*ib*tb*deckMul(sh)*(mul||1)*(bd?.p===sh?(bd.sigMul||1):1)*(sh.side==='p'&&B.yuanT>=B.turn?1.5:1)*(sh.side==='e'&&B.zcgT>=B.turn?.5:1)*(sh.side==='p'&&B.starT>=B.turn?1.5:1)*atkM(sh);}
 
 // ---------- 척준경 「홀로 적진에」 연출 (J 12-19) ----------
 function animTo(sh,x2,y2,ms){return new Promise(res=>{const [x1,y1]=sh.anim||px(sh.q,sh.r);if(B.fast||!ms){sh.anim=[x2,y2];return res();}const a0=sh.ang!=null?sh.ang:sh.f*60;const th=Math.atan2(y2-y1,x2-x1)*180/Math.PI+90;const d=((th-a0+540)%360)-180;const t0=performance.now();
@@ -739,7 +756,7 @@ async function autoLoop(){while(B&&B.auto&&B.phase==='p'&&!B.over&&!B.lskSelect)
   const r=await aiTurn(sh,true);if(!B||B.over||r==='paused')break;if(alive(sh))done(sh);else{info();checkEnd();}await sleep(100);}}
 async function fireTick(){await fshipTick();for(const sh of B.ships.filter(alive)){if(sh.fire){const d=Math.round(sh.hpMax*.04);sh.hp=Math.max(0,sh.hp-d);sh.fire--;if(trOf(sh).fireShort&&sh.fire>0&&!sh._fs){sh._fs=1;sh.fire--;}if(!sh.fire)sh._fs=0;const [x,y]=px(sh.q,sh.r);addFloat(x,y,'🔥-'+d,'#ffb070');if(sh.hp<=0)await sink(sh);}}}
 function newTurn(){if(B.over)return;B.turn++;if(B.turn%3===0&&Math.random()<.5){B.wind=(B.wind+(Math.random()<.5?1:5))%6;log('🌬 바람이 바뀌었어요');}
- B.phase='p';let rdy=0;for(const sh of ships('p')){sh.acted=false;sh.turned=0;sh.mp=mpOf(sh);if(sh.cd)for(const k in sh.cd)if(k!=='fship'&&k!=='mend'&&sh.cd[k]===B.turn)rdy=1;if(sh.dfT===B.turn)rdy=1;}if(rdy)setTimeout(()=>sfx2('wpn_cooldown_ready','ui_click'),300);for(const sh of ships('e'))sh.acted=false;
+ B.phase='p';let rdy=0;for(const sh of ships('p')){sh.acted=false;sh.turned=0;sh.mp=mpOf(sh);const fix=sh.hp<=sh.hpMax*.5&&sigOf(sh,'repair');if(fix){sh.hp=Math.min(sh.hpMax,sh.hp+Math.max(1,Math.round(sh.hpMax*fix.power)));sigUse(sh,fix);}if(sh.cd)for(const k in sh.cd)if(k!=='fship'&&k!=='mend'&&sh.cd[k]===B.turn)rdy=1;if(sh.dfT===B.turn)rdy=1;}if(rdy)setTimeout(()=>sfx2('wpn_cooldown_ready','ui_click'),300);for(const sh of ships('e'))sh.acted=false;
  B.sel=ships('p')[0]||null;B.reach=B.sel?reach(B.sel):null;info();if(!B.auto)log(`${B.turn}턴 — 우리 차례`);if(B.auto)autoPlayer();}
 // ---------- 전설 액티브 스킬 (J 12-18, 표 = jv_lsk.js JVLSK.T) ----------
 const LT=()=>(window.JVLSK&&JVLSK.T)||{};
@@ -1059,7 +1076,7 @@ function prepareBattle(opt){
  // 우리 함대
  const hs0=s.fleet;const heroSt=(window.JVDUEL&&JVDUEL.DH[s.hero])?JVDUEL.DH[s.hero].st:[70,70,70,70,70];
  const skH=s.skill||{};
- hs0.forEach((f,i)=>{const m=mkShip(f.id,'p',{fi:i});if(window.JVITEM){const X=JVITEM.shipFx(i).fx;m.hpMax=J().shipMaxHP(m.s,X.hull);m.crewMax=Math.round(m.crewMax*(1+X.crew));m.rngB=X.rng;m.accB=X.acc;m.relB=X.rel;}if(window.JVSTAT)m.accB=(m.accB||0)+JVSTAT.accAdd(i);if(window.JVTECH){m.accB=(m.accB||0)+JVTECH.accAdd();m.relB=(m.relB||0)+JVTECH.relAdd();}m.crew=f.crewCount||0;if(!m.crew)m.gone='uncrewed';m.hp=Math.max(1,Math.round(m.hpMax*(f.hp==null?1:f.hp)));m.hp0=m.hp;
+ hs0.forEach((f,i)=>{const m=mkShip(f.id,'p',{fi:i});m.sig=window.JVSIG?.forShip(s,i)||[];if(window.JVITEM){const X=JVITEM.shipFx(i).fx;m.hpMax=J().shipMaxHP(m.s,X.hull);m.crewMax=Math.round(m.crewMax*(1+X.crew));m.rngB=X.rng;m.accB=X.acc;m.relB=X.rel;}if(window.JVSTAT)m.accB=(m.accB||0)+JVSTAT.accAdd(i);if(window.JVTECH){m.accB=(m.accB||0)+JVTECH.accAdd();m.relB=(m.relB||0)+JVTECH.relAdd();}m.crew=f.crewCount||0;if(!m.crew)m.gone='uncrewed';m.hp=Math.max(1,Math.round(m.hpMax*(f.hp==null?1:f.hp)));m.hp0=m.hp;
   m.gunSk=Math.max(skH.gun||100,300);m.melSk=Math.max(skH.mel||100,300);m.nav=skH.nav||200;m.rep=skH.rep||200;m.cap={tong:heroSt[0],mu:heroSt[1]};if(i===0)m.capt=(J().HEROES.find(h=>h.id===s.hero)||{}).ko;
   const r=2+i*1.2|0;const c=1;const ax=offToAx(c,Math.min(ROWS-1,1+i*2));m.q=ax.q;m.r=ax.r;m.f=0;B.ships.push(m);});
  (opt.foes||[{id:'kobaya'}]).forEach((o,i)=>{const m=mkShip(o.id,'e',o);m.flag=o.flag||'blackanchor';if(o.crew)m.crew=o.crew;const ax=offToAx(COLS-2,Math.min(ROWS-1,1+i*2));m.q=ax.q;m.r=ax.r;m.f=3;B.ships.push(m);});
@@ -1093,8 +1110,8 @@ const RULES=`• <b>전장 확대</b>: 두 손가락을 대각선으로도 벌�
 • <b>이동</b>: 앞으로 1칸 = 1, 60° 돌기 = 1. 이동 칸 = 2 + 속도÷3, 바람을 등지면 +1, 맞바람이면 −1(맞바람 7 이상은 손해 없음). 선회 7 이상인 배는 차례마다 한 번 공짜로 돎. 항해 숙련 Lv6 이상 +1.<br>
 • <b>포격</b>: 화포는 <b>옆구리</b>로 쏨. 이물 쪽은 1/3만, 고물 쪽은 못 쏨(거북선·열두 척은 사방). 사거리 2칸 + 화포 4 이상 +1, 8 이상 +1. 명중은 포술 숙련·거리로 정해짐.<br>
 • <b>⚫ 철환</b> = 배 몸체 피해 · <b>💥 산탄</b> = 선원 피해(사거리 −1). 철환은 가끔 불을 냄(몇 턴 동안 내구가 줄어듦).<br>
-• <b>🪝 갈고리</b>(이웃 칸): 갈고리가 걸려야 백병전이 시작됨. 걸릴 확률 약 55% (백병 숙련이 높고 선원이 많으면 ↑, 적 배가 더 빠르면 ↓, 15~90%). 빗나가면 그 차례는 끝.<br>• <b>⚔ 백병전</b>: 최대 3합. 선원 수 × 백병 숙련 × 선장 무력·통솔로 겨룸. 우리가 붙을 때는 <b>1대1</b>을 걸 수 있음. 이기면 배를 <b>나포</b>.<br>
-• <b>🐉 화염</b>(거북선·열두 척만): 뱃머리 앞 2칸 부채꼴의 적 모두에게 불길. 선원 큰 피해 + 내구 조금, 60% 확률로 불붙음. 3턴에 한 번.<br>• <b>⛵ 함대 도주</b>: 기함을 가장자리로 옮겨 시도. 성공률은 서로의 속도, 우리 항해 숙련, 적과의 거리를 반영해요(10~90%). 실패하면 다음 턴에 다시 시도할 수 있어요. 가장자리에서 <b>이 배 이탈</b>을 누르면 선택한 배만 전장에서 빼요. 함대가 전장을 떠나면 전리품은 없어요.<br>
+• <b>🪝 갈고리</b>(이웃 칸): 갈고리가 걸려야 백병전이 시작됨. 걸릴 확률 약 55% (백병 숙련이 높고 선원이 많으면 ↑, 적 배가 더 빠르면 ↓, 15~90%). 빗나가면 그 차례는 끝.<br>• <b>⚔ 백병전</b>: 최대 4합. 선원 수 × 백병 숙련 × 선장 무력·통솔로 겨룸. 우리가 붙을 때는 <b>1대1</b>을 걸 수 있음. 이기면 배를 <b>나포</b>.<br>
+• <b>🐉 화염</b>(거북선·열두 척만): 뱃머리 앞 2칸 부채꼴의 적 모두에게 불길. 선원과 내구에 피해를 주고 반드시 불이 붙어요. 3턴에 한 번.<br>• <b>✦ 고유 기술</b>: 지정 직책에 배치된 인물은 조건을 만족하면 자동으로 발동해요. 추가 전투 명령에서 효과와 최근 발동을 볼 수 있어요.<br>• <b>⛵ 함대 도주</b>: 기함을 가장자리로 옮겨 시도. 성공률은 서로의 속도, 우리 항해 숙련, 적과의 거리를 반영해요(10~90%). 실패하면 다음 턴에 다시 시도할 수 있어요. 가장자리에서 <b>이 배 이탈</b>을 누르면 선택한 배만 전장에서 빼요. 함대가 전장을 떠나면 전리품은 없어요.<br>
 • 배가 상하면 상한 만큼 실은 짐 일부가 바다에 떨어짐.<br>• 이기면 전리품(돈·짐)과 나포한 배(함대에 넣거나 30% 값에 팖). 지면 짐을 모두 잃고 돈 30%를 잃음. 상한 배는 항구 조선소에서 수리.`;
 function abort(){if(!B)return false;try{busy=false;if(!B.over)B.over='fled';pop('');finish();}catch(e){console.error(e);B=null;scr.classList.remove('on');}return true;}
 window.JVNAV={start,abort,quickSea,seaSkipPreview,seaRiskHTML,skipLock,_foeDuelP:foeDuelP,_hotOn:hotOn,HOT,get B(){return B},_lsk:lskUse,lskOk,lskShip,_hook:hookChance,_pow:(x)=>powerOf(x,1),_ePhase:enemyPhase,WP,WD,TR,_useW:(a,k,b)=>useW(a,k,b),wTargets:(a,k)=>wTargets(a,k),_fire:(a,b)=>fire(a,b),_ai:(e)=>aiTurn(e),info:()=>info(),fcOf,fcMax,FOC,FOC_SUP,ysPm,lskList,_lskAuto:()=>lskAuto(),skipPop,skipGo,skipEst,skipOpen,SKIP,tacPop,tacAtk,tacUse,bdAdv,bdRisk,BD_AI,_board:(a,b)=>board(a,b,true),dragonFire,dfTargets,reach,canFire,mpOf,hdist,RULES};

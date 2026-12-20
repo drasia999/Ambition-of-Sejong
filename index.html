@@ -422,7 +422,7 @@ body.sea-corners #jv-notice-fly .jv-notice-hide{flex:0 0 32px;min-height:44px}
 <button class="btn sm" id="aVoyageFree" aria-pressed="false">보급·피로 소모 없음: 끔</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.39.39 · 2026-12-20</div>
+<div id="ver">v0.39.40 · 2026-12-20</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -1799,6 +1799,11 @@ function marketSale(g,p,n,pr=priceOf(g,p,S.day),f=tradeFx()){
  const sale=n*unit,base=n?sale-n*c.avg:0,bonus=base>0?Math.round(base*f.profit):0;
  return {g,n,unit,sale,bonus,gain:sale+bonus,profit:base+bonus,f,demand};
 }
+function sigMarketLine(s){return s?`<br><small>✦ ${s.who} 「${s.name}」 · ${s.count}개 ${s.label} (${s.kind==='buy'?'절약':'추가 수입'} ${NY(s.amount)})</small>`:'';}
+function sigMarketSale(x){
+ const s=x&&window.JVSIG?.marketBonus(S,'sell',x.n,x.unit);
+ if(s){x.gain+=s.amount;x.profit+=s.amount;}return s;
+}
 function settleMarketSale(p,x){
  sellUse(x.g,p,x.n,x.demand);S.traded=(S.traded||0)+1;addAff(p,ivl(p,'com')>=2?1:.5);
  ptvAdd(p,x.sale);S.tradeVol=(S.tradeVol||0)+x.sale;S.gold+=x.gain;
@@ -1844,7 +1849,7 @@ function marketBulkOpen(p,origin){
   ${q.risk.length?`<div class="warnT" style="margin-top:8px"><b>⚠ 의뢰에 쓸 물건도 팔려요</b>${q.risk.map(t=>`<div>${esc(t.title)}: 판매 후 ${esc(t.name)} ${t.short}개가 부족해요.</div>`).join('')}</div>`:''}
   ${window.JVAMTRADE?.cargoUnits()?'<p><small>카리브 원정 물자는 전용 교역에서만 거래해요.</small></p>':''}
   </div>
-  <div style="display:flex;justify-content:space-between;flex-wrap:wrap;align-items:center;gap:6px"><b>받을 돈 +${NY(q.total)}</b><div class="row"><button class="btn" data-bulk-action="cancel">${q.count?'취소':'닫기'}</button>${q.count?`<button class="btn main" data-bulk-action="confirm">${q.count}개 판매</button>`:''}</div></div></div>`;
+  <div style="display:flex;justify-content:space-between;flex-wrap:wrap;align-items:center;gap:6px"><b>기본 수입 +${NY(q.total)}</b><div class="row"><button class="btn" data-bulk-action="cancel">${q.count?'취소':'닫기'}</button>${q.count?`<button class="btn main" data-bulk-action="confirm">${q.count}개 판매</button>`:''}</div></div></div>`;
   w.querySelector('[data-bulk-action=cancel]').focus({preventScroll:true});
  };
  draw();
@@ -1854,8 +1859,8 @@ function marketBulkOpen(p,origin){
   if(key!=='confirm'||busy)return;
   if(S!==state||S.inPort!==p.i||curTab!=='market'||!origin.isConnected)return close();
   const now=marketBulkQuote(p);if(signature(now)!==signature(q)){q=now;draw(true);return;}
-  const scroll=body?.scrollTop||0;busy=true;close(false);for(const x of now.out)settleMarketSale(p,x);
-  toast(`적재품 ${now.count}개를 ${NY(now.total)}에 팔았어요.${now.remain.length?` <br><small>짐칸에 남은 교역품 ${now.remain.reduce((a,x)=>a+x.n,0)}개</small>`:''}`,3000);
+  const scroll=body?.scrollTop||0;busy=true;close(false);const perk=sigMarketSale(now.out.reduce((best,x)=>!best||Math.min(20,x.n)*x.unit>Math.min(20,best.n)*best.unit?x:best,null));for(const x of now.out)settleMarketSale(p,x);if(perk)autosave();
+  toast(`적재품 ${now.count}개를 ${NY(now.total+(perk?.amount||0))}에 팔았어요.${sigMarketLine(perk)}${now.remain.length?` <br><small>짐칸에 남은 교역품 ${now.remain.reduce((a,x)=>a+x.n,0)}개</small>`:''}`,3000);
   sfx('port_coins');if(now.out.some(x=>x.profit>0))setTimeout(()=>sfx('port_trade',.7),350);
   portUI('market');const pane=document.querySelector('#panelIn .pbody');if(pane)pane.scrollTop=scroll;
   document.querySelector('#panelIn [data-marketbulk]')?.focus({preventScroll:true});
@@ -1930,7 +1935,7 @@ function buyMarketGood(p,ship,name,taskId,exact=false){
   if(n<=0)return toast(!buyRoom(g,p)?`${josa(g.n,'은','는')} 다 팔렸어요 · 하루 ${Math.round(buyCap(p)/5)}개씩 다시 들어와요`:room<=0?'짐칸이 가득 찼어요':'돈이 모자라요');
  }
  buyUse(g,p,n);
-  S.gold-=n*pr.buy;const c=S.cargo[g.n]||{n:0,avg:0};c.avg=Math.round((c.avg*c.n+pr.buy*n)/(c.n+n));c.n+=n;S.cargo[g.n]=c;S.traded=(S.traded||0)+1;addAff(p,ivl(p,'com')>=2?1:.5);ptvAdd(p,n*pr.buy);S.tradeVol=(S.tradeVol||0)+n*pr.buy;{const f=tradeFx();toast(`${g.n} ${n}개를 ${NY(n*pr.buy)}에 샀어요 (1개 ${NY(pr.buy)}) · 짐칸 ${cargoUsed()}/${cap(ship)}${f.buy?`<br><small>적용: ${f.src.filter(x=>/살 때/.test(x)).join(' · ')}</small>`:''}`,f.buy?3200:2200);}sfx('port_sack');if(exact)autosave();return portUI('market');}
+  const perk=!taskId&&window.JVSIG?.marketBonus(S,'buy',n,pr.buy),paid=n*pr.buy-(perk?.amount||0);S.gold-=paid;const c=S.cargo[g.n]||{n:0,avg:0};c.avg=Math.round((c.avg*c.n+paid)/(c.n+n));c.n+=n;S.cargo[g.n]=c;S.traded=(S.traded||0)+1;addAff(p,ivl(p,'com')>=2?1:.5);ptvAdd(p,paid);S.tradeVol=(S.tradeVol||0)+paid;{const f=tradeFx();toast(`${g.n} ${n}개를 ${NY(paid)}에 샀어요 (기본가 1개 ${NY(pr.buy)}) · 짐칸 ${cargoUsed()}/${cap(ship)}${sigMarketLine(perk)}${f.buy?`<br><small>적용: ${f.src.filter(x=>/살 때/.test(x)).join(' · ')}</small>`:''}`,f.buy?3200:2200);}sfx('port_sack');if(exact||perk)autosave();return portUI('market');}
 function missionMarketHTML(p){
  let h='';
  for(const task of localMissionBuys(p)){
@@ -2178,7 +2183,7 @@ let curTab='main';function portUI(tab){tab=tab||'main';if(tab==='tokens'&&!windo
   <div class="grid2"><div class="pcard">${ico(7)}<small>식량</small> ${bar(S.food,supMax(ship))} <b>${S.food.toFixed(0)}</b>섬</div><div class="pcard">${ico(8)}<small>물</small> ${bar(S.water,supMax(ship))} <b>${S.water.toFixed(0)}</b>통</div></div>
   <p class="${days<5?'warnT':''}">남은 보급: 약 <b>${days}일</b> 치</p>
   <div class="pcard"><b>지금 바람</b> ${arrowOf(w.from)} ${w.note}${w.storm?' · <b class="warnT">⚠ 폭풍 철</b>':''}<br><small>1년 바람은 「주막」에서 뱃사람들에게 들을 수 있어요.</small></div>${window.JVITEM?JVITEM.portCard(p):''}`;}
- if(tab==='market'){h+=window.JVAMTRADE?.card(p,tab)||'';const gs=marketGoods(p);
+ if(tab==='market'){h+=window.JVAMTRADE?.card(p,tab)||'';const perk=window.JVSIG?.tradeFor(S);if(perk)h+=`<p class="pcard" style="padding:6px"><small>✦ <b>${perk.who} · ${perk.name}</b> · ${JVSIG.tradeDesc(perk)}</small></p>`;const gs=marketGoods(p);
   h+=`<div class="row" style="justify-content:space-between;align-items:center;gap:6px"><b>📦 내 적재품</b><button class="btn sm" data-marketbulk="1" ${Object.values(S.cargo).some(c=>c.n>0)?'':'disabled'}>적재품 전부 팔기</button></div>`;
   h+=`<p>짐칸 <b>${cargoUsed()}/${cap(ship)}</b> ${bar(cargoUsed(),cap(ship))} ${isHub(p)?'· 🏯 명 대항(시박사): 내놓는·받아 주는 양 ×1.5':''}${hubFx(p)?' · 보선의 후예 사고팔 때 5% 유리':''}</p>${window.JVWARE?JVWARE.marketHTML(p,gs):''}<small>🛒 ${buyCap(p)} · 📦 ${sellCap(p)}</small>${XP(`🛒 이 항구가 한 물건을 내놓는 양: <b>${buyCap(p)}개</b>까지<br>📦 받아 주는 양: <b>${sellCap(p)}개</b>까지<br>상업 투자 ${ivl(p,'com')}단계 · 하루 ${Math.round(sellCap(p)/5)}개씩 회복`)}${window.JVMKT?JVMKT.bannerHTML(p):''}${fxHTML(tradeFx(),p)}${advise(p)}${guildQuotes(p)}<div class="mktold" style="display:${!window.JVWARE||S.mktList?'block':'none'}"><div class="qtyrow"><b>한 번에</b>${QTYS.map(q=>`<button class="btn sm${(S.qty||10)===q?' main':''}" data-qty="${q}">${q==='max'?'최대':q+'개'}</button>`).join('')}<small>· 값은 1개 값이에요. 단추에 사고팔 개수와 합계가 나와요.</small></div><div class="glist">`;
   const names=new Set(gs.map(g=>g.n).concat(Object.keys(S.cargo)));
@@ -2239,8 +2244,8 @@ $('panelIn').addEventListener('click',e=>{const t=e.target.closest('button,[data
  if(t.dataset.marketbulk)return marketBulkOpen(p,t);
  if(t.dataset.sell){const g=GOODS.find(x=>x.n===t.dataset.sell);if(!g)return;const x=marketSale(g,p,sellN(g,p));
   if(!x.n){if(S.cargo[g.n]?.n&&!sellRoom(g,p))toast(`이 항구는 ${g.n}을 더 사지 않아요 (하루에 ${Math.round(sellCap(p)/5)}개씩 회복 · 상업 투자로 한도 ↑)`);return;}
-  settleMarketSale(p,x);
-  toast(`${g.n} ${x.n}개를 ${NY(x.gain)}에 팔았어요 (1개 ${NY(x.unit)} · ${x.profit>=0?'이익 +':'손해 '}${NY(x.profit)})${x.f.src.length?`<br><small>적용: ${x.f.src.filter(v=>/팔 때/.test(v)).join(' · ')}${x.bonus?` (이익 보너스 +${NY(x.bonus)})`:''}</small>`:''}`);
+  const perk=sigMarketSale(x);settleMarketSale(p,x);if(perk)autosave();
+  toast(`${g.n} ${x.n}개를 ${NY(x.gain)}에 팔았어요 (1개 ${NY(x.unit)} · ${x.profit>=0?'이익 +':'손해 '}${NY(x.profit)})${sigMarketLine(perk)}${x.f.src.length?`<br><small>적용: ${x.f.src.filter(v=>/팔 때/.test(v)).join(' · ')}${x.bonus?` (이익 보너스 +${NY(x.bonus)})`:''}</small>`:''}`);
   sfx('port_coins');if(x.profit>0)setTimeout(()=>sfx('port_trade',.7),350);return portUI('market');}
  if(t.dataset.mnt){return mntOpen();}if(t.dataset.inns){return innAsk(+t.dataset.inns);}
  if(t.dataset.gamro){if((S.gamro||0)>=3)return toast('감로주는 3병까지만 실을 수 있어요');if(S.gold<1500)return toast('돈이 모자라요');S.gold-=1500;S.gamro=(S.gamro||0)+1;toast(`🍶 감로주 한 병을 샀어요 (${S.gamro}/3)`);sfx('town_pour',.7);return portUI('inn');}if(t.dataset.repairall){const dm=S.fleet.filter(f=>repairCost(f)>0);const c=dm.reduce((t2,f)=>t2+repairCost(f),0);if(!dm.length)return;if(S.gold<c)return toast(`돈이 모자라요 (${NY(c)} 필요)`);S.gold-=c;amLedgerRepair(p,'함대 수리',c);dm.forEach(f=>f.hp=1);sfx('yard_repair',.7);toast(`🔧 ${dm.length}척 모두 수리 끝 (${NY(c)})`);return portUI('yard');}if(t.dataset.repair!=null){const f=S.fleet[+t.dataset.repair];const c=repairCost(f);if(S.gold<c)return toast('돈이 모자라요');S.gold-=c;amLedgerRepair(p,'배 수리',c);f.hp=1;sfx('yard_repair',.7);toast(`🔧 ${SHIP[f.id].ko} 수리 끝 (${NY(c)})`);sfx('port_crate',.7);return portUI('yard');}if(t.dataset.hn){const ship=FS();const mx=Math.max(0,crewMax(ship)-S.crew);const v=t.dataset.hn;let n=S.hireN||0;if(v==='min')n=crewShort(ship);else if(v==='max')n=mx;else n+= +v;S.hireN=Math.max(0,Math.min(mx,n));sfx('ui_click',.4);return portUI('supply');}if(t.dataset.sup){const k=t.dataset.sup;if(k==='food'){sfx('supply_load',.6);const need=supMax(ship)-S.food;const c=Math.ceil(need*2*supMul(p));if(S.gold<c)return toast('돈이 모자라요');S.gold-=c;S.food+=need;}
@@ -3131,7 +3136,7 @@ function edgeMarks(){if(scene!=='sea'||S.inPort!=null||!window._jvlt)return;cons
 // ---------- loop ----------
 let last=performance.now();
 let sbT=0;function seaBadge(){const on=!!(S&&scene==='sea'&&S.inPort==null&&seaMenuOn());document.body.classList.toggle('seaview',on);if(!on||performance.now()-sbT<400)return;sbT=performance.now();const days=supDays();const w=windAt(S.sea,S.day);$('seaBadge').innerHTML=`⛵ <b>항해 중</b> · ${dateStr(S.day)}<br>${REG[S.sea].ko.split(' ')[0]} · ${S.spd?'나아가는 중':(path||S.out!=null?'방향 트는 중':'멈춤')}<br>식량·물 ${Number.isFinite(days)?'약 '+days+'일치':'소모 없음'}`;}
-function loop(t){if(t-huntHudAt>200){huntHudAt=t;huntButton();}const dt=Math.min(.1,(t-last)/1000);last=t;window.JVHAMLET?.tick(t);seaBadge();try{hbTick(dt);}catch(e){}const waitingVoyage=serviceBattleVoyage();if(!waitingVoyage&&S&&(!amWaiting||S.auto!==amWaiting)&&scene==='sea'&&!paused&&!seaHold&&S.inPort==null&&!(window.JVNAV&&JVNAV.B)&&!document.querySelector('.encw,.smenu,.svw,.voy-ask,.chart-port-pick,.goask,.quest-contact,.jv-hamlet,.admportmap,#story.on,.jvh-dialog[open],#mobileSeaDialog[open]')){for(let i=0;i<fast;i++)stepSea(dt);updHudThrottle();drawWind();}render();requestAnimationFrame(loop);}
+function loop(t){if(t-huntHudAt>200){huntHudAt=t;huntButton();}const dt=Math.min(.1,(t-last)/1000);last=t;window.JVHAMLET?.tick(t);seaBadge();try{hbTick(dt);}catch(e){}const waitingVoyage=serviceBattleVoyage();if(!waitingVoyage&&S&&(!amWaiting||S.auto!==amWaiting)&&scene==='sea'&&!paused&&!seaHold&&S.inPort==null&&!(window.JVNAV&&JVNAV.B)&&!document.querySelector('.encw,.smenu,.svw,.voy-ask,.chart-port-pick,.goask,.quest-contact,.jv-hamlet,.admportmap,#story.on,.jvh-dialog[open],#mobileSeaDialog[open]')){const state=S,lo=S.lon,la=S.lat;for(let i=0;i<fast;i++)stepSea(dt);if(S===state&&(lo!==S.lon||la!==S.lat))window.JVFIND?.passage(t,seaLine);updHudThrottle();drawWind();}render();requestAnimationFrame(loop);}
 let hudT=0;function updHudThrottle(){if(performance.now()-hudT>500){hudT=performance.now();updHud();}}
 requestAnimationFrame(loop);
 // 멈춤 막기 (J 12-19 「항구 근처에서 아무것도 안 되고 시간도 안 감」): 항구에 든 상태(S.inPort)인데 항구 화면이 닫혀 바다만 보이면
@@ -3529,10 +3534,10 @@ setInterval(()=>{if(worldOn&&$('panel').classList.contains('on')&&$('wcv'))drawW
 window.SFX=SFX;window.JV={shipMaxHP,canDockHere,drawSharedSeaFog,markVoyageFog,fogVisiblePort:fogPortVis,clearChartMovement,clearOceanPath,stopOceanOrder,finishOcean,enterOceanCoast,oceanDay,voyageUseDay,oceanLegName,knownP,openCoast,lockedCoast,lockedCoastRegion,projectedSeaGate,investmentSeaGate,warnSeaGate,get npcs(){return npcs},GUARD,get flXY(){return flXY},flVis,fleetMax:FLEET_MAX,crewMax,evWait:()=>evBusy()||!!portEvents.live,estWarn,estR,estTxt,estShort,estWho,portMusic,get AU(){return AU},voyEst,hereLL,supDays,marketGoods,awAsk,amRouteLeg,amChart,voyagePreview,voyageLabel,useDay,dateStr,dateOf,priceOf,capOf:()=>cap(FS()),FS,tradeQ,maxBuy,maxSell,calcUI,prot,protInfo,pirOn,softFoes,merchOnly,YARD_REG,route,regAdj,enterRegion,regUnlock,regNext,newDay,FAR,subCheck,autoGo,REG,GOODS,SPEC,specOf,portUI:(...a)=>portUI(...a),portByName,natOf,sfxLoop,sfxHas:n=>!!sfxFind(n),addFB,rkB,fameB,fameT,supCost,shipPrice,shipSell,marketGoods,marketExtra,supMul,hireMul,canBuyShip,PORTS,SHIP,portRevenue,monthIdx,npcList,invOf,invLv,yardBase,tradeFx,priceOf:(...a)=>priceOf(...a),yardGrade,portAff,natOf,goEdge,neighborOf,updEdges,goHunt,sailFree,knownQuestPort:knownP,questPortGate:q=>S.open.includes(q.region)||!!amRouteLeg(amRouteFrom(),q)&&!amGate(amRouteFrom(),q),questBuy:(id)=>buyMarketGood(PORTS[S.inPort],FS(),null,id,true),HEROES,portKey,playBgm,NY,sfx,toast,autosave,get curTab(){return curTab},cargoUsed,cap:()=>cap(FS()),useDayF:()=>useDay(),supMax:()=>supMax(FS()),get cam(){return cam},get keys(){return keys},get S(){return S},set S(v){S=v},PORTS,REG,newGame,stepSea,setTarget,enterPort,portUI,openWorld,windAt,speedFactor,astar,toGrid,fromGrid,isSea,tryLeave,toTitle,load,save,get path(){return path},get scene(){return scene},startSea};
 </script>
 <script src="jv_traits.js?v=3"></script>
-<script src="jv_duel.js?v=26"></script><script src="jv_naval.js?v=54"></script>
+<script src="jv_signature.js?v=1"></script><script src="jv_duel.js?v=27"></script><script src="jv_naval.js?v=55"></script>
 <script src="jv_bio_data.js?v=1"></script><script src="jv_bio.js?v=1"></script>
-<script src="jv_help.js?v=6"></script><script src="jv_char.js?v=20"></script><script src="jv_tgain.js?v=13"></script><script src="jv_notice.js?v=1"></script><script src="jv_skill.js?v=10"></script>
-<script src="jv_story.js?v=38"></script><script src="jv_quest.js?v=14"></script><script src="jv_items.js?v=16"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find.js?v=223"></script><script src="jv_supply.js?v=5"></script><script src="jv_supply_villages.js?v=8"></script><script src="jv_comp.js?v=30"></script><script src="jv_post.js?v=19"></script>
+<script src="jv_help.js?v=6"></script><script src="jv_char.js?v=21"></script><script src="jv_tgain.js?v=13"></script><script src="jv_notice.js?v=1"></script><script src="jv_skill.js?v=10"></script>
+<script src="jv_story.js?v=38"></script><script src="jv_quest.js?v=14"></script><script src="jv_items.js?v=16"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find.js?v=224"></script><script src="jv_supply.js?v=5"></script><script src="jv_supply_villages.js?v=8"></script><script src="jv_comp.js?v=30"></script><script src="jv_post.js?v=20"></script>
 <script src="jv_token_catalog.js?v=1"></script><script src="jv_quest_tokens.js?v=4"></script>
 <script src="jv_am_story.js?v=1"></script><script src="jv_am_trade.js?v=1"></script><script src="jv_am_recruits.js?v=3"></script>
 <script src="jv_cinematic_data.js?v=3"></script><script src="jv_cinematic.js?v=5"></script>

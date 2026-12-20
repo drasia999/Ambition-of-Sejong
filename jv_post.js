@@ -91,7 +91,7 @@ function slotHTML(i,s){const fl=S().fleet[i];const [px,py]=pos(fl.id,s[0]);const
 function slotListHTML(i){
  const f=S().fleet[i];return SLOTS.map(([k,n])=>{
   const w=f.posts[k];
-  return `<button class="pwslotrow pwrole" data-ps="${i}:${k}"><span class="pwchipline"><strong>${n}</strong><small>${relTxt(k)}</small></span><span>${w?nameOf(w):'비어 있음'}</span></button>`;
+  return `<button class="pwslotrow pwrole" data-ps="${i}:${k}"><span class="pwchipline"><strong>${n}</strong><small>${relTxt(k)}</small></span><span>${w?nameOf(w):'비어 있음'}${sigHint(w,k)}</span></button>`;
  }).join('');
 }
 function flagHTML(){const fp=S().fpost;return FLAG.map(f=>{const w=fp[f[0]];const sk=window.JVSK?JVSK.NM[f[3]]:'';return `<div class="pfl pwrole${w?' full':''}" data-ps="-1:${f[0]}" role="button" tabindex="0" aria-label="${f[1]} · ${w?nameOf(w):'비어 있음'}">${w?`<img class="${window.JVCOMP&&JVCOMP.grade?'g'+JVCOMP.grade(w):''}" src="${face(w)}"><span><b>${f[1].replace('기함 ','')}</b><br>${nameOf(w)}<br>${sk} ${skLv(w,f[3])}</span>`:`<span><b>${f[1].replace('기함 ','')}</b><br><small>${f[2]} · 비어 있음 (효과 50%)</small></span>`}${w?`<div class="pch" data-pw="${w}" style="position:absolute;inset:0;opacity:0"></div>`:''}</div>`;}).join('');}
@@ -222,6 +222,7 @@ function confirmAuto(stay){
  J().toast(`빈 직책 ${changes.length}개를 채웠어요`);
  if(directPreview||!stay)leave();else{draw();scr.querySelector('[data-pauto]')?.focus();}
 }
+function sigHint(w,k){const a=window.JVSIG?.get(w)?.sea;return a?.role===k?`<br><small title="${a.desc}">✦ ${a.name}</small>`:"";}
 function showCandidates(i,k,focus,refocus=false){
  const ho=holder({i,k}),lk=combatLock();
  const rows=party().map((w,index)=>{
@@ -230,7 +231,7 @@ function showCandidates(i,k,focus,refocus=false){
   return {w,index,score:pscore(w,k),loc:roleOf(w),read};
  });
  rows.sort((a,b)=>candSort==='name'?nameOf(a.w).localeCompare(nameOf(b.w),'ko')||a.index-b.index:b.score-a.score||a.index-b.index);
- const body=rows.map(({w,score,loc,read})=>`<tr><td><b>${nameOf(w)}</b></td><td><b>${Math.round(score)}</b><br><small class="was">${read}</small></td><td>${loc}</td><td>${w===ho?'<b>현재 담당</b>':`<button class="btn sm" data-pchoose="${w}" ${lk?'disabled':''}>${ho?'바꾸기':'배정'}</button>`}</td></tr>`).join('');
+ const body=rows.map(({w,score,loc,read})=>`<tr><td><b>${nameOf(w)}</b>${sigHint(w,k)}</td><td><b>${Math.round(score)}</b><br><small class="was">${read}</small></td><td>${loc}</td><td>${w===ho?'<b>현재 담당</b>':`<button class="btn sm" data-pchoose="${w}" ${lk?'disabled':''}>${ho?'바꾸기':'배정'}</button>`}</td></tr>`).join('');
  mountModal(`<h3 id="pwtitle">${i===0?'기함 ':i>=1?(i+1)+'번 배 ':''}${RN[k]} 후보</h3><p>${lk||`기준: ${relTxt(k)} · 지금 담당: ${ho?nameOf(ho):'없음'}`}</p><div class="pwscroll"><table><thead><tr><th scope="col">인물</th><th scope="col">적합도</th><th scope="col">현재 직책</th><th scope="col">배정</th></tr></thead><tbody>${body}</tbody></table></div><div class="pwfoot"><label>정렬 <select data-psort><option value="score" ${candSort==='score'?'selected':''}>적합도 높은 순</option><option value="name" ${candSort==='name'?'selected':''}>이름순</option></select></label>${ho?`<button class="btn sm" data-prelease="${ho}" ${lk?'disabled':''}>담당 해제</button>`:''}<button class="btn sm" data-pcancel>닫기</button></div>`,{job:{i,k}},focus);
  if(refocus)modal.el.querySelector('[data-psort]')?.focus();
 }

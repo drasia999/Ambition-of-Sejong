@@ -132,7 +132,7 @@ function bioHTML(id){
   `<section class="cbio"><div class="cbio-content"><b class="cbio-title">인물 이야기</b><span class="cbio-hook">${text(hook)}</span></div></section>`;
 }
 function body(){const S=JV.S,c=hero(),T=window.JV_TRAITS||{},TR=window.JVTR;let h='';
- if(tab==='stat'){h+=bioHTML(c.isH?'hero':c.id)+`<div class="csec">능력치 <small>1~100 · 빨간 점선 = 전설 평균</small></div>`;
+ if(tab==='stat'){h+=bioHTML(c.isH?'hero':c.id)+(window.JVSIG?.profile(c.id,S)||'')+`<div class="csec">능력치 <small>1~100 · 빨간 점선 = 전설 평균</small></div>`;
   const avg=[69,60,80,71,66];c.st.forEach((v,i)=>h+=bar(ST[i],STX[i],v,'',avg[i],i));
   if(window.JVITEM){const ib=JVITEM.stB(c.isH?'hero':c.id);if(ib.some(v=>v))h+=`<p style="font-size:13px;margin:2px 0">🎒 장비 보너스: ${ib.map((v,i)=>v?ST[i]+' +'+v:'').filter(Boolean).join(' · ')} <small>(아래 능력치 효과에도 모두 더해져요)</small></p>`;}
   if(window.JVSTAT&&c.isH){const L=JVSTAT.lines();h+=`<div class="csec">⚙ 지금 능력치 효과 <small>장비 포함 · 60이 기준 · 80이면 확실히 느껴져요 ★</small></div><div class="stfx">${L.map((l,i)=>`<div><b>${ST[i]}</b> ${l.join(' · ')}</div>`).join('')}</div>`;}

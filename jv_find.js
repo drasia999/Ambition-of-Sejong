@@ -45,7 +45,24 @@ function room(){return J().cap()-J().cargoUsed();}
 function addGood(nm,n){const s=S();n=Math.min(n,Math.max(0,room()));if(n<=0)return 0;const c=s.cargo[nm]||{n:0,avg:0};c.avg=Math.round(c.avg*c.n/(c.n+n));c.n+=n;s.cargo[nm]=c;return n;}
 function rgood(r){const gs=J().GOODS.filter(g=>g.o&&g.o.includes(r));return gs.length?gs[Math.random()*gs.length|0].n:null;}
 function clueTo(r,src){const d=st();const L=FP.filter(p=>p.r===r&&!gotOk(p)&&p.id!==src&&(d.clue[p.id]||0)<needOf(p));if(!L.length)return null;L.sort((a,b)=>(/legend|relic|ttr/.test(b.k))-(/legend|relic|ttr/.test(a.k))||Math.random()-.5);return addPiece(L[0]);}
-function found(p,sv){const s=S(),d=st(),r=p.r;d.got[p.id]=s.day;delete d.near[p.id];let out=[],fame=6;
+// 항로를 멈추지 않는 고유 측량 기술. 이미 찾은 곳과 전설/이야기 발견은 수동으로 남긴다.
+let passAt=0,passState=null;const PASS_K=new Set(['cache','wreck','ruins','landmark','stele']);
+function passage(t,water){
+ const s=S();if(!s||s.inPort!=null||J().scene!=='sea'||typeof water!=='function')return false;
+ if(passState!==s){passState=s;passAt=0;}
+ if(t-passAt<230)return false;passAt=t;
+ const x=window.JVSIG?.salvageFor(s);if(!x||!G()?.GW||!J().REG?.[s.sea]||J().evWait?.())return false;
+ const d=st();if(d.passageSuccess!=null&&s.day-d.passageSuccess<x.rest)return false;
+ const rid=s.sea,[gx,gy]=here();if(!J().isSea(rid,Math.floor(gx),Math.floor(gy)))return false;
+ const p=FP.map(q=>{if(q.r!==rid||!PASS_K.has(q.k)||gotOk(q)||d.passageTry?.[q.id]===s.day)return null;const z=grid(q),r=Math.hypot(gx-z[0],gy-z[1]);return r<=x.range?{q,z,r}:null;}).filter(Boolean).sort((a,b)=>a.r-b.r).find(y=>water(rid,gx,gy,...y.z));
+ if(!p)return false;
+ (d.passageTry??={})[p.q.id]=s.day;
+ if(Math.random()>=x.power)return false;
+ d.passageSuccess=s.day;const n=nm(x.id),by=`${n} · ${x.name}`;
+ found(p.q,{w:x.id,v:scoreOf(x.id)},by);
+ return true;
+}
+function found(p,sv,by){const s=S(),d=st(),r=p.r;d.got[p.id]=s.day;delete d.near[p.id];let out=[],fame=6;
  const sc=1+r/8,rnd=(a,b)=>Math.round(a+Math.random()*(b-a));
  if(p.k==='wreck'){const g=rnd(300,1100)*sc|0;s.gold+=g;out.push(`💰 ${J().NY(g)}`);const gn=rgood(r);if(gn){const k=addGood(gn,rnd(3,8));if(k)out.push(`📦 ${gn} ${k}개`);}if(Math.random()<.25&&window.JVITEM){const x=JVITEM.reward('epic');if(x)out.push('🎁 '+x);}fame=8;}
  else if(p.k==='cave'){const g=rnd(500,1600)*sc|0;s.gold+=g;out.push(`💰 ${J().NY(g)}`);if(window.JVITEM&&Math.random()<.5){const x=JVITEM.reward('epic');if(x)out.push('🎁 '+x);}if(Math.random()<.3&&s.crew>4){const l=Math.max(1,Math.round(s.crew*.04));s.crew-=l;out.push(`⚔ 굴을 지키던 해적과 싸우다 선원 ${l}명을 잃었어요`);}fame=8;}
@@ -66,8 +83,8 @@ function found(p,sv){const s=S(),d=st(),r=p.r;d.got[p.id]=s.day;delete d.near[p.
  // 해역 다 모음
  const all=FP.filter(q=>q.r===r);if(d.reg[r]==null&&all.every(q=>d.got[q.id]!=null)){d.reg[r]=s.day;const g=3000*sc|0;s.gold+=g;s.fameX+=40;out.push(`<b>🏆 ${J().REG[r].ko.split(' ')[0]} 발견록 완성! 명성 +40 · ${J().NY(g)}</b>`);if(window.JVSK)JVSK.add('hero','sur',60);}
  J().sfx(/legend|relic|ttr/.test(p.k)?'jingle_legend':'jingle_discover',.8);J().sfx(p.k==='pearls'?'explore_pearl':p.k==='mapfrag'?'explore_mapunroll':p.k==='ruins'||p.k==='stele'?'explore_stonedoor':'explore_chest',.6);
- const note=window.JVNOTICE;if(note)note.record('find',p.n,[KN[p.k][0],p.d,...out.map(note.plain)]);
- pop(p,out);try{J().autosave();}catch(e){}}
+ const note=window.JVNOTICE;if(note)note.record('find',p.n,[...(by?[by]:[]),KN[p.k][0],p.d,...out.map(note.plain)]);
+ if(by)J().toast(`🔍 ${by}: ${p.n} 발견 · 항해 알림에서 확인`,3500);else pop(p,out);try{J().autosave();}catch(e){}}
 
 // 유적 그림: 해역마다 한 판(jv_lm_rNN.webp, 1200×800 그림을 가로로 이어 붙임). 없으면 공용 그림
 function bgOf(p){const base=`url(${A0}find/jv_find_${IMG[p.k]}.webp)`;if(p.k!=='landmark')return `background-image:${base}`;const L=FP.filter(q=>q.r===p.r&&q.k==='landmark'),n=L.length,i=L.indexOf(p);
@@ -167,7 +184,7 @@ function departAdvice(){const s=S();if(!s||s.inPort!=null)return;const d=st();co
  else{if(v<55&&Math.random()<.25)a+=90*(Math.random()<.5?1:-1);dir=D4[Math.round(((a%360)+360)%360/90)%4];}
  const sure=v>=85?'틀림없이':v>=70?'아마':v>=55?'대충':'어쩌면';const what=o.done?'✕ 표시한 곳':`조각 지도 속 「${o.p.n}」`;
  const ch=(o.done?'곳':o.p.n.replace(/\(.*\)/,'').trim()).slice(-1).charCodeAt(0)-44032,eun=(ch>=0&&ch<11172&&ch%28)?'은':'는';J().toast(`🧭 ${nm(nv.w)}(항해 판단 ${v}): "${what}${eun} ${sure} ${dir}쪽${dist}에 있을 것 같습니다."${v<55?'<br><small>항해 판단이 낮아 틀릴 수도 있어요</small>':''}`,5200);J().sfx('ui2_clue',.5);}
-window.JVFIND={guideHTML,advise,advWho,advCands,ADV,departAdvice,navigator,frag,needOf,addPiece,showPiece,FP,KN,survey,found,rumorHTML,rumor,draw,daily,book,st,grid,surveyor,nearest,clueTo,scoreOf,nm};
+window.JVFIND={guideHTML,advise,advWho,advCands,ADV,departAdvice,navigator,frag,needOf,addPiece,showPiece,FP,KN,survey,found,passage,rumorHTML,rumor,draw,daily,book,st,grid,surveyor,nearest,clueTo,scoreOf,nm};
 })();
 // jv_market.js — 시세 급등·급락 v0.1 (port v0.1 2장, 2026-12-17) ★수치 J 확인 전
 // 사건이 항구 하나에 생기고(같은 해역 다른 항구엔 30%만), 15~45일 이어진 뒤 15일 동안 서서히 돌아옴. 해역마다 2~4건.
