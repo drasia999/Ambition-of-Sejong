@@ -60,6 +60,45 @@ function routeGate(from,to){
  if(f===REEF&&t===CN)return '먼저 사구 만에 정박한 뒤 붉은 절벽 포구로 출항하세요.';
  return '이 목적지는 직항이 없어요. 항구의 확장 항로에서 이어지는 정박지를 확인하세요.';
 }
+// Return approved stops, never a new direct leg. Execution re-checks each stop separately.
+function connections(from,to,{coast,extra=[],allow}={}){
+ if(!from||!to||from.i===to.i||routeLeg(from,to))return null;
+ const edges=new Map(),ports=new Map((J()?.PORTS||[]).map(p=>[k(p),p]));
+ const link=(f,t,days)=>{if(!f||!t||f===t||allow&&!allow(f,t))return;const row=edges.get(f.i)||[];row.push({p:t,days});edges.set(f.i,row);};
+ for(const e of A){
+  const f=ports.get(e.from),t=ports.get(e.to);
+  if(f&&t&&routeGate(f,t)===true)link(f,t,Math.max(1,e.days||1));
+ }
+ // Add the already-authored Atlantic legs and ordinary linked coasts only.
+ for(const [f,t,days] of extra)link(f,t,days);
+ if(coast){
+  const gates=new Map();
+  for(const e of A)for(const id of [e.from,e.to]){const p=ports.get(id);if(p&&!isAtlasPort(p)&&!p.key?.startsWith('am_'))gates.set(p.i,p);}
+  for(const p of [from,to])if(!isAtlasPort(p)&&!p.key?.startsWith('am_'))gates.set(p.i,p);
+  for(const f of gates.values())for(const t of gates.values()){
+   if(f===t)continue;const d=coast(f,t);if(Number.isFinite(d)&&d>0)link(f,t,d);
+  }
+ }
+ if(coast){
+  const gates=new Set(A.flatMap(e=>[e.from,e.to]));
+  for(const id of gates){
+   const p=ports.get(id);if(!p)continue;
+   if(p!==from&&p.region===from.region)linkCoast(from,p);
+   if(p!==to&&p.region===to.region)linkCoast(p,to);
+  }
+ }
+ function linkCoast(f,t){const d=coast(f,t);if(Number.isFinite(d)&&d>0)link(f,t,d);}
+ const best=new Map(),q=[{p:from,stops:[from],n:0}];best.set(from.i,0);
+ while(q.length){
+  q.sort((a,b)=>b.n-a.n);const x=q.pop();if(best.get(x.p.i)!==x.n)continue;
+  if(x.p.i===to.i)return x.stops.length>2?x.stops:null;
+  for(const e of edges.get(x.p.i)||[]){
+   const n=x.n+e.days+1;if((best.get(e.p.i)??Infinity)<=n)continue;
+   best.set(e.p.i,n);q.push({p:e.p,stops:[...x.stops,e.p],n});
+  }
+ }
+ return null;
+}
 function routeLeg(from,to){
  if(!from||!to||from.i===to.i)return;
  const row=A.find(x=>x.from===k(from)&&x.to===k(to));if(!row)return;
@@ -85,5 +124,5 @@ function render(p,tab){
 }
 document.addEventListener('click',e=>{const d=e.target.closest?.('[data-atlas-port]');if(!d||!S()||S().inPort==null)return;
  const src=J().PORTS[S().inPort],dst=J().PORTS[+d.dataset.atlasPort];if(!A.some(x=>x.from===k(src)&&x.to===k(dst)))return;J().awAsk?.(dst);});
-window.JVATLAS={isAtlasPort,isKnown,routeGate,routeLeg,onArrival,onSupplyPaid,render,state:()=>atlasState(),routes:()=>A.map(({id,from,to,name,days,fixed,sameRegionPassage})=>({id,from,to,name,days,fixed,sameRegionPassage}))};
+window.JVATLAS={isAtlasPort,isKnown,routeGate,routeLeg,connections,onArrival,onSupplyPaid,render,state:()=>atlasState(),routes:()=>A.map(({id,from,to,name,days,fixed,sameRegionPassage})=>({id,from,to,name,days,fixed,sameRegionPassage}))};
 })();

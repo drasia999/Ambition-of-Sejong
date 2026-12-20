@@ -67,7 +67,9 @@
   const {width:w,height:h,scale:k,scaleY:ky=k,pixelBoost:boost=1}=f,[lon,lat]=f.pos;
   // A globally snapped geographic grid. Panning translates the same texture instead
   // of stretching/stamping the neighboring area's cloud mask a second time.
-  const step=2**Math.floor(Math.log2(Math.max(.0625,4/(Math.max(k,ky)*boost))));
+  // At close zoom, interpolate the saved fog cells themselves, rather than
+  // expanding each cell into multiple hard-edged samples before scaling.
+  const step=2**Math.floor(Math.log2(Math.max(1/G,4/(Math.max(k,ky)*boost))));
   const x0=Math.floor((lon-w/(2*k))/step)-2,y0=Math.floor((90-lat-h/(2*ky))/step)-2;
   const ww=Math.ceil(w/(k*step))+6,hh=Math.ceil(h/(ky*step))+6;
   const key=[x0,y0,ww,hh,step,serial,legacyRev,inland?.key||''].join('/');
@@ -90,9 +92,9 @@
   }
   ctx.save();ctx.imageSmoothingEnabled=true;
   const area=[w/2+(x0*step-lon)*k,h/2+(lat-(90-y0*step))*ky,ww*step*k,hh*step*ky];
-  // Feather into mapped water, then seal every unmapped tile with an opaque core.
+  // Filter only the rendered edge. The interior is still opaque, and the
+  // exact explored cells used by gameplay are never changed by interpolation.
   ctx.drawImage(canvas,...area);
-  ctx.imageSmoothingEnabled=false;ctx.drawImage(canvas,...area);
   ctx.restore();
  }
  window.JVSEAGOFOG={trace,draw,revealed};

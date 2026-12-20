@@ -62,11 +62,15 @@ for j,b in enumerate(find_objects(components),1):
     near=here&(d<=k*27)
     base[b][near]=seeds[b][ij[0],ij[1]][near]
 owners=base[:,w:2*w]*land
-# Widening the coast here would uncover unvisited water. Stay inside the real
-# land outline; avoid painted ocean colors where the world illustration differs.
+# Reveal only the intersection of true inland and dry cells in the shipped
+# routing mask (including its hand-checked channels). Art color is not geometry.
 core=binary_erosion(land3)[:,w:2*w]
-rgb=np.asarray(Image.open(root/'assets/maps/jv_map_world.webp').convert('RGB').resize((w,h))).astype(np.int16)
-owners*=core&(rgb[:,:,0]>=rgb[:,:,2]+2)
+world=np.unpackbits(np.frombuffer((root/'assets/continuous/planet.bin').read_bytes(),dtype=np.uint8)).reshape(1440,2880)
+x=(np.arange(w)*2+1200)%2880
+y=80+np.arange(h)*2
+dry=~(world[y[:,None],x[None,:]]|world[y[:,None]+1,x[None,:]]|
+      world[y[:,None],(x[None,:]+1)%2880]|world[y[:,None]+1,(x[None,:]+1)%2880]).astype(bool)
+owners*=core&dry
 
 # Compress each row as a sequence of (run length up to 255, sea region id) pairs.
 # No network request or full-size art asset is needed at run time.

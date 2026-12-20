@@ -18,3 +18,9 @@
 
 ## 해안선 출처
 Made with Natural Earth. 1:10m land v5.1.2. `tools/prepare_continuous_chart.py`에 GeoJSON을 넘기면 확대 그림과 육지 마스크, 가이드 경로를 다시 만들 수 있다.
+
+## 지형층과 안개 (v0.39.29)
+- Natural Earth I 1:50m Shaded Relief 3.2.0을 45° × 38° 타일로 나누고 색을 해도에 맞췄다. 기존 지도와 해안 그림은 유지하고 항해 마스크는 변경하지 않는다.
+- 지형 음영은 가까이 볼 때만 단계적으로 나타난다. 해안 가까이는 기존 그림을 남겨 입항 표식과 좁은 해협을 덮지 않는다.
+- 열린 해역의 바다를 18% 조사한 뒤에는 연결된 내륙을 확대 수준과 관계없이 보여 준다. 실제 육지와 항해 판정이 모두 육지인 칸만 사용한다. 미탐사 바다와 함대의 표시 규칙은 바뀌지 않는다.
+- 재생성: tools/prepare_chart_relief.py (Natural Earth 지형 음영 1:50m), tools/prepare_inland.py (Natural Earth 1:10m 육지). Made with Natural Earth.

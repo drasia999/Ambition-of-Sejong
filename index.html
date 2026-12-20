@@ -311,7 +311,7 @@ addEventListener('scroll',close,true);addEventListener('resize',close);window.XP
 <button class="btn sm" id="aVoyageFree" aria-pressed="false">보급·피로 소모 없음: 끔</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.39.28 · 2026-12-20</div>
+<div id="ver">v0.39.29 · 2026-12-20</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -720,7 +720,7 @@ let path=null, target=null, keys={}, nearPort=null, dayAcc=0, farWait=null;
 function clearOceanPath(){path=null;target=null;S.out=null;pursue=null;farWait=null;}
 function clearChartMovement(){clearOceanPath();S.auto=null;}
 function cancelChart(){window.JVCONT?.stop();window.JVGLOBAL?.cancel(S);farWait=null;}
-function stopOceanOrder(msg){cancelChart();clearOceanPath();S.auto=null;amWaiting=null;if(msg)toast(msg,2600);autosave();}
+function stopOceanOrder(msg){cancelChart();clearOceanPath();S.auto=null;amWaiting=null;delete S.routePlan;if(msg)toast(msg,2600);autosave();}
 function startSea(keep){scene='sea';worldOn=false;if(!keep)cam.free=false;$('bFollow').style.display=cam.free?'':'none';hideScr();['hud','hudR','hudB'].forEach(i=>$(i).classList.add('on'));img(MAPF(REG[S.sea]));playBgm(S.sea);if(!keep)path=null;updHud();updEdges();setTimeout(seaFix,0);}
 // 뭍에 끼임 막기 (J 12-19 「둔문 입항하면 지도가 바뀌며 내륙에 끼임」): 바다로 나왔는데 배 자리가 뭍이면, 가까운 항구 부두 칸(이 바다)으로, 없으면 끼임 탈출
 function toDock(q){S.sea=q.region;const d=q.dock&&q.dock.find(d=>d[0]===q.region);if(d){const [lo,la]=fromGrid(q.region,d[1]+.5,d[2]+.5);S.lon=lo;S.lat=la;}else{S.lon=q.lon;S.lat=q.lat;}}
@@ -967,8 +967,8 @@ function serviceBattleVoyage(){const ask=battleVoyage;if(!ask)return false;
  const q=PORTS[ask.pi],el=document.createElement('div');el.className='awask voyage-resume';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','voyageResumeTitle');
  el.innerHTML='<div class="pcard"><b id="voyageResumeTitle" style="font-size:18px">🧭 항해를 이어 갈까요?</b><p class="voyage-destination"></p><div class="row" style="justify-content:center;gap:6px;flex-wrap:wrap"><button class="btn main" data-voyage="go">계속 항해</button><button class="btn" data-voyage="stay">여기서 멈추기</button></div></div>';
  el.querySelector('.voyage-destination').textContent='원래 가려던 「'+q.ko+'」 항구로 계속 갈까요?';
- const finish=go=>{el.remove();if(battleVoyage!==ask)return;battleVoyage=null;if(!go||S!==ask.state||scene!=='sea'||S.inPort!=null)return;
-  keys={};seaHold=false;$('holdB').style.display='none';if(ask.nav){S.auto={...ask.nav};path=null;target=null;S.out=null;autoStep();}else if(ask.auto){autoGo(q.i);}else{const d=q.dock.find(d=>d[0]===S.sea);if(d)setTarget(d[1],d[2],q.i);else autoGo(q.i);}updHud();autosave();};
+ const finish=go=>{el.remove();if(battleVoyage!==ask)return;battleVoyage=null;if(!go||S!==ask.state||scene!=='sea'||S.inPort!=null){if(!go&&S===ask.state)endItinerary();return;}
+  keys={};seaHold=false;$('holdB').style.display='none';if(ask.nav){S.auto={...ask.nav};path=null;target=null;S.out=null;autoStep();}else if(ask.auto){autoGo(q.i,S.routePlan?.ports?.[S.routePlan.step+1]===q.i);}else{const d=q.dock.find(d=>d[0]===S.sea);if(d)setTarget(d[1],d[2],q.i);else autoGo(q.i);}updHud();autosave();};
  el.addEventListener('click',e=>{const b=e.target.closest('[data-voyage]');if(b)finish(b.dataset.voyage==='go');});
  el.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();finish(false);}if(e.key==='Tab'){const a=[...el.querySelectorAll('[data-voyage]')];e.preventDefault();a[document.activeElement===a[0]?1:0].focus();}});
  ask.el=el;document.body.appendChild(el);el.querySelector('[data-voyage=stay]').focus();return true;}
@@ -1766,10 +1766,11 @@ function portEvents(pi){let bl=document.getElementById('evblock');if(!bl){bl=doc
   setTimeout(next,350);};
  setTimeout(next,120);setTimeout(()=>{if(!evBusy()&&i>=steps.length)stop();},8000);}
 function enterPort(pi,silent,adminJump=false){const dst=PORTS[pi];
- if(!silent&&window.JVHAMLET?.listed(dst)){if(canDockHere(dst)){path=null;target=null;S.auto=null;S.out=null;S.spd=0;}JVHAMLET.supplyPort(dst);return;}
+ if(!silent&&window.JVHAMLET?.listed(dst)){if(canDockHere(dst)){itineraryArrival(pi);path=null;target=null;S.auto=null;S.out=null;S.spd=0;}JVHAMLET.supplyPort(dst);return;}
  if(admin&&adminJump){S.inPort=pi;S.amFromPort=pi;S.runR=[];$('bPort').style.display='none';playBgm(portMusic(dst));portUI('view');return;}
  const block=!silent&&!chartRedock(dst)&&amGate(amRouteFrom(),dst);
  if(block){toast(block);return;}
+ if(!silent){itineraryArrival(pi);if(S.routePlan&&S.routePlan.ports[S.routePlan.step]!==pi)endItinerary();}
  if(!silent||S.inPort!=null)window.JVGLOBAL?.settle(S);
  if(dst.kind!=='find')S.amFromPort=pi;
  S.runR=[];if(!silent)sfx('port_arrive',.6);const p=PORTS[pi];if((S.fat||0)>=40&&!silent)setTimeout(()=>toast(`😌 ${S.sd||0}일 만의 땅! 선원들이 쉬어 피로가 풀렸어요`,2200),900);S.sd=0;S.fat=0;S.mut=0;document.querySelector('.mutw:not(:has([data-mut=ok]))')?.remove();if(S.auto&&S.auto.pi===pi&&!silent)setTimeout(()=>toast(`🧭 자동 항해로 ${p.ko}에 닿았어요`,2200),300);S.auto=null;S.inPort=pi;path=null;target=null;if(!S.seenPorts.includes(pi)){S.seenPorts.push(pi);addAff(p,2);}else if(fameRk()>=5)addAff(p,1);fameCheck();$('bPort').style.display='none';if(!silent)portEvents(pi);if(silent&&window.JVQ&&JVQ.starterHunt)setTimeout(()=>{if(S&&S.inPort===pi)JVQ.starterHunt(PORTS[pi]);},1300);if(window.JVMKT){JVMKT.daily();JVMKT.onPort(pi,true);if(!silent)setTimeout(()=>JVMKT.onPort(pi),2200);}if(window.JVRC&&!silent)JVRC.onPort(p);if(window.JVCOURT&&!silent)JVCOURT.onPort(p);if(window.JVQT&&!silent)JVQT.onPort(pi);
@@ -1842,11 +1843,11 @@ let curTab='main';function portUI(tab){curTab=tab||'main';const p=PORTS[S.inPort
  const pn=$('panel');pn.classList.add('port');const pk=portKey(p),amBg={am_dominica:'jv_bg_am_dominica.webp',am_boriken:'jv_bg_am_boriken.webp',am_hispaniola:'jv_bg_am_hispaniola.webp'}[p.key],bgu=amBg?A+'am_carib/'+amBg:PBG.now(pk);
  pn.style.backgroundImage=bgu?`url(${bgu}), url(${MAPF(REG[p.region])})`:`url(${MAPF(REG[p.region])})`;if(!bgu&&PBG.has(pk))PBG.url(pk).then(u=>{if(u&&S&&S.inPort===p.i&&pn.classList.contains('port'))pn.style.backgroundImage=`url(${u}), url(${MAPF(REG[p.region])})`;});
  const days=supDays();
- if(tab==='view'){pn.classList.add('pview');$('panelIn').innerHTML=`<div class="pwrap"><nav class="prail">${PTABS.map(([id,t,ic])=>`<button class="ptab" data-tab="${id}"><span style="background-position:calc(${-ic} * var(--isz,30px)) 0"></span>${t}</button>`).join('')}</nav><div class="pmini">${portHeaderHTML(p,true)}${portObjective(p)}<div class="pmb">${(+localStorage.jv_pvh||0)<4?(localStorage.jv_pvh=(+localStorage.jv_pvh||0)+1,'<small>왼쪽 아이콘을 누르면 메뉴가 열려요</small>'):''}${days<5?'<b class="warnT">보급이 모자라요</b>':''}${redSailPortHint(p)}<span class="sailbtns"><button class="btn big" id="bSailAuto">🧭 자동항해</button><button class="btn main big" id="bSail">${ico(5,26)} 출항</button></span></div></div></div>`;$('panelIn').className='pin';return;}
+ if(tab==='view'){pn.classList.add('pview');$('panelIn').innerHTML=`<div class="pwrap"><nav class="prail">${PTABS.map(([id,t,ic])=>`<button class="ptab" data-tab="${id}"><span style="background-position:calc(${-ic} * var(--isz,30px)) 0"></span>${t}</button>`).join('')}</nav><div class="pmini">${portHeaderHTML(p,true)}${portObjective(p)}${itineraryCard()}<div class="pmb">${(+localStorage.jv_pvh||0)<4?(localStorage.jv_pvh=(+localStorage.jv_pvh||0)+1,'<small>왼쪽 아이콘을 누르면 메뉴가 열려요</small>'):''}${days<5?'<b class="warnT">보급이 모자라요</b>':''}${redSailPortHint(p)}<span class="sailbtns"><button class="btn big" id="bSailAuto">🧭 자동항해</button><button class="btn main big" id="bSail">${ico(5,26)} 출항</button></span></div></div></div>`;$('panelIn').className='pin';return;}
  pn.classList.remove('pview');
  let h=`<div class="pwrap"><nav class="prail">${PTABS.map(([id,t,ic])=>`<button class="ptab${tab===id?' on':''}" data-tab="${id}"><span style="background-position:calc(${-ic} * var(--isz,30px)) 0"></span>${t}</button>`).join('')}</nav>
  <section class="pmain">${portHeaderHTML(p)}<div class="pbody"><!--PB-->${subRow(tab)}${tab==='main'?portObjective(p)+portPrepHTML(days):''}${tab==='market'?missionMarketHTML(p):''}${window.JVCOMP?JVCOMP.cards(p,tab):''}`;
- if(tab==='main'){if(p.intro)h+=`<div class="pcard"><b>⚓ 이 항구</b><p>${p.intro}</p></div>`;h+=window.JVAMERICA_EPIC?.render(p,tab)||'';h+=window.JVAM?.render(p,tab)||'';h+=window.JVATLAS?.render(p,tab)||'';h+=window.JVWORLDSTORY?.render(p,tab)||'';h+=window.JVGLOBALSTORY?.render(p,tab)||'';h+=window.JVPIRWARD?.card(p,tab)||'';const w=windAt(p.region,S.day);const clue=redSailPortHint(p);if(clue)h+='<div class="pcard">'+clue+'</div>';h+=window.JVCOURT?JVCOURT.card(p):'';h+=window.JVQT?JVQT.card(p):'';h+=window.JVFL?JVFL.card(p):'';h+=window.JVTECH?JVTECH.card(p):'';
+ if(tab==='main'){h+=itineraryCard();if(p.intro)h+=`<div class="pcard"><b>⚓ 이 항구</b><p>${p.intro}</p></div>`;h+=window.JVAMERICA_EPIC?.render(p,tab)||'';h+=window.JVAM?.render(p,tab)||'';h+=window.JVATLAS?.render(p,tab)||'';h+=window.JVWORLDSTORY?.render(p,tab)||'';h+=window.JVGLOBALSTORY?.render(p,tab)||'';h+=window.JVPIRWARD?.card(p,tab)||'';const w=windAt(p.region,S.day);const clue=redSailPortHint(p);if(clue)h+='<div class="pcard">'+clue+'</div>';h+=window.JVCOURT?JVCOURT.card(p):'';h+=window.JVQT?JVQT.card(p):'';h+=window.JVFL?JVFL.card(p):'';h+=window.JVTECH?JVTECH.card(p):'';
   h+=`<div class="pcard shipline"><img src="${A}ships/jv_ship_${ship.id}_top.webp" class="shipimg"><div><b>${ship.ko}</b> ${ship.fut?'<span class="fut">⌛ 미래의 배</span>':''}<br><small>선원 ${S.crew}/${crewMax(ship)}명(최소 ${crewMin(ship)}) · 짐 ${cargoUsed()}/${cap(ship)}</small></div></div>
   <div class="grid2"><div class="pcard">${ico(7)}<small>식량</small> ${bar(S.food,supMax(ship))} <b>${S.food.toFixed(0)}</b>섬</div><div class="pcard">${ico(8)}<small>물</small> ${bar(S.water,supMax(ship))} <b>${S.water.toFixed(0)}</b>통</div></div>
   <p class="${days<5?'warnT':''}">남은 보급: 약 <b>${days}일</b> 치</p>
@@ -1934,6 +1935,9 @@ $('panelIn').addEventListener('click',e=>{const t=e.target.closest('button,[data
  if(t.id==='bTitle'){autosave();toTitle();}
  if(t.dataset.slot){if(load(t.dataset.slot))toast('불러왔어요');}
  if(t.dataset.amzoom!=null){wvReg(16);drawWorld();return;}if(t.dataset.amchart!=null){amChart();return;}if(t.dataset.wvz){const v=t.dataset.wvz;if(v==='in')wvZoom(1.5);else if(v==='out')wvZoom(1/1.5);else if(v==='all'){WV.z=1;wvClamp();drawWorld();}else{WV.z=Math.max(WV.z,3);WV.cx=wx(S.lon,WW);WV.cy=wy(S.lat,WH);wvClamp();drawWorld();}return;}if(t.dataset.awr!=null||t.dataset.awp!=null||t.dataset.awx!=null){if(t.dataset.awr2!=null)awSel.r=+t.dataset.awr2;if(t.dataset.awr!=null){awSel.r=+t.dataset.awr;awSel.p=null;}if(t.dataset.awp!=null)awSel.p=+t.dataset.awp;if(t.dataset.awx!=null)autoStop();sfx('ui_click',.5);const ab=$('autoBox');if(ab)ab.outerHTML=autoBox();if(t.dataset.awr!=null||t.dataset.awr2!=null){wvReg(awSel.r);}if($('wcv'))drawWorld();return;}
+ if(t.dataset.voyChain!=null){beginItinerary(PORTS[+t.dataset.voyChain]);return;}
+ if(t.dataset.itinerary!=null){if(t.dataset.itinerary==='stop')endItinerary('경유 자동 항해를 그만뒀어요');else if(!portEvents.live&&!evBusy())continueItinerary(S,S.routePlan);if(S.inPort!=null)portUI('main');return;}
+ if(t.dataset.voyVia!=null){awAsk(PORTS[+t.dataset.voyVia],{mode:t.dataset.voyViaMode});return;}
  if(t.dataset.ago!=null){autoGo(+t.dataset.ago);return;}
  if(t.dataset.fleetmanage)return fleetManage(S.inPort!=null?()=>portUI(curTab):()=>$('bMenu').click());
  if(t.dataset.fleetout)return fleetManageBack?.();
@@ -2069,7 +2073,45 @@ function amGate(from,to){
  const gate=window.JVAM?.routeGate(from,to);
  return gate===false?'아직 이 항로를 이용할 수 없어요.':typeof gate==='string'?gate:'';
 }
-function voyagePreview(q,{mode='auto'}={}){
+function voyageConnection(to,{onlyOpen=false}={}){
+ const D=window.JVATLAS;
+ if(!D?.connections)return null;
+ const coast=(f,t)=>!amGate(f,t)&&knownP(t)&&S.open.includes(f.region)&&S.open.includes(t.region)?voyEst(f.lon,f.lat,f.region,t)?.days:null;
+ const allow=(f,t)=>(!onlyOpen||S.open.includes(f.region)&&S.open.includes(t.region))&&(!window.JVHAMLET?.listed(t)||t.i===to.i);
+ const ports=PORTS.filter(p=>p.ko==='리스본'||amPort(p)),extra=[];
+ for(const f of ports)for(const t of ports){if(f===t||amGate(f,t))continue;const l=amRouteLeg(f,t);if(l)extra.push([f,t,l.days]);}
+ const cfg={coast,allow,extra};
+ if(S.inPort!=null){
+  const from=PORTS[S.inPort],stops=D.connections(from,to,cfg);
+  return stops?{stops,next:stops[1],dock:false}:null;
+ }
+ // An at-sea route needs a real starting port. Do not treat a previous departure
+ // (or an undiscovered, locked harbor) as an available jumping-off point.
+ for(const [from] of nearPorts(true)){
+  if(!chartRedock(from))continue;
+  const stops=D.connections(from,to,cfg);
+  if(stops||D.routeLeg(from,to)&&!amGate(from,to))return {stops:stops||[from,to],next:from,dock:true};
+ }
+ // From offshore, find a real first berth reachable by the existing coastal order.
+ // Do not re-use an old departing port to initiate a crossing remotely.
+ if(onlyOpen){
+  const src=amRouteFrom(),here=[S.lon,S.lat],candidate=PORTS.filter(p=>p.kind==='port'&&p.i!==to.i&&knownP(p)&&S.open.includes(p.region)&&p.dock.some(d=>d[0]===S.sea)&&!amRouteLeg(src,p)&&!amGate(src,p))
+   .sort((a,b)=>oceanDist(here,[a.lon,a.lat])-oceanDist(here,[b.lon,b.lat]));
+  for(const from of candidate){
+   if(!voyEst(S.lon,S.lat,S.sea,from))continue;
+   const stops=D.connections(from,to,cfg);
+   if(stops||D.routeLeg(from,to)&&!amGate(from,to))return {stops:stops||[from,to],next:from,approach:true};
+  }
+ }
+ return null;
+}
+function voyageConnectionHTML(c,canChain=false){
+ if(!c)return '';
+ const L=c.stops.map(p=>plainPortText(p.ko));
+ const labels=L.length>7?[...L.slice(0,4),'…',...L.slice(-2)]:L;
+ return '<div class="pcard"><b>이어서 가는 항로</b><p>'+labels.join(' → ')+'</p><small>'+(canChain?'각 항구에서 필요한 보급비를 내고 이어가요. 이야기나 전투가 나오면 먼저 확인하고, 조건이 바뀌거나 보급이 부족하면 멈춰요.':'중간 항구에 입항한 뒤 다음 구간을 선택하세요.')+'</small><div class="row">'+(canChain?'<button class="btn sm main" data-voy-chain="'+c.stops.at(-1).i+'">경유 자동 항해</button>':'')+'<button class="btn sm" data-voy-via="'+c.next.i+'" data-voy-via-mode="'+(c.dock?'dock':'auto')+'">'+plainPortText(c.next.ko)+(c.dock?' 입항 확인':' 먼저 갈 항로 보기')+'</button></div></div>';
+}
+function voyagePreview(q,{mode='auto',skipChain=false}={}){
  const [lo,la,rid]=hereLL(),fromPort=S.inPort!=null,ship=FS(),inP=mode==='auto'&&fromPort;
  const plan=inP?autoSupplyPlan(ship,S.crewLean):null;
  const crew=S.crew+(plan?plan.healed+plan.hired:0),food=S.food+(plan?.bf||0),water=S.water+(plan?.bw||0);
@@ -2087,7 +2129,11 @@ function voyagePreview(q,{mode='auto'}={}){
  const picture=tradePortArt.has(portKey(q))&&knownP(q)&&S.open.includes(q.region)
   ?`<img class="port-view-thumb" src="${A}ports/jv_port_${portKey(q)}.webp" alt="${plainPortText(q.ko)} 항구 전경" decoding="async" onerror="this.remove()">`:'';
  let h=`<div class="voy-preview"><p style="margin:6px 0">⚓ <b>${q.ko}</b> <small>· ${REG[q.region].ko}</small></p>${picture}${autoPortSpecialties(q)}`;
- if(blocked)h+=`<p class="warnT">${blocked}</p>${!S.open.includes(q.region)?lockHow(q.region):''}`;
+ const alternate=!skipChain&&mode==='auto'&&!leg&&(blocked||!e);
+ const chain=alternate&&S.open.includes(q.region)&&knownP(q)?voyageConnection(q,{onlyOpen:true}):null;
+ const via=chain||(alternate?voyageConnection(q):null);
+ if(via)h+=`<p>이 목적지는 직항이 없지만, 중간 항구를 들러 갈 수 있어요.</p>${voyageConnectionHTML(via,!!chain)}`;
+ else if(blocked)h+=`<p class="warnT">${blocked}</p>${!S.open.includes(q.region)?lockHow(q.region):''}`;
  else if(mode==='dock')h+='<p><b>도착</b> · 지금 입항할 수 있어요.</p>';
  else if(!e)h+=`<p class="warnT">가는 바닷길을 찾지 못했어요.</p>${mode==='auto'&&S.open&&!S.open.includes(q.region)?`<p>${lockHow(q.region)}</p>`:''}`;
  else h+=`<p><b>예상 항해</b> · ${estTxt(er)}${er.ok?` · ${dateStr(S.day+er.mid)}쯤 도착`:''}<br><b>필요한 식량·물</b> · ${free?'소모 없음 (관리자)':need==null?'알 수 없음':'약 '+need+'일 치'}<br>${fixed?expeditionLegName(leg)+(leg.fleetSpeed==null?'':` · 함대 기본 속도 ${leg.fleetSpeed} 기준`):estWho(er)}</p>`;
@@ -2120,6 +2166,8 @@ function awAsk(q,{mode='auto'}={}){
   else if(!ev.shiftKey&&document.activeElement===last){ev.preventDefault();first.focus();}
  });
  w.addEventListener('click',ev=>{if((ev.target===w&&backgroundTap)||ev.target.closest('[data-voy-cancel]')){close();return;}
+  const chain=ev.target.closest('[data-voy-chain]');if(chain){ev.stopPropagation();close();if(S===state&&S.inPort===inPort&&S.sea===region)beginItinerary(PORTS[+chain.dataset.voyChain]);return;}
+  const via=ev.target.closest('[data-voy-via]');if(via){ev.stopPropagation();close();if(S===state&&S.inPort===inPort&&S.sea===region)awAsk(PORTS[+via.dataset.voyVia],{mode:via.dataset.voyViaMode});return;}
   if(!ev.target.closest('[data-voy-do]'))return;close();
   if(S!==state||S.inPort!==inPort||S.sea!==region||window.JVNAV?.B||window.JVDUEL?.D)return;
   if(mode==='dock'){if(canDockHere(q))enterPort(q.i);return;}
@@ -2251,7 +2299,57 @@ function autoBox(){regUnlock(true);const inP=S.inPort!=null;const seen=PORTS.fil
   if(pre.ok)h+=`<div class="row"><button class="btn ${pre.low?'':'main'}" data-ago="${q.i}">⛵ ${voyageLabel(pre)} · ${q.ko}</button></div>`;
  }
  return h+'</div>';}
-function autoGo(pi){const q=PORTS[pi];if(!q||S.inPort===pi)return;
+function endItinerary(msg){
+ if(!S?.routePlan)return;
+ delete S.routePlan;
+ if(msg)toast(msg,2400);
+ autosave();
+}
+function beginItinerary(q){
+ if(!q||!S.open.includes(q.region)||!knownP(q))return;
+ const c=voyageConnection(q,{onlyOpen:true});
+ if(!c)return toast('지금 이용할 수 있는 경유 항로를 찾지 못했어요');
+ if(c.dock&&!chartRedock(c.next))return toast('먼저 항구에 입항하세요');
+ if(c.dock&&window.JVHAMLET?.listed(c.next))return awAsk(c.next,{mode:'dock'});
+ const plan={ports:c.stops.map(p=>p.i),step:c.dock||c.approach?-1:0};
+ if(c.approach){
+  const pre=voyagePreview(c.next,{skipChain:true});
+  if(!pre.ok||pre.have<Math.max(pre.e?.days||0,pre.er?.need||0))return toast(c.next.ko+'까지 갈 보급이 부족해요');
+  S.routePlan=plan;autoGo(c.next.i,true);return;
+ }
+ S.routePlan=plan;
+ if(c.dock)enterPort(c.next.i);else continueItinerary(S,plan);
+}
+function continueItinerary(state,plan){
+ if(!plan||S!==state||S.routePlan!==plan||S.inPort!==plan.ports?.[plan.step])return;
+ const q=PORTS[plan.ports[plan.step+1]];
+ if(!q)return endItinerary();
+ if(!S.open.includes(q.region)||amGate(PORTS[S.inPort],q))return endItinerary('다음 구간의 해역이나 항로가 잠겨 경유 항해를 멈췄어요');
+ const pre=voyagePreview(q,{skipChain:true});
+ if(!pre.ok||pre.plan?.limited||pre.have<Math.max(pre.e?.days||0,pre.er?.need||0))return endItinerary(q.ko+'까지 갈 보급이나 돈이 부족해 항해를 멈췄어요');
+ autoGo(q.i,true);
+}
+function itineraryArrival(pi){
+ const plan=S.routePlan;
+ if(!plan||(plan.step!==-1&&S.auto?.pi!==pi)||plan.ports?.[plan.step+1]!==pi)return;
+ plan.step++;
+ if(plan.step===plan.ports.length-1)endItinerary();
+ else{
+  const state=S,wait=()=>{
+   if(S!==state||S.routePlan!==plan||S.inPort!==pi)return;
+   if(portEvents.live||evBusy()||document.querySelector('.encw,.voyage-resume'))return setTimeout(wait,330);
+   continueItinerary(state,plan);
+  };
+  setTimeout(wait,350);
+ }
+}
+function itineraryCard(){
+ const plan=S.routePlan;if(!plan||S.inPort!==plan.ports?.[plan.step])return '';
+ const q=PORTS[plan.ports.at(-1)],next=PORTS[plan.ports[plan.step+1]];
+ if(!q||!next)return '';
+ return '<section class="pcard"><b>경유 자동 항해 · '+plainPortText(q.ko)+'</b><p>다음 항구: '+plainPortText(next.ko)+'</p><button class="btn sm" data-itinerary="go">다음 구간 출항</button><button class="btn sm" data-itinerary="stop">경유 항해 취소</button></section>';
+}
+function autoGo(pi,onItinerary=false){if(!onItinerary)endItinerary();const q=PORTS[pi];if(!q||S.inPort===pi)return;
  const from=amRouteFrom(),baseLeg=amRouteLeg(from,q),block=amGate(from,q);if(block){toast(block);return;}
  const quote=fixedExpeditionLeg(baseLeg)?voyagePreview(q):null,leg=quote?.leg??baseLeg;if(quote&&!quote.ok){toast(expeditionSupplyWarning(leg));return;}
  if(S.oceanRun||S.oceanTarget||window.JVCONT?.guide())stopOceanOrder();
@@ -2333,7 +2431,7 @@ function lockedCoastRegion(p){
  return q?REG[q.region]:null;
 }
 function lockedCoast(p){return !!lockedCoastRegion(p);}
-function autoStop(msg){if(!S.auto)return;window.JVGLOBAL?.cancel(S);S.auto=null;if(msg){toast(msg,2600);sfx('ui_warn',.6);}}
+function autoStop(msg){if(!S.auto)return;window.JVGLOBAL?.cancel(S);S.auto=null;endItinerary();if(msg){toast(msg,2600);sfx('ui_warn',.6);}}
 function autoStep(){const a=S.auto;if(!a||S.oceanRun)return;const q=PORTS[a.pi];if(!q)return;const baseLeg=amRouteLeg(PORTS[a.amFrom],q);
  // 새 출항에서 견적 일수를 저장한다. 항해 중 저장과 이전 버전 주문은 바꾸지 않는다.
  const leg=baseLeg&&baseLeg.id===a.amLeg&&Number.isSafeInteger(a.amDays)&&a.amDays>0?{...baseLeg,days:a.amDays}:baseLeg;
@@ -2670,13 +2768,13 @@ cv.addEventListener('pointerup',e=>{cv.style.cursor='';const wasDrag=dragging;dr
  if(window.JVCONT&&hit&&knownP(hit)){awAsk(hit);return;}
  if(sailGibraltar(gibraltarDestination(...fromGrid(S.sea,gx,gy))))return;
  cancelChart();if(pursue){pursue=null;toast('추격을 그만뒀어요',1200);}
- if(S.auto){S.auto=null;toast('자동 항해를 그만뒀어요',1200);}
+ if(S.auto){S.auto=null;endItinerary();toast('자동 항해를 그만뒀어요',1200);}
  if(window.JVCONT&&(gx<0||gy<0||gx>=GW||gy>=GH)){const out=[[0,-gy],[90,gx-GW],[180,gy-GH],[270,-gx]].sort((a,b)=>b[1]-a[1])[0];goEdge(out[0]);return;}
  setTarget(gx,gy,null,edgeDir(gx,gy));if(path&&target&&target.exit!=null){const n=neighborOf(target.exit);if(n)toast(`경계 너머 「${n.ko}」로 넘어갑니다`,1500);else target.exit=null;}});
 cv.addEventListener('wheel',e=>{if(!S||scene!=='sea'||S.inPort!=null||seaMenuOn()||!e.deltaY)return;setSeaZoom(zoom*(e.deltaY<0?1.18:1/1.18));e.preventDefault();},{passive:false});
 function josaRo(w){const c=w.replace(/\(.*\)/,'').trim().slice(-1).charCodeAt(0)-44032;if(c<0||c>11171)return '로';const jong=c%28;return (jong===0||jong===8)?'로':'으로';}
 const KM={ArrowLeft:'left',a:'left',A:'left',ArrowRight:'right',d:'right',D:'right',ArrowUp:'up',w:'up',W:'up'};
-addEventListener('keydown',e=>{if(battleVoyage||document.querySelector('.voy-ask,.goask'))return;if(KM[e.key]){keys[KM[e.key]]=true;e.preventDefault();}if(e.key===' '&&scene==='sea'&&S&&S.inPort==null&&!document.querySelector('.awask')&&!(window.JVNAV&&JVNAV.B)){e.preventDefault();pauseSea();}if((e.key==='m'||e.key==='M')&&!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&scene==='sea'&&S?.inPort==null&&S&&!seaMenuOn()&&!document.querySelector('.awask')&&!e.target?.closest?.('input,textarea,select,[contenteditable]'))openWorld();if(e.key==='Enter'&&nearPort&&scene==='sea'&&!seaMenuOn()&&canDockHere(nearPort))enterPort(nearPort.i);});
+addEventListener('keydown',e=>{if(battleVoyage||document.querySelector('.voy-ask,.goask'))return;if(KM[e.key]){if(S?.routePlan&&S.inPort==null&&scene==='sea')stopOceanOrder();keys[KM[e.key]]=true;e.preventDefault();}if(e.key===' '&&scene==='sea'&&S&&S.inPort==null&&!document.querySelector('.awask')&&!(window.JVNAV&&JVNAV.B)){e.preventDefault();pauseSea();}if((e.key==='m'||e.key==='M')&&!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&scene==='sea'&&S?.inPort==null&&S&&!seaMenuOn()&&!document.querySelector('.awask')&&!e.target?.closest?.('input,textarea,select,[contenteditable]'))openWorld();if(e.key==='Enter'&&nearPort&&scene==='sea'&&!seaMenuOn()&&canDockHere(nearPort))enterPort(nearPort.i);});
 addEventListener('keydown',e=>{
  if(e.code!=='KeyF'&&e.key!=='f'&&e.key!=='F')return;
  if(e.defaultPrevented||e.repeat||e.isComposing||e.ctrlKey||e.metaKey||e.altKey||e.target?.closest?.('input,textarea,select,[contenteditable]'))return;
@@ -2945,14 +3043,14 @@ window.SFX=SFX;window.JV={shipMaxHP,canDockHere,drawSharedSeaFog,markVoyageFog,f
 <script src="jv_duel.js?v=26"></script><script src="jv_naval.js?v=51"></script>
 <script src="jv_bio_data.js?v=1"></script><script src="jv_bio.js?v=1"></script>
 <script src="jv_char.js?v=20"></script><script src="jv_tgain.js?v=12"></script><script src="jv_notice.js?v=1"></script><script src="jv_skill.js?v=10"></script>
-<script src="jv_story.js?v=37"></script><script src="jv_quest.js?v=13"></script><script src="jv_items.js?v=15"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find.js?v=218"></script><script src="jv_supply.js?v=5"></script><script src="jv_supply_villages.js?v=6"></script><script src="jv_comp.js?v=28"></script><script src="jv_post.js?v=19"></script>
+<script src="jv_story.js?v=37"></script><script src="jv_quest.js?v=13"></script><script src="jv_items.js?v=15"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find.js?v=218"></script><script src="jv_supply.js?v=5"></script><script src="jv_supply_villages.js?v=7"></script><script src="jv_comp.js?v=28"></script><script src="jv_post.js?v=19"></script>
 <script src="jv_am_story.js?v=1"></script><script src="jv_am_trade.js?v=1"></script><script src="jv_am_recruits.js?v=1"></script>
 <script src="jv_cinematic_data.js?v=3"></script><script src="jv_cinematic.js?v=4"></script>
 <script src="jv_america_epic_data.js?v=1"></script><script src="jv_america_epic_chapters.js?v=1"></script><script src="jv_america_epic.js?v=3"></script>
 <script src="jv_north_links.js?v=1"></script>
-<script src="jv_world_atlas.js?v=2"></script>
-<script src="jv_inland_data.js?v=1"></script><script src="jv_inland.js?v=1"></script><script src="jv_seamless_fog.js?v=4"></script><script src="jv_seamless_ports.js?v=2"></script><script src="jv_seamless_gate.js?v=1"></script>
-<script src="jv_continuous.js?v=8"></script><script src="jv_world_directory.js?v=4"></script>
+<script src="jv_world_atlas.js?v=3"></script>
+<script src="jv_inland_data.js?v=2"></script><script src="jv_inland.js?v=1"></script><script src="jv_seamless_fog.js?v=5"></script><script src="jv_seamless_ports.js?v=2"></script><script src="jv_seamless_gate.js?v=1"></script>
+<script src="jv_continuous.js?v=9"></script><script src="jv_world_directory.js?v=4"></script>
 <script src="jv_planet_nav.js?v=1"></script>
 <script src="jv_global_ocean_routes.js?v=1"></script>
 <script src="jv_coast_steer.js?v=1"></script><script src="jv_global_ocean.js?v=5"></script>

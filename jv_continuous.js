@@ -215,10 +215,23 @@
       if(x>=w||y>=h||x+(z.bbox[2]-z.bbox[0])*k<=0||y+(z.bbox[3]-z.bbox[1])*k<=0)continue;
       if(!z.collisionOnly)draw(chartArt('assets/continuous/'+z.id+'.webp',keep),z.bbox);if(z.ids.includes(s.sea))preload(z);
     }
+      const reliefRows=[255,255,252,244];
+      const strength=clamp((k-16)/10,0,1);
+      // Only visible land-cover tiles are decoded; no change to navigable geography.
+      if(strength>0){
+        ctx.globalAlpha=detail*strength;
+        for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){
+          const ti=(i%8+8)%8;if((reliefRows[j]&(1<<ti))===0)continue;
+          const [x,y]=xy(-180+i*45,82-j*38,true),w0=45*k,h0=38*k;
+          if(x>=w||x+w0<=0||y>=h||y+h0<=0)continue;
+          const tile=chartArt('assets/continuous/relief/'+ti+'_'+j+'.webp',keep);
+          if(tile.ok)crop(tile,x,y,w0,h0);
+        }
+      }
     ctx.restore();
     }
     trimArt(keep);
-    const view={pos:[pos[0],centerLat],scale:k,width:w,height:h,inland:!portScene&&k<22};
+    const view={pos:[pos[0],centerLat],scale:k,width:w,height:h,inland:!portScene};
     const native=window.JV;
     if(overview){ctx.save();ctx.globalAlpha=1-blend*.89;native?.drawSharedSeaFog?.(ctx,view);ctx.restore();}
     else native?.drawSharedSeaFog?.(ctx,view);

@@ -44,7 +44,26 @@
   {id:'np_unalaska',ko:'양갈래 만 보급기지',region:32,world:[-166.1, 53.8]},
   {id:'np_shumagin',ko:'긴섬 줄기 보급기지',region:32,world:[-159.52, 54.96]},
   {id:'np_kodiak',ko:'큰숲섬 보급기지',region:32,world:[-151.8, 57.13]},
-  {id:'np_bering_str',ko:'두 대륙 사이 정박지',region:32,world:[-168.86, 65.71]}
+  {id:'np_bering_str',ko:'두 대륙 사이 정박지',region:32,world:[-168.86, 65.71]},
+  // 아프리카 서안에서 남단을 지나 인도양 섬으로 이어지는 보급처.
+  {id:'af_arquin',ko:'모래곶 정박지',region:13,world:[-17.1875, 20.9375]},
+  {id:'af_fogo',ko:'검은모래 섬포구',region:13,world:[-24.5625, 14.9375]},
+  {id:'af_freetown',ko:'푸른산 어귀 포구',region:13,world:[-13.3125, 8.5625]},
+  {id:'af_capelopez',ko:'나무강 하구 보급포',region:13,world:[8.6875, -0.8125]},
+  {id:'af_namib_south',ko:'붉은모래 작은만',region:13,world:[15.0625, -26.5625]},
+  {id:'af_agulhas',ko:'두물살 곶 정박지',region:13,world:[20.0625, -34.8125]},
+  {id:'af_algoa',ko:'넓은조개 만',region:12,world:[25.6875, -33.9375]},
+  {id:'af_inhambane',ko:'긴사주 보급포',region:12,world:[35.4375, -23.8125]},
+  {id:'io_toliara',ko:'마다가스카르 남서쪽 포구',region:12,world:[43.6875, -23.4375]},
+  {id:'io_comoros',ko:'코모로 화산섬 정박지',region:12,world:[43.1875, -11.8125]},
+  {id:'io_mahe',ko:'세이셸 바깥만',region:12,world:[55.3125, -4.5625]},
+  {id:'io_addu',ko:'남쪽 환초 정박지',region:10,world:[73.1875, -0.6875]},
+  // 남호주와 북미 서안의 긴 항로를 나누는 작은 정박지.
+  {id:'au_esperance',ko:'남서쪽 하얀섬 포구',region:35,world:[121.9375, -33.9375]},
+  {id:'au_tasmania',ko:'서늘한섬 남쪽 포구',region:35,world:[147.4375, -43.3125]},
+  {id:'na_dixon',ko:'빗숲 해협 보급포',region:31,world:[-131.6875, 54.3125]},
+  {id:'na_vancouver',ko:'큰숲섬 서쪽 만',region:31,world:[-125.9375, 49.0625]},
+  {id:'na_mendocino',ko:'붉은나무 곶 보급포',region:31,world:[-123.8125, 39.1875]}
  ];
  // 유인 정착지만 보급처에 연결해요. 같은 지도 번호와 발견 기록은 유지해요.
  const names={Mpinda:'mpinda',Ughoton:'ughoton',Soya:'soya',Sakhalin:'sakhalin',Guam:'guam',Saipan:'saipan',Yap:'yap',Tumbes:'tumbes','Hawaii Island':'hawaii',Oahu:'oahu'};
