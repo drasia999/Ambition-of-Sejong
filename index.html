@@ -295,7 +295,7 @@ addEventListener('scroll',close,true);addEventListener('resize',close);window.XP
 <button class="btn sm" id="aPort">🏯 항구 관리</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.38.1 · 2026-12-20</div>
+<div id="ver">v0.38.2 · 2026-12-20</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -1494,9 +1494,9 @@ let worldOn=false;
 function sailFree(){const p=PORTS[S.inPort];sailMode=false;S.inPort=null;startSea();sfx('sea_hoist');setTimeout(()=>sfx('sea_sail',.8),500);toast(`${p.ko}에서 출항! 바다를 눌러 갈 곳을 정하고, 끌어서 지도를 둘러보세요`);if(window.JVFIND)setTimeout(()=>JVFIND.departAdvice(),2600);}
 let sailMode=false;
 function openWorld(sail){sailMode=!!sail&&S.inPort!=null;worldOn=true;sfx('ui_scroll');stopSea();show('panel');if(sailMode||sail==='sea'){awSel={r:null,p:null};wvReg(S.sea);WV.z=Math.max(WV.z,2);WV.cx=wx(S.lon,WW);WV.cy=wy(S.lat,WH);wvClamp();}
- $('panelIn').innerHTML=(sailMode?`<div class="row" style="justify-content:space-between;align-items:center;gap:6px"><b style="font-size:20px">🧭 자동 항해 계획</b><span><button class="btn sm" data-sailfree="1">⛵ 그냥 출항 (직접 몰기)</button> <button class="btn sm" data-close="1">↩ 항구로</button></span></div><p style="font-size:13px;margin:2px 0">알고 있는 항구를 고르면 특산품·예상 도착일·보급비를 볼 수 있어요. 출항 단추를 누를 때만 보급하고 출발해요.</p>`:'')+`<div class="row" style="justify-content:space-between${sailMode?';display:none':''}"><b style="font-size:20px">🗺 세계지도</b><span>밝혀진 바다 ${S.visited.length}/16 · 가 본 항구 ${S.seenPorts.length}곳</span></div>
+ $('panelIn').innerHTML=(sailMode?`<div class="row" style="justify-content:space-between;align-items:center;gap:6px"><b style="font-size:20px">🧭 자동 항해 계획</b><span><button class="btn sm" data-sailfree="1">⛵ 그냥 출항 (직접 몰기)</button> <button class="btn sm" data-close="1">↩ 항구로</button></span></div><p style="font-size:13px;margin:2px 0">알고 있는 항구를 고르면 특산품·예상 도착일·보급비를 볼 수 있어요. 출항 단추를 누를 때만 보급하고 출발해요.</p>`:'')+`<div class="row" style="justify-content:space-between${sailMode?';display:none':''}"><b style="font-size:20px">🗺 세계지도</b><span>밝혀진 바다 ${S.visited.length}/${G.regions.length} · 가 본 항구 ${S.seenPorts.length}곳</span></div>
  <canvas id="wcv" style="width:100%;max-width:900px;border:2px solid var(--ink);border-radius:4px;display:block;margin:6px auto"></canvas>${wvCtl()}
- <p style="font-size:13px">안 가 본 바다는 흐리게, 가 본 바다만 또렷하게 보입니다. 굵은 테두리 = 갈 수 있는 바다, 점선 = 아직 닫힌 바다. 빨간 배 = 지금 위치.</p><p class="pcard" style="padding:6px 9px;font-size:13px">카리브해 첫 원정: <b>리스본 항구 → 서쪽 조류 기록</b>. 대서양 항로도에서 섬과 출항 조건을 볼 수 있어요.</p>${autoBox()}
+ <p style="font-size:13px">지도에 해역을 모두 표시해요. 초록 실선은 열린 바다, 파란 점선은 여기서 출항할 수 있는 새 항로, 갈색 점선은 잠긴 바다예요. 빨간 점은 내 배예요.</p><p class="pcard" style="padding:6px 9px;font-size:13px">카리브해 첫 원정: <b>리스본 항구 → 서쪽 조류 기록</b>. 대서양 항로도에서 섬과 출항 조건을 볼 수 있어요.</p>${autoBox()}
  <div class="row" style="justify-content:center"><button class="btn main" data-close="1">돌아가기</button></div>`;
  drawWorld();}
 function wx(lon,W){let l=lon;if(l<-30)l+=360;return (l+30)/360*W;} function wy(lat,H){return (80-lat)/142*H;}
@@ -1518,9 +1518,9 @@ function wvBind(c){if(c._wb)return;c._wb=1;c.style.touchAction='none';c.style.cu
    if(WV.z>=1.8){const b=c.getBoundingClientRect(),R=20*WW/b.width;let hit=null,hd=R;for(const q of PORTS){if(!knownP(q)||q.kind==='find'||q.i===S.inPort)continue;const X=(wx(q.lon,WW)-WV.cx)*WV.z+WW/2,Y=(wy(q.lat,WH)-WV.cy)*WV.z+WH/2;const d=Math.hypot(X-px,Y-py);if(d<hd){hd=d;hit=q;}}
     if(hit){awAsk(hit);return;}} // J 12-19: 바로 보내지 않고 늘 예상 일수 보여 주고 묻기
    // 누른 곳의 해역(가장 작은 상자)으로 확대
-   let best=null,ba=1e9;for(const r of G.regions){if(hidR(r))continue;const [X0,X1]=boxX(r,WW);const Y0=wy(r.bbox[3],WH),Y1=wy(r.bbox[1],WH);if(bx>=X0&&bx<=X1&&by>=Y0&&by<=Y1){const a=(X1-X0)*(Y1-Y0);if(a<ba){ba=a;best=r;}}}
+   let best=null,ba=1e9;for(const r of G.regions){const [X0,X1]=boxX(r,WW);const Y0=wy(r.bbox[3],WH),Y1=wy(r.bbox[1],WH);if(bx>=X0&&bx<=X1&&by>=Y0&&by<=Y1){const a=(X1-X0)*(Y1-Y0);if(a<ba){ba=a;best=r;}}}
    if(best?.id===16&&!S.open.includes(16)){wvReg(16);drawWorld();amChart();return;}
-   if(best&&S.open&&!S.open.includes(best.id)){sfx('ui_locked',.6);toast(`🔒 「${REG[best.id].ko}」은 아직 열리지 않은 바다예요<br>${lockHow(best.id)}`,7000);} // J 12-19: 닫힌 해역 누르면 열리는 조건
+   if(best&&worldSeaEntries().find(e=>e.id===best.id)?.kind==='locked')warnSeaGate(best);
     if(best&&WV.z<2.5){wvReg(best.id);drawWorld();}else wvZoom(1.6,px,py);}};
  c.addEventListener('pointerup',up);c.addEventListener('pointercancel',e=>pts.delete(e.pointerId));}
 function autoPortSpecialties(q){
@@ -1615,8 +1615,37 @@ function amChart(){
  w.onkeydown=e=>{if(e.key==='Escape')w.remove();};
  w.onclick=e=>{if(e.target===w||e.target.closest('[data-amclose]')){w.remove();return;}const b=e.target.closest('[data-amport]');if(b){w.remove();awAsk(PORTS[+b.dataset.amport]);}};
 }
-function wvCtl(){return `<div class="wvctl"><button class="btn sm" data-wvz="in">＋</button><button class="btn sm" data-wvz="out">－</button><button class="btn sm" data-wvz="all">전체</button><button class="btn sm" data-amzoom="1">카리브해 지도</button><button class="btn sm" data-amchart="1">대서양 항로도</button><button class="btn sm" data-wvz="me">◎ 내 배</button><small>누르면 그 바다로 확대 · 확대 뒤 항구를 누르면 항구 정보 · 끌어서 이동</small></div>`;}
-function drawWorld(){const c=$('wcv');if(!c)return;const W=WW,H=WH;c.width=W;c.height=H;wvBind(c);wvClamp();const x=c.getContext('2d');const z=WV.z;
+const WORLD_SHORT={1:'조선',2:'일본 서부',3:'황해·발해',4:'동중국해',5:'대만 해협',8:'믈라카·자바해',13:'서아프리카',14:'서유럽',16:'카리브해',17:'에조·사할린',18:'캄차카·알류샨',19:'마리아나',20:'아라푸라',22:'발트해·북해',23:'남미 동부',24:'북미 동부',25:'남미 서부',27:'일본 동부',28:'파타고니아',29:'호주 동부',30:'호주 서·남부',31:'북미 서부',32:'알래스카·베링',33:'알래스카 북극해',34:'러시아 극동',35:'태즈메이니아'};
+function worldSeaEntries(){
+ const routeTo=new Map(),from=S.inPort!=null?PORTS[S.inPort]:null,open=new Set(S.open||[]);
+ if(from)for(const q of PORTS){
+  if(q===from||q.kind==='find'||open.has(q.region)||routeTo.has(q.region))continue;
+  const leg=amRouteLeg(from,q);
+  if(fixedExpeditionLeg(leg)&&!amGate(from,q))routeTo.set(q.region,q);
+ }
+ return G.regions.map(r=>({id:r.id,name:WORLD_SHORT[r.id]||r.ko.replace(/\s*\(.*\)/,''),kind:open.has(r.id)?'open':routeTo.has(r.id)?'route':'locked',port:routeTo.get(r.id)}));
+}
+function wvDetails(e){
+ if(e.kind==='route'&&e.port)return '<small>지금 있는 항구에서 이 항로로 출항할 수 있어요. 출항 전에 예상 날짜와 보급을 확인해요.</small><br><button class="btn sm main" type="button" data-wv-depart="'+e.port.i+'">⚓ '+e.port.ko+' 출항 정보</button>';
+ if(e.kind==='locked'){
+  if(e.id===16&&S.inPort!=null&&PORTS[S.inPort]?.ko==='리스본')return '<small>리스본 「항구」에서 서쪽 조류 기록을 확인하면 카리브 원정을 열 수 있어요.</small><br><button class="btn sm" type="button" data-wv-depart="-16">대서양 항로도</button>';
+  return lockHow(e.id);
+ }
+ return '<small>열린 해역이에요. 이미 알려진 항구를 고르면 자동 항해와 보급을 확인할 수 있어요.</small>';
+}
+function wvSelectSea(id){
+ if(!REG[id])return;
+ awSel={r:id,p:null};wvReg(id);
+ const ab=$('autoBox');if(ab)ab.outerHTML=autoBox();
+ drawWorld();
+}
+function wvDepartSea(i){
+ if(i===-16){amChart();return;}
+ const e=worldSeaEntries().find(x=>x.port?.i===i&&x.kind==='route');
+ if(e)awAsk(e.port);
+}
+function wvCtl(){return `<div class="wvctl"><button class="btn sm" data-wvz="in">＋</button><button class="btn sm" data-wvz="out">－</button><button class="btn sm" data-wvz="all">전체</button><button class="btn sm" data-amzoom="1">카리브해 지도</button><button class="btn sm" data-amchart="1">대서양 항로도</button><button class="btn sm" data-wvz="me">◎ 내 배</button><small>누르면 그 바다로 확대 · 확대 뒤 항구를 누르면 항구 정보 · 끌어서 이동</small></div>${window.JVWORLDDIR?.mount()||''}`;}
+function drawWorld(){const c=$('wcv');if(!c)return;const W=WW,H=WH;c.width=W;c.height=H;wvBind(c);wvClamp();const x=c.getContext('2d');const z=WV.z;const entries=worldSeaEntries(),types=new Map(entries.map(e=>[e.id,e]));
  const P=(X,Y)=>[(X-WV.cx)*z+W/2,(Y-WV.cy)*z+H/2];
  const real=img(A+'maps/jv_map_world.webp');x.fillStyle='#a9c8dc';x.fillRect(0,0,W,H);
  x.save();x.translate(W/2,H/2);x.scale(z,z);x.translate(-WV.cx,-WV.cy);
@@ -1630,25 +1659,26 @@ function drawWorld(){const c=$('wcv');if(!c)return;const W=WW,H=WH;c.width=W;c.h
  else{x.fillStyle='rgba(226,210,172,.78)';x.fill('evenodd');}
  if(fogOn()&&!shared)for(const id of S.visited){if(fogDone(id))continue;const r=REG[id];if(!r)continue;const [X0,X1]=boxX(r,W);const Y0=wy(r.bbox[3],H),Y1=wy(r.bbox[1],H);x.drawImage(fogCanvas(id,true),X0,Y0,(X1-X0)*FW*FOG.K/GW,(Y1-Y0)*FH*FOG.K/GH);}
  const sel=(typeof awSel!=='undefined'&&awSel)?awSel.r:null;
- for(const r of G.regions){if(hidR(r))continue;const [X0,X1]=boxX(r,W);const Y0=wy(r.bbox[3],H),Y1=wy(r.bbox[1],H);const op=S.open.includes(r.id);
-  x.setLineDash(op?[]:[6/z,5/z]);x.lineWidth=(r.id===sel?4:op?2.5:1.5)/z;x.strokeStyle=r.id===sel?'#c00000':op?'#2b2118':'#5b4a32';x.strokeRect(X0,Y0,X1-X0,Y1-Y0);x.setLineDash([]);}
+ for(const r of G.regions){const [X0,X1]=boxX(r,W);const Y0=wy(r.bbox[3],H),Y1=wy(r.bbox[1],H),kind=types.get(r.id)?.kind||'locked';
+  x.setLineDash(kind==='open'?[]:kind==='route'?[9/z,4/z]:[6/z,5/z]);x.lineWidth=(r.id===sel?4:kind==='locked'?1.5:2.5)/z;x.strokeStyle=r.id===sel?'#c00000':kind==='open'?'#286149':kind==='route'?'#2c6c86':'#806647';x.strokeRect(X0,Y0,X1-X0,Y1-Y0);x.setLineDash([]);}
  x.restore();
  // 이름표: 화면 좌표에서 서로 덜 겹치는 자리 고르기
  const placed=[],ov=(a,b)=>Math.max(0,Math.min(a[2],b[2])-Math.max(a[0],b[0]))*Math.max(0,Math.min(a[3],b[3])-Math.max(a[1],b[1]));
  const put=(cands,w,h)=>{let best=cands[0],bs=1e18;cands.forEach((q,i)=>{const bx=[q[0],q[1],q[0]+w,q[1]+h];let sc=i*.5;if(bx[0]<0||bx[1]<0||bx[2]>W||bx[3]>H)sc+=5e3;for(const p of placed)sc+=ov(bx,p);if(sc<bs){bs=sc;best=q;}});const bx=[best[0],best[1],best[0]+w,best[1]+h];placed.push(bx);return best;};
  const fz=16;x.font=`bold ${fz}px sans-serif`;x.textBaseline='top';
- const regs=G.regions.filter(r=>!hidR(r)).map(r=>{const [X0,X1]=boxX(r,W);const Y0=wy(r.bbox[3],H),Y1=wy(r.bbox[1],H);const a=P(X0,Y0),b=P(X1,Y1);return {r,a,b,area:(b[0]-a[0])*(b[1]-a[1])};}).sort((p,q)=>p.area-q.area);
+ const regs=G.regions.map(r=>{const [X0,X1]=boxX(r,W);const Y0=wy(r.bbox[3],H),Y1=wy(r.bbox[1],H);const a=P(X0,Y0),b=P(X1,Y1);return {r,a,b,area:(b[0]-a[0])*(b[1]-a[1])};}).filter(o=>o.a[0]<W&&o.a[1]<H&&o.b[0]>0&&o.b[1]>0).sort((p,q)=>p.area-q.area);
  // 항구 점 먼저 자리 잡기 (확대했을 때만)
  const ports=[];if(z>=1.8){for(const p of PORTS){if(!knownP(p))continue;const [X,Y]=P(wx(p.lon,W),wy(p.lat,H));if(X<-10||Y<-10||X>W+10||Y>H+10)continue;ports.push({p,X,Y});placed.push([X-5,Y-5,X+5,Y+5]);}}
- for(const o of regs){const r=o.r,op=S.open.includes(r.id);const lab=String(r.id).padStart(2,'0')+(r.id===16?' 카리브해':z>=2.2?' '+r.ko.replace(/\s*\(.*\)/,''):'')+(op?'':' 🔒');const w=x.measureText(lab).width+8,h=20;
+ for(const o of regs){const r=o.r,e=types.get(r.id);const lab=String(r.id).padStart(2,'0')+' '+e.name+(e.kind==='locked'?' 🔒':e.kind==='route'?' ⚓':'');const w=x.measureText(lab).width+8,h=20;
   const [ax,ay]=o.a,[bx,by]=o.b;const q=put([[ax+3,ay+3],[bx-w-3,ay+3],[ax+3,by-h-3],[bx-w-3,by-h-3],[(ax+bx-w)/2,ay+3],[(ax+bx-w)/2,(ay+by-h)/2],[ax+3,ay+26],[bx-w-3,ay+26]],w,h);
-  x.fillStyle=r.id===sel?'#fff1d6f0':'#efe4c8e6';x.fillRect(q[0],q[1],w,h);x.strokeStyle=r.id===sel?'#c00000':'#5b4a32';x.lineWidth=1;x.strokeRect(q[0]+.5,q[1]+.5,w-1,h-1);x.fillStyle='#2b2118';x.fillText(lab,q[0]+4,q[1]+2);}
+  x.fillStyle=r.id===sel?'#fff1d6f0':e.kind==='open'?'#edf2dce9':e.kind==='route'?'#deebf0ed':'#efe4c8e6';x.fillRect(q[0],q[1],w,h);x.strokeStyle=r.id===sel?'#c00000':'#5b4a32';x.lineWidth=1;x.strokeRect(q[0]+.5,q[1]+.5,w-1,h-1);x.fillStyle='#2b2118';x.fillText(lab,q[0]+4,q[1]+2);}
  if(ports.length){const pf=Math.round(Math.min(15,9+z*1.2));x.font=`bold ${pf}px sans-serif`;
   for(const o of ports){const pi=o.p.i,hit=typeof awSel!=='undefined'&&awSel&&awSel.p===pi;x.fillStyle=hit?'#c00000':'#7a1f12';x.strokeStyle='#fff';x.lineWidth=1.5;x.beginPath();x.arc(o.X,o.Y,hit?6:4,0,7);x.fill();x.stroke();
    const w=x.measureText(o.p.ko).width+6,h=pf+4;const q=put([[o.X+6,o.Y-h/2],[o.X-w-6,o.Y-h/2],[o.X-w/2,o.Y-h-6],[o.X-w/2,o.Y+6],[o.X+6,o.Y-h-4],[o.X-w-6,o.Y-h-4],[o.X+6,o.Y+4],[o.X-w-6,o.Y+4]],w,h);
    x.fillStyle=hit?'#fff1d6':'#fff8e8d8';x.fillRect(q[0],q[1],w,h);x.fillStyle='#2b2118';x.fillText(o.p.ko,q[0]+3,q[1]+2);}}
  const [sx,sy]=P(wx(S.lon,W),wy(S.lat,H));x.fillStyle='#c00000';x.strokeStyle='#fff';x.lineWidth=2;x.beginPath();x.arc(sx,sy,7,0,7);x.fill();x.stroke();
- if(z>1.01){x.fillStyle='#2b2118cc';x.fillRect(W-70,H-26,66,22);x.fillStyle='#fff';x.font='bold 14px sans-serif';x.fillText('×'+z.toFixed(1),W-62,H-22);}}
+ if(z>1.01){x.fillStyle='#2b2118cc';x.fillRect(W-70,H-26,66,22);x.fillStyle='#fff';x.font='bold 14px sans-serif';x.fillText('×'+z.toFixed(1),W-62,H-22);}
+ window.JVWORLDDIR?.update({state:S,detail:wvDetails,select:wvSelectSea,redraw:drawWorld,depart:wvDepartSea},entries);}
 // ---------- 자동 항해 (★ 수치 확인 전) ----------
 function regAdj(a,b){if(NOADJ.some(([p,q])=>p===a&&q===b||p===b&&q===a))return false;if(FAR.some(f=>f[0]===a&&f[2]===b))return true;const A=REG[a].bbox,B=REG[b].bbox;const dx=Math.max(0,A[0]-B[2],B[0]-A[2]),dy=Math.max(0,A[1]-B[3],B[1]-A[3]);return Math.hypot(dx,dy)<2.5;}
 function route(from,tos){const open=G.regions.map(r=>r.id).filter(id=>S.open.includes(id));const dist={},prev={};open.forEach(i=>dist[i]=1e9);dist[from]=0;const Q=new Set(open);Q.add(from);dist[from]=0;
@@ -2254,7 +2284,7 @@ window.SFX=SFX;window.JV={drawSharedSeaFog,markVoyageFog,fogVisiblePort:fogPortV
 <script src="jv_north_links.js?v=1"></script>
 <script src="jv_world_atlas.js?v=2"></script>
 <script src="jv_seamless_fog.js?v=1"></script><script src="jv_seamless_ports.js?v=1"></script><script src="jv_seamless_gate.js?v=1"></script>
-<script src="jv_continuous.js?v=2"></script>
+<script src="jv_continuous.js?v=2"></script><script src="jv_world_directory.js?v=1"></script>
 <script src="jv_planet_nav.js?v=1"></script>
 <script src="jv_global_ocean_routes.js?v=1"></script>
 <script src="jv_global_ocean.js?v=2"></script>
