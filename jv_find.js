@@ -62,6 +62,18 @@ function passage(t,water){
  found(p.q,{w:x.id,v:scoreOf(x.id)},by);
  return true;
 }
+function salvageCommand(water){
+ const s=S(),x=window.JVSIG?.salvageFor(s);if(!x||s.inPort!=null||J().scene!=='sea'||J().evWait?.()||typeof water!=='function')return false;
+ const d=st(),rest=d.passageSuccess==null?0:Math.max(0,x.rest-(s.day-d.passageSuccess));
+ if(rest){J().toast(x.name+' · '+rest+'일 후 다시 사용',2400);return false;}
+ if(d.activeSalvageDay===s.day){J().toast('오늘 고유 탐색을 이미 시도했어요.',2400);return false;}
+ const rid=s.sea,[gx,gy]=here();if(!J().isSea(rid,Math.floor(gx),Math.floor(gy)))return false;
+ const p=FP.map(q=>{if(q.r!==rid||!PASS_K.has(q.k)||gotOk(q))return null;const z=grid(q),r=Math.hypot(gx-z[0],gy-z[1]);return r<=x.range?{q,z,r}:null;}).filter(Boolean).sort((a,b)=>a.r-b.r).find(y=>water(rid,gx,gy,...y.z));
+ if(!p){J().toast('주변 물길에 건질 만한 흔적이 없어요. 다른 곳에서 시도해 보세요.',2600);return false;}
+ d.activeSalvageDay=s.day;J().sfx('explore_search',.7);
+ if(Math.random()>=.15){J().toast('✦ '+nm(x.id)+' · '+x.name+': 흔적을 찾았지만 건지지 못했어요.',2800);J().autosave();return false;}
+ d.passageSuccess=s.day;found(p.q,{w:x.id,v:scoreOf(x.id)},nm(x.id)+' · '+x.name);return true;
+}
 function found(p,sv,by){const s=S(),d=st(),r=p.r;d.got[p.id]=s.day;delete d.near[p.id];let out=[],fame=6;
  const sc=1+r/8,rnd=(a,b)=>Math.round(a+Math.random()*(b-a));
  if(p.k==='wreck'){const g=rnd(300,1100)*sc|0;s.gold+=g;out.push(`💰 ${J().NY(g)}`);const gn=rgood(r);if(gn){const k=addGood(gn,rnd(3,8));if(k)out.push(`📦 ${gn} ${k}개`);}if(Math.random()<.25&&window.JVITEM){const x=JVITEM.reward('epic');if(x)out.push('🎁 '+x);}fame=8;}
@@ -184,7 +196,7 @@ function departAdvice(){const s=S();if(!s||s.inPort!=null)return;const d=st();co
  else{if(v<55&&Math.random()<.25)a+=90*(Math.random()<.5?1:-1);dir=D4[Math.round(((a%360)+360)%360/90)%4];}
  const sure=v>=85?'틀림없이':v>=70?'아마':v>=55?'대충':'어쩌면';const what=o.done?'✕ 표시한 곳':`조각 지도 속 「${o.p.n}」`;
  const ch=(o.done?'곳':o.p.n.replace(/\(.*\)/,'').trim()).slice(-1).charCodeAt(0)-44032,eun=(ch>=0&&ch<11172&&ch%28)?'은':'는';J().toast(`🧭 ${nm(nv.w)}(항해 판단 ${v}): "${what}${eun} ${sure} ${dir}쪽${dist}에 있을 것 같습니다."${v<55?'<br><small>항해 판단이 낮아 틀릴 수도 있어요</small>':''}`,5200);J().sfx('ui2_clue',.5);}
-window.JVFIND={guideHTML,advise,advWho,advCands,ADV,departAdvice,navigator,frag,needOf,addPiece,showPiece,FP,KN,survey,found,passage,rumorHTML,rumor,draw,daily,book,st,grid,surveyor,nearest,clueTo,scoreOf,nm};
+window.JVFIND={guideHTML,advise,advWho,advCands,ADV,departAdvice,navigator,frag,needOf,addPiece,showPiece,FP,KN,survey,found,passage,salvageCommand,rumorHTML,rumor,draw,daily,book,st,grid,surveyor,nearest,clueTo,scoreOf,nm};
 })();
 // jv_market.js — 시세 급등·급락 v0.1 (port v0.1 2장, 2026-12-17) ★수치 J 확인 전
 // 사건이 항구 하나에 생기고(같은 해역 다른 항구엔 30%만), 15~45일 이어진 뒤 15일 동안 서서히 돌아옴. 해역마다 2~4건.

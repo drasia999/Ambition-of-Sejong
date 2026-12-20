@@ -144,7 +144,7 @@ scr.addEventListener('keydown',e=>{
  e.stopPropagation();
  if(modal){
   if(e.key==='Escape'){e.preventDefault();if(directPreview||modal.empty)leave();else closeModal();}
-  if(e.key==='Tab'){const fs=[...modal.el.querySelectorAll('button:not(:disabled),select')];if(!fs.length)return;const first=fs[0],last=fs.at(-1);if((e.shiftKey&&document.activeElement===first)||(!e.shiftKey&&document.activeElement===last)){e.preventDefault();(e.shiftKey?last:first).focus();}}
+  if(e.key==='Tab'){const fs=[...modal.el.querySelectorAll('button:not(:disabled),select,summary')];if(!fs.length)return;const first=fs[0],last=fs.at(-1);if((e.shiftKey&&document.activeElement===first)||(!e.shiftKey&&document.activeElement===last)){e.preventDefault();(e.shiftKey?last:first).focus();}}
   return;
  }
  if(e.key!=='Enter'&&e.key!==' ')return;const ch=e.target.closest('.pch');const slot=e.target.closest('.pwrole');
@@ -205,7 +205,7 @@ function showAuto(focus,msg=''){
  let rows='';
  for(let i=0;i<(S().fleet||[]).length;i++){
   rows+=`<tr class="shipline"><th colspan="3">${i===0?'기함':(i+1)+'번 배'} · ${J().SHIP[S().fleet[i].id].ko}</th></tr>`;
-  rows+=plan.filter(j=>j.i===i||(i===0&&j.i===-1)).map(j=>`<tr><td>${j.n}</td><td class="was">${j.was?nameOf(j.was):'비어 있음'}</td><td>${j.next?'<b>'+nameOf(j.next)+'</b>':j.was?'그대로':'비어 있음'}</td></tr>`).join('');
+  rows+=plan.filter(j=>j.i===i||(i===0&&j.i===-1)).map(j=>`<tr><td>${j.n}</td><td class="was">${j.was?nameOf(j.was):'비어 있음'}</td><td>${j.next?'<b>'+nameOf(j.next)+'</b>'+sigDetail(j.next,j.k):j.was?'그대로'+sigDetail(j.was,j.k):'비어 있음'}</td></tr>`).join('');
  }
  mountModal(`<h3 id="pwtitle">직책 자동 분배 미리 보기</h3><p>${msg|| (changes.length?`빈 직책 ${changes.length}개를 채워요. 이미 맡은 직책은 그대로 둬요.`:'채울 수 있는 빈 직책이 없어요.')}</p><div class="pwscroll"><table><thead><tr><th scope="col">직책</th><th scope="col">현재</th><th scope="col">분배 후</th></tr></thead><tbody>${rows}</tbody></table></div><div class="pwfoot">${changes.length?'<button class="btn sm" data-pcancel>취소</button>':''}${!directPreview&&changes.length?'<button class="btn sm" data-pconfirm="stay">적용 후 계속 배치</button>':''}<button class="btn sm main" data-pconfirm="leave">${changes.length?'확인하고 돌아가기':'닫기'}</button></div>`,{plan,empty:!changes.length},focus);
 }
@@ -223,6 +223,11 @@ function confirmAuto(stay){
  if(directPreview||!stay)leave();else{draw();scr.querySelector('[data-pauto]')?.focus();}
 }
 function sigHint(w,k){const a=window.JVSIG?.get(w)?.sea;return a?.role===k?`<br><small title="${a.desc}">✦ ${a.name}</small>`:"";}
+function sigDetail(w,k){
+ const a=window.JVSIG?.get(w);if(a?.sea?.role!==k)return '';
+ const x=a.sea,all=JVSIG.matching(w,k);
+ return `<details class="pwskill"><summary title="고유 기술 정보">✦ ${x.name}${all.length>1?' 외 '+(all.length-1)+'개':''}</summary>${all.map(q=>`<small style="display:block"><b>${q.name}</b> · ${q.desc}</small>`).join('')}</details>`;
+}
 function showCandidates(i,k,focus,refocus=false){
  const ho=holder({i,k}),lk=combatLock();
  const rows=party().map((w,index)=>{
@@ -231,7 +236,7 @@ function showCandidates(i,k,focus,refocus=false){
   return {w,index,score:pscore(w,k),loc:roleOf(w),read};
  });
  rows.sort((a,b)=>candSort==='name'?nameOf(a.w).localeCompare(nameOf(b.w),'ko')||a.index-b.index:b.score-a.score||a.index-b.index);
- const body=rows.map(({w,score,loc,read})=>`<tr><td><b>${nameOf(w)}</b>${sigHint(w,k)}</td><td><b>${Math.round(score)}</b><br><small class="was">${read}</small></td><td>${loc}</td><td>${w===ho?'<b>현재 담당</b>':`<button class="btn sm" data-pchoose="${w}" ${lk?'disabled':''}>${ho?'바꾸기':'배정'}</button>`}</td></tr>`).join('');
+ const body=rows.map(({w,score,loc,read})=>`<tr><td><b>${nameOf(w)}</b>${sigDetail(w,k)}</td><td><b>${Math.round(score)}</b><br><small class="was">${read}</small></td><td>${loc}</td><td>${w===ho?'<b>현재 담당</b>':`<button class="btn sm" data-pchoose="${w}" ${lk?'disabled':''}>${ho?'바꾸기':'배정'}</button>`}</td></tr>`).join('');
  mountModal(`<h3 id="pwtitle">${i===0?'기함 ':i>=1?(i+1)+'번 배 ':''}${RN[k]} 후보</h3><p>${lk||`기준: ${relTxt(k)} · 지금 담당: ${ho?nameOf(ho):'없음'}`}</p><div class="pwscroll"><table><thead><tr><th scope="col">인물</th><th scope="col">적합도</th><th scope="col">현재 직책</th><th scope="col">배정</th></tr></thead><tbody>${body}</tbody></table></div><div class="pwfoot"><label>정렬 <select data-psort><option value="score" ${candSort==='score'?'selected':''}>적합도 높은 순</option><option value="name" ${candSort==='name'?'selected':''}>이름순</option></select></label>${ho?`<button class="btn sm" data-prelease="${ho}" ${lk?'disabled':''}>담당 해제</button>`:''}<button class="btn sm" data-pcancel>닫기</button></div>`,{job:{i,k}},focus);
  if(refocus)modal.el.querySelector('[data-psort]')?.focus();
 }

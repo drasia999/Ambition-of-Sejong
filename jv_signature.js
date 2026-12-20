@@ -4,21 +4,21 @@
 const ROLES=Object.freeze({cap:'선장',nav:'항해사',bos:'갑판장',gun:'포수',sur:'측량사',obs:'관측수',trd:'기함 교역상',dip:'기함 외교관',med:'기함 선의',mil:'기함 군사'});
 const FLAG=['trd','dip','med','mil'];
 const pct=n=>Math.round(n*100)+'%';
-const text={
- hook:()=> '해전당 한 번, 옆 칸 적에게 백병전을 걸면 갈고리가 반드시 걸려요. 갈고리를 막는 효과가 있으면 발동하지 않아요.',
- volley:n=> '해전당 한 번, 일반 포격 직후 적이 살아 있으면 기본 화력의 '+pct(n)+'로 한 번 더 쏴요. 전열의 두 번째 사격과 중복되지 않아요.',
- evade:n=> '적의 일반 포격과 직접 사격을 '+pct(n)+' 확률로 무효화해요. 한 턴에 한 번까지만 막아요.',
- armor:n=> '턴마다 처음 맞는 적 일반 포격의 내구·선원 피해를 '+pct(n)+' 줄여요.',
- aid:n=> '턴마다 처음으로 적의 일반 포격에 선원 피해를 2명 이상 입으면, 선원 피해만 '+pct(n)+' 줄여요.',
- aim:n=> '턴마다 첫 일반 포격의 명중률이 '+Math.round(n*100)+'%p 올라요.',
- melee:n=> '해전당 한 번, 첫 일반 백병전에서 이 배의 백병 전투력이 '+pct(n)+' 올라요.',
- repair:n=> '해전당 한 번, 새 턴에 내구가 절반 이하이면 최대 내구의 '+pct(n)+'를 회복해요.',
-};
-const duelText={
- riposte:n=>'결투당 한 번, 같은 높이의 일반 공격을 막으면 중단 공격의 '+pct(n)+' 피해로 받아쳐요.',
- precision:n=>'결투당 한 번, 처음 적중한 일반 공격의 피해가 '+pct(n)+' 늘어요.',
- resolve:n=>'결투당 한 번, 처음 맞은 일반 공격의 피해를 '+pct(n)+' 줄여요.',
-};
+ const text={
+  hook:()=> '옆 칸 적을 지정해 갈고리를 걸고 백병전을 시작해요. 갈고리를 막는 배는 제외해요. 3턴 뒤 재사용.',
+  volley:n=> '적을 지정해 일반 포격 후 기본 화력의 '+pct(n)+'로 한 번 더 쏴요. 전열의 두 번째 사격과 중복되지 않아요. 3턴 뒤 재사용.',
+  evade:n=> '이번 턴 방어 명령: 적의 일반 포격과 직접 사격을 '+pct(n)+' 확률로 한 번 막아요. 3턴 뒤 재사용.',
+  armor:n=> '이번 턴 방어 명령: 처음 맞는 적 일반 포격의 내구·선원 피해를 '+pct(n)+' 줄여요. 3턴 뒤 재사용.',
+  aid:n=> '이번 턴 구호 명령: 처음 받는 2명 이상 선원 피해를 '+pct(n)+' 줄여요. 3턴 뒤 재사용.',
+  aim:n=> '적을 지정해 일반 포격해요. 명중률 +'+Math.round(n*100)+'%p. 3턴 뒤 재사용.',
+  melee:n=> '옆 칸 적을 지정해 백병전을 걸어요. 갈고리가 걸리면 백병 전투력 +'+pct(n)+'. 3턴 뒤 재사용.',
+  repair:n=> '이 배의 최대 내구 '+pct(n)+'를 즉시 회복해요. 배의 행동을 마치고 3턴 뒤 재사용.',
+ };
+ const duelText={
+  riposte:n=>'방어 차례에 직접 선택한 뒤 같은 높이의 일반 공격을 막으면 중단 공격의 '+pct(n)+' 피해로 받아쳐요. 결투당 한 번.',
+  precision:n=>'공격 차례에 직접 선택한 뒤 일반 공격을 하면 적중 시 피해가 '+pct(n)+' 늘어요. 결투당 한 번.',
+  resolve:n=>'방어 차례에 직접 선택하면 이번 일반 공격의 피해를 '+pct(n)+' 줄여요. 결투당 한 번.',
+ };
 // [직책, 해전 발동, 기술 이름, 수치, 선택적 결투 발동, 이름, 수치]
 const rows={
  gajahmada:['cap','melee','제도의 맹세',.18],
@@ -78,11 +78,11 @@ const rows={
  hansodam:['med','aid','선실의 약상자',.30],
 };
 const book=Object.freeze(Object.fromEntries(Object.entries(rows).map(([id,[role,effect,name,power,de,dn,dp]])=>[id,Object.freeze({
- sea:Object.freeze({role,effect,name,power,desc:text[effect](power)}),
+ sea:Object.freeze({role,effect,name,power,desc:text[effect](power),cooldown:3}),
  ...(de?{duel:Object.freeze({effect:de,name:dn,power:dp,desc:duelText[de](dp)})}:{})
 })])));
 const get=id=>Object.hasOwn(book,id)?book[id]:null;
-const SALVAGE=Object.freeze({id:'am_guide',role:'sur',name:'물밑 흔적 읽기',power:.06,range:2.6,rest:12,desc:'가까운 물길을 지나면 낮은 확률(6%)로 난파선·보물 상자·유적을 발견해요. 같은 곳은 항해일마다 한 번, 성공하면 12일 쉬어요.'});
+const SALVAGE=Object.freeze({id:'am_guide',role:'sur',name:'물밑 흔적 읽기',power:.06,range:2.6,rest:12,desc:'가까운 물길을 지나면 낮은 확률(6%)로 난파선·보물 상자·유적을 발견해요. 같은 곳은 항해일마다 한 번, 성공하면 12일 쉬어요. 주변 조사 메뉴에서 직접 15% 탐색도 시도할 수 있어요(하루 한 번).'});
 function salvageFor(state){
  return state?.party?.some(m=>m.id===SALVAGE.id&&!m.fl&&!m.home)&&state.fleet?.some(f=>f.posts?.sur===SALVAGE.id)?SALVAGE:null;
 }
@@ -92,17 +92,27 @@ const TRADE=Object.freeze({
  wangzhi:Object.freeze({kind:'sell',name:'바다 상단의 웃돈',label:'두 배 판매'}),
  parameswara:Object.freeze({kind:'sell',name:'말라카의 큰손',label:'두 배 판매'}),
 });
-const TRADE_ODDS=.05, TRADE_CAP=20, TRADE_REST=10;
-function tradeDesc(x){return `시장의 첫 ${x.kind==='buy'?'매입':'판매'}에서 하루 한 번 5% 확률로 최대 20개에 ${x.label}을 적용해요. 성공 후 10일 쉬어요.`;}
+const TRADE_ODDS=.15, TRADE_CAP=20, TRADE_REST=10;
+function tradeDesc(x){return `시장 고유 커맨드로 흥정을 준비한 뒤 다음 ${x.kind==='buy'?'매입':'판매'} 시 하루 한 번 15% 확률로 최대 20개에 ${x.label}을 적용해요. 성공 후 10일 쉬어요.`;}
 function tradeFor(state){
  const id=state?.fpost?.trd;if(!state?.fleet?.length||!Object.hasOwn(TRADE,id)||!state.party?.some(m=>m.id===id&&!m.home&&!m.fl))return null;
- return {...TRADE[id],who:window.JVCOMP?.C?.[id]?.ko||id};
+ return {...TRADE[id],id,who:window.JVCOMP?.C?.[id]?.ko||id};
 }
-function marketBonus(state,kind,n,unit){
- const x=tradeFor(state);if(!x||x.kind!==kind||!(n>0&&unit>0))return null;
- const t=state.sigTrade??={};if(t.tried===state.day||t.success!=null&&state.day-t.success<TRADE_REST)return null;t.tried=state.day;
+ function tradeStatus(state){
+  const x=tradeFor(state),t=state?.sigTrade||{};if(!x)return null;
+  const armed=t.arm?.id===x.id&&t.arm.day===state.day&&t.arm.port===state.inPort;
+  const rest=t.success!=null?Math.max(0,TRADE_REST-(state.day-t.success)):0;
+  return {...x,armed,rest,tried:t.tried===state.day};
+ }
+ function armTrade(state){
+  const x=tradeStatus(state);if(!x||state.inPort==null||x.rest||x.tried)return false;
+  const t=state.sigTrade??={};if(x.armed)delete t.arm;else t.arm={id:x.id,day:state.day,port:state.inPort};return true;
+ }
+ function marketBonus(state,kind,n,unit){
+ const x=tradeStatus(state);if(!x||!x.armed||x.kind!==kind||!(n>0&&unit>0))return null;
+ const t=state.sigTrade??={};if(t.tried===state.day||t.success!=null&&state.day-t.success<TRADE_REST)return null;t.tried=state.day;delete t.arm;
  const count=Math.min(TRADE_CAP,n),amount=kind==='buy'?Math.floor(count*unit/2):count*unit;
- if(!amount||Math.random()>=TRADE_ODDS)return null;
+ if(!amount||Math.random()>=TRADE_ODDS)return {...x,count,amount:0,failed:true};
  t.success=state.day;return {...x,count,amount};
 }
 function duelFor(id,state,fi=null){
@@ -122,13 +132,20 @@ function forShip(state,i){
  }
  return result;
 }
+function matching(id,role){
+ const x=get(id);if(x?.sea.role!==role)return [];
+ const out=[x.sea];if(x.duel)out.push(x.duel);
+ if(role==='sur'&&id===SALVAGE.id)out.push(SALVAGE);
+ if(role==='trd'&&Object.hasOwn(TRADE,id))out.push({...TRADE[id],desc:tradeDesc(TRADE[id])});
+ return out;
+}
 function profile(id,state){
  const s=get(id);if(!s)return '';
  const sea=s.sea, match=(state?.fleet||[]).findIndex((f,i)=>forShip(state,i).some(x=>x.id===id));
- return '<section class="pcard jvsig-profile" aria-label="고유 기술"><b>✦ 고유 기술</b><div style="margin-top:4px"><b>'+sea.name+'</b> · '+ROLES[sea.role]+'<br><small>'+sea.desc+'</small><br><small>'+ (match===0?'기함에서 발동 가능':match>0?(match+1)+'번 배에서 발동 가능':ROLES[sea.role]+'에 배치해야 발동해요')+'</small></div>'+
+ return '<section class="pcard jvsig-profile" aria-label="고유 기술"><b>✦ 고유 기술</b><div style="margin-top:4px"><b>'+sea.name+'</b> · '+ROLES[sea.role]+'<br><small>'+sea.desc+'</small><br><small>'+ (match===0?'기함에서 사용 가능':match>0?(match+1)+'번 배에서 사용 가능':ROLES[sea.role]+'에 배치해야 사용할 수 있어요')+'</small></div>'+
  (id===SALVAGE.id?'<div style="margin-top:6px"><b>'+SALVAGE.name+'</b> · 측량사 · 항해 전용<br><small>'+SALVAGE.desc+'</small></div>':'')+
  (Object.hasOwn(TRADE,id)?'<div style="margin-top:6px"><b>'+TRADE[id].name+'</b> · 기함 교역상 · 교역 전용<br><small>'+tradeDesc(TRADE[id])+'</small></div>':'')+
  (s.duel?'<div style="margin-top:6px"><b>'+s.duel.name+'</b> · 1대1 · 갑판장 전용<br><small>'+s.duel.desc+' 갑판장으로 배치되어 직접 결투에 나설 때만 발동해요.</small></div>':'')+'</section>';
 }
-window.JVSIG={get,forShip,duelFor,salvageFor,tradeFor,tradeDesc,marketBonus,profile,ROLES};
+window.JVSIG={get,forShip,duelFor,salvageFor,tradeFor,tradeStatus,armTrade,tradeDesc,marketBonus,matching,profile,ROLES};
 })();
