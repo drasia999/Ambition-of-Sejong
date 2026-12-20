@@ -17,7 +17,20 @@
   {id:'sa_caldera',ko:'둥근절벽 어촌',region:25,world:[-70.91, -26.99]},
   {id:'sa_valparaiso',ko:'푸른언덕 포구',region:28,world:[-71.755, -33.02]},
   {id:'sa_concepcion',ko:'두 물길 만',region:28,world:[-73.16, -36.62]},
-  {id:'sa_chiloe',ko:'초록섬 보급포',region:28,world:[-74.21, -41.94]}
+  {id:'sa_chiloe',ko:'초록섬 보급포',region:28,world:[-74.21, -41.94]},
+  // 멕시코에서 페루, 카리브에서 브라질로 이어지는 연안의 중간 보급처.
+  {id:'sa_baja',ko:'긴곶 피난포',region:31,world:[-109.9, 22.84]},
+  {id:'sa_manza',ko:'푸른산 어촌',region:31,world:[-104.38, 18.96]},
+  {id:'sa_aca',ko:'잔물결 만',region:25,world:[-99.91, 16.745]},
+  {id:'sa_tehu',ko:'넓은모래 어촌',region:25,world:[-95.19, 15.99]},
+  {id:'sa_papa',ko:'앵무새만 포구',region:25,world:[-86.03, 10.61]},
+  {id:'sa_pana',ko:'두바다 서쪽 보급포',region:25,world:[-79.57, 8.73]},
+  {id:'sa_tuma',ko:'맹그로브 보급포',region:25,world:[-78.85, 1.95]},
+  {id:'sa_manta',ko:'바람막이 정박지',region:25,world:[-80.83, -0.865]},
+  {id:'sa_trini',ko:'큰섬 남동쪽 어촌',region:23,world:[-60.93, 10.01]},
+  {id:'sa_guyana',ko:'큰물 들머리',region:23,world:[-58.1, 6.89]},
+  {id:'sa_cayenne',ko:'초록강 보급포',region:23,world:[-52.16, 5.015]},
+  {id:'sa_amazon',ko:'큰강 바깥섬 어촌',region:23,world:[-49.5, 0.145]}
  ];
  // 유인 정착지만 보급처에 연결해요. 같은 지도 번호와 발견 기록은 유지해요.
  const names={Mpinda:'mpinda',Ughoton:'ughoton',Soya:'soya',Sakhalin:'sakhalin',Guam:'guam',Saipan:'saipan',Yap:'yap',Tumbes:'tumbes','Hawaii Island':'hawaii',Oahu:'oahu'};
@@ -117,7 +130,7 @@
   const j=window.JV;if(!j||!s)return;
   ctx.save();ctx.textAlign='left';ctx.textBaseline='middle';ctx.font='bold 12px sans-serif';
   for(const v of all(j)){
-   if((coastOnly&&!v.world)||!allowed(s,v)||(!seen(s,v)&&!(v.world&&s.visited?.includes(v.region))))continue;
+   if((coastOnly&&!v.world)||!allowed(s,v)||(!seen(s,v)&&!v.world))continue;
    const [x,y]=xy(...loc(j,v));if(x<0||x>w||y<0||y>h)continue;
    ctx.fillStyle='#237263';ctx.strokeStyle='#fff5d8';ctx.lineWidth=1.5;const k=coastOnly?3:5;
    ctx.beginPath();ctx.moveTo(x-k,y);ctx.lineTo(x,y-k);ctx.lineTo(x+k,y);ctx.lineTo(x+k,y+k);ctx.lineTo(x-k,y+k);ctx.closePath();ctx.fill();ctx.stroke();
