@@ -577,7 +577,7 @@ function rumor(){const s=S(),r=R();const p=J().PORTS[s.inPort];if(!p)return;if(r
  for(let n=0;n<Math.min(cand.length,rnd(1,2));n++){const id=cand.splice(Math.floor(Math.random()*cand.length),1)[0];let pi=r.at[id];if(Math.random()>acc&&r.prev&&r.prev[id]!=null)pi=r.prev[id];r.heard[id]=[pi,s.day];
   out.push(`<p>「${C()[id].ko} 말이오? ${J().PORTS[pi].ko}에서 봤다는 사람이 있소.」 <small>(${cond(id).ok?'만나면 함께할 수도':'아직 당신을 잘 모를 것'})</small></p>`);}
  J().sfx('port_coins');pop('🍶 사람 소문',out.join('')+'<p><small>소문은 👥 명사록에 적혀요. 이미 떠났을 수도 있어요.</small></p>');}
-function pop(t,b){document.querySelector('.rcw')?.remove();document.body.insertAdjacentHTML('beforeend',`<div class="awask rcw"><div class="pcard" style="max-width:520px"><b style="font-size:18px">${t}</b>${b}<div class="row" style="justify-content:center"><button class="btn main" data-rcx="1">닫기</button></div></div></div>`);}
+function pop(t,b){document.querySelector('.rcw')?.remove();document.body.insertAdjacentHTML('beforeend',`<div class="awask rcw"><div class="pcard" style="max-width:520px;max-height:90vh;overflow:auto;overscroll-behavior:contain"><b style="font-size:18px">${t}</b>${b}<div class="row" style="justify-content:center"><button class="btn main" data-rcx="1">닫기</button></div></div></div>`);}
 // 노멀 인물
 const NM={joseon:{m:['박돌쇠','김막동','이개똥','최억쇠','오만석','윤칠성','강두만','조판석'],f:['정끝순','한복례','서말년','신옥분','김언년','이분이']},
  japan:{m:['요시조','곤베','하치로','마고시치','진스케','타헤에','규스케','도키치'],f:['오타케','오린','오센','오키쿠','오하나','오스즈']},
@@ -712,8 +712,9 @@ function ways(id){const s=S(),m=MEET[id]||{},L=LG[id],w=['① 주막 (떠돌이)
 const MN={pay:'💰 계약금',duel:'⚔ 겨루기',talk:'💬 대화',give:'🎁 물건',win:'📜 부탁(검은 닻 이기기)'};
 function bar(x){if(x.need==null)return `<div class="rcpb"><small>${x.ok?'✅':'⬜'} ${x.t}</small></div>`;const v=Math.min(1,x.cur/x.need);return `<div class="rcpb"><small>${x.ok?'✅':'⬜'} ${x.t} ${Math.min(x.cur,x.need)} / ${x.need}</small><i><b style="width:${Math.round(v*100)}%"></b></i></div>`;}
 function stOf(id){const r=R();return has(id)?3:r.met[id]!=null?2:r.heard[id]?1:0;}
+const recruitHelp='<details class="pcard"><summary>★ 전설 동료 찾는 법</summary><ol><li>주막의 「이름난 사람 소문 듣기」로 단서를 얻어요. 이름을 알면 「이름 대고 묻기」로 지금 있는 항구를 확인할 수 있어요.</li><li>명사록에서 인물을 눌러 「영입 조건」과 「합류 방식」을 보세요. 명성이나 이야기 조건을 채워야 할 수 있어요. 호감만으로는 전설 동료가 합류하지 않아요.</li><li>싸움이 어렵다면 물건·대화로 합류하는 다른 인물부터 만나세요. 1대1 전에는 수련소에서 무력·체력을, 해전 전에는 항구에서 선원과 배 상태를 확인하세요. 검은 닻 함대를 이겨야 하는 부탁은 먼저 받은 뒤에 싸워야 횟수가 올라요.</li></ol></details>';
 function book(){tick();const s=S(),r=R();const L=list().sort((x,y)=>stOf(y)-stOf(x));const n3=L.filter(id=>stOf(id)===3).length,n2=L.filter(id=>stOf(id)>=2).length;
- let h=`<b style="font-size:18px">👥 명사록</b><p><small>이름난 사람 ${L.length}명 · 만남 ${n2} · 동료 ${n3} · 고용한 노멀 ${r.norm.filter(n=>has(n.id)).length}명 · 칸을 누르면 자세히 봐요</small></p><div class="rcgrid">`;
+ let h=`<b style="font-size:18px">👥 명사록</b><p><small>이름난 사람 ${L.length}명 · 만남 ${n2} · 동료 ${n3} · 고용한 노멀 ${r.norm.filter(n=>has(n.id)).length}명 · 칸을 누르면 자세히 봐요</small></p>${recruitHelp}<div class="rcgrid">`;
  for(const id of L){const c=C()[id],k=stOf(id),m=MEET[id]||{};
   if(!k)h+=`<div class="rcg unk" data-rcone="${id}"><span class="sil">?</span><small>${m.hint||LG[id].rg.map(g=>J().REG[g].ko.split(' ')[0]).join('·')+' 바다 어딘가'}</small></div>`;
   else h+=`<div class="rcg s${k}" data-rcone="${id}"><img class="${gcl(id)}" ${fcAttr(C()[id])} src="${face(id)}" alt=""><b>${c.ko}</b><small>${k===3?'✅ 동료':k===2?(cond(id).ok||(isBond(id)&&fa(id)>=BOND)?'🤝 영입할 수 있어요':'🤝 만남'):'🍶 소문'}${k<3&&isBond(id)?' 💞':''}</small></div>`;}
@@ -749,12 +750,12 @@ const st=document.createElement('style');st.textContent=`.rcbr{gap:4px;flex-wrap
 
 /*PRISONER*/
 // 포로 영입 (12-17, systems "100% 영입(포로 포함)") ★
-// 해전에서 이기면: 이름난 적 선장(전설)은 꼭 포로 → 동료로 받기 / 풀어 주기. 나포한 배의 선장은 노멀 포로(한 싸움에 2명까지).
+// 해전에서 이기면: 이름난 적 선장 영입 기회는 그대로. 기존 노멀 포로 후보는 각각 10% 확률(한 싸움에 2명까지).
 // 동료로 받으면 호감 50(전설) · 45(노멀)에서 시작, 몸값 없음. 풀어 주면 명성(전설 전투 +15·상업 +10 / 노멀 상업 +3).
 let PR=null;
 function prisoners(npc,res){const s=S();if(!s)return;const L=[];const cp=npc&&npc.cap;
  if(cp&&cp.fam&&C()[cp.pt]&&!has(cp.pt))L.push({leg:1,id:cp.pt});
- const caps=((res&&res.cap)||[]).slice(0,2);for(const e of caps){let n=mkNorm({region:s.sea});for(let t=0;t<8&&L.some(x=>x.n&&(x.n.ko===n.ko||(x.n.fc&&n.fc&&x.n.fc[1]===n.fc[1])));t++)n=mkNorm({region:s.sea});n.role='선장';const base=e.cap&&e.cap.st?e.cap.st.reduce((a,b)=>a+b,0):rnd(150,230);const T=Math.max(150,Math.min(250,base));const sum=n.st.reduce((a,b)=>a+b,0);n.st=n.st.map(v=>Math.max(15,Math.min(75,Math.round(v*T/sum))));n.st[0]=Math.min(75,n.st[0]+8);n.from=e.capt||e.ko;L.push({n});}
+ const caps=((res&&res.cap)||[]).slice(0,2).filter(()=>Math.random()<.10);for(const e of caps){let n=mkNorm({region:s.sea});for(let t=0;t<8&&L.some(x=>x.n&&(x.n.ko===n.ko||(x.n.fc&&n.fc&&x.n.fc[1]===n.fc[1])));t++)n=mkNorm({region:s.sea});n.role='선장';const base=e.cap&&e.cap.st?e.cap.st.reduce((a,b)=>a+b,0):rnd(150,230);const T=Math.max(150,Math.min(250,base));const sum=n.st.reduce((a,b)=>a+b,0);n.st=n.st.map(v=>Math.max(15,Math.min(75,Math.round(v*T/sum))));n.st[0]=Math.min(75,n.st[0]+8);n.from=e.capt||e.ko;L.push({n});}
  if(!L.length)return;PR=L;draw();}
 function draw(){if(!PR)return;const rows=PR.map((x,i)=>{if(x.done)return `<div class="rcr"><span>${x.done}</span></div>`;
   if(x.leg){const c=C()[x.id];return `<div class="rcr"><img class="${gcl(x.id)}" ${fcAttr(c)} src="${face(x.id)}" alt=""><span><b>${c.ko}</b>${gtag(x.id)} <small>${c.role} · 능력 합 ${sum(x.id)}</small><br><small>「${(LG[x.id]&&LG[x.id].l)||'…졌군.'}」</small><br><button class="btn sm main" data-rcpr="join:${i}">🤝 동료로 받기</button> <button class="btn sm" data-rcpr="free:${i}">풀어 주기</button></span></div>`;}
@@ -5041,13 +5042,13 @@ const LS={
  trd:[TRD,'💰 교역 배우기',['싸게 파는 항구에서 사서, 비싸게 사 주는 항구에 파는 게 기본이에요.','값 옆 ▲는 비싸게, ▼는 싸게 사고판다는 뜻이에요. 그 항구 특산품은 특히 싸요.','배 짐칸이 차면 더 못 사요. 짐칸은 큰 배를 사거나 배를 늘려서 넓혀요.']],
  war:[WAR,'⚔ 해전 배우기',['우리 배를 누르고 갈 칸을 누르면 움직여요. 포는 배 옆구리 쪽으로 쏘는 게 가장 세요.','적 배에 붙으면 갈고리를 걸어 백병전을 할 수 있어요. 선원이 많은 쪽이 유리해요.','어려우면 「⚙ 자동」을 눌러도 돼요. 질 것 같으면 가장자리로 빠져 달아날 수 있어요.']],
  // 기능이 처음 열릴 때
- guild:[TRD,'📜 조합',['조합에서는 의뢰를 맡을 수 있어요. 한 번에 3개까지예요.','돈이 모이면 「투자」로 항구를 키워요. 새 바다를 여는 길이기도 해요.']],
+ guild:[TRD,'📜 조합',['조합에서는 의뢰를 맡을 수 있어요. 한 번에 3개까지예요.','상업은 조합, 공업은 항구, 조선은 조선소의 「투자」에서 올려요. 금액을 골라 누르면 돈이 들어가요.<br>앞선 해역에서 세 투자 단계와 상업·전투 명성 합을 채우면 다음 바다가 열려요. 세 투자는 서로 다른 항구에서 해도 돼요.']],
  market:[TRD,'🏪 시장',['사고팔 물건을 누르고 개수를 정하면 돼요.','같은 물건도 항구마다 값이 달라요. 「🔍 물품 찾기」로 어디서 파는지 찾을 수 있어요.']],
- supply:[NAV,'🧺 보급',['물·식량은 날마다 줄어요. 「최대 보급」을 누르면 실을 수 있는 만큼 채워요.','다친 선원(🩹)도 여기서 치료해요.']],
+ supply:[NAV,'🧺 보급',['물·식량은 날마다 줄어요. 위의 「⚡ 자동 보급」으로 물·식량을 가득 채워요.','다친 선원(🩹)도 여기서 치료해요.']],
  yard:[WAR,'⚓ 조선소',['조선소에서 배를 고치고, 새 배를 사거나 팔 수 있어요.','「🔧 전체 수리」를 누르면 모든 배를 한 번에 고쳐요. 싸우기 전에 꼭 고치세요.']],
- inn:[TRD,'🍶 주막',['주막에서는 동료를 만나고 소문을 들어요.','동료를 고용하면 품삯이 들어요. 배 자리에 맞는 사람을 고르세요.']],
+ inn:[TRD,'🍶 주막',['주막에서는 동료를 만나고 소문을 들어요.','전설 동료를 찾으려면 「사람 소문」에서 소문을 듣고 「명사록」에서 만나는 곳과 영입 조건을 확인하세요.']],
  train:[WAR,'🥋 수련소',['수련소에서 돈을 내고 능력치를 올릴 수 있어요.','1대1 겨루기에 나갈 사람은 무력과 체력을 먼저 올리세요.']],
- world:[NAV,'🗺 세계지도',['가 본 바다와 항구가 지도에 표시돼요.','항구를 누르면 특산품과 보급, 예상 도착일을 볼 수 있어요. 「출항」을 눌러야 출발해요.']],
+ world:[NAV,'🗺 세계지도',['잠긴 해역을 누르면 필요한 투자 단계와 명성을 확인할 수 있어요.','항구를 누르면 특산품과 보급, 예상 도착일을 볼 수 있어요. 「출항」을 눌러야 출발해요.']],
  duel:[WAR,'🤺 1대1 겨루기',['상단은 세지만 막히면 빈틈이 생기고, 하단은 약하지만 맞으면 상대가 휘청여요.','필살 막대가 차면 「💥 필살기」를 쓸 수 있어요. 상대가 무엇을 노리는지 아래 글을 보세요.']],
  fleet:[NAV,'🚢 편대',['배가 두 척이 되었어요. 배마다 맡을 동료를 「편대」에서 정할 수 있어요.','선장 자리 동료의 통솔이 높을수록 그 배가 잘 싸워요.']],
  tier:[NAV,'🌊 새 바다',['투자 덕분에 새 바다가 열렸어요.','먼 바다일수록 보급을 넉넉히 싣고, 항해사 말을 잘 들으세요.']]
@@ -5188,9 +5189,9 @@ function build(hero){const L=(JVCOMP.Q||{})[hero]||[];const ord=L.filter(q=>!q.n
  st.push(N_('hello','처음 함께 갈 동료 세 명을 모을 때까지 하나씩 안내할게요.<br>반짝이는 곳을 눌러 따라와 주세요.',{done:()=>(S().party||[]).length>=3}));
  for(const q of ord)st.push(...questSteps(q));
  st.push(N_('tour0','동료 세 명이 모두 모였어요! 🎉<br>마지막으로 항구 메뉴를 하나씩 둘러봐요.',{who:()=>teachOf(0)}));
- const X={main:[0,'🏯 항구',['「항구」 화면에는 이 항구 소식, 동료 의뢰, 지금 할 일이 나와요.','들어온 항구에서는 먼저 이 화면을 보세요.']],save:[0,'💾 저장',['「저장」에서 게임을 저장하고 불러와요.','중요한 일 앞에서는 따로 저장해 두세요.']]};
+ const X={main:[0,'🏯 항구',['「항구」 화면에는 이 항구 소식, 동료 의뢰, 지금 할 일이 나와요.','이 화면의 「출항 준비」에서 「치료·수리·보급」을 누르면 비용을 먼저 보고 한 번에 정비할 수 있어요.']],save:[0,'💾 저장',['「저장」에서 게임을 저장하고 불러와요.','중요한 일 앞에서는 따로 저장해 두세요.']]};
  for(const [k] of [['main'],['guild'],['market'],['supply'],['yard'],['world'],['inn'],['train'],['save']]){const L2=X[k]||LS[k];if(!L2)continue;
-  st.push(N_('tour_'+k,`<b>${L2[1]}</b><br>${L2[2].join('<br>')}`,{tab:k,who:()=>teachOf(L2[0]),tabTx:`「${TABKO[k]}」 탭을 누르세요.`}));}
+  st.push(N_('tour_'+k,`<b>${L2[1]}</b><br>${L2[2].join('<br>')}`,{tab:k,sel:()=>domTab()!==k?null:k==='main'?'#panelIn .pprep':k==='supply'?'#panelIn [data-sup="auto"]':k==='inn'?'#panelIn [data-rcbook]':null,who:()=>teachOf(L2[0]),tabTx:`「${TABKO[k]}」 탭을 누르세요.`}));}
  st.push(N_('tour_sail','「🧭 자동항해」는 가 본 항구를 골라 알아서 가요.<br>옆의 「출항」은 배를 직접 몰고 바다로 나가요.',{sel:'#panelIn .sailbtns',who:()=>teachOf(0)}));
  st.push(N_('tour_obs','바다는 처음에 안개로 덮여 있어요. 배가 지나가면 둘레 안개가 걷혀요.<br>「⚓ 직책」 화면의 돛대 위 「관측수」 칸에 👁 관측 특기가 있는 동료를 두면 더 멀리 봐서, 안개가 넓게 걷혀요.<br>한 해역의 바다를 70% 열면 그 해역 지도가 모두 열려요.',{who:()=>teachOf(2)}));
  st.push(N_('tour_log','「항해일지」에는 본 이야기, 의뢰, 동료 일이 모여 있어요. 할 일을 잊으면 여기를 보세요.',{sel:'#panelIn [data-jvlog]',who:()=>teachOf(1)}));

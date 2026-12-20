@@ -210,6 +210,7 @@
     const native=window.JV;
     native?.drawSharedSeaFog?.(ctx,view);
     lastMarks=window.JVSEAPORTS?.visible(s,view,native?.PORTS||[],{visible:p=>native?.fogVisiblePort?.(p)})||[];
+    window.JVHAMLET?.paint(ctx,s,xy,w,h);
     function ribbon(pts,color){ctx.beginPath();pts.forEach(([a,b],i)=>{const [x,y]=xy(a,b);ctx[i?'lineTo':'moveTo'](x,y);});ctx.strokeStyle=color;ctx.lineWidth=2;ctx.setLineDash([5,5]);ctx.stroke();ctx.setLineDash([]);}
     const since=performance.now();
     if(cross||physical){
