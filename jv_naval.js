@@ -739,15 +739,15 @@ function checkEnd(){if(!B||B.over)return;const p=ships('p'),e=ships('e');
 function over(res){if(B)B.ships=B.ships.filter(x=>!x.bought&&!x.temp);B.over=res;B.auto=false;busy=false;const s=S();const st=B.st;if(res==='win')try{J().playBgm('victory');}catch(e){}
  // 우리 배 상태를 함대에 되돌리기
  const mine=B.ships.filter(x=>x.side==='p');let crew=0;const keep=[];
- for(const m of mine){if(m.gone==='sunk'||m.gone==='captured')continue;crew+=m.crew;const f=s.fleet[m.fi];f.hp=Math.max(.05,m.hp/m.hpMax);keep.push(f);}
+ for(const m of mine){if(m.gone==='sunk'||m.gone==='captured')continue;const f=s.fleet[m.fi];if(!f)continue;f.crewCount=Math.min(m.crewMax,m.crew);crew+=f.crewCount;f.hp=Math.max(.05,m.hp/m.hpMax);keep.push(f);}
  const lostShips=mine.filter(m=>m.gone==='sunk'||m.gone==='captured').map(m=>m.ko);
  let gold=0,goods=[],taken=[];
  if(res==='win'){for(const e of B.ships.filter(x=>x.side==='e')){const v=J().shipPrice(e.s);gold+=Math.round(v*(e.gone==='captured'?.12:.05)*rnd(.8,1.2));}
   for(const e of st.cap){if(Math.random()<.7){const G=J().marketGoods(J().PORTS[0]);goods.push([['비단','후추','은','구리','면포','차','칠기','유황'][Math.random()*8|0],Math.round(rnd(5,20))]);}}}
  if(!keep.length){// 배를 다 잃음 → 작은 배 한 척으로
   keep.push({id:'hyeopseon',hp:.5,posts:{}});crew=Math.max(crew,10);}
- if(window.JVSUP)JVSUP.sync();s.fleet=keep;s.ship=keep[0].id;s.crew=Math.max(1,Math.min(crew,(()=>{let t=0;for(const f of keep){const sh=J().SHIP[f.id];t+=(sh.crew*8+4)*4;}return t;})()));
- const wnN=(()=>{let w=mine.reduce((t,m)=>t+wndOf(m),0);const room=keep.reduce((t,f)=>t+(J().SHIP[f.id].crew*8+4)*4,0)-s.crew-(s.wnd||0);w=Math.max(0,Math.min(w,room));s.wnd=(s.wnd||0)+w;return w;})();
+ if(window.JVSUP)JVSUP.sync();s.fleet=keep;s.ship=keep[0].id;s.crew=Math.max(1,crew);crewSync();
+ const wnN=(()=>{let w=mine.reduce((t,m)=>t+wndOf(m),0);const room=J().crewMax(J().FS())-s.crew-(s.wnd||0);w=Math.max(0,Math.min(w,room));s.wnd=(s.wnd||0)+w;return w;})();
  if(res==='lose'){for(const k in s.cargo)delete s.cargo[k];gold=-Math.round(s.gold*.3);}
  // 배가 상한 만큼 짐이 바다에 떨어짐 ★: 잃은 내구 비율(가라앉은 배는 100%) × 0.6
  let dropTxt='';if(res!=='lose'){let h0=0,lost=0;for(const m of mine){h0+=m.hpMax;lost+=(m.gone==='sunk'||m.gone==='captured')?m.hp0:Math.max(0,m.hp0-m.hp);}const fr=h0?Math.min(.9,lost/h0*.6):0;
@@ -758,12 +758,12 @@ function over(res){if(B)B.ships=B.ships.filter(x=>!x.bought&&!x.temp);B.over=res
  try{const fb=(res==='win'?10:res==='lose'?2:-3)+st.cap.length*3+st.sunk;J().addFB(fb,res==='win'?'해전 승리':res==='lose'?'해전 패배':'싸움에서 달아남');}catch(e){}
  try{if(window.JVSK){JVSK.battle('naval',res==='win');if(st.melee)JVSK.battle('melee',res==='win');}}catch(e){}
 
- const shipRows=mine.map(m=>{const lost=m.gone==='sunk'||m.gone==='captured',label=m.gone==='sunk'?'침몰':m.gone==='captured'?'빼앗김':m.gone==='fled'?'이탈':'생존';
+ const shipRows=mine.map(m=>{const lost=m.gone==='sunk'||m.gone==='captured',label=m.gone==='sunk'?'침몰':m.gone==='captured'?'빼앗김':m.gone==='fled'?'이탈':m.gone==='uncrewed'?'선원 없음':'생존';
   return `<tr><th scope="row">${m.fi===0?'⚑ ':''}${m.ko}<br><small>${label}</small></th><td>${m.c0} → ${lost?'—':m.crew}명</td><td>${Math.round(m.hp0/m.hpMax*100)}% → ${m.gone==='sunk'?'0%':Math.round(m.hp/m.hpMax*100)+'%'}</td></tr>`;}).join('');
  B.result={res,gold,gtxt,lostShips,cap:st.cap,dropTxt,shipRows,added:new Set(),choice:null};
  sfx(res==='win'?'jingle_legend':res==='lose'?'ui_wrong':'sea_sail',.8);battleResult();}
 function fleetLimit(){return J().fleetMax||5;}
-function trophyShip(e,old){return {id:e.id,hp:Math.max(.2,Math.min(1,e.hp/e.hpMax||0)),posts:{...(old?.posts||{})},food:0,water:0};}
+function trophyShip(e,old){return {id:e.id,hp:Math.max(.2,Math.min(1,e.hp/e.hpMax||0)),posts:{...(old?.posts||{})},crewCount:old?.crewCount||0,food:0,water:0};}
 function battleResult(){
  const s=S(),r=B.result,st=B.st,{res,gold,gtxt,lostShips,dropTxt}=r,room=fleetLimit()-s.fleet.length;
  const wins=res==='win',out=wins?'🏆 승리!':res==='lose'?'💀 패배…':'⛵ 빠져나왔어요';
@@ -804,7 +804,7 @@ function prizeClick(t,k){
   const e=r.cap[pick.ci];if(!e||e.taken)return;const fit=swapFit(e,pick.i);if(fit.why)return prizeSwap(e,pick.ci,pick.i);
   if(window.JVSUP)JVSUP.sync();
   const f=trophyShip(e,pick.old);s.fleet[pick.i]=f;e.taken=1;r.added.add(f);r.choice=null;
-  if(window.JVSUP){s.supSig=null;JVSUP.sync();}if(window.JVITEM)JVITEM.norm();if(window.JVPOST)JVPOST.norm();J().FS();
+  if(window.JVSUP){s.supSig=null;JVSUP.sync();}if(window.JVITEM)JVITEM.norm();if(window.JVPOST)JVPOST.norm();J().FS();crewSync();
   toast(J().SHIP[pick.old.id].ko+' 대신 '+e.ko+'를 함대에 넣었어요',2200);sfx('ui_levelup',.6);battleResult();return;
  }
  if(!['take','swap','swapPick'].includes(k))return;const ci=Number(t.dataset.ci),e=r.cap[ci];if(!e||e.taken)return;
@@ -818,19 +818,20 @@ function finish(){if(!B)return;const s=S();const r=B.result||{};let sold=0;for(c
 // opt: {foes:[{id,crew?,capt?,unit?,pt?,duelSheet?,cap?}], first:'p'|'e', title, fast, onDone(res,result)}
 function start(opt){if(window.sceneWait&&!(B&&!B.over)&&(storyOn()||duelOn()))return sceneWait(()=>storyOn()||duelOn(),()=>start(opt));ui();try{window.closePops&&closePops();}catch(e){}img(`${A0}fx/jv_fx_grapple.webp`);img(`${A0}fx/jv_fx_dragonfire.webp`);opt=opt||{};const s=S();onDoneCb=opt.onDone||null;
  const _ns=opt.noSkip||((s.tut&&s.tut.g&&!s.tut.g.done)?'튜토리얼 해전이라 직접 싸워 봐야 해요':null);
+ J().FS();crewSync();
  const w=J().windAt(s.sea,s.day);const wd=Math.round((((w.to-90)%360)+360)%360/60)%6;
  B={noSkip:_ns,c0:s.crew,ships:[],turn:1,phase:'p',wind:wd,sel:null,reach:null,fast:!!opt.fast,auto:false,over:null,st:{shots:0,hits:0,sunk:0,cap:[],board:0,melee:0}};
  // 우리 함대
- const hs0=(s.fleet||[{id:s.ship}]);const tot=hs0.reduce((a,f)=>a+(J().SHIP[f.id].crew*8+4)*4,0);const heroSt=(window.JVDUEL&&JVDUEL.DH[s.hero])?JVDUEL.DH[s.hero].st:[70,70,70,70,70];
+ const hs0=s.fleet;const heroSt=(window.JVDUEL&&JVDUEL.DH[s.hero])?JVDUEL.DH[s.hero].st:[70,70,70,70,70];
  const skH=s.skill||{};
- hs0.forEach((f,i)=>{const m=mkShip(f.id,'p',{fi:i});if(window.JVITEM){const X=JVITEM.shipFx(i).fx;m.hpMax=Math.round(m.hpMax*(1+X.hull));m.crewMax=Math.round(m.crewMax*(1+X.crew));m.rngB=X.rng;m.accB=X.acc;m.relB=X.rel;}if(window.JVSTAT)m.accB=(m.accB||0)+JVSTAT.accAdd(i);if(window.JVTECH){m.accB=(m.accB||0)+JVTECH.accAdd();m.relB=(m.relB||0)+JVTECH.relAdd();}m.crew=Math.max(1,Math.round(s.crew*m.crewMax/tot));m.hp=Math.max(1,Math.round(m.hpMax*(f.hp==null?1:f.hp)));m.hp0=m.hp;
+ hs0.forEach((f,i)=>{const m=mkShip(f.id,'p',{fi:i});if(window.JVITEM){const X=JVITEM.shipFx(i).fx;m.hpMax=Math.round(m.hpMax*(1+X.hull));m.crewMax=Math.round(m.crewMax*(1+X.crew));m.rngB=X.rng;m.accB=X.acc;m.relB=X.rel;}if(window.JVSTAT)m.accB=(m.accB||0)+JVSTAT.accAdd(i);if(window.JVTECH){m.accB=(m.accB||0)+JVTECH.accAdd();m.relB=(m.relB||0)+JVTECH.relAdd();}m.crew=f.crewCount||0;if(!m.crew)m.gone='uncrewed';m.hp=Math.max(1,Math.round(m.hpMax*(f.hp==null?1:f.hp)));m.hp0=m.hp;
   m.gunSk=Math.max(skH.gun||100,300);m.melSk=Math.max(skH.mel||100,300);m.nav=skH.nav||200;m.rep=skH.rep||200;m.cap={tong:heroSt[0],mu:heroSt[1]};if(i===0)m.capt=(J().HEROES.find(h=>h.id===s.hero)||{}).ko;
   const r=2+i*1.2|0;const c=1;const ax=offToAx(c,Math.min(ROWS-1,1+i*2));m.q=ax.q;m.r=ax.r;m.f=0;B.ships.push(m);});
  (opt.foes||[{id:'kobaya'}]).forEach((o,i)=>{const m=mkShip(o.id,'e',o);m.flag=o.flag||'blackanchor';if(o.crew)m.crew=o.crew;const ax=offToAx(COLS-2,Math.min(ROWS-1,1+i*2));m.q=ax.q;m.r=ax.r;m.f=3;B.ships.push(m);});
  for(const x of B.ships)x.c0=x.crew;scr.classList.add('on');layout();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
  try{J().playBgm(opt.bgm||(Math.random()<.5?'battle1':'battle2'));}catch(e){}
  for(const sh of B.ships)sh.mp=mpOf(sh);
- B.sel=ships('p')[0];B.reach=reach(B.sel);info();log(opt.title||'⚔ 적 함대와 맞섰어요!');pop('');
+ B.sel=ships('p')[0];if(!B.sel){over('lose');return B;}B.reach=reach(B.sel);info();log(opt.title||'⚔ 적 함대와 맞섰어요!');pop('');
  if(opt.first==='e'){B.sel=null;B.reach=null;setTimeout(()=>enemyPhase(),600);}
  return B;}
 const RULES=`• <b>⭐ 전설 스킬</b>: 전설이 탄 배가 공격하면 집중 +20, 대기·수리하면 +40. 가득 차면 쓸 수 있고, 쓴 뒤 다시 충전할 수 있어요.<br>• <b>배마다 무기가 달라요</b>: 사격 방식(2연사 명중 +8% · 3연사 · 5연속 발 수 +15% · 전열 일제 사격 두 번), 특수 무기 버튼(몇 턴에 한 번, 버튼에 남은 턴), 고유 특성(배 정보 ✦). 군·균 배는 🔥 화공선을 한 판에 1번 띄울 수 있어요. 적도 자기 배 무기를 써요.<br>

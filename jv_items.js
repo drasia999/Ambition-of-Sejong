@@ -188,11 +188,11 @@ function sumFx(k){let v=0;for(const x of st().bag){const t=IT[x.id];if(!t.fx[k])
 let fsCache={v:-1,day:-1,k:''};
 function fsMods(){const s=S();if(!s)return null;const fl=fleetKeys();const key=ver+'|'+fl.map(f=>f.k).join(',')+'|'+s.sea+'|'+JSON.stringify(s.fpost||{})+fl.map(f=>JSON.stringify(f.posts||{})).join('');
  if(fsCache.k===key)return fsCache.m;
- const SH=J().SHIP;let cw=0,cc=0,cr=0,crw=0,sp=9,su=0;
- fl.forEach((f,i)=>{const sh=SH[f.id];if(!sh)return;const {fx}=shipFx(i);const capv=10+sh.cargo*12,crv=(sh.crew*8+4)*4;cw+=capv;cc+=capv*fx.cap;cr+=crv;crw+=crv*fx.crew;su+=crv*fx.sup;sp=Math.min(sp,fx.spd);});
+ const SH=J().SHIP;let cw=0,cc=0,cr=0,crw=0,crewLimit=0,sp=9,su=0;
+ fl.forEach((f,i)=>{const sh=SH[f.id];if(!sh)return;const {fx}=shipFx(i);const capv=10+sh.cargo*12,crv=(sh.crew*8+4)*4;cw+=capv;cc+=capv*fx.cap;cr+=crv;crw+=crv*fx.crew;crewLimit+=Math.round(crv*(1+fx.crew));su+=crv*fx.sup;sp=Math.min(sp,fx.spd);});
  let spd=sp===9?0:sp;const rg=s.sea;if(carried().some(x=>x.id==='zhchart')&&rg>=4&&rg<=12)spd+=.03;if(hasUq('ocean')&&rg>=13)spd+=.05;
  let sup=cr?su/cr:0;if(hasUq('cape')&&(rg===13||rg===16))sup-=.30;
- const m={capB:cw?cc/cw:0,crewB:cr?crw/cr:0,spdB:spd,supB:-sup,windB:Math.min(.6,sumFx('wind')+(hasUq('kamal')?.3:0)),oarB:sumFx('oar')};
+ const m={capB:cw?cc/cw:0,crewB:cr?crw/cr:0,crewLimit,spdB:spd,supB:-sup,windB:Math.min(.6,sumFx('wind')+(hasUq('kamal')?.3:0)),oarB:sumFx('oar')};
  fsCache={k:key,m};return m;}
 function applyFS(o){const m=fsMods();if(!m)return o;if(!(m.capB||m.crewB||m.spdB||m.supB||m.windB||m.oarB))return o;return Object.assign({},o,m);}
 // ---------- 여러 효과 ----------
