@@ -54,7 +54,7 @@
   for(const v of all(j)){
    if(!allowed(s,v))continue;
    const p=loc(j,v),d=dist([s.lon,s.lat],p);
-   if(d<=SIGHT&&(!v.port||s.sea===v.region)&&!seen(s,v)){(s.supplyVillages??={})[v.id]=1;found=true;j.toast('보급 마을 발견: '+v.ko,1800);}
+   if(d<=SIGHT&&(!v.port||s.sea===v.region)&&!seen(s,v)){(s.supplyVillages??={})[v.id]=1;found=true;window.JVNOTICE?.record('find',v.ko,['보급 마을 · 식량과 물을 채울 수 있어요.']);}
    if(d<bd&&shoreline(j,s,v)){n=v;bd=d;}
   }
   if(found)j.autosave();

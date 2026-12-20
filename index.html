@@ -311,7 +311,7 @@ addEventListener('scroll',close,true);addEventListener('resize',close);window.XP
 <button class="btn sm" id="aVoyageFree" aria-pressed="false">보급·피로 소모 없음: 끔</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.39.24 · 2026-12-20</div>
+<div id="ver">v0.39.25 · 2026-12-20</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -782,7 +782,7 @@ function seaRun(){const r=new Set(S.runR||[]);if(S.sea!=null)r.add(S.sea);return
 function xpMom(){const n=seaRun();return [0,.6,.9,1.2,1.5,1.8][Math.min(5,n)];}
 function xpMul(){if(!S)return 1;if(S.inPort!=null)return .5*.3;return .5*xpMom()*(S.sea<=3?.7:1);}
 function enterRegion(rid,announce=true){const old=S.sea;const tpI=target&&target.portI!=null?target.portI:null;const goOn=S.out!=null||(path&&path.length>0)||(target&&target.exit!=null);if(old!=null&&old!==rid&&REG[old]){XF={rid:old,t0:performance.now(),dur:1100,zm:1};}if(!S.runR)S.runR=[];for(const x of [old,rid])if(x!=null&&!S.runR.includes(x))S.runR.push(x);followShip();S.sea=rid;subHold=null;for(const [sb,pa] of SUBR)if(pa===rid&&old===sb)subHold=sb;path=null;S.out=null;target=null;const [gx,gy]=toGrid(rid,S.lon,S.lat);if(!(window.JVCONT?.position(S)===true)&&!isSea(rid,gx,gy)){const n=nearestSea(rid,gx,gy,25);if(n){const [lo,la]=fromGrid(rid,n[0]+.5,n[1]+.5);S.lon=lo;S.lat=la;}}
- if(!S.visited.includes(rid)){S.visited.push(rid);if(announce){toast(`새 바다 발견! 「${REG[rid].ko}」<br>세계지도에 정확한 해안선이 그려졌어요`,3200);sfx('ui_discover');}}else if(announce)toast(`「${REG[rid].ko}」에 들어섰습니다`);
+ if(!S.visited.includes(rid)){S.visited.push(rid);if(announce){window.JVNOTICE?.record('find',REG[rid].ko,['새 바다 · 세계지도에 해안선을 그렸어요.']);sfx('ui_discover');}}else if(announce)toast(`「${REG[rid].ko}」에 들어섰습니다`);
  img(MAPF(REG[rid]));playBgm(rid);autosave();updEdges();
  // J 12-19 「둔문에 못 들어가」: 항구로 가다 바다 경계를 넘으면 목표가 지워져 멈췄음 → 새 바다에 그 항구 부두가 있으면 이어서 감
  if(tpI!=null&&!S.auto){const q=PORTS[tpI],d=q&&q.dock.find(d=>d[0]===rid);if(d){setTarget(d[1],d[2],tpI);return;}}
@@ -1374,7 +1374,7 @@ function doSurvey0(){const r=REG[S.sea],H=regH(S.sea);S.svDay=S.day;dayAcc+=5;sf
  // 1) 독도: 조사해야 여의주
  if(!S.yeoui&&Math.hypot((S.lon-DOKDO[0])*r.c,S.lat-DOKDO[1])<.8){findYeoui();return;}
  // 2) 가까운 발견지
- for(const p of PORTS){if(p.kind!=='find'||p.region!==S.sea||S.log.includes(p.ko))continue;if(ddR(S.sea,[p.lon,p.lat],[S.lon,S.lat])<H*.09){S.log.push(p.ko);if(!S.seenPorts.includes(p.i))S.seenPorts.push(p.i);S.fameX=(S.fameX||0)+5;sfx('jingle_discover');toast(`🔍 「${p.ko}」${josa(p.ko,"을","를").slice(p.ko.length)} 찾아 기록했어요! <small>명성 +8</small>`,3200);fameCheck();updHud();return;}}
+ for(const p of PORTS){if(p.kind!=='find'||p.region!==S.sea||S.log.includes(p.ko))continue;if(ddR(S.sea,[p.lon,p.lat],[S.lon,S.lat])<H*.09){S.log.push(p.ko);if(!S.seenPorts.includes(p.i))S.seenPorts.push(p.i);S.fameX=(S.fameX||0)+5;sfx('jingle_discover');window.JVNOTICE?.record('find',p.ko,['주변 조사로 발견했어요.','명성 +5']);fameCheck();updHud();return;}}
  if(window.JVFIND&&JVFIND.survey()){updHud();return;}
  const R=Math.random(),room=cap(FS())-cargoUsed();
  if(R<.3&&room>0){const gs=GOODS.filter(g=>g.o.includes(S.sea));const g=gs.length?gs[Math.random()*gs.length|0]:GOODS[0];const n=Math.min(room,3+Math.random()*6|0);const c=S.cargo[g.n]||{n:0,avg:0};c.avg=Math.round(c.avg*c.n/(c.n+n));c.n+=n;S.cargo[g.n]=c;toast(`🔍 떠다니는 상자를 건졌어요! ${g.n} ${n}개`,2600);sfx('port_sack');updHud();return;}
@@ -1414,6 +1414,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-mut]');if(
 // ---------- 독도의 숨은 보물: 용의 여의주 ----------
 const DOKDO=[131.868,37.241];
 function findYeoui(){S.fameX=(S.fameX||0)+50;S.yeoui=1;sfx('jingle_legend');sfx('explore_shimmer',.7);path=null;target=null;S.auto=null;
+ window.JVNOTICE?.record('find','독도 · 용의 여의주',['전설 물건을 얻었어요.','먼 바다에서 폭풍 확률 절반 · 항해 피로 30% 감소']);
  document.body.insertAdjacentHTML('beforeend',`<div class="awask mutw"><div class="pcard"><b style="font-size:19px">🐉 독도 발견 — 「용의 여의주」</b><p>울릉도 동쪽 먼바다, 갈매기만 사는 두 바위섬. 파도가 깎은 동굴 깊은 곳에서 푸른빛을 내는 구슬을 찾았어요. 뱃사람들이 말하던 동해 용왕의 여의주예요.</p><p>✨ <b>먼 바다(07 해역부터) 폭풍을 만날 확률 절반</b><br>✨ <b>항해 피로가 30% 천천히 쌓임</b><br><small>전설 물건 · 팔 수 없음</small></p><div class="row" style="justify-content:center"><button class="btn main" data-mut="ok">품에 넣기</button></div></div></div>`);}
 function newDay(){S.day++;if(window.JVMKT)JVMKT.daily();if(window.JVQT)JVQT.daily();if(window.JVTECH)JVTECH.daily();if(window.JVFL)JVFL.daily();if(window.JVRC&&dateOf(S.day).d===1)JVRC.payday();if(window.JVCOURT&&dateOf(S.day).d===1)JVCOURT.payday();if(S.inv&&dateOf(S.day).d===1){let dv=0,ps=[];const mi=monthIdx(S.day)-1;for(const k in S.inv){const o=S.inv[k];const p=PORTS.find(x=>x.ko===k);if(p&&invLv(o.com)>=5){const v=Math.round(portRevenue(p,mi)*.01*fameDiv());dv+=v;ps.push(`${k} ${NY(v)}`);}}if(dv){S.gold+=dv;toast(`🏦 투자 배당 ${NY(dv)} — 지난달 항구 수익의 1% (${ps.join(', ')})`,3600);}}const free=adminVoyageFree(),use=useDay();if(!free){S.food=Math.max(0,S.food-use);S.water=Math.max(0,S.water-use*1.2);}if(S.inPort==null){fatDay();if(S.inPort!=null)return;if(window.JVFIND)JVFIND.daily();if(false)setTimeout(()=>encounter(),50);npcFill();fameCheck();}
  if(!free&&(S.food<=0||S.water<=0)){S.crew=Math.max(1,S.crew-Math.max(1,Math.round(S.crew*.03)));toast(S.food<=0?'식량이 떨어졌어요! 선원이 지쳐 쓰러집니다':'물이 떨어졌어요! 선원이 쓰러집니다');}
@@ -2502,7 +2503,7 @@ function fogTick(){if($('adm-wcv')||!fogOn()||scene!=='sea'&&scene!=='port')retu
  if(together)markVoyageFog(S.lon,S.lat);
  if(!together||S.inPort!=null||(!S.oceanFree&&!S.oceanRun&&inBox(rid,S.lon,S.lat,0)))fogReveal(rid,gx,gy,S.inPort!=null?Math.max(FOG.portR,sightR()):sightR(),together?1:0);
  // 새 항구 발견
- for(const p of PORTS){if(p.kind==='find'||knownP(p))continue;if(together?(!S.open.includes(p.region)||oceanDist([S.lon,S.lat],[p.lon,p.lat])>1.25):!inBox(rid,p.lon,p.lat,0))continue;const [a,b]=toGrid(rid,p.lon,p.lat);if((together?worldFogAt(p.lon,p.lat):fogOpenAt(rid,a,b))&&fogKnow(p)){try{sfx('fog_port',.8)}catch(e){}toast(`<img class="fogpb" src="${A}fog/fog_port.webp" alt="">⚓ 새 항구 발견! 「${p.ko}」<br><small>이제 자동항해로 갈 수 있어요</small>`,2800);}}}
+ for(const p of PORTS){if(p.kind==='find'||knownP(p))continue;if(together?(!S.open.includes(p.region)||oceanDist([S.lon,S.lat],[p.lon,p.lat])>1.25):!inBox(rid,p.lon,p.lat,0))continue;const [a,b]=toGrid(rid,p.lon,p.lat);if((together?worldFogAt(p.lon,p.lat):fogOpenAt(rid,a,b))&&fogKnow(p)){try{sfx('fog_port',.8)}catch(e){}window.JVNOTICE?.record('find',p.ko,['새 항구 · 이제 자동항해로 갈 수 있어요.']);}}}
 setInterval(()=>{try{fogTick();}catch(e){}},250);
 // 그리기: 이음새 없는 안개 무늬(임시 — 그림 FG1이 오면 바꿈) × 흐린 가장자리 가림판
 let fogPat=null,fogHan=null;const fogImg={};
@@ -2943,8 +2944,8 @@ window.SFX=SFX;window.JV={shipMaxHP,canDockHere,drawSharedSeaFog,markVoyageFog,f
 <script src="jv_traits.js?v=3"></script>
 <script src="jv_duel.js?v=26"></script><script src="jv_naval.js?v=51"></script>
 <script src="jv_bio_data.js?v=1"></script><script src="jv_bio.js?v=1"></script>
-<script src="jv_char.js?v=20"></script><script src="jv_tgain.js?v=12"></script><script src="jv_skill.js?v=9"></script>
-<script src="jv_story.js?v=37"></script><script src="jv_quest.js?v=13"></script><script src="jv_items.js?v=15"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find.js?v=217"></script><script src="jv_supply.js?v=5"></script><script src="jv_supply_villages.js?v=2"></script><script src="jv_comp.js?v=28"></script><script src="jv_post.js?v=19"></script>
+<script src="jv_char.js?v=20"></script><script src="jv_tgain.js?v=12"></script><script src="jv_notice.js?v=1"></script><script src="jv_skill.js?v=10"></script>
+<script src="jv_story.js?v=37"></script><script src="jv_quest.js?v=13"></script><script src="jv_items.js?v=15"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find.js?v=218"></script><script src="jv_supply.js?v=5"></script><script src="jv_supply_villages.js?v=3"></script><script src="jv_comp.js?v=28"></script><script src="jv_post.js?v=19"></script>
 <script src="jv_am_story.js?v=1"></script><script src="jv_am_trade.js?v=1"></script><script src="jv_am_recruits.js?v=1"></script>
 <script src="jv_cinematic_data.js?v=3"></script><script src="jv_cinematic.js?v=4"></script>
 <script src="jv_america_epic_data.js?v=1"></script><script src="jv_america_epic_chapters.js?v=1"></script><script src="jv_america_epic.js?v=3"></script>

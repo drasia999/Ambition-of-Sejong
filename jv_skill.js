@@ -32,11 +32,11 @@ function check(){const s=S();if(!s)return;if(!s.melFixV)s.melFixV=1;const c=s.sk
  const dt=(s.tradeVol||0)-c.tv;if(dt>=100){c.tv=s.tradeVol;const x=dt/1000;const tr=who('기함 교역상');tr.forEach(w=>add(w,'trd',x));add('hero','trd',tr.length?x*.5:x);}
  // 6) 1대1: 한 판 백병 +3, 이기면 +5 더 (주인공)
  const d=s.duel||{};const dw=(d.win||0)-c.win,dl=(d.lose||0)-c.lose;if(dw>0||dl>0){c.win=d.win||0;c.lose=d.lose||0;add('hero','mel',3*(dw+dl)+5*dw);}
- if(ups.length){try{JV.toast('📈 숙련 오름 — '+ups.slice(0,4).join(' · ')+(ups.length>4?` 외 ${ups.length-4}`:''),3000);}catch(e){}ups=[];}}
+ if(ups.length){window.JVNOTICE?.record('skill','숙련 상승',ups);ups=[];}}
 // 7) 전투(해전·백병전 화면이 생기면 부름): 싸운 사람 모두, 이기면 2배
 function battle(kind,win){const m=win?2:1;for(const [w,r] of crew()){if(kind==='naval'){if(r==='포수')add(w,'gun',8*m);if(w==='hero')add(w,'gun',5*m);if(r==='항해사')add(w,'nav',4*m);if(r==='갑판장')add(w,'rep',4*m);}
  else{add(w,'mel',4*m);if(r==='갑판장')add(w,'mel',4*m);if(w==='hero')add(w,'mel',2*m);}}
- if(ups.length){try{JV.toast('⚔ 전투 숙련 — '+ups.slice(0,4).join(' · ')+(ups.length>4?` 외 ${ups.length-4}`:''),3000);}catch(e){}ups=[];}}
+ if(ups.length){window.JVNOTICE?.record('skill','전투 숙련 상승',ups);ups=[];}}
 setInterval(()=>{try{if(S())check();}catch(e){}},1000);
 function prog(w,k){const v=skOf(w)[k]||0;return [Math.floor(v),1000];}
 window.JVSK={check,prog,add,need,NM,DAILY,battle,lv};

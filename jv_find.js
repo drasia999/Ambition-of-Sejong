@@ -65,6 +65,7 @@ function found(p,sv){const s=S(),d=st(),r=p.r;d.got[p.id]=s.day;delete d.near[p.
  // 해역 다 모음
  const all=FP.filter(q=>q.r===r);if(d.reg[r]==null&&all.every(q=>d.got[q.id]!=null)){d.reg[r]=s.day;const g=3000*sc|0;s.gold+=g;s.fameX+=40;out.push(`<b>🏆 ${J().REG[r].ko.split(' ')[0]} 발견록 완성! 명성 +40 · ${J().NY(g)}</b>`);if(window.JVSK)JVSK.add('hero','sur',60);}
  J().sfx(/legend|relic|ttr/.test(p.k)?'jingle_legend':'jingle_discover',.8);J().sfx(p.k==='pearls'?'explore_pearl':p.k==='mapfrag'?'explore_mapunroll':p.k==='ruins'||p.k==='stele'?'explore_stonedoor':'explore_chest',.6);
+ const note=window.JVNOTICE;if(note)note.record('find',p.n,[KN[p.k][0],p.d,...out.map(note.plain)]);
  pop(p,out);try{J().autosave();}catch(e){}}
 
 // 유적 그림: 해역마다 한 판(jv_lm_rNN.webp, 1200×800 그림을 가로로 이어 붙임). 없으면 공용 그림
@@ -3817,7 +3818,7 @@ function win(launch){const s=S();if(!s)return;try{window.JV&&JV.sfx&&JV.sfx('que
  const COLS=[['story','📖 본 이야기',['story']],['job','📜 의뢰·왕명',['quest','court']],['mate','💞 동료 이야기',['tie','comp']]];
  let h='<div class="lcols"'+(logTab==='all'?'':' style="grid-template-columns:minmax(0,1fr)"')+'>'+COLS.filter(([k])=>logTab==='all'||logTab===k).map(([k,t,cs])=>{const g=L.filter(x=>cs.includes(x.cat));let b='';for(const [c,tt] of CAT){if(!cs.includes(c))continue;const gg=g.filter(x=>x.cat===c);if(gg.length)b+=`<div class="lgrp lg_${c}">${cs.length>1?`<h5 class="lsub">${tt} <small>${gg.length}</small></h5>`:''}`+gg.map(x=>row(x,L.indexOf(x))).join('')+'</div>';}
   return `<div class="lcol lc_${k}"><h4 class="lcat">${t} <small>${g.length}</small></h4>${b||'<p class="lnone">없어요</p>'}</div>`;}).join('')+'</div>';
- w.innerHTML=`<div class="pcard wbox" style="display:block"><b>📜 항해일지</b> <small>오늘 ${J().dateStr(s.day)}</small>${logTab==='all'?logTop(L)+(window.JVFIND?.guideHTML()||''):''}${window.XP?XP('바다 지도에서 <b>반짝이는 금빛 고리</b>가 지금 갈 항구예요.<br>흐린 고리는 며칠 기다리면 이야기가 시작되는 항구예요.<br>이야기 한 단계를 마치면 다음 단계는 며칠 뒤부터 열려요.'):''}<div class="row" style="gap:4px;flex-wrap:wrap;margin:6px 0">${TABS.map(([k,t])=>`<button class="btn sm${logTab===k?' main':''}" data-logtab="${k}" aria-pressed="${logTab===k}">${t}</button>`).join('')}</div>${logTab==='done'?completedLog():L.length?h:'<p>지금 진행 중인 일이 없어요. 항구 조합에서 의뢰를 받아 보세요.</p>'}<button class="btn sm" data-lgx="1">닫기</button></div>`;
+ w.innerHTML=`<div class="pcard wbox" style="display:block"><b>📜 항해일지</b> <small>오늘 ${J().dateStr(s.day)}</small> <button class="btn sm" data-vnotice="all">항해 알림</button>${logTab==='all'?logTop(L)+(window.JVFIND?.guideHTML()||''):''}${window.XP?XP('바다 지도에서 <b>반짝이는 금빛 고리</b>가 지금 갈 항구예요.<br>흐린 고리는 며칠 기다리면 이야기가 시작되는 항구예요.<br>이야기 한 단계를 마치면 다음 단계는 며칠 뒤부터 열려요.'):''}<div class="row" style="gap:4px;flex-wrap:wrap;margin:6px 0">${TABS.map(([k,t])=>`<button class="btn sm${logTab===k?' main':''}" data-logtab="${k}" aria-pressed="${logTab===k}">${t}</button>`).join('')}</div>${logTab==='done'?completedLog():L.length?h:'<p>지금 진행 중인 일이 없어요. 항구 조합에서 의뢰를 받아 보세요.</p>'}<button class="btn sm" data-lgx="1">닫기</button></div>`;
  const close=()=>{w.remove();logReturn?.focus();logReturn=null;};
  document.body.appendChild(w);w.querySelector(`[data-logtab="${logTab}"]`)?.focus();
  w.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();close();}});
