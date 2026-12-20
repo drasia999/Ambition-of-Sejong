@@ -38,7 +38,7 @@ const rnd=(a,b)=>a+Math.random()*(b-a);
 const sleep=ms=>new Promise(r=>setTimeout(r,B&&B.fast?Math.min(ms,5):ms));
 // ---------- 배 하나 만들기 ----------
 const OCEANISH=null;
-function mkShip(id,side,o){const s=J().SHIP[id];const hpMax=Math.round(s.hull*30+20);const crewMax=(s.crew*8+4)*4;
+function mkShip(id,side,o){const s=J().SHIP[id];const hpMax=J().shipMaxHP(s);const crewMax=(s.crew*8+4)*4;
  return Object.assign({id,side,s,ko:s.ko,hpMax,hp:hpMax,crewMax,crew:Math.round(crewMax*.7),guns:s.guns,q:0,r:0,f:0,mp:0,acted:false,moved:false,gone:null,ammo:'ball',gun:400,mel:400,nav:300,cap:{mu:57,tong:57},capt:null},o||{});}
 function mpOf(sh){const s=sh.s;let m=2+Math.round(s.spd/3);const rel=((sh.f-B.wind)%6+6)%6; // 0 = 바람과 같은 쪽
  const tr=trOf(sh);if(tr.oars){}else if(rel===0)m+=1;else if(rel===3)m-=(s.up>=7||tr.noHead?0:1);m+=(tr.mp||0);if(sh.slowT===B.turn)m-=1;if(sh.chainT===B.turn)m-=2;if(sh.tiredT===B.turn)m-=1;if(sh.side==='p'&&sh.nav>=600)m+=1;if(B.muraT>=B.turn)m+=sh.side==='p'?2:-1;if(sh.side==='e'&&B.floodT>=B.turn)m-=2;if(sh.side==='e'&&B.blockT>=B.turn)return 0;return Math.max(1,m);}
@@ -893,7 +893,7 @@ function start(opt){if(window.sceneWait&&!(B&&!B.over)&&(storyOn()||duelOn()))re
  // 우리 함대
  const hs0=s.fleet;const heroSt=(window.JVDUEL&&JVDUEL.DH[s.hero])?JVDUEL.DH[s.hero].st:[70,70,70,70,70];
  const skH=s.skill||{};
- hs0.forEach((f,i)=>{const m=mkShip(f.id,'p',{fi:i});if(window.JVITEM){const X=JVITEM.shipFx(i).fx;m.hpMax=Math.round(m.hpMax*(1+X.hull));m.crewMax=Math.round(m.crewMax*(1+X.crew));m.rngB=X.rng;m.accB=X.acc;m.relB=X.rel;}if(window.JVSTAT)m.accB=(m.accB||0)+JVSTAT.accAdd(i);if(window.JVTECH){m.accB=(m.accB||0)+JVTECH.accAdd();m.relB=(m.relB||0)+JVTECH.relAdd();}m.crew=f.crewCount||0;if(!m.crew)m.gone='uncrewed';m.hp=Math.max(1,Math.round(m.hpMax*(f.hp==null?1:f.hp)));m.hp0=m.hp;
+ hs0.forEach((f,i)=>{const m=mkShip(f.id,'p',{fi:i});if(window.JVITEM){const X=JVITEM.shipFx(i).fx;m.hpMax=J().shipMaxHP(m.s,X.hull);m.crewMax=Math.round(m.crewMax*(1+X.crew));m.rngB=X.rng;m.accB=X.acc;m.relB=X.rel;}if(window.JVSTAT)m.accB=(m.accB||0)+JVSTAT.accAdd(i);if(window.JVTECH){m.accB=(m.accB||0)+JVTECH.accAdd();m.relB=(m.relB||0)+JVTECH.relAdd();}m.crew=f.crewCount||0;if(!m.crew)m.gone='uncrewed';m.hp=Math.max(1,Math.round(m.hpMax*(f.hp==null?1:f.hp)));m.hp0=m.hp;
   m.gunSk=Math.max(skH.gun||100,300);m.melSk=Math.max(skH.mel||100,300);m.nav=skH.nav||200;m.rep=skH.rep||200;m.cap={tong:heroSt[0],mu:heroSt[1]};if(i===0)m.capt=(J().HEROES.find(h=>h.id===s.hero)||{}).ko;
   const r=2+i*1.2|0;const c=1;const ax=offToAx(c,Math.min(ROWS-1,1+i*2));m.q=ax.q;m.r=ax.r;m.f=0;B.ships.push(m);});
  (opt.foes||[{id:'kobaya'}]).forEach((o,i)=>{const m=mkShip(o.id,'e',o);m.flag=o.flag||'blackanchor';if(o.crew)m.crew=o.crew;const ax=offToAx(COLS-2,Math.min(ROWS-1,1+i*2));m.q=ax.q;m.r=ax.r;m.f=3;B.ships.push(m);});
