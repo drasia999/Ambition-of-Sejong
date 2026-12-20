@@ -5373,8 +5373,8 @@ const X={noStorm:()=>on('h_gileanes')||on('am_guide'),spd:()=>(on('icheon')?1.25
  sell:(r)=>(on('jangbogo')?.15:0)+(on('h_niccolo')?.1:0)+(on('shohashi')&&r&&!r.buy?.2:0),noPir:()=>on('zhenghe'),noLang:()=>on('wangzhi')};
 function win(){const s=S();if(!s)return;let w=document.querySelector('.lskwin');if(w)w.remove();w=document.createElement('div');w.className='sgwin warew lskwin';
  const v=has('v'),b=has('b');const row=id=>{const t=T[id],l=t.k==='v'?left(id):0,o=t.k==='v'&&on(id);
-  return `<div class="lskr"><b>${t.ic} ${t.ko}</b> <small>${nm(id)} · ${t.k==='b'?'전투(해전당 1회)':`항해(${t.cd||CD}일에 1번)`}</small><br><small>${t.d}</small>${t.k==='v'?`<div>${o?`<span class="lskon">사용 중 · ${L0().on[id]-s.day+1}일 남음</span>`:l?`<small>${l}일 뒤에 다시 쓸 수 있어요</small>`:`<button class="btn sm main" data-lskuse="${id}">쓰기</button>`}</div>`:''}</div>`;};
- w.innerHTML=`<div class="pcard wbox" style="display:block"><b>⭐ 전설 스킬</b>${window.XP?XP('전설 동료마다 스킬이 하나 있어요. <b>항해 스킬</b>은 바다에서도 항구에서도 쓸 수 있고 보통 30일에 한 번이에요. <b>전투 스킬</b>은 해전 화면의 ⭐ 버튼으로 해전마다 한 번 써요. 편대에 보낸 전설은 못 써요.'):''}
+  return `<div class="lskr"><b>${t.ic} ${t.ko}</b> <small>${nm(id)} · ${t.k==='b'?'전투':`항해(${t.cd||CD}일에 1번)`}</small><br><small>${t.d}</small>${t.k==='v'?`<div>${o?`<span class="lskon">사용 중 · ${L0().on[id]-s.day+1}일 남음</span>`:l?`<small>${l}일 뒤에 다시 쓸 수 있어요</small>`:`<button class="btn sm main" data-lskuse="${id}">쓰기</button>`}</div>`:''}</div>`;};
+ w.innerHTML=`<div class="pcard wbox" style="display:block"><b>⭐ 전설 스킬</b>${window.XP?XP('전설 동료마다 스킬이 하나 있어요. <b>항해 스킬</b>은 바다에서도 항구에서도 쓸 수 있고 보통 30일에 한 번이에요. <b>전투 스킬</b>은 해전 화면의 ⭐ 버튼에서 써요. 공격형은 첫 턴 이후 함대 공용 집중이 가득 차면 한 턴에 하나를 쓸 수 있고, 지원형은 효과가 끝난 뒤 두 턴을 기다려요. 편대에 보낸 전설은 못 써요.'):''}
  ${v.length?`<div class="lcat">항해 스킬</div>${v.map(row).join('')}`:''}${b.length?`<div class="lcat">전투 스킬</div>${b.map(row).join('')}`:''}${!v.length&&!b.length?'<p><small>함대에 전설 동료가 없어요.</small></p>':''}
  <div class="row" style="justify-content:center;margin-top:8px"><button class="btn" data-lskx="1">닫기</button></div></div>`;document.body.appendChild(w);}
 const L0=()=>st();
