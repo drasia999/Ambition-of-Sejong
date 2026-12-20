@@ -45,7 +45,7 @@
  function begin(s,a,leg,extra,end,kind='atlas'){
   if(!nav())return false;
   if(s.oceanRun||pending?.s===s&&pending.a===a)return true;
-  const days=Math.max(0,Math.floor((leg.days||0)+(Number.isFinite(extra)?Math.max(0,extra):0))),u=J().useDay();
+  const days=Math.max(0,Math.floor((leg.days||0)+(Number.isFinite(extra)?Math.max(0,extra):0))),u=(J().voyageUseDay?.()??J().useDay());
   const reserve=s.auto?.amReserve||{food:0,water:0};
   if(s.food+reserve.food+1e-6<u*days||s.water+reserve.water+1e-6<u*1.2*days){
    J().stopOceanOrder('대양을 건널 식량이나 물이 부족해요.');return true;
@@ -107,7 +107,7 @@
   const [x,y,h]=at(a,a.progress);s.lon=x;s.lat=y;s.head=h;s.spd=1;J().markVoyageFog?.(x,y);
   const target=Math.min(a.days,Math.floor(a.progress*a.days+1e-7));
   while(a.done<target){
-   a.done++;hold(s,a.kind==='atlas',J().useDay());J().oceanDay();
+   a.done++;hold(s,a.kind==='atlas',(J().voyageUseDay?.()??J().useDay()));J().oceanDay();
    if(J().S!==s||s.oceanRun!==a||s.inPort!=null)return true;
   }
   if(a.progress>=1)finish(s,a);
@@ -128,7 +128,7 @@
  }
  function tickFree(s,dt,keys,speed,turn){
   s.oceanDayAcc=(s.oceanDayAcc||0)+dt;
-  while(s.oceanDayAcc>=10){s.oceanDayAcc-=10;hold(s,false,J().useDay());J().oceanDay();if(s.inPort!=null||J().S!==s)return true;}
+  while(s.oceanDayAcc>=10){s.oceanDayAcc-=10;hold(s,false,(J().voyageUseDay?.()??J().useDay()));J().oceanDay();if(s.inPort!=null||J().S!==s)return true;}
   if(s.mut){s.spd=0;return true;}
   let move=Number.isFinite(s.oceanTurn);
   if(keys.left||keys.right||keys.up){delete s.oceanTarget;s.oceanTurn=null;s.head+=((keys.right?1:0)-(keys.left?1:0))*turn*dt;move=!!keys.up;}
