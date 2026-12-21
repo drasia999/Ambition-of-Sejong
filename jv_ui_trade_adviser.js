@@ -85,7 +85,12 @@ function line(g,mode,a,p){
  const q=clean(v.q.ko),exact=a.score>=75,approx=a.score>=90?'':'약 ';
  const main=mode==='buy'?particle(g.n,'을','를')+' 여기서 사서 '+q+'에 가져가 보죠.':particle(g.n,'은','는')+' '+q+'에 가서 파는 편이 더 유리하겠어요.';
  const sub=exact?(mode==='buy'?'매입 '+ny(r.cost)+' → 예상 판매 '+approx+ny(v.expected)+' · 개당 +'+approx+ny(v.margin):'여기 '+ny(r.here)+' → '+q+' 예상 '+approx+ny(v.expected)+' · 개당 +'+approx+ny(v.margin)):'값이 더 좋을 가능성이 높아요.';
- return {main,sub,route:'약 '+v.days+'일 항해 · 도착 시세는 달라질 수 있어요.'+(mode==='buy'&&v.qty===0?' 지금은 짐칸이나 예산이 모자라요.':'')};
+ let limit='';
+ if(mode==='buy'&&v.qty===0){
+  const j=J(),s=j.S;
+  limit=s.gold<r.cost?' 지금은 돈이 모자라요.':j.cargoUsed()>=j.capOf()?' 짐칸이 가득 찼어요.':!j.maxBuy(g,p,j.priceOf(g,p,s.day))?' 오늘은 더 살 수 없어요. 재입고 뒤에 사세요.':' 항해 후 보급 비용을 고려하면 예산이 부족해요.';
+ }
+ return {main,sub,route:'약 '+v.days+'일 항해 · 도착 시세는 달라질 수 있어요.'+limit};
 }
 function simplePortrait(id,c){
  if(c){
@@ -140,7 +145,7 @@ function paint(){
  raf=0;
  const j=J(),s=j?.S,stage=document.querySelector('#panel.port.on .pmain[data-facility=market] .mgrid-stage');
  if(!s||!stage||j.curTab!=='market'){shown=null;last=null;return;}
- const cover=stage.querySelector('.sg-cover'),tile=stage.querySelector('.sg-slot[aria-expanded="true"]');
+ const cover=stage.closest('#panelIn')?.querySelector('.sg-market-cover'),tile=stage.querySelector('.sg-slot[aria-expanded="true"]');
  if(!cover||!tile){shown=null;last=null;return;}
  const a=adviser(),name=tile.dataset.sgName,g=j.GOODS.find(x=>x.n===name);
  if(!a||!g){cover.classList.remove('jv-market-advice-cover');cover.querySelector('.jv-market-advice-scene')?.remove();shown=null;last=null;return;}

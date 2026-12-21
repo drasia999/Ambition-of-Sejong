@@ -118,7 +118,12 @@ function open(b){
  update();head.append(prev,name,next,back);paper.append(head,c);box.append(paper);
  const scrollers=[];for(let e=b.parentElement;e;e=e.parentElement)if(e.scrollHeight>e.clientHeight||e.scrollWidth>e.clientWidth)scrollers.push([e,e.scrollTop,e.scrollLeft]);
  // Outside the grid so grid geometry never changes while the details are open.
- b.closest('.sg-shelf').append(box);active={box,tile:b,scrollers};b.setAttribute('aria-expanded','true');
+ // Market details span both painted shelves. Mount above their independent
+ // stacking contexts so the cargo labels and icons cannot cover the advice.
+ const market=b.closest('.mgrid-stage');
+ if(market){box.classList.add('sg-market-cover');(market.closest('#panelIn')||market).append(box);}
+ else b.closest('.sg-shelf').append(box);
+ active={box,tile:b,scrollers};b.setAttribute('aria-expanded','true');
  back.addEventListener('click',e=>{e.stopPropagation();close();});
  box.addEventListener('click',e=>{if(e.target===box){e.stopPropagation();close();}});
  back.focus({preventScroll:true});

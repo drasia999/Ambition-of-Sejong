@@ -83,3 +83,44 @@
  .jv-market-advice-words small{font-size:10px;margin-top:2px}
 }
 @media(prefers-reduced-motion:reduce){.jv-market-advice-cover .jv-market-advice-actors,.jv-market-advice-cover .jv-market-advice-speech,.jv-market-advice-cover .jv-advice-hero-sprite{animation:none!important}}
+
+
+/* A market detail is mounted outside both scrollable shelves and the
+   sticky port header. Fit both panels inside the viewport on every device. */
+#panel.port #panelIn > .sg-market-cover{
+  position:fixed;inset:0;z-index:60;box-sizing:border-box;
+  padding:clamp(7px,1.25vw,15px);margin:0;overflow:hidden;
+  background:#15120ec9;isolation:isolate;border-radius:5px;
+}
+#panel.port .sg-market-cover > .sg-paper{
+  min-width:0;max-width:100%;max-height:100%;margin:0;box-sizing:border-box;
+}
+#panel.port .sg-market-cover.jv-market-advice-cover{gap:clamp(6px,1vw,12px)}
+#panel.port .sg-market-cover.jv-market-advice-cover > .sg-paper{
+  flex:0 1 380px;width:46%;max-width:46%;max-height:100%;
+}
+#panel.port .sg-market-cover .jv-market-advice-scene{
+  flex:0 1 430px;width:50%;max-width:50%;height:min(76dvh,400px);
+  max-height:100%;min-height:0;pointer-events:auto;
+}
+#panel.port .sg-market-cover .sg-head{gap:3px}
+#panel.port .sg-market-cover .sg-head strong{font-size:clamp(13px,1.7vw,18px)}
+/* The symbol used for fullscreen is missing in some iOS fonts.
+   Use a readable, localized fallback inside the existing painted frame. */
+#panel.port .sg-market-cover .sg-head>.jv-fs-docked{font-size:0!important}
+#panel.port .sg-market-cover .sg-head>.jv-fs-docked::before{
+  content:"전체";font:bold 11px/1 system-ui,sans-serif;color:#fff3d2;
+}
+#panel.port .sg-market-cover .sg-head>.jv-fs-docked[aria-label="전체화면 끄기"]::before{content:"복원"}
+@media(orientation:landscape) and (max-height:450px){
+ #panel.port .sg-market-cover .jv-market-advice-scene{height:min(83dvh,300px)}
+}
+@media(max-width:679px) and (orientation:portrait){
+  #panel.port .sg-market-cover.jv-market-advice-cover{flex-direction:column;overflow-y:auto;justify-content:center;gap:6px}
+  #panel.port .sg-market-cover.jv-market-advice-cover > .sg-paper{
+    flex:0 1 auto;width:min(100%,390px);max-width:100%;min-height:0;
+  }
+  #panel.port .sg-market-cover .jv-market-advice-scene{
+    flex:0 0 auto;width:min(100%,390px);max-width:100%;height:auto;max-height:none;
+  }
+}
