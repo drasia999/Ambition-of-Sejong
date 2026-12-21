@@ -13,10 +13,10 @@ const css=`#charw{background:#14202c url(${A0}maps/jv_map_world_oldview.webp) ce
 .cwrap{position:relative;display:flex;gap:10px;width:min(1040px,100%);height:min(600px,100%);padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
 .cbust{position:relative;flex:0 0 auto;height:100%;aspect-ratio:600/906;max-width:34%;filter:drop-shadow(0 8px 20px #000a)}
 .cbust > img.img{position:absolute;left:8.6%;right:8.7%;top:9.1%;bottom:16.5%;width:82.7%;height:74.4%;object-fit:contain;object-position:center;background:linear-gradient(#b8a181,#8e7354);box-sizing:border-box}
-.cbust > img.img:is([data-fc^="east:"],[src*="/jv_pt_n_obs_"]){padding:7%;background:radial-gradient(ellipse,#e4d8c1,#a99776)}
-.cmate img:is([data-fc^="east:"],[src*="/jv_pt_n_obs_"]),.cpick img:is([data-fc^="east:"],[src*="/jv_pt_n_obs_"]){padding:3px;box-sizing:border-box}
+.cbust > img.img[src*="/jv_pt_n_obs_"]{padding:7%;background:radial-gradient(ellipse,#e4d8c1,#a99776)}
+.cmate img[src*="/jv_pt_n_obs_"],.cpick img[src*="/jv_pt_n_obs_"]{padding:3px;box-sizing:border-box}
 .rcr img,.cqh img,.cqs img,.cjbox img,.ctc img,.ctop img,.ctpro img,.admp img,#stoneW .pool img,#stoneW .got img,#stoneW .big img{object-fit:contain!important;object-position:center!important;background:#e3d0ac;box-sizing:border-box}
-:is(.rcr,.cqh,.cqs,.cjbox,.ctc,.ctop,.ctpro,.admp,#stoneW) img:is([data-fc^="east:"],[src*="/jv_pt_n_obs_"]){padding:3px}
+:is(.rcr,.cqh,.cqs,.cjbox,.ctc,.ctop,.ctpro,.admp,#stoneW) img[src*="/jv_pt_n_obs_"]{padding:3px}
 .cbust .frm{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .cbust .plate{position:absolute;left:9%;right:9%;bottom:4.6%;height:11%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;color:#fff7e2;text-shadow:0 1px 2px #000;overflow:hidden}
   .cbust .plate small+small{display:none}

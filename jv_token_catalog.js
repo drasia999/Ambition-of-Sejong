@@ -204,7 +204,7 @@ const style=document.createElement('style');style.textContent=`
 :is(.qt-shop,.rc-profile) .qtc-tile-art{width:100%;height:100%;min-width:0;min-height:0;display:grid;place-items:center}
 :is(.qt-shop,.rc-profile) .qtc-tile-art .qtc-art{width:100%;height:100%;max-width:100%;max-height:100%;border:0;background:transparent;border-radius:0}
 :is(.qt-shop,.rc-profile) .qtc-tile-art .qtc-shared{display:none}
-:is(.qt-shop,.rc-profile) .qtc-portrait img:is([data-fc^="east:"],[src*="/jv_pt_n_obs_"]){padding:6%;background:#e0caa4}
+:is(.qt-shop,.rc-profile) .qtc-portrait img[src*="/jv_pt_n_obs_"]{padding:6%;background:#e0caa4}
 :is(.qt-shop,.rc-profile) .qtc-tile-art .qtc-item-icon{--qtc-icon-size:40px;max-width:100%;max-height:100%;border:0;background-color:transparent}
 :is(.qt-shop,.rc-profile) .qtc-actions{display:flex;flex-wrap:wrap;gap:6px;padding:3px 8px 8px 8px;justify-content:flex-end}
 :is(.qt-shop,.rc-profile) .qtc-actions .qtc-side{color:#fbecd1;background:#293e54;border-color:#8c6a34}

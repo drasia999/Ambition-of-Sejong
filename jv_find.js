@@ -760,7 +760,13 @@ const NM={joseon:{m:['박돌쇠','김막동','이개똥','최억쇠','오만석'
 const FC={joseon:['east',[0,1,2,3]],japan:['east',[4,5,6,7]],ming:['east',[8,9,10,11]],south:['west',[0,1,2,3]],arab:['west',[4,5,6,7]],euro:['west',[8,9,10,11]]};
 const FEM={east:[2,3,6,7,10,11],west:[2,6,10,11]};
 const FSRC={n20:'jv_pt_atlas_n20',tk6:'jv_tk_atlas_n20',east:'jv_pt_norm_all',west:'jv_pt_norm_all',ep1:'jv_pt_atlas_ep1',ep2:'jv_pt_atlas_ep2',tk1:'jv_tk_atlas_ep1',tk2:'jv_tk_atlas_lg1',tk3:'jv_tk_atlas_ep2',tk4:'jv_tk_atlas_mt',tk5:'jv_tk_atlas_ec'},FSZ={n20:[480,640,32],tk6:[600,900,32],ep1:[480,640,5],ep2:[480,640,5],tk1:[600,900,5],tk2:[600,900,7],tk3:[600,900,5],tk4:[600,900,18],tk5:[600,900,9]},FDIR={tk6:'talk',tk1:'talk',tk2:'talk',tk3:'talk',tk4:'talk',tk5:'talk'},FOFF={west:12},FV={ep2:4,tk3:5,n20:6,tk6:6};
-const FIMG={},FURL={};function fload(k){if(FIMG[k])return;const im=new Image();FIMG[k]=im;im.onload=()=>{const [w,h,n]=FSZ[k]||[240,320,12];const per=Math.max(1,Math.floor(im.width/w));for(let i=0;i<n;i++){const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,((i+(FOFF[k]||0))%per)*w,Math.floor((i+(FOFF[k]||0))/per)*h,w,h,0,0,w,h);FURL[k+':'+i]=c.toDataURL('image/webp',.85);}document.querySelectorAll('img[data-fc]').forEach(x=>{const u=FURL[x.dataset.fc];if(u){x.src=u;x.style.filter='';}});};im.src=`${A0}${FDIR[k]||'portraits'}/${FSRC[k]}.webp?v=${FV[k]||3}`;}
+const FIMG={},FURL={};function fload(k){if(FIMG[k])return;const im=new Image();FIMG[k]=im;im.onload=()=>{const [w,h,n]=FSZ[k]||[240,320,12];const per=Math.max(1,Math.floor(im.width/w));for(let i=0;i<n;i++){const c=document.createElement('canvas');c.width=w;c.height=h;const ctx=c.getContext('2d'),sx=((i+(FOFF[k]||0))%per)*w,sy=Math.floor((i+(FOFF[k]||0))/per)*h;
+if(k==='east'||k==='west'){
+ // 원본 얼굴판은 보존하고, 모든 창에서 일반 인물 초상의 크기를 같은 기준으로 맞춘다.
+ const scale=k==='east'?.72:.90,dw=Math.round(w*scale),dh=Math.round(h*scale),dx=Math.round((w-dw)/2),dy=Math.round((h-dh)/2);
+ ctx.fillStyle='#e6d9bf';ctx.fillRect(0,0,w,h);ctx.strokeStyle='#ac9770';ctx.lineWidth=1;ctx.strokeRect(dx-1,dy-1,dw+2,dh+2);
+ ctx.drawImage(im,sx,sy,w,h,dx,dy,dw,dh);
+}else ctx.drawImage(im,sx,sy,w,h,0,0,w,h);FURL[k+':'+i]=c.toDataURL('image/webp',.85);}document.querySelectorAll('img[data-fc]').forEach(x=>{const u=FURL[x.dataset.fc];if(u){x.src=u;x.style.filter='';}});};im.src=`${A0}${FDIR[k]||'portraits'}/${FSRC[k]}.webp?v=${FV[k]||3}`;}
 function tkSrc(c){if(c&&c.tk){fload(c.tk[0]);return FURL[c.tk[0]+':'+c.tk[1]]||null;}return null;}
 function fallbackPortrait(c,id){const nation=(c?.who||'').split(' · ')[0],rg={gen_japan:'japan',gen_ming:'ming',gen_joseon:'joseon',gen_south:'south',gen_arab:'arab',gen_euro:'euro'};const cu=c?.nat&&NAT[c.nat]?c.nat:rg[duelSheetForNation(nation)]||'euro';
  if(personSex(id||c?.id,c)==='f'||id==='seondeok')return 'n_tavern_'+(cu==='euro'?'europe':cu);return 'n_'+cu+'_captain';}
