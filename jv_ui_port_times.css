@@ -66,11 +66,16 @@ html.jv-scene-motion-hidden .jv-port-time-decor img{animation-play-state:paused!
   background:linear-gradient(135deg,#34475d54 0%,#172b4363 100%)
 }
 .jv-sea-lightning{
-  position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;
-  background:radial-gradient(ellipse 55% 24% at 70% 0%,#dbe7f2a8 0%,#c4dbed42 38%,transparent 100%);
+ position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;
+ background:radial-gradient(ellipse 39% 23% at var(--bolt-origin,70%) 0%,#e2effca6 0%,#b6d7ee35 39%,transparent 100%);
 }
-.jv-sea-lightning.jv-lightning-active{animation:jv-distant-lightning .9s ease-out both}
-@keyframes jv-distant-lightning{0%{opacity:0}25%{opacity:.28}100%{opacity:0}}
+.jv-sea-lightning svg{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
+.jv-sea-lightning path{fill:none;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.jv-bolt-halo{stroke:#9dcfff;stroke-width:7;opacity:.6;filter:blur(3px)}
+.jv-bolt-core{stroke:#f1fbff;stroke-width:1.8;opacity:.94;filter:drop-shadow(0 0 3px #c6e9ff)}
+.jv-bolt-branch{stroke:#c2e6ff;stroke-width:1;opacity:.78}
+.jv-sea-lightning.jv-lightning-active{animation:jv-distant-lightning 1.3s ease-out both}
+@keyframes jv-distant-lightning{0%{opacity:0}10%{opacity:.86}35%{opacity:.50}100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){.jv-sea-lightning{display:none!important;animation:none!important}}
 .jv-sea-rain {position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
 body:has(.scr.on) .jv-sea-time-layer {display:none!important}
