@@ -91,7 +91,7 @@ const vari=(el,key,value)=>{value=String(value);if(el&&el.style.getPropertyValue
 let panel=null,seaLayer=null,seaRain=null,portLayer=null,portDecor=null,innerLayer=null,innerDecor=null,innerTarget=null,weatherFrame=0,lastRain=0,weatherKind='clear',rainPoints=[],lastReport=null,fastCut=1,rainStop=null,rainSoundKey='';
 const reduced=matchMedia('(prefers-reduced-motion:reduce)');
 function layer(cl,name,host,first=false){const e=document.createElement('div');e.className=cl;e.setAttribute('aria-hidden','true');if(name)e.id=name;if(first)host.prepend(e);else host.append(e);return e;}
-function setLighting(el,c,kind,atten=1){const isPort=kind==='port',d=clamp(c.dark*atten),w=clamp(c.warm*atten),warm=+(w*(isPort?.24:.12)).toFixed(2),dark=+(d*(isPort?.64:.32)).toFixed(2);
+function setLighting(el,c,kind,atten=1){const isPort=kind==='port',d=clamp(c.dark*atten),w=clamp(c.warm*atten),warm=+(w*(isPort?.31:.60)).toFixed(2),dark=+(d*(isPort?.64:.64)).toFixed(2);
  vari(el,'--jv-night',dark);vari(el,'--jv-warm',warm);vari(el,'--jv-weather',c.weather==='squall'?'.15':c.weather==='rain'?'.10':c.weather==='fog'?'.11':'0');
  vari(el,'--jv-season-tint',c.season==='winter'?'.065':c.season==='autumn'?'.047':c.season==='spring'?'.025':'0');
  vari(el,'--jv-season-color',c.season==='winter'?'137,174,212':c.season==='spring'?'159,198,143':'223,172,102');
@@ -157,15 +157,21 @@ function updateRainSound(kind){const j=window.JV,a=j?.AU;
 }
 function seaPaint(c,s){
  if(!seaLayer){seaLayer=layer('jv-sea-time-layer','jv-sea-atmosphere',document.body);seaRain=document.createElement('canvas');seaRain.className='jv-sea-rain';seaRain.setAttribute('aria-hidden','true');seaLayer.append(seaRain);}
- seaLayer.hidden=false;const speed=typeof fast==='number'?fast:1;fastCut=(speed>=4||s.oceanRun?.days>=12)?.46:speed>=2?.7:1;
+ seaLayer.hidden=false;const speed=typeof fast==='number'?fast:1;fastCut=(speed>=4||s.oceanRun?.days>=12)?.84:speed>=2?.93:1;
  setLighting(seaLayer,c,'sea',fastCut);attr(seaLayer,'phase',c.phase);attr(seaLayer,'hour',Math.floor(c.hour));attr(seaLayer,'weather',c.weather);
+ // Keep a readable watch beside the existing date, without another button or
+ // altering the moving map, zoom controls, time flow, or save data.
+ const watch=document.querySelector('#hudL .sea-date')||document.querySelector('#hudL > span');
+ if(watch){const hour=Math.floor(c.hour),min=Math.floor((c.hour-hour)*60/10)*10,phase=({dawn:'새벽',day:'낮',dusk:'노을',night:'밤'})[c.phase];
+  attr(watch,'jvClock',phase+' '+String(hour).padStart(2,'0')+':'+String(min).padStart(2,'0'));attr(watch,'jvPhase',c.phase);}
+ vari(seaLayer,'--jv-fade',speed>=4?'180ms':speed>=2?'300ms':'550ms');
  weatherKind=c.weather;updateRainSound(weatherKind);
  const precip=['rain','squall','snow'].includes(weatherKind);
  seaRain.hidden=!precip||reduced.matches;
  if(precip&&!reduced.matches&&!weatherFrame){lastRain=performance.now();weatherFrame=requestAnimationFrame(rainLoop);}
  if(!precip&&weatherFrame){cancelAnimationFrame(weatherFrame);weatherFrame=0;}
 }
-function clearSea(){stopRainSound();if(seaLayer)seaLayer.hidden=true;if(weatherFrame){cancelAnimationFrame(weatherFrame);weatherFrame=0;}}
+function clearSea(){const watch=document.querySelector('#hudL [data-jv-clock]');if(watch){delete watch.dataset.jvClock;delete watch.dataset.jvPhase;}stopRainSound();if(seaLayer)seaLayer.hidden=true;if(weatherFrame){cancelAnimationFrame(weatherFrame);weatherFrame=0;}}
 function refresh(){
  if(document.hidden)return;
  const j=window.JV,s=j?.S;if(!j||!s){clearSea();clearPort();return;}
@@ -176,7 +182,7 @@ function refresh(){
  const c=readClock(s,!!p,p);
  if(inPort){clearSea();portPaint(j,s,c,p);lastReport={...c,venue:'port',festival:panel.dataset.jvFestival};return;}
  clearPort();
- const sea=!p&&!!document.querySelector('#hud.on')&&!document.querySelector('.scr.on')&&!document.body.classList.contains('chart-overview')&&!(window.JVNAV?.B);
+ const sea=!p&&!!document.querySelector('#hud.on')&&!document.querySelector('.scr.on')&&!(window.JVNAV?.B);
  if(sea){seaPaint(c,s);lastReport={...c,venue:'sea'};}
  else clearSea();
 }

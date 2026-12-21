@@ -46,14 +46,14 @@ html.jv-scene-motion-hidden .jv-port-time-decor img{animation-play-state:paused!
   position:fixed;z-index:2;
 }
 .jv-sea-time-layer::before,.jv-sea-time-layer::after {
-  content:"";position:absolute;inset:0;pointer-events:none;transition:opacity .85s linear;
+  content:"";position:absolute;inset:0;pointer-events:none;transition:opacity var(--jv-fade,.55s) linear;
 }
 .jv-sea-time-layer::before {
-  background:linear-gradient(150deg,#ffc375b3,#e09d6666 30%,#4a425500 80%);
+  background:linear-gradient(155deg,#ffb55bd9 0%,#ed91559c 38%,#b5656733 72%,#4a425500 100%);
   opacity:var(--jv-warm)
 }
 .jv-sea-time-layer::after {
-  background:linear-gradient(180deg,#142b56,#0a1b3e);
+  background:radial-gradient(ellipse at 50% 50%,#173663 0%,#102a56 50%,#07182e 100%);
   opacity:var(--jv-night)
 }
 .jv-sea-time-layer[data-weather="fog"] {
@@ -63,7 +63,7 @@ html.jv-scene-motion-hidden .jv-port-time-decor img{animation-play-state:paused!
   background:linear-gradient(135deg,#1e354b16,#081b2b2b)
 }
 .jv-sea-rain {position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
-body:has(.scr.on) .jv-sea-time-layer,body.chart-overview .jv-sea-time-layer {display:none!important}
+body:has(.scr.on) .jv-sea-time-layer {display:none!important}
 @media(prefers-reduced-motion:reduce){
   .jv-port-time-layer,.jv-port-time-inner,.jv-port-boat img,.jv-sea-time-layer::before,.jv-sea-time-layer::after{transition:none!important}
   .jv-sea-rain,.jv-port-time-decor img{animation:none!important}
@@ -109,3 +109,8 @@ body:has(.scr.on) .jv-sea-time-layer,body.chart-overview .jv-sea-time-layer {dis
 }
 .jv-port-time-full-decor[data-style-kind="ground"] {flex-direction:column;align-items:flex-end;justify-content:flex-start;gap:2px}
 .jv-port-time-full-decor[data-style-kind="ground"]::after {content:attr(data-festival-label);color:#fff2ce;background:#3e3024de;border:1px solid #b9985f;border-radius:4px;padding:2px 5px;font-size:clamp(10px,1.15vmin,13px);font-weight:700;line-height:1.2}
+
+/* A compact watch beside the current date, visible through ordinary map zoom. */
+#hudL [data-jv-clock]::after{content:attr(data-jv-clock);display:block;font:700 10px/1.2 system-ui,sans-serif;letter-spacing:.02em;white-space:nowrap;color:#d8eafb;text-align:center}
+#hudL [data-jv-phase="dawn"]::after,#hudL [data-jv-phase="dusk"]::after{color:#ffd29c}
+#hudL [data-jv-phase="day"]::after{color:#fff3b7}

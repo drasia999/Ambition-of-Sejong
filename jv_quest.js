@@ -73,7 +73,7 @@ function questOffers(p,L=board(p)){const state=boardPageState(p),count=Math.max(
  if(!L.length)h+='<small>이번 달 의뢰는 다 나갔어요. 다음 달에 다시 오세요.</small>';
  for(const q of L.slice(n*BOARD_PAGE_SIZE,(n+1)*BOARD_PAGE_SIZE))h+=`<article class="qoffer qscroll${q.epic?' epic':''}"><div class="qscroll-kind"><b>${KINDN[q.kind]}${q.epic?' ✨에픽':''}</b>${dzTag(q)}</div><h4><button class="qtitle" data-qdetail="${q.id}" aria-label="${q.title} 상세보기">${q.title} <span aria-hidden="true">ⓘ</span></button></h4><small class="qbrief">기한 ${q.days}일<br>💰 ${NY(q.rew.gold||0)}</small><button class="btn sm main qseal" data-qacc="${q.id}" aria-label="${q.title} 의뢰 맡기">맡기</button></article>`;
  return h+'</div></section>';}
-function accept(q){const Q=st();if(Q.act.filter(a=>a.kind!=='story').length>=3)return toast('의뢰는 한 번에 3개까지 맡을 수 있어요');
+function accept(q){const Q=st();if(Q.act.filter(a=>a.kind!=='story').length>=4)return toast('의뢰는 한 번에 4개까지 맡을 수 있어요');
  const a=JSON.parse(JSON.stringify(q));a.start=today();a.due=a.start+a.days;a.known={};a.state='go';Q.act.push(a);(Q.hist=Q.hist||[]).push(q.id);sfx('ui_page',.7);
  toast(`📜 「${a.title}」을 맡았어요 · 기한 ${dstr(a.due)}<br><small>주막의 여인에게 수소문하면 어디로 가야 할지 알 수 있어요</small>`,3200);J().autosave();}
 // ---------- J 12-18: 시작 배가 군함(군·균)인 주인공 — 첫 토벌 의뢰 (잡기 쉬운 해적 1척) ----------
@@ -211,7 +211,7 @@ function qLine(q){const s=S();let st0='';
 function canReport(q,p){const s=S();if(q.from!==p.i)return false;if(q.kind==='deliver')return ((s.cargo[q.g]||{}).n||0)>=q.n;return q.state==='ret';}
 function rewTxt(r,q){const a=[];if(r.gold)a.push('💰 '+NY(r.gold));if(q&&q.kind!=='story'&&q.from!=null&&r.gold)a.push('🏦 투자 +'+NY(Math.round(r.gold*INV_RW/100)*100));if(r.sk)for(const k in r.sk)a.push(`${(window.JVSK&&JVSK.NM[k])||k} +${r.sk[k]}`);if(r.fameT)a.push('🏅 +'+r.fameT);if(r.fameB)a.push('⚔ +'+r.fameB);if(r.item)a.push('🎁 장비·아이템');return a.join(' · ');}
 function guildHTML(p){checkDue();const Q=st();const mine=Q.act.filter(q=>q.kind!=='story'&&q.from===p.i);const L=board(p);
- let h=`<div class="pcard"><b>🏛 ${p.ko} 상인 조합 — 의뢰</b>${window.XP?XP('의뢰는 한 번에 3개까지 · 기한 3개월~1년<br>어디로 가야 할지는 <b>주막의 여인</b>에게 수소문하세요<br>의뢰 목록은 달마다 바뀌어요'):''}</div>`;
+ let h=`<div class="pcard"><b>🏛 ${p.ko} 상인 조합 — 의뢰</b>${window.XP?XP('의뢰는 한 번에 4개까지 · 기한 3개월~1년<br>어디로 가야 할지는 <b>주막의 여인</b>에게 수소문하세요<br>의뢰 목록은 달마다 바뀌어요'):''}</div>`;
  for(const q of mine){const rb=(q.kind==='deliver'&&((S().cargo[q.g]||{}).n||0)>=q.n)||q.state==='ret';h+=(rb?qLine(q).replace(/^<div class="qcard/,'<div class="qrb qcard'):qLine(q))+(canReport(q,p)?`<div class="row" style="margin:-4px 0 8px"><button class="btn main" data-qrep="${q.id}">${q.kind==='deliver'?`📦 ${q.g} ${q.n}개 납품하고 보상 받기`:'📜 보고하고 보상 받기'}</button><small>${rewTxt(q.rew,q)}</small></div>`:'');}
  h+=questOffers(p,L);const others=Q.act.filter(q=>q.kind==='story'||q.from!==p.i);if(others.length)h+=`<div class="pcard"><b>📒 맡은 의뢰</b>${others.map(qLine).join('')}</div>`;return h;}
 function closeQuestDetail(){const d=document.querySelector('dialog.jv-qdetail');if(d){if(d.open&&d.close)d.close();d.remove();}}
