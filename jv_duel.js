@@ -208,7 +208,7 @@ ${f.sig?`<small class="dsig" title="${sigText(f.sig.desc)}"> ${window.JVSIG?.ico
 <div class="dbar g${f.gauge>=100?' full':''}" title="필살기 게이지"><i style="width:${f.gauge}%"></i></div><small>${f.gauge>=100?'💥 필살 준비!':`필살기 ${Math.floor(f.gauge)}% · 차는 속도 ×${f.rate.toFixed(2)}`}</small></div>`;}
 function dTr(f){return f.tr.filter(k=>TR[k]&&TR[k][1]!=='—').map(k=>TR[k][0]).join(' · ');}
 function draw(){$('dcL').innerHTML=card(D.p);$('dcR').innerHTML=card(D.e);}
-function frame(el,f,i){el.style.backgroundImage=`url(${A0}duel/jv_duel_${f.sheet}.webp?v=4)`;el.style.backgroundPosition=`${i*12.5}% 0`;
+function frame(el,f,i){el.style.backgroundImage=`url(${A0}duel/jv_duel_${f.sheet}.webp?v=5)`;el.style.backgroundPosition=`${i*12.5}% 0`;
  el.style.filter=['','grayscale(.3) brightness(.9) contrast(1.05)','sepia(.35) brightness(.85)','grayscale(.55) brightness(.7) contrast(1.2)'][f.hue||0];}
 const wait=ms=>new Promise(r=>setTimeout(r,D&&D.fast?1:ms));
 function snd(n,v){try{window.sfx&&sfx(n,v);}catch(e){}}
