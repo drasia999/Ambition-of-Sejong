@@ -92,30 +92,28 @@ function boot(){
   // widths so the vessel can still travel rather than fill the whole view.
   const big=!!track.large&&full;
   const baseWidth=big?Math.min(w*s*track.large,rect.width*.43,w*(b-a)*.80):w*s;
-  // 항구 그림의 움직이는 배만 30% 확대. 선저와 원래 물길·안전한 클립은 유지.
-  const width=baseWidth*1.3;
+  // 이전 1.30배에서 1.62배까지 확대. 검증된 항로·수면·메뉴 영역은 유지하고
+  // 좁은 기기에서는 가능한 최대 크기로 자연스럽게 줄여 배가 사라지지 않도록 한다.
   const first=cropX+w*a, last=cropX+w*b, bottom=cropY+h*y;
-  // On portrait keep a short, visible, still-safe subset of the original path.
-  // Cropping is not a reason to move a vessel outside its safe route.
-  let start=Math.max(first,width*(big?.5:.42)),end=Math.min(last,rect.width-width*(big?.5:.42));
-  let clip='none';
+  let left=0,right=rect.width,top=0,low=rect.height,clip='none';
   if(!full) {
    const v=mainView.getBoundingClientRect(),pbody=mainView.closest('.pbody').getBoundingClientRect();
-   const left=Math.max(0,v.left-rect.left),right=Math.min(rect.width,v.right-rect.left);
-   const top=Math.max(0,v.top-rect.top,pbody.top-rect.top),low=Math.min(rect.height,v.bottom-rect.top,pbody.bottom-rect.top);
-   // Only a complete vessel in the intended passive scene area; never cover controls.
-   start=Math.max(start,left+width*.5);end=Math.min(end,right-width*.5);
-   if(bottom<top+width*.85||bottom>low-4){clear();return;}
+   left=Math.max(0,v.left-rect.left);right=Math.min(rect.width,v.right-rect.left);
+   top=Math.max(0,v.top-rect.top,pbody.top-rect.top);low=Math.min(rect.height,v.bottom-rect.top,pbody.bottom-rect.top);
    clip=`inset(${top}px ${rect.width-right}px ${rect.height-low}px ${left}px)`;
   }
-  if(bottom<width*.85||bottom>rect.height-4){clear();return;}
-  let moored=false;
-  if(end-start<width*(big?.42:.65)){
-   // Portrait can crop out the ends of a safe lane. If a full hull can still
-   // sit in the verified water corridor, let it gently bob at anchor.
-   if(!big||end<start){clear();return;}
-   start=end=(start+end)/2;moored=true;
-  }
+  const layout=factor=>{
+   const width=baseWidth*factor;
+   let start=Math.max(first,left+width*(full&&!big?.42:.5)),end=Math.min(last,right-width*(full&&!big?.42:.5));
+   if(bottom<top+width*.85||bottom>low-4||end<start)return null;
+   if(end-start>=width*(big?.42:.65))return {width,start,end,moored:false};
+   if(!big)return null;
+   start=end=(start+end)/2;return {width,start,end,moored:true};
+  };
+  const candidates=[1.62,1.51,1.40,1.30].map(layout).filter(Boolean);
+  // 움직일 수 있었던 배는 가능한 한 계속 움직이게 하고, 세로의 좁은 물길만 정박.
+  const result=candidates.find(v=>!v.moored)||candidates[0];if(!result){clear();return;}
+  const {width,start,end,moored}=result;
   const tag=key+'|'+(full?'full':'main');
   if(!layer?.isConnected||sceneTag!==tag){
    clear();

@@ -73,10 +73,12 @@ function install(){
   const r=p.host.getBoundingClientRect(),s=p.fit==='stretch'?{x:r.left,y:r.top,w:r.width,h:r.height}:crop(p.source,...(p.pos||[.5,.5]));
   for(const {it,e} of active){
    // Sprite sheets are square cells. Match design proportions by scene height.
-   const size=s.h*it.size,y=s.y-r.top+s.h*it.y-size,dy=s.h*it.dy;let x=s.x-r.left+s.w*it.x-size*.5,dx=s.w*it.dx;
-   if(it.kind==='boat'){const end=Math.min(r.width-size,x+dx);x=Math.max(0,x);dx=end-x;}
-   const fits=size>=18&&(it.kind!=='boat'||dx>=size*.6)&&Math.min(x,x+dx)>=0&&Math.max(x,x+dx)+size<=r.width&&Math.min(y,y+dy)>=0&&Math.max(y,y+dy)+size<=r.height&&!(p.tag.startsWith('yard:')&&r.height<180);
-   e.hidden=!fits;if(!fits)continue;
+   const pos=factor=>{const size=s.h*it.size*factor,y=s.y-r.top+s.h*it.y-size,dy=s.h*it.dy;let x=s.x-r.left+s.w*it.x-size*.5,dx=s.w*it.dx;
+    if(it.kind==='boat'){const end=Math.min(r.width-size,x+dx);x=Math.max(0,x);dx=end-x;}
+    const fits=size>=18&&(it.kind!=='boat'||dx>=size*.6)&&Math.min(x,x+dx)>=0&&Math.max(x,x+dx)+size<=r.width&&Math.min(y,y+dy)>=0&&Math.max(y,y+dy)+size<=r.height&&!(p.tag.startsWith('yard:')&&r.height<180);
+    return fits?{size,x,y,dx,dy}:null;};
+   const layout=(it.kind==='boat'&&pos(1.15))||pos(1);
+   e.hidden=!layout;if(!layout)continue;const {size,x,y,dx,dy}=layout;
    e.style.setProperty('--nature-size',size+'px');e.style.setProperty('--nature-left',x+'px');e.style.setProperty('--nature-top',y+'px');e.style.setProperty('--nature-dx',dx+'px');e.style.setProperty('--nature-dy',dy+'px');
   }
  }
