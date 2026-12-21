@@ -34,8 +34,8 @@ function install(){
    // East Asian attire is used only in an East Asian painted street. Other
    // regions still receive props/animals that need no region-specific costume.
    const arr=[item('hat',.36,.31,.115,.20,.12)];
-   if(!rain&&phase!=='night'&&reg==='east')arr.push(item('fisher',.56,.61,.145));
-   if(rain&&reg==='east')arr.push(item('cover',.37,.965,.20));
+   if(!rain&&phase!=='night'&&reg==='east')arr.push(item('fisher',.56,.64,.19));
+   if(rain&&reg==='east')arr.push(item('cover',.37,.79,.26));
    return {host:market,source:market,tag:'market:'+reg+':'+rain+':'+phase,items:arr,fit:'stretch',seed:v};
   }
   const training=pin.querySelector('.jv-training-scene');

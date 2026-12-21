@@ -1,0 +1,59 @@
+/* The actual harbor photograph remains untouched. Non-interactive layers sit
+   behind its buttons. Every moving figure is a real hand-painted four-frame sprite. */
+.jv-harbor-living-layer {
+  position:absolute;inset:0;overflow:hidden;pointer-events:none;user-select:none;
+  z-index:0;isolation:isolate;
+}
+.jv-harbor-actor {
+  position:absolute;display:block;left:var(--harbor-left);top:var(--harbor-top);
+  width:var(--harbor-width);height:var(--harbor-height);
+  opacity:0;pointer-events:none;user-select:none;
+  transform:translate3d(0,0,0);will-change:transform,opacity;
+}
+.jv-harbor-actor[hidden]{display:none!important}
+.jv-harbor-actor-art {
+  display:block;width:100%;height:100%;background:var(--harbor-art) 0 0/400% 100% no-repeat;
+  transform:scaleX(1);transform-origin:50% 92%;pointer-events:none;
+}
+.jv-harbor-actor.mirror .jv-harbor-actor-art {transform:scaleX(-1)}
+/* Existing ambient pass is replaced only during the curated full panorama. */
+#panel.port[data-jv-harbor-life]>.jv-life-layer[data-life-scene="harbor-full"] .jv-life-bird {display:none!important}
+.jv-harbor-gull {animation:jv-harbor-flight var(--harbor-time) linear infinite;animation-delay:var(--harbor-delay)}
+.jv-harbor-gull .jv-harbor-actor-art {animation:jv-harbor-frames .76s step-end infinite;filter:saturate(.83) contrast(.94)}
+.jv-harbor-porter {animation:jv-harbor-walk var(--harbor-time) linear infinite;animation-delay:var(--harbor-delay)}
+.jv-harbor-porter .jv-harbor-actor-art {animation:jv-harbor-frames 1.05s step-end infinite;filter:saturate(.77) drop-shadow(.5px 1px .7px #32261940)}
+.jv-harbor-swimmer {animation:jv-harbor-swim-travel var(--harbor-time) linear infinite;animation-delay:var(--harbor-delay)}
+.jv-harbor-swimmer .jv-harbor-actor-art {animation:jv-harbor-frames 1.46s step-end infinite;filter:saturate(.78)}
+@keyframes jv-harbor-frames {0%,100%{background-position:0% 0}25%{background-position:33.333% 0}50%{background-position:66.667% 0}75%{background-position:100% 0}}
+@keyframes jv-harbor-flight {
+  0%{opacity:0;transform:translate3d(0,0,0)}8%{opacity:.88}
+  59%{opacity:.88}68%,100%{opacity:0;transform:translate3d(var(--harbor-dx),var(--harbor-dy),0)}
+}
+@keyframes jv-harbor-walk {
+  0%{opacity:0;transform:translate3d(0,0,0)}8%{opacity:.95}
+  77%{opacity:.95}89%,100%{opacity:0;transform:translate3d(var(--harbor-dx),var(--harbor-dy),0)}
+}
+@keyframes jv-harbor-swim-travel {
+  0%{opacity:0;transform:translate3d(0,0,0)}7%{opacity:.9}
+  80%{opacity:.9}94%,100%{opacity:0;transform:translate3d(var(--harbor-dx),var(--harbor-dy),0)}
+}
+#panel.port[data-jv-harbor-life]>.jv-port-boat-layer .jv-port-boat {animation-duration:29s}
+#panel.port[data-jv-harbor-life]>.jv-port-boat-layer .jv-port-boat img {
+  animation-name:jv-harbor-boat-bob;animation-duration:5.7s;
+}
+@keyframes jv-harbor-boat-bob {
+  0%{transform:translateY(-1.2px) rotate(-.58deg)}
+  100%{transform:translateY(1.2px) rotate(.58deg)}
+}
+#panel.port[data-jv-harbor-life]>.jv-nature-layer[data-nature-scene^="harbor:"] .jv-nature-boat{animation-duration:43s}
+#panel.port[data-jv-phase=dawn] .jv-harbor-actor-art,#panel.port[data-jv-phase=dusk] .jv-harbor-actor-art {filter:brightness(.83) saturate(.73)}
+#panel.port[data-jv-weather=rain] .jv-harbor-actor-art,#panel.port[data-jv-weather=fog] .jv-harbor-actor-art {filter:brightness(.82) saturate(.67)}
+html.jv-scene-motion-hidden .jv-harbor-actor,html.jv-scene-motion-hidden .jv-harbor-actor-art {animation-play-state:paused!important}
+#panel:not(.on) .jv-harbor-living-layer{display:none}
+@media(prefers-reduced-motion:reduce) {
+  .jv-harbor-living-layer{display:none!important}
+  .jv-harbor-actor,.jv-harbor-actor-art{animation:none!important}
+}
+.jv-harbor-speech{position:fixed;z-index:175;pointer-events:none;box-sizing:border-box;max-width:min(220px,90vw);padding:7px 9px;border:1px solid #af8451;border-radius:6px;background:#fff1d3f5;color:#4a2c16;font:600 12px/1.35 sans-serif;box-shadow:0 2px 8px #21180c70;white-space:normal}
+.jv-harbor-speech[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){.jv-harbor-speech{display:none!important}}

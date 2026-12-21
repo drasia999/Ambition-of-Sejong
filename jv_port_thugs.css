@@ -1,11 +1,37 @@
 /* An independently clickable painted sailor placed only on clear floor. */
-.jv-thug-actor{appearance:none;display:block;position:absolute;z-index:2;left:58%;bottom:3%;width:clamp(44px,9%,90px);aspect-ratio:1;min-height:44px;padding:0;margin:0;border:0!important;background-color:transparent!important;background-image:url('assets/ui/jv_life_thug.webp')!important;background-size:400% 100%!important;background-repeat:no-repeat!important;background-position:0 0;box-shadow:none!important;cursor:pointer;pointer-events:auto;touch-action:manipulation;animation:jv-thug-poses 7s steps(1,end) infinite;filter:drop-shadow(1px 3px 2px #2a1b1690)}
+/* Adult body height follows the painted ground plane, not viewport width.
+   Four square art cells have transparent side padding; the actual button is
+   only the body-width strip, so it cannot steal cargo clicks beside it. */
+.jv-thug-actor{
+ appearance:none;display:block;position:absolute;z-index:2;left:60.4%;bottom:5%;
+ --thug-h:160px;width:calc(var(--thug-h)*.54);height:var(--thug-h);max-width:none;min-height:44px;
+ transform:translateX(-50%);padding:0;margin:0;border:0!important;background-color:transparent!important;
+ background-image:url('assets/ui/jv_life_thug.webp')!important;
+ background-size:calc(var(--thug-h)*4) var(--thug-h)!important;background-repeat:no-repeat!important;
+ background-position:calc(var(--thug-h)*-.23) 0;box-shadow:none!important;cursor:pointer;pointer-events:auto;touch-action:manipulation;
+ animation:jv-thug-poses 7s steps(1,end) infinite;filter:drop-shadow(1px 3px 2px #2a1b1690)
+}
 .jv-thug-actor:is(:focus-visible,:hover){outline:1px solid #ffd78f;outline-offset:2px;filter:drop-shadow(0 0 3px #ffd276)}
-.jv-thug-walkway{position:relative;min-height:64px;background:#3d2c22 var(--jv-thug-stage-art,url('jv_ui_market_stage_east.webp')) center bottom/100% auto no-repeat;border:1px solid #89663b;border-radius:5px;margin:0 0 5px;overflow:hidden}
-.jv-thug-walkway .jv-thug-actor{left:55%;width:64px;bottom:0}
-.jv-scenic-view>.jv-thug-actor{left:65%;bottom:4%;width:clamp(44px,16%,90px)}
-@keyframes jv-thug-poses{0%,100%{background-position:0 0}37%,62%{background-position:33.3333% 0}67%,82%{background-position:66.6667% 0}86%,97%{background-position:100% 0}}
-.jv-thug-actor{background-position:0 0}
+/* Mobile's dedicated dock inset is tall enough for an adult and anchored
+   to the stone quay pictured by the local market painting. */
+.jv-thug-walkway{position:relative;height:clamp(138px,38vw,170px);background:#3d2c22 var(--jv-thug-stage-art,url('jv_ui_market_stage_east.webp')) center bottom/cover no-repeat;border:1px solid #89663b;border-radius:5px;margin:0 0 5px;overflow:hidden;pointer-events:none}
+.jv-thug-walkway .jv-thug-actor{left:64%;bottom:3%}
+/* The market shelf and navigation stay above decorative actor hitboxes. */
+.mgrid-stage:has(.jv-thug-actor) .mgrid-front-controls,.mgrid-stage:has(.jv-thug-actor) .mgrid-pane>.sg-shelf,.mgrid-stage:has(.jv-thug-actor) .mgrid-pane>.mgrid-empty{z-index:3}
+@keyframes jv-thug-poses{
+ 0%,100%{background-position:calc(var(--thug-h)*-.23) 0}
+ 37%,62%{background-position:calc(var(--thug-h)*-1.23) 0}
+ 67%,82%{background-position:calc(var(--thug-h)*-2.23) 0}
+ 86%,97%{background-position:calc(var(--thug-h)*-3.23) 0}
+}
+.jv-thug-offer{position:absolute;z-index:4;left:50%;top:2%;transform:translateX(-50%);width:min(194px,39%);box-sizing:border-box;padding:6px 8px;background:#fff0cdeF;color:#513418;border:1px solid #9e7039;border-radius:7px;box-shadow:0 2px 4px #24160780;pointer-events:none;line-height:1.3;font-size:12px}
+.jv-thug-offer::after{content:"";position:absolute;left:65%;top:100%;border:7px solid transparent;border-top-color:#fff0cd}
+.jv-thug-offer .row{display:flex;gap:4px;justify-content:center;margin-top:4px}
+.jv-thug-offer button{pointer-events:auto;min-height:34px;white-space:nowrap;padding:3px 8px}
+.jv-thug-walkway>.jv-thug-offer{left:3%;top:9%;width:49%;transform:none}
+.jv-thug-walkway>.jv-thug-offer::after{left:100%;top:48%;border-top-color:transparent;border-left-color:#fff0cd}
+@media(max-width:900px){.jv-thug-offer{width:min(180px,45%);font-size:11px}.jv-thug-offer button{min-height:38px}}
+.jv-thug-actor{background-position:calc(var(--thug-h)*-.23) 0}
 @media(prefers-reduced-motion:reduce){.jv-thug-actor{animation:none!important}}
 html.jv-scene-motion-hidden .jv-thug-actor{animation-play-state:paused}
 html[data-thug-duel] #duel [data-d="again"]{display:none!important}

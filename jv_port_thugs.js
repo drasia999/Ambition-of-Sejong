@@ -70,22 +70,82 @@ function challenge(state,p,event){
  });
  document.body.append(box);if(event.kind!=='talk')window.JVLIFEACH?.discover?.('thug');box.querySelector('[data-thug-act="leave"]')?.focus({preventScroll:true});
 }
-function encounter(){const state=s(),p=jq()?.PORTS?.[state?.inPort];if(!safe(state,p)||pending||document.querySelector('.jv-thug-dialog'))return;
+const otherOverlay=()=>!!document.querySelector('.sg-cover,.shop-market-detail,.warew,.awask,.flwin,.lskwin,.shipv,dialog[open],#stoneW,#tutC,#story.on,#duel.on,#navw.on');
+function encounter(){const state=s(),p=jq()?.PORTS?.[state?.inPort];if(!safe(state,p)||pending||otherOverlay())return;
  if(!legal(state,p)){jq().toast('오늘은 이미 인사를 나눴어요. 며칠 뒤 다시 만나 보세요.',2300);return;}
  const x=ledger(state),day=dayOf(state);x.last=day;x.ports[p.i]=day;const event=plan(state,p);jq().autosave();challenge(state,p,event);
 }
 function install(){
  const panel=document.querySelector('#panel'),pin=document.querySelector('#panelIn');if(!panel||!pin)return;
- let scheduled=0;
+ let scheduled=0,offer=null,offerTimer=0,waitTimer=0,lastInput=-Infinity,actor=null,actorState=null,actorPort=null;
+ const approachLines=['선장 양반, 나와 겨뤄 봅시다!','이봐, 그 실력 좀 보여 주시오!','어디, 한판 겨뤄 보시겠소?'];
  function schedule(){if(!scheduled)scheduled=requestAnimationFrame(paint);}
- function paint(){scheduled=0;const state=s(),p=jq()?.PORTS?.[state?.inPort];if(pending&&(!window.JVDUEL?.D||!document.documentElement.dataset.thugDuel)){pending=null;delete document.documentElement.dataset.thugDuel;}const prev=pin.querySelector('[data-jv-thug]');const host=pin.querySelector('.mgrid-stage')||pin.querySelector('.pmain[data-facility="main"] .jv-scenic-view');
-  if(!host||!panel.matches('.port.on')||!safe(state,p)||random(state.hero+'|'+p.i+'|'+Math.floor(dayOf(state)/2),'show')>.75){prev?.closest('.jv-thug-walkway')?.remove();prev?.remove();return;}
-  if(prev)return;
-  const a=document.createElement('button');a.type='button';a.className='jv-thug-actor';a.dataset.jvThug='1';a.setAttribute('aria-label','거친 뱃사람에게 말을 걸기');a.title='거친 뱃사람에게 말을 걸기';
-  if(host.matches('.mgrid-stage')&&innerWidth<680){const lane=document.createElement('div');lane.className='jv-thug-walkway';const art=getComputedStyle(host).getPropertyValue('--mgrid-stage-art').trim();if(art)lane.style.setProperty('--jv-thug-stage-art',art);lane.append(a);host.after(lane);}else{host.append(a);}
-  a.onclick=e=>{e.preventDefault();e.stopPropagation();encounter();};
+ function closeOffer(){clearTimeout(offerTimer);offerTimer=0;offer?.remove();offer=null;}
+ function cancelWait(){clearTimeout(waitTimer);waitTimer=0;}
+ function visible(a){
+  const r=a.getBoundingClientRect(),scroll=a.closest('.pbody')?.getBoundingClientRect();
+  const top=Math.max(0,scroll?.top??0,r.top),bottom=Math.min(innerHeight,scroll?.bottom??innerHeight,r.bottom);
+  return r.width>0&&r.height>0&&bottom-top>=r.height*.70;
  }
- new MutationObserver(schedule).observe(panel,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});window.addEventListener('resize',()=>{pin.querySelector('.jv-thug-walkway')?.remove();pin.querySelector('[data-jv-thug]')?.remove();schedule();});schedule();
+ function sameMarket(a,state,p){return !!(a?.isConnected&&actor===a&&s()===state&&state.inPort===p.i&&panel.matches('.port.on')&&pin.querySelector('.mgrid-stage'));}
+ function offerAllowed(a,state,p,allowOverlay=false){
+  if(!sameMarket(a,state,p)||!safe(state,p)||!legal(state,p)||pending||document.hidden||(!allowOverlay&&otherOverlay()))return false;
+  const x=state.streetThug||{},day=dayOf(state);
+  return (x.approached?.[p.i]!==day)&&(x.approachLast==null||day>=x.approachLast+2)&&plan(state,p).kind!=='talk';
+ }
+ function approach(a,state,p,retries=12){
+  cancelWait();
+  waitTimer=setTimeout(()=>{
+   waitTimer=0;
+   if(!sameMarket(a,state,p)||document.hidden||!visible(a))return;
+   if(otherOverlay()||performance.now()-lastInput<1100){if(retries>0)approach(a,state,p,retries-1);return;}
+   if(!offerAllowed(a,state,p))return;
+   const host=a.parentElement,day=dayOf(state),x=ledger(state);x.approached??={};x.approached[p.i]=day;x.approachLast=day;
+   // A visible challenge invitation is not a fight or an earned reward.
+   // Save only the fact the greeting was offered, preventing entry farming.
+   jq().autosave();closeOffer();
+   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)try{a.animate([{translate:'10px 0'},{translate:'0 0'}],{duration:650,easing:'ease-out'});}catch(e){}
+   offer=document.createElement('div');offer.className='jv-thug-offer';offer.setAttribute('aria-label','부두의 뱃사람이 말을 걸었어요');
+   const line=pick(approachLines,random(state.hero+'|'+p.i+'|'+day,'approach'));
+   offer.innerHTML='<span role="status">'+esc(line)+'</span><div class="row"><button type="button" class="btn sm main" data-thug-offer="yes">응수</button><button type="button" class="btn sm" data-thug-offer="no">무시</button></div>';
+   offer.addEventListener('click',e=>{const b=e.target.closest('[data-thug-offer]');if(!b)return;e.stopPropagation();e.preventDefault();const yes=b.dataset.thugOffer==='yes';closeOffer();if(yes&&safe(state,p)&&!otherOverlay())encounter();});
+   host.append(offer);offerTimer=setTimeout(closeOffer,9000);
+  },2500);
+ }
+ function size(a,host){
+  // The 256px sprite has 6px foot margin and ~94% painted body height.
+  // Compare to the market hero's 60%-height sprite, or the tighter dock inset.
+  const dock=host.matches('.jv-thug-walkway'),h=host.clientHeight;
+  const n=Math.max(48,Math.min(dock?150:244,Math.round(h*(dock?.90:.57))));
+  const v=n+'px';if(a.style.getPropertyValue('--thug-h')!==v)a.style.setProperty('--thug-h',v);
+ }
+ function clearActor(a){cancelWait();closeOffer();const lane=a?.closest('.jv-thug-walkway');if(lane)lane.remove();else a?.remove();actor=null;actorState=null;actorPort=null;}
+ function paint(){
+  scheduled=0;const state=s(),p=jq()?.PORTS?.[state?.inPort];
+  if(pending&&(!window.JVDUEL?.D||!document.documentElement.dataset.thugDuel)){pending=null;delete document.documentElement.dataset.thugDuel;}
+  const prev=pin.querySelector('[data-jv-thug]'),host=pin.querySelector('.mgrid-stage');
+  if(!host||!panel.matches('.port.on')||!safe(state,p)||random(state.hero+'|'+p.i+'|'+Math.floor(dayOf(state)/2),'show')>.75){clearActor(prev);return;}
+  if(prev){size(prev,prev.parentElement);if(otherOverlay())closeOffer();if(!waitTimer&&!offer&&offerAllowed(prev,state,p,true)&&visible(prev))approach(prev,state,p);return;}
+  if(actor&&!actor.isConnected){cancelWait();if(actorState!==state||actorPort!==p.i)closeOffer();}
+  const a=document.createElement('button');a.type='button';a.className='jv-thug-actor';a.dataset.jvThug='1';a.setAttribute('aria-label','거친 뱃사람에게 말을 걸기');a.title='거친 뱃사람에게 말을 걸기';
+  if(innerWidth<680){
+   const lane=document.createElement('div');lane.className='jv-thug-walkway';
+   const art=getComputedStyle(host).getPropertyValue('--mgrid-stage-art').trim();if(art)lane.style.setProperty('--jv-thug-stage-art',art);
+   lane.append(a);host.before(lane);
+  }else host.append(a);
+  actor=a;actorState=state;actorPort=p.i;size(a,a.parentElement);if(offer&&!offer.isConnected)a.parentElement.append(offer);
+  a.onclick=e=>{e.preventDefault();e.stopPropagation();closeOffer();cancelWait();encounter();};
+  if(!offer&&offerAllowed(a,state,p,true)&&visible(a))approach(a,state,p);
+ }
+ // A market transaction, touch gesture or opened dialog must win over
+ // the optional invitation. Do not open anything until the player responds.
+ addEventListener('pointerdown',e=>{if(e.target.closest?.('.jv-thug-offer,.jv-thug-actor'))return;lastInput=performance.now();if(offer)closeOffer();},{capture:true,passive:true});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelWait();closeOffer();}else schedule();});
+ new MutationObserver(schedule).observe(panel,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+ window.addEventListener('resize',()=>{clearActor(pin.querySelector('[data-jv-thug]'));schedule();});
+ pin.addEventListener('scroll',schedule,{capture:true,passive:true});
+ if(window.ResizeObserver)new ResizeObserver(schedule).observe(panel);
+ schedule();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
 })();

@@ -43,7 +43,7 @@ function install(){
    if(['east','arab','europe'].includes(r))items.push(cat);
    else items.push(dog);
    if(['america','ocean'].includes(r))items.push(foliage);
-   if(r==='east')items.push(pt('courtship',.40,.69,.16,0,0,-8));
+   if(r==='east')items.push(pt('courtship',.385,.73,.22,0,0,-8));
    return {host:stage,source:stage,fit:'stretch',tag:'market:'+r,items};
   }
   const supply=pin.querySelector('.jv-supply-paint');
@@ -51,7 +51,7 @@ function install(){
    const east=EAST.has(region);
    // Both warehouse paintings share clear stones in the lower-right half.
    return {host:supply,source:supply,pos:[.65,.5],tag:'supply:'+region,
-    items:[pt('cat',east ? .69 : .72,.93,.115,0,0,-.8),...(east?[pt('pottery',.60,.82,.19,0,0,-6)]:[])]};
+    items:[pt('cat',east ? .69 : .72,.93,.115,0,0,-.8),...(east?[pt('pottery',.60,.82,.25,0,0,-6)]:[])]};
   }
   const view=pin.querySelector('.jv-scenic-view');
   const investment=view?.closest('.jv-scenic-layout')?.dataset.scenicKind==='investment';
@@ -59,7 +59,7 @@ function install(){
    if(facility==='yard')return {host:view,source:view,pos:[1,1],tag:'yard-invest',items:[
       pt('dog',.67,.94,.12,.11,0,-3),pt('bird',.48,.17,.065,.17,.01,-8),pt('foliage',.90,.18,.15,0,0,-1)]};
    return {host:view,source:view,pos:[.72,1],tag:'industry-invest',items:[
-      pt('pottery',.78,.89,.20,0,0,-9),pt('cat',.66,.96,.09,0,0,-1)]};
+      pt('pottery',.78,.89,.26,0,0,-9),pt('cat',.66,.96,.09,0,0,-1)]};
   }
   if(view&&facility==='inn'){
    const body=view.closest('.pbody');
