@@ -48,6 +48,8 @@
   }
   function wet(z,p){
     if(!z.bytes||!bounds(p,z))return null;
+    // Same generous game-only Kanmon corridor as the coarse pathfinder.
+    if(z.id==='seto'&&window.JVKANMON_WATER?.(...p))return true;
     const [x0,y0,x1,y1]=z.bbox;
     const xx=Math.floor((p[0]-x0)/(x1-x0)*z.w),yy=Math.floor((y1-p[1])/(y1-y0)*z.h);
     const n=yy*z.w+xx;

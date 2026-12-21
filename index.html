@@ -442,7 +442,7 @@ body.sea-corners #jv-notice-fly .jv-notice-hide{flex:0 0 32px;min-height:44px}
 <button class="btn sm" id="aVoyageFree" aria-pressed="false">보급·피로 소모 없음: 끔</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.39.60 · 2026-12-21</div>
+<div id="ver">v0.39.61 · 2026-12-21</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -468,6 +468,12 @@ G.regions.forEach((r,i)=>{const b=atob(window.JVTERRAIN?.masks?.[r.id]||G.masks[
 // Natural Earth 1:10m 해안선 기반. 해협 주변 32칸만 바뀌며 나무·건물 그림은 판정에 관여하지 않는다.
 const MARMARA_CHANNEL=[[303,90],[303,91],[304,89],[304,90],[304,91],[305,87],[305,88],[305,89],[305,90],[306,87],[306,88],[306,89],[307,86],[307,87],[307,88],[308,85],[308,86],[308,87],[309,86],[310,86],[312,85],[331,77],[331,78],[332,75],[332,76],[332,77],[333,75],[333,76],[333,77],[333,78],[334,75],[334,76]];
 for(const [x,y] of MARMARA_CHANNEL)MASK[15][y*GW+x]=1;
+// 간몬 해협: 아카마가세키와 규슈 사이의 실제 물길 경로에만 좁은 여유 폭을 준다.
+// 양쪽 해역 해도와 상세 충돌이 동일한 통로를 읽어 자동 항해와 직접 조타가 어긋나지 않는다.
+const KANMON=window.JVCONT_DATA?.routes?.kanmon?.points||[],KANMON_RADIUS=.045,KANMON_C=Math.cos(34*Math.PI/180);
+function kanmonWater(lon,lat){if(lon<130.70||lon>131.30||lat<33.84||lat>34.06)return false;for(let i=1;i<KANMON.length;i++){const a=KANMON[i-1],b=KANMON[i],u=(b[0]-a[0])*KANMON_C,v=b[1]-a[1],x=(lon-a[0])*KANMON_C,y=lat-a[1],t=Math.max(0,Math.min(1,(x*u+y*v)/(u*u+v*v||1)));if(Math.hypot(x-t*u,y-t*v)<=KANMON_RADIUS)return true;}return false;}
+window.JVKANMON_WATER=kanmonWater;
+for(const rid of [1,2]){const a=REG[rid].bbox;const lo=Math.max(0,Math.floor((130.70-a[0])/(a[2]-a[0])*GW)),hi=Math.min(GW-1,Math.ceil((131.30-a[0])/(a[2]-a[0])*GW)),top=Math.max(0,Math.floor((a[3]-34.06)/(a[3]-a[1])*GH)),bot=Math.min(GH-1,Math.ceil((a[3]-33.84)/(a[3]-a[1])*GH));for(let y=top;y<=bot;y++)for(let x=lo;x<=hi;x++){const lon=a[0]+(x+.5)/GW*(a[2]-a[0]),lat=a[3]-(y+.5)/GH*(a[3]-a[1]);if(kanmonWater(lon,lat))MASK[rid][y*GW+x]=1;}}
 // v0.5.7 뭍까지 거리(칸, 최대 4): 길 찾기가 해안에 붙지 않고 넉넉히 바다로 나가게 (J 12-16)
 const LANDD={};function landD(rid){if(LANDD[rid])return LANDD[rid];const m=MASK[rid],d=new Uint8Array(GW*GH).fill(9);let q=[];for(let k=0;k<GW*GH;k++)if(!m[k]){d[k]=0;q.push(k);}
  for(let r=1;r<=4&&q.length;r++){const nq=[];for(const k of q){const x=k%GW,y=(k/GW)|0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=GW||ny>=GH)continue;const j=ny*GW+nx;if(d[j]>r){d[j]=r;nq.push(j);}}}q=nq;}
@@ -3656,7 +3662,7 @@ window.SFX=SFX;window.JV={shipMaxHP,canDockHere,drawSharedSeaFog,markVoyageFog,f
 <script src="jv_north_links.js?v=1"></script>
 <script src="jv_world_atlas.js?v=3"></script>
 <script src="jv_inland_data.js?v=2"></script><script src="jv_inland.js?v=1"></script><script src="jv_seamless_fog.js?v=5"></script><script src="jv_seamless_ports.js?v=2"></script><script src="jv_seamless_gate.js?v=2"></script>
-<script src="jv_continuous.js?v=11"></script><script src="jv_world_directory.js?v=4"></script>
+<script src="jv_continuous.js?v=12"></script><script src="jv_world_directory.js?v=4"></script>
 <script src="jv_planet_nav.js?v=1"></script>
 <script src="jv_global_ocean_routes.js?v=1"></script>
 <script src="jv_coast_steer.js?v=1"></script><script src="jv_global_ocean.js?v=7"></script>
