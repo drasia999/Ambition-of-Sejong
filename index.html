@@ -462,7 +462,7 @@ body.sea-corners #jv-notice-fly .jv-notice-hide{flex:0 0 32px;min-height:44px}
 <button class="btn sm" id="aVoyageFree" aria-pressed="false">보급·피로 소모 없음: 끔</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.39.88 · 2026-12-22</div>
+<div id="ver">v0.39.89 · 2026-12-22</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -644,7 +644,7 @@ function invMaxLv(p){const o=invOf(p);return Math.max(invLv(o.com),invLv(o.ind),
 function invDisc(p){return [0,0,.05,.10,.15,.20][invMaxLv(p)];}
 function invYard(p){const l=invLv(invOf(p).ship);return l>=4?2:l>=2?1:0;}
 // 투자 갈래별 단계 이득 (★ 수치 확인 전)
-const INV_LAD={com:['구매 75 · 판매 90개 · 시장에 이웃 바다 물건 1가지 더','구매 100 · 판매 120개 · 여기서 사고팔면 호감 2배','구매 125 · 판매 150개 · 시장에 물건 2가지 더 (모두 3가지)','구매 150 · 판매 180개 · 투자한 항구 시세를 어느 시장에서든 봄','구매 175 · 판매 210개 · 특산품 살 때 5% 더 싸게 · 매달 배당 (항구 수익 1%)'],
+const INV_LAD={com:['구매 75 · 판매 90개 · 이 항구의 특산품과 이웃 물건 1종 추가','구매 100 · 판매 120개 · 더 다양한 교역품 · 호감 2배','구매 125 · 판매 150개 · 귀한 교역품 · 이웃 물건 3종','구매 150 · 판매 180개 · 이 항구의 모든 교역품 개방 · 시세 공유','구매 175 · 판매 210개 · 특산품 살 때 5% 더 싸게 · 매달 배당 (항구 수익 1%)'],
  ind:['식량·물 15% 싸게','선원 모으기 25% 싸게','식량·물 30% 싸게 · 배 5% 싸게','선원 모으기 50% 싸게 · 배 10% 싸게','식량·물 공짜 · 배 15% 싸게'],
  ship:['배 팔 때 산 값의 60%','조선소 +1등급','배 살 때 호감 조건 −20 · 팔 때 70%','조선소 +2등급','설계도 없이 미래의 배 · 팔 때 80%']};
 function curP(){return S&&S.inPort!=null?PORTS[S.inPort]:null;}
@@ -654,7 +654,7 @@ function hireMul(p){return [1,1,.75,.75,.5,.5][ivl(p,'ind')]*(window.JVSTAT?JVST
 function shipBuyMul(p){return [1,1,1,.95,.9,.85][ivl(p,'ind')];}
 function shipSellR(p){return [.5,.6,.6,.7,.7,.8][ivl(p,'ship')];}
 function affCut(p){return ivl(p,'ship')>=3?20:0;}
-function marketExtra(p){const n=[0,1,1,3,3,3][ivl(p,'com')];if(!n)return [];const r=RPOS[p.region];return GOODS.filter(g=>!g.o.includes(p.region)&&!g.only&&!portSells(p).includes(g)).map(g=>({g,d:Math.min(...g.o.map(o=>Math.abs(RPOS[o]-r)))+hash(p.ko+g.n)})).sort((a,b)=>a.d-b.d).slice(0,n).map(x=>x.g);}
+function marketExtra(p){const n=[0,1,1,3,3,3][ivl(p,'com')];if(!n)return [];const r=RPOS[p.region];return GOODS.filter(g=>!g.o.includes(p.region)&&!g.only&&!portStock(p).includes(g)&&marketUnlockTier(g,p)<=ivl(p,'com')).map(g=>({g,d:Math.min(...g.o.map(o=>Math.abs(RPOS[o]-r)))+hash(p.ko+g.n)})).sort((a,b)=>marketUnlockTier(a.g,p)-marketUnlockTier(b.g,p)||a.d-b.d).slice(0,n).map(x=>x.g);}
 // 항구 경제: NPC 투자(달마다 늘어남) + 그 항구 장사 규모 → 항구 수익 (★ 수치 확인 전)
 const ECO={main:{s0:300000,rate:6000,base:300000},mid:{s0:80000,rate:2000,base:100000},small:{s0:20000,rate:600,base:30000}};
 const NPC_INV={'조선':['경강 상인','개성 송상'],'일본':['하카타 상인','오우치 가문'],'명':['명 상인 조합','휘주 상인'],'류큐':['류큐 왕실 무역','천주 출신 화교'],'믈라카':['구자라트 상인','믈라카 왕실'],'남인도':['아랍 상인','자모린 궁정'],'포르투갈':['리스본 상회','왕실 무역관'],'베네치아':['베네치아 상회','유대인 은행가'],'제노바':['산 조르조 은행','제노바 상회']};
@@ -809,6 +809,16 @@ for(const p of PORTS.filter(p=>p.tradePort)){
  for(const [n,b] of p.specials)GOODS.push({n,b,o:[p.region],only:[p.ko]});
  SPEC[p.ko]=p.specials.map(x=>x[0]);
 }
+// 새 교역품: 기존 GOODS 순서와 저장 키는 보존한다. 실제 산지별 명산품으로 추가.
+const TRADE_NEW=[["메주",26,0,["군산","영산포(나주)"],"콩을 삶아 빚고 말린 덩이. 조선 장의 밑재료다."],["참기름",58,1,["강화","부산포"],"볶은 참깨에서 짜낸 향긋한 기름."],["백자",155,1,["한양(경강)","제포(내이포)"],"맑은 흰빛의 고운 자기. 궁과 양반가에서 귀하게 여긴다."],["나전함",235,3,["한양(경강)","제주"],"조개껍데기의 광택을 옻칠 나무함에 새겼다."],["종이등",40,0,["해주","한양(경강)"],"살대에 종이를 붙인 가벼운 등."],["사케",60,1,["하카타","효고"],"쌀을 빚어 만든 일본의 술."],["다다미",48,0,["사카이","아카마가세키"],"짚을 짜 만든 단단한 자리."],["말차",130,1,["사카이","효고"],"말린 찻잎을 곱게 갈아 다도에 쓴다."],["화지",32,0,["히라도","보노쓰"],"닥나무 섬유를 뜬 일본 종이."],["칠 붓통",105,2,["효고","하카타"],"붓을 보호하는 옻칠 나무 통."],["청화백자",285,1,["천주","장주"],"백자에 푸른 안료로 문양을 그린 명나라의 귀한 자기."],["금실 자수",250,4,["영파","태창(유가항)"],"가느다란 금빛 실로 문양을 수놓은 고급 직물."],["비단 매듭",75,1,["복주","등주"],"비단 끈을 정교하게 엮은 장식."],["백단향",225,3,["티도레","그레시크"],"부드럽고 오래가는 향이 나는 나무."],["대나무 바구니",32,0,["광주","온주"],"대나무를 가늘게 쪼개 엮은 저장 용기."],["코코넛",25,0,["브루나이","믈라카"],"물과 과육을 얻는 귀중한 열대 열매."],["등나무",58,1,["비자야(참파)","아유타야"],"질기고 유연하여 엮는 데 쓰이는 덩굴."],["빈랑",72,2,["코친","믈라카"],"동남아와 인도 연안의 기호품인 야자 열매 씨."],["코코넛유",62,1,["파사이","톤도(여송)"],"코코넛 과육에서 얻는 기름."],["타마린드",45,0,["나가파티남","캘리컷"],"새콤한 맛을 내는 여물어 마른 꼬투리."],["카다멈",190,1,["캘리컷","코친"],"인도 전통 향신료. 특산항에서는 일찍 들일 수 있다."],["강황",65,1,["마술리파트남","캄베이"],"황금빛을 띠는 뿌리 향신료."],["무명 날염포",150,2,["캄베이","풀리캇"],"목판 등으로 화려한 문양을 물들인 인도 면직물."],["사프란",340,4,["호르무즈"],"꽃의 붉은 암술을 말린 희귀 향신료."],["커민",72,1,["아덴","캄베이"],"향이 강한 작은 씨앗 향신료."],["장미수",140,2,["호르무즈","무스카트"],"장미 꽃잎에서 향을 얻은 향수와 음식 재료."],["참깨",34,0,["수아킨","쿠사이르"],"기름을 짜거나 음식을 만드는 작은 씨."],["흑단",195,3,["킬와","모가디슈"],"검고 단단한 귀한 열대 목재."],["금세공품",370,4,["킬와","소팔라"],"금으로 세밀한 문양을 만들고 장식한 장신구."],["치즈",55,1,["런던","브뤼허"],"젖을 굳혀 오래 두고 먹는 식품."],["건포도",42,0,["세비야","바르셀로나"],"햇볕에 말려 오래 두는 포도."],["양피지",125,2,["베네치아","제노바"],"얇게 가공한 가죽에 글을 쓰는 재료."],["철제 못",35,0,["스톡홀름","런던"],"조선과 목공에 쓰는 단단한 단조 못."],["가죽 장화",85,2,["브뤼허","베르겐"],"젖은 길을 걷기 좋은 질긴 가죽 신발."],["유리구슬",160,1,["베네치아","튀니스"],"여러 색으로 빚은 유리 장식 구슬."],["주석 주전자",125,2,["런던","브뤼허"],"주석 합금으로 주조한 음료 용기."],["호두",40,0,["제노바","나폴리"],"단단한 껍데기 속 고소한 견과."],["밀가루",27,0,["단치히","리스본"],"밀을 빻아 만든 식량 가루."],["올리브 절임",48,0,["제노바","세비야"],"소금물 등에 담가 숙성한 올리브 열매."],["카카오",210,1,["코수멜(마야)","베라크루스 해안(아스테카)"],"메소아메리카에서 귀하게 쓰이는 카카오 씨."],["옥수수",24,0,["쿠바","코수멜(마야)","툼베스"],"아메리카에서 널리 기르는 옥수수 곡식."],["고추",75,1,["쿠바","코수멜(마야)","툼베스"],"매운 열매를 말려 음식에 향을 더한다."],["감자",28,0,["친차 섬","카야오 해안"],"안데스 고지에서 대대로 기른 땅속줄기."],["퀴노아",40,0,["툼베스","카야오 해안"],"안데스 사람들이 기르는 작은 곡물."],["코치닐",315,4,["베라크루스 해안(아스테카)"],"선명한 붉은빛을 내는 벌레에서 얻은 귀한 염료."],["구아노",65,2,["친차 섬"],"바닷새가 모이는 섬의 천연 비료."],["타파 천",96,2,["하와이 섬","오아후","괌"],"나무껍질 섬유를 두드려 만든 태평양의 천."],["조개 낚싯바늘",43,0,["괌","사이판","하와이 섬"],"조개껍데기를 갈고 다듬어 만든 낚시 도구."],["흑요석",175,3,["카야오 해안","뉴기니 남부"],"깨뜨리면 날카로운 날이 생기는 화산 유리."],["녹옥 장식",270,4,["큰강 어귀 포구","카야오 해안"],"녹색 돌을 갈아 장식으로 만든 현지 석공예품."]];
+TRADE_NEW.forEach(([n,b,lv,ports,bio],art)=>{
+ const origins=ports.map(name=>PORTS.find(p=>p.ko===name)).filter(Boolean);
+ if(!origins.length)return;
+ const g={n,b,o:[...new Set(origins.map(p=>p.region))],only:origins.map(p=>p.ko),tradeLv:lv,tradeArt:art,tradeBio:bio};
+ if(GOODS.some(x=>x.n===n))return;
+ GOODS.push(g);
+ for(const p of origins){const l=SPEC[p.ko]||(SPEC[p.ko]=[]);if(!l.includes(n))l.push(n);}
+});
 const START_OPEN=[1,2,3,4,5];
 const START_DATE=Date.UTC(1432,2,1);
 // ---------- state ----------
@@ -1859,8 +1869,35 @@ function fxHTML(f,p){const d=p&&S.inv?invDisc(p):0;if(window.JVITEM&&p){const xs
 function priceOf(g,p,day){const r=priceRaw(g,p,day);if(!r.buy&&S&&S.inv&&marketExtra(p).includes(g)){r.buy=Math.round(r.sell*1.12);r.extra=1;}const f=tradeFx();const d=S&&S.inv?invDisc(p):0;const hf=hubFx(p);const ix=window.JVITEM?JVITEM.priceFx(g,p):{buy:0,sell:0};if(window.JVSTAT){const ct=JVSTAT.trade();ix.buy+=ct.buy;ix.sell+=ct.sell;}const ca=S&&window.JVCOURT?JVCOURT.tradeAdd(p):0;const lf=window.JVLANG?JVLANG.pfx(p):0;const b=Math.min(.3,ca+f.buy+d+hf+ix.buy+(r.local&&ivl(p,'com')>=5?.05:0))-lf+(window.JVLSK&&S?JVLSK.buy():0),sl=Math.min(.3,ca+f.sell+d+hf+ix.sell)-lf+(window.JVLSK&&S?JVLSK.sell(r):0);const so=r.sell?Math.round(r.sell*(1+sl)):r.sell;return Object.assign({},r,{buy:r.buy?Math.max(1,Math.round(r.buy*(1-b)),Math.ceil((so||0)*1.05)):r.buy,sell:so});}
 function specOf(p,g){const L=SPEC[p.ko];if(!L)return null;if(L.includes(g.n))return 'spec';if(L.includes('r:'+g.n))return 'relay';return null;}
 // 항구가 파는 물건: 명산·중계 + 같은 바다 일반 물건 중 이름 해시로 2개 (항구마다 다름)
-const MKT={};function portSells(p){if(MKT[p.ko])return MKT[p.ko];const L=(SPEC[p.ko]||[]).map(x=>x.replace(/^r:/,''));const sp=L.map(n=>GOODS.find(g=>g.n===n)).filter(Boolean);
- const pool=GOODS.filter(g=>g.o.includes(p.region)&&!g.only&&!L.includes(g.n)).sort((a,b)=>hash(p.ko+a.n)-hash(p.ko+b.n)).slice(0,sp.length?2:5);return MKT[p.ko]=sp.concat(pool);}
+const MKT={};function portStock(p){
+ if(MKT[p.ko])return MKT[p.ko];
+ const L=(SPEC[p.ko]||[]).map(x=>x.replace(/^r:/,''));const sp=L.map(n=>GOODS.find(g=>g.n===n)).filter(Boolean);
+ const pool=GOODS.filter(g=>g.o.includes(p.region)&&!g.only&&!L.includes(g.n)).sort((a,b)=>hash(p.ko+a.n)-hash(p.ko+b.n)).slice(0,sp.some(g=>g.tradeArt==null)?2:5);
+ return MKT[p.ko]=sp.concat(pool);
+}
+// 기존 인물·이야기 의뢰의 재료는 산지에서 언제든 구할 수 있다.
+// 새 길드 납품 의뢰는 실제 구매 가능 재고만 후보로 삼고, 이미 받은
+// 옛 납품 의뢰는 제시된 산지에서만 그 물건을 계속 살 수 있다.
+const QUEST_GOODS=new Set(['한지','비단','구리','책','보석','유황','약재']);
+function marketUnlockTier(g,p){
+ if(Number.isInteger(g.tradeLv))return g.tradeLv===1&&g.b>=120&&g.only[0]!==p.ko?2:g.tradeLv;
+ if(g.b<=45||QUEST_GOODS.has(g.n))return 0;
+ const stock=portStock(p),cheapest=stock.filter(x=>x.tradeArt==null).reduce((best,x)=>!best||x.b<best.b?x:best,null);
+ if(g===cheapest)return 0; // 모든 정상 시장에 처음부터 최소 한 종류
+ if(specOf(p,g)==='spec'&&(SPEC[p.ko]||[])[0]===g.n)return 1;
+ return g.b<=95?1:g.b<=150?2:g.b<=240?3:4;
+}
+function questStock(g,p){
+ return !!S?.qs?.act?.some(q=>q.kind==='deliver'&&q.g===g.n&&q.src===p.i&&(!Number.isFinite(q.due)||q.due>=S.day));
+}
+function portSells(p){const lv=S?ivl(p,'com'):0;return portStock(p).filter(g=>marketUnlockTier(g,p)<=lv||questStock(g,p));}
+function marketUnlockHTML(p){
+ const lv=ivl(p,'com'),stock=portStock(p),locked=stock.filter(g=>marketUnlockTier(g,p)>lv&&!questStock(g,p));
+ if(!locked.length)return '<div class="pcard" style="padding:6px"><small>상업 투자 '+lv+'단계 · 이 항구의 모든 교역품을 살 수 있어요.</small></div>';
+ const next=Math.min(...locked.map(g=>marketUnlockTier(g,p)));
+ const groups=[1,2,3,4].filter(k=>k>lv).map(k=>{const names=locked.filter(g=>marketUnlockTier(g,p)===k).map(g=>g.n);return names.length?'<p><b>'+k+'단계</b> · '+names.join(' · ')+'</p>':'';}).join('');
+ return '<details class="pcard market-unlock-guide" style="padding:6px"><summary><b>상업 '+lv+'단계</b> · 잠긴 교역품 '+locked.length+'종 · 다음 '+next+'단계</summary><small>항구 투자에서 상업을 올리면 새 교역품이 들어와요. 4단계에 모두 열려요.</small>'+groups+'</details>';
+}
 function priceRaw(g,p,day){const inReg=g.o.includes(p.region),only=!!(g.only&&!g.only.includes(p.ko));let dist=Math.min(...g.o.map(o=>Math.abs(RPOS[o]-RPOS[p.region])));if(inReg&&only)dist=.5;const local=inReg&&!only;const sp=specOf(p,g);const k=hash(p.ko+g.n);const drift=1+.1*Math.sin(day/17+k*6.28);
  const sell=Math.round(g.b*(local?.55:(.7+.16*Math.min(dist,8)))*(.92+.16*k)*drift);const sells=portSells(p).includes(g);
  const mm=window.JVMKT?JVMKT.mul(g,p,day):{m:1,ev:0};const buy=!sells?null:Math.round(g.b*.75*(sp==='spec'?.85:sp==='relay'?1.25:1)*(.92+.16*k)*drift*mm.m);return {buy,sell:Math.max(1,Math.round(sell*mm.m)),local:local&&sells,spec:sp,ev:mm.ev};}
@@ -1907,7 +1944,7 @@ function monthlyUsed(o){if(!o||typeof o!=='object')return 0;
  const used=Number(o.u);return month===marketMonth()&&Number.isFinite(used)?Math.max(0,Math.ceil(used)):0;}
 function buyCap(p){return Math.round((50+25*ivl(p,'com'))*fameCap()*(isHub(p)?1.5:1));}
 function gCap(g,p){return Math.round(buyCap(p)*(specOf(p,g)==='spec'?1.5:1));}
-function marketBuyDemand(g,p){const key=p.i+'|'+g.n,cap=Math.round(gCap(g,p)*(window.JVLSK?JVLSK.qty():1)),used=monthlyUsed(S.stk?.[key]);return {key,used,cap,room:Math.max(0,cap-used)};}
+function marketBuyDemand(g,p){const key=p.i+'|'+g.n,cap=marketGoods(p).includes(g)?Math.round(gCap(g,p)*(window.JVLSK?JVLSK.qty():1)):0,used=monthlyUsed(S.stk?.[key]);return {key,used,cap,room:Math.max(0,cap-used)};}
 function buyRoom(g,p){return marketBuyDemand(g,p).room;}
 function buyUse(g,p,n){const d=marketBuyDemand(g,p);(S.stk||(S.stk={}))[d.key]={u:d.used+n,d:S.day,m:marketMonth()};}
 function buyN(g,p,pr){const q=S.qty||10;const room=cap(FS())-cargoUsed();const mx=Math.min(tradeLim(p),room,Math.floor(S.gold/pr.buy),buyRoom(g,p));return Math.max(0,q==='max'?mx:Math.min(q,mx));}
@@ -2390,6 +2427,7 @@ function portUI(tab){tab=tab||'main';if(tab==='scenic'&&window.JVTUT?.guiding?.(
   <div class="pcard"><b>지금 바람</b> ${arrowOf(w.from)} ${w.note}${w.storm?' · <b class="warnT">⚠ 폭풍 철</b>':''}<br><small>1년 바람은 「주막」에서 뱃사람들에게 들을 수 있어요.</small></div>${window.JVITEM?JVITEM.portCard(p):''}`;}
  if(tab==='market'){const gs=marketGoods(p),split=!!(window.JVWARE&&window.JVSHOPGRID);
   const perk=window.JVSIG?.tradeStatus(S);if(perk)h+=`<div class="pcard row" style="padding:5px;align-items:center;justify-content:space-between;gap:5px"><div><b>${JVSIG.icon(perk.kind)}${perk.name}</b> · ${perk.who}<br><small>${perk.armed?'다음 '+(perk.kind==='buy'?'매입':'판매')+' 때 흥정 시도':JVSIG.tradeDesc(perk)}</small></div><button class="btn sm${perk.armed?' main':''}" data-sigtrade="1" ${perk.tried||perk.rest?'disabled':''}>${JVSIG.icon(perk.kind,24)}${perk.armed?'준비 취소':perk.rest?perk.rest+'일 후':perk.tried?'오늘 사용함':'흥정 준비'}</button></div>`;
+  h+=marketUnlockHTML(p);
   if(split)h+=JVWARE.marketHTML(p,gs);
   else h+=`<div class="row" style="justify-content:space-between;align-items:center;gap:6px"><b>📦 내 적재품</b><button class="btn sm" data-marketbulk="1" ${Object.values(S.cargo).some(c=>c.n>0)?'':'disabled'}>적재품 전부 팔기</button></div><p>짐칸 <b>${cargoUsed()}/${cap(ship)}</b> ${bar(cargoUsed(),cap(ship))}</p>${window.JVWARE?.marketHTML(p,gs)||''}`;
   h+=(window.JVCOMP?.cards(p,tab)||'')+missionMarketHTML(p)+(window.JVAMTRADE?.card(p,tab)||'');
@@ -3883,13 +3921,13 @@ function autoNext(){if(!autoOn||!S)return;if(S.inPort!=null){S.food=supMax(FS())
   }return r;};}
 // 세계지도가 열려 있는 동안 배 위치를 1초마다 다시 그림
 setInterval(()=>{if(worldOn&&$('panel').classList.contains('on')&&$('wcv'))drawWorld();},1000);
-window.SFX=SFX;window.JV={tradeReadyPlan,tradeReadyGo,shipMaxHP,canDockHere,drawSharedSeaFog,markVoyageFog,fogVisiblePort:fogPortVis,clearChartMovement,clearOceanPath,stopOceanOrder,finishOcean,enterOceanCoast,oceanDay,voyageUseDay,oceanLegName,knownP,openCoast,lockedCoast,lockedCoastRegion,projectedSeaGate,investmentSeaGate,warnSeaGate,get npcs(){return npcs},GUARD,get flXY(){return flXY},flVis,fleetMax:FLEET_MAX,crewMax,evWait:()=>evBusy()||!!portEvents.live,estWarn,estR,estTxt,estShort,estWho,portMusic,get AU(){return AU},voyEst,hereLL,supDays,marketGoods,marketQuota,marketMonthDays,awAsk,amRouteLeg,amChart,voyagePreview,voyageLabel,useDay,dateStr,dateOf,priceOf,capOf:()=>cap(FS()),FS,tradeQ,maxBuy,maxSell,calcUI,prot,protInfo,pirOn,softFoes,merchOnly,YARD_REG,route,regAdj,enterRegion,regUnlock,regNext,newDay,FAR,subCheck,autoGo,REG,GOODS,SPEC,specOf,portUI:(...a)=>portUI(...a),portByName,natOf,sfxLoop,sfxHas:n=>!!sfxFind(n),addFB,rkB,fameB,fameT,supCost,shipPrice,shipSell,marketGoods,marketExtra,supMul,hireMul,canBuyShip,PORTS,SHIP,portRevenue,monthIdx,npcList,invOf,invLv,yardBase,tradeFx,priceOf:(...a)=>priceOf(...a),yardGrade,portAff,natOf,goEdge,neighborOf,updEdges,goHunt,sailFree,knownQuestPort:knownP,questPortGate:q=>S.open.includes(q.region)||!!amRouteLeg(amRouteFrom(),q)&&!amGate(amRouteFrom(),q),questBuy:(id)=>buyMarketGood(PORTS[S.inPort],FS(),null,id,true),HEROES,portKey,playBgm,NY,sfx,toast,autosave,get curTab(){return curTab},cargoUsed,cap:()=>cap(FS()),useDayF:()=>useDay(),supMax:()=>supMax(FS()),get cam(){return cam},get keys(){return keys},get S(){return S},set S(v){S=v},PORTS,REG,newGame,stepSea,setTarget,enterPort,portUI,openWorld,windAt,speedFactor,astar,toGrid,fromGrid,isSea,tryLeave,toTitle,load,save,get path(){return path},get scene(){return scene},startSea};
+window.SFX=SFX;window.JV={tradeReadyPlan,tradeReadyGo,shipMaxHP,canDockHere,drawSharedSeaFog,markVoyageFog,fogVisiblePort:fogPortVis,clearChartMovement,clearOceanPath,stopOceanOrder,finishOcean,enterOceanCoast,oceanDay,voyageUseDay,oceanLegName,knownP,openCoast,lockedCoast,lockedCoastRegion,projectedSeaGate,investmentSeaGate,warnSeaGate,get npcs(){return npcs},GUARD,get flXY(){return flXY},flVis,fleetMax:FLEET_MAX,crewMax,evWait:()=>evBusy()||!!portEvents.live,estWarn,estR,estTxt,estShort,estWho,portMusic,get AU(){return AU},voyEst,hereLL,supDays,marketGoods,marketUnlockTier,portStock,marketQuota,marketMonthDays,awAsk,amRouteLeg,amChart,voyagePreview,voyageLabel,useDay,dateStr,dateOf,priceOf,capOf:()=>cap(FS()),FS,tradeQ,maxBuy,maxSell,calcUI,prot,protInfo,pirOn,softFoes,merchOnly,YARD_REG,route,regAdj,enterRegion,regUnlock,regNext,newDay,FAR,subCheck,autoGo,REG,GOODS,SPEC,specOf,portUI:(...a)=>portUI(...a),portByName,natOf,sfxLoop,sfxHas:n=>!!sfxFind(n),addFB,rkB,fameB,fameT,supCost,shipPrice,shipSell,marketGoods,marketExtra,supMul,hireMul,canBuyShip,PORTS,SHIP,portRevenue,monthIdx,npcList,invOf,invLv,yardBase,tradeFx,priceOf:(...a)=>priceOf(...a),yardGrade,portAff,natOf,goEdge,neighborOf,updEdges,goHunt,sailFree,knownQuestPort:knownP,questPortGate:q=>S.open.includes(q.region)||!!amRouteLeg(amRouteFrom(),q)&&!amGate(amRouteFrom(),q),questBuy:(id)=>buyMarketGood(PORTS[S.inPort],FS(),null,id,true),HEROES,portKey,playBgm,NY,sfx,toast,autosave,get curTab(){return curTab},cargoUsed,cap:()=>cap(FS()),useDayF:()=>useDay(),supMax:()=>supMax(FS()),get cam(){return cam},get keys(){return keys},get S(){return S},set S(v){S=v},PORTS,REG,newGame,stepSea,setTarget,enterPort,portUI,openWorld,windAt,speedFactor,astar,toGrid,fromGrid,isSea,tryLeave,toTitle,load,save,get path(){return path},get scene(){return scene},startSea};
 </script>
 <script src="jv_traits.js?v=3"></script>
-<link rel="stylesheet" href="jv_shopgrid.css?v=8"><link rel="stylesheet" href="jv_ui_shipyard_art.css?v=2"><link rel="stylesheet" href="jv_ui_equipment_art.css?v=3"><link rel="stylesheet" href="jv_ui_journal_art.css?v=2"><link rel="stylesheet" href="jv_ui_extra_art.css?v=2"><link rel="stylesheet" href="jv_ui_scenic_panel.css?v=2"><link rel="stylesheet" href="jv_ui_living_art.css?v=1"><link rel="stylesheet" href="jv_ui_supply_scene.css?v=2"><link rel="stylesheet" href="jv_ui_scene_motion.css?v=1"><link rel="stylesheet" href="jv_ui_market_merchant.css?v=2"><link rel="stylesheet" href="jv_ui_port_boats.css?v=1"><link rel="stylesheet" href="jv_ui_button_type.css?v=1"><link rel="stylesheet" href="jv_ui_save_art.css?v=1"><link rel="stylesheet" href="jv_ui_wood_buttons.css?v=3"><link rel="stylesheet" href="jv_ui_icon_polish.css?v=2"><script src="jv_ui_icon_polish.js?v=2" defer></script><link rel="stylesheet" href="jv_ui_compact_detail.css?v=1"><link rel="stylesheet" href="jv_ui_dock_swap.css?v=1"><link rel="stylesheet" href="jv_ui_indoor_actor.css?v=1"><link rel="stylesheet" href="jv_ui_ambient_life.css?v=1"><script src="jv_ui_ambient_life.js?v=3" defer></script><script src="jv_scene_motion.js?v=1"></script><script src="jv_ui_port_boats.js?v=4" defer></script><script src="jv_shopgrid.js?v=9"></script><script src="jv_signature.js?v=6"></script><script src="jv_duel.js?v=36"></script><script src="jv_naval.js?v=66"></script>
+<link rel="stylesheet" href="jv_shopgrid.css?v=8"><link rel="stylesheet" href="jv_ui_shipyard_art.css?v=2"><link rel="stylesheet" href="jv_ui_equipment_art.css?v=3"><link rel="stylesheet" href="jv_ui_journal_art.css?v=2"><link rel="stylesheet" href="jv_ui_extra_art.css?v=2"><link rel="stylesheet" href="jv_ui_scenic_panel.css?v=2"><link rel="stylesheet" href="jv_ui_living_art.css?v=1"><link rel="stylesheet" href="jv_ui_supply_scene.css?v=2"><link rel="stylesheet" href="jv_ui_scene_motion.css?v=1"><link rel="stylesheet" href="jv_ui_market_merchant.css?v=2"><link rel="stylesheet" href="jv_ui_port_boats.css?v=1"><link rel="stylesheet" href="jv_ui_button_type.css?v=1"><link rel="stylesheet" href="jv_ui_save_art.css?v=1"><link rel="stylesheet" href="jv_ui_wood_buttons.css?v=3"><link rel="stylesheet" href="jv_ui_icon_polish.css?v=2"><script src="jv_ui_icon_polish.js?v=2" defer></script><link rel="stylesheet" href="jv_ui_compact_detail.css?v=1"><link rel="stylesheet" href="jv_ui_dock_swap.css?v=1"><link rel="stylesheet" href="jv_ui_indoor_actor.css?v=1"><link rel="stylesheet" href="jv_ui_ambient_life.css?v=1"><script src="jv_ui_ambient_life.js?v=3" defer></script><script src="jv_scene_motion.js?v=1"></script><script src="jv_ui_port_boats.js?v=4" defer></script><script src="jv_shopgrid.js?v=9"></script><script src="jv_signature.js?v=7"></script><script src="jv_duel.js?v=36"></script><script src="jv_naval.js?v=67"></script>
 <script src="jv_bio_data.js?v=1"></script><script src="jv_bio.js?v=1"></script>
-<script src="jv_help.js?v=15"></script><script src="jv_char.js?v=26"></script><script src="jv_tgain.js?v=17"></script><script src="jv_notice.js?v=1"></script><script src="jv_skill.js?v=10"></script>
-<script src="jv_story.js?v=41"></script><script src="jv_quest.js?v=17"></script><script src="jv_items.js?v=23"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find.js?v=250"></script><script src="jv_supply.js?v=7"></script><script src="jv_supply_villages.js?v=9"></script><script src="jv_comp.js?v=32"></script><script src="jv_post.js?v=27"></script>
+<script src="jv_help.js?v=16"></script><script src="jv_char.js?v=26"></script><script src="jv_tgain.js?v=17"></script><script src="jv_notice.js?v=1"></script><script src="jv_skill.js?v=10"></script>
+<script src="jv_story.js?v=41"></script><script src="jv_quest.js?v=18"></script><script src="jv_items.js?v=23"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find.js?v=251"></script><script src="jv_supply.js?v=7"></script><script src="jv_supply_villages.js?v=9"></script><script src="jv_comp.js?v=32"></script><script src="jv_post.js?v=27"></script>
 <script src="jv_token_catalog.js?v=8"></script><script src="jv_quest_tokens.js?v=6"></script>
 <script src="jv_am_story.js?v=1"></script><script src="jv_am_trade.js?v=2"></script><script src="jv_am_recruits.js?v=4"></script>
 <script src="jv_cinematic_data.js?v=3"></script><script src="jv_cinematic.js?v=5"></script>
@@ -3901,7 +3939,7 @@ window.SFX=SFX;window.JV={tradeReadyPlan,tradeReadyGo,shipMaxHP,canDockHere,draw
 <script src="jv_planet_nav.js?v=1"></script>
 <script src="jv_global_ocean_routes.js?v=1"></script>
 <script src="jv_coast_steer.js?v=1"></script><script src="jv_global_ocean.js?v=7"></script>
-<script src="jv_voyage_chatter_data.js?v=1"></script><script src="jv_voyage_hint.js?v=1"></script><script src="jv_character_voice.js?v=1"></script><script src="jv_voyage_chatter.js?v=6"></script>
+<script src="jv_voyage_chatter_data.js?v=1"></script><script src="jv_voyage_hint.js?v=1"></script><script src="jv_character_voice.js?v=1"></script><script src="jv_voyage_chatter.js?v=7"></script>
 <script src="jv_world_story_sa.js?v=1"></script><script src="jv_world_story_pa.js?v=1"></script><script src="jv_world_story_extra.js?v=1"></script><script src="jv_world_story.js?v=2"></script>
 <script src="jv_global_story_data.js?v=1"></script><script src="jv_global_story.js?v=2"></script><script src="jv_pirate_ward.js?v=2"></script>
 <script>document.addEventListener('click',e=>{if(e.target.closest('[data-fame]')&&typeof S!=='undefined'&&S)fameUI();});</script>

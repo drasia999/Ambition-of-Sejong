@@ -616,11 +616,11 @@ async function grapple(a,b,auto){busy=true;const special=sigHook(a,b),ch=hookCha
  sfx('port_sack',.6);log('🪝 갈고리가 걸렸어요! 배를 끌어당겨요');B.rope.hold=1;
  // 두 배를 살짝 서로 끌어당기는 연출
  for(let i=0;i<10;i++){a.anim=[x1+(x2-x1)*.12*i/10,y1+(y2-y1)*.12*i/10];b.anim=[x2-(x2-x1)*.12*i/10,y2-(y2-y1)*.12*i/10];B.rope.x1=a.anim[0];B.rope.y1=a.anim[1];B.rope.x2=b.anim[0];B.rope.y2=b.anim[1];await sleep(45);}
- await sleep(250);B.rope=null;await board(a,b,auto);a.anim=null;b.anim=null;return true;}
+ await sleep(250);B.rope=null;await board(a,b,auto,special);a.anim=null;b.anim=null;return true;}
 function drawRope(t){const r=B.rope;if(!r)return;const k=Math.min(1,(t-r.t0)/600);const ex=r.x1+(r.x2-r.x1)*k,ey=r.y1+(r.y2-r.y1)*k-Math.sin(k*Math.PI)*hs*.8;
  cx.save();cx.strokeStyle=r.cut?'#c9a86a80':'#d8c08a';cx.lineWidth=2.2;cx.setLineDash(r.hold?[]:[5,3]);cx.beginPath();cx.moveTo(r.x1,r.y1);cx.quadraticCurveTo((r.x1+ex)/2,Math.min(r.y1,ey)-hs*.5,ex,ey);cx.stroke();cx.setLineDash([]);
  const gi=img(`${A0}fx/jv_fx_grapple.webp`);if(gi.ok){const ct=r.cut?Math.min(1,(t-r.cut)/500):0;const fr=r.cut?6:r.hold?(Math.floor(t/160)%2?5:4):Math.min(3,Math.floor(k*4));const sz=hs*(r.cut?1.8:1.6);cx.translate(ex,ey);if(!r.cut)cx.rotate(Math.atan2(r.y2-r.y1,r.x2-r.x1)+(r.x2<r.x1?Math.PI:0));if(r.x2<r.x1)cx.scale(-1,1);cx.globalAlpha=r.cut?1-ct*.6:1;cx.drawImage(gi,fr*192,0,r.cut?384:192,192,-sz*.6,-sz/2,r.cut?sz*2:sz,sz);}else{cx.font=`${Math.round(hs*.55)}px sans-serif`;cx.textAlign='center';cx.textBaseline='middle';cx.fillText(r.cut?'✂':'🪝',ex,ey);}cx.restore();}
-async function board(a,b,auto){// a가 b에 붙음
+async function board(a,b,auto,hookSkill=null){// a가 b에 붙음
  const Q=!!B.bdQuiet;busy=true;if(!Q)sfx('melee_cry',.8);const p=a.side==='p'?a:b,e=a.side==='p'?b:a;let stopMel=null;
  B.board={p,e,t0:performance.now(),units:null,phase:'start',pm:B.nextPm||1,em:B.nextEm||1,att:a.side,half:B.nextHalf||0};B.nextPm=0;B.nextEm=0;B.nextHalf=0;
  const hot=(!B.fast&&!B.auto&&window.JVDUEL&&!e.noCap)?hotOn(p):null;
@@ -634,19 +634,24 @@ async function board(a,b,auto){// a가 b에 붙음
  if(window.JVITEM){B.board.foeBA=e.flag==='blackanchor';B.board.mor.p=Math.min(99,B.board.mor.p+JVITEM.morB());const pr=JVITEM.preB();if(pr>0&&e.crew>1){const k=Math.max(1,Math.round(e.crew*pr));e.crew=Math.max(1,e.crew-k);log(`🏹 먼저 쏘기 — 적 선원 ${k}명이 쓰러졌어요`);}}
  if(B.cyB){B.cyB=0;if(e.crew>p.crew){const k=Math.min(e.crew-1,e.crew-p.crew);e.crew-=k;log(`🗡 최영의 기세 — 적 선원 ${k}명이 먼저 쓰러졌어요 (선원 차이만큼)`);}}
  const sigM=!B.lskBd&&!B.lskRun&&sigOf(p,'melee');if(sigM){B.board.sigMul=1+sigM.power;sigUse(p,sigM);}
+ const extra=sigM||hookSkill,maxRounds=extra?2:1;
  const c0={p:p.crew,e:e.crew};B.board.sp=Q?0:B.fast?.35:1;
+ if(extra&&!Q)log(`✦ ${extra.who} · ${extra.name}: 백병전 최대 2합`);
  makeUnits();let res=null;if(!Q)stopMel=sfxLoop('naval_melee_mass',.55);
- for(let round=1;round<=4&&!res;round++){const bd=B.board,sp=bd.sp;bd.round=round;bd.phase='fight';bd.loss=null;bd.t0=performance.now();
+ for(let round=1;round<=maxRounds&&!res;round++){const bd=B.board,sp=bd.sp;bd.round=round;bd.phase='fight';bd.loss=null;bd.t0=performance.now();
   if(!Q){setTimeout(()=>sfx('melee_cry',.6),60*sp);setTimeout(()=>{sfx('melee_clash',.8);setTimeout(()=>sfx('melee_clash',.6),180);},RT.charge*sp);setTimeout(()=>sfx('melee_spear',.6),(RT.charge+400)*sp);}
   const pp=powerOf(p,bd.pm),ep=powerOf(e,bd.em);const pl=Math.min(p.crew,Math.round(ep*rnd(.10,.18)*(bd.half?.5:1)*(B.starT>=B.turn?.8:1))),el=Math.min(e.crew,Math.round(pp*rnd(.10,.18)));
   await sleep(RT.dust*sp);p.crew=Math.max(0,p.crew-pl);e.crew=Math.max(0,e.crew-el);fcDamage(e,p,0,pl);fcDamage(p,e,0,el,true);bd.loss={p:pl,e:el};unitsFall();if(!Q)sfx(Math.random()<.5?'melee_grunt':'melee_fall',.7);
   // 사기: 잃은 비율만큼 떨어지고, 이번 합을 이긴 쪽은 조금 오름 ★
-  bd.mor.p-=pl/Math.max(1,c0.p)*110+(pl>el*1.3?6:0)-(el>pl*1.3?4:0);bd.mor.e-=el/Math.max(1,c0.e)*110+(el>pl*1.3?6:0)-(pl>el*1.3?4:0);
+  const morale=(old,lost,other,before)=>Math.max(0,Math.min(99,old-Math.min(22,lost/Math.max(1,before)*46)-(lost>0&&lost>other*1.3?2:0)+(other>0&&other>lost*1.3?2:0)));
+  bd.mor.p=morale(bd.mor.p,pl,el,c0.p);bd.mor.e=morale(bd.mor.e,el,pl,c0.e);
   await sleep((RT.clear-RT.dust+500)*sp);
-  if(e.crew<=Math.max(2,p.crew*.25))res='p';else if(p.crew<=Math.max(2,e.crew*.25))res='e';
-  else if(bd.mor.e<15){res='p';bd.phase='rout_e';log('🏳 적 선원들이 무기를 버리고 항복해요!');await sleep(900*sp);}
-  else if(bd.mor.p<15){res=a===p?'repel':'e';bd.phase='rout_p';log('💨 우리 선원들 사기가 꺾여 물러나요…');await sleep(900*sp);}}
- if(!res)res=powerOf(p,B.board.pm)>powerOf(e,B.board.em)*1.15?'p':(a===p?'repel':'erepel');
+  const overwhelmed=(crew,opponent,original)=>opponent>0&&(crew<=2||crew<=opponent*.10&&crew<=original*.55);
+  const routed=(crew,original,mor)=>crew<=original*.55&&mor<=10;
+  if(e.crew===0||overwhelmed(e.crew,p.crew,c0.e))res='p';else if(p.crew===0||overwhelmed(p.crew,e.crew,c0.p))res='e';
+  else if(routed(e.crew,c0.e,bd.mor.e)){res='p';bd.phase='rout_e';log('🏳 적 선원들이 무기를 버리고 항복해요!');await sleep(900*sp);}
+  else if(routed(p.crew,c0.p,bd.mor.p)){res=a===p?'repel':'e';bd.phase='rout_p';log('💨 우리 선원들 사기가 꺾여 물러나요…');await sleep(900*sp);}}
+ if(!res)res=a===p?'repel':'erepel';
  B.board.phase=res;if(stopMel)stopMel();await sleep(Q?0:1100);B.board=null;
  const [x,y]=px(e.q,e.r);
  if(res==='p'){e.gone='captured';B.st.cap.push(e);if(!Q)sfx('jingle_title',.7);log(`🏴 ${e.ko} 나포! 선원 ${e.crew}명 항복`);addFloat(x,y,'나포!','#ffe27a');B.st.board++;}
@@ -674,8 +679,8 @@ function askDuel(e){if(B.melAuto){const c=melDecide(e);log(c==='duel'?'🤖 1:1 
 function duel(e,sub){return new Promise(res=>{const foe={id:'nav_'+(e.unit||'ba'),ko:e.capt||'적 선장',st:(e.cap.st||[e.cap.tong||57,e.cap.mu||57,40,36,52]),tr:['fire'],sheet:e.duelSheet||'ba_wako',pt:e.pt||'ba_wako',who:e.duelWho,line:'바다는 우리 것이다!'};
  scr.classList.remove('on');try{JVDUEL.start(null,{foe,nav:1,duelFi:B?.board?.p?.fi,...(sub?{sub}:{}),...(B&&B.melAuto?{autoOn:1}:{}),onBack:w=>{scr.classList.add('on');if(B&&!B.over)try{J().playBgm(B.bgm||lastBattleBgm||'battle1');}catch(e){}res(!!w);}});}catch(err){scr.classList.add('on');res(false);}});}
 // ---------- 백병전 v2 (v0.6.0, J 12-16) ----------
-// 선원 10명 = 유닛 1명(한쪽 최대 24명, 넘으면 1명이 더 많은 선원). 한 합: 달려듦 → 챙챙 → 먼지구름 → 구름이 걷히면 몇몇이 쓰러져 있음. 최대 4합.
-// 힘 = 선원 × 백병 숙련 × 지휘(선장 무력·통솔, 갑판장 무력) × 사기 ★. 사기 15 아래로 떨어지면 항복·도주.
+// 선원 10명 = 유닛 1명(한쪽 최대 24명, 넘으면 1명이 더 많은 선원). 한 합: 달려듦 → 챙챙 → 먼지구름 → 구름이 걷히면 몇몇이 쓰러져 있음. 기본 1합, 특화기 발동 시 최대 2합.
+// 힘 = 선원 × 백병 숙련 × 지휘(선장 무력·통솔, 갑판장 무력) × 사기 ★. 사기 10 이하이고 해당 백병전에서 선원 45% 이상 손실이면 항복·도주.
 function offOf(sh){const s=S(),side=sh.side;if(side==='e'){const c=sh.cap||{};if(sh.noCap)return {cap:{ko:'선장 없음',mu:20,tong:20},bos:{ko:'적 갑판장',mu:48,tong:40,che:50}};return {cap:{ko:sh.capt||'적 선장',mu:c.mu||57,tong:c.tong||57},bos:{ko:'적 갑판장',mu:48,tong:40,che:50}};}
  const fi=sh.fi||0,f=(s.fleet||[])[fi]||{},po=f.posts||{};const H=J().HEROES.find(h=>h.id===s.hero)||{};const hst=(window.JVDUEL&&JVDUEL.DH[s.hero])?JVDUEL.DH[s.hero].st:[70,70,70,70,70];
  const IB=id=>window.JVITEM?JVITEM.stB(id):[0,0,0,0,0];const who=id=>{if(!id)return null;if(id==='hero'){const b=IB('hero');return {ko:H.ko,mu:hst[1]+b[1],tong:hst[0]+b[0],che:hst[4]+b[4]};}const c=window.JVCOMP&&JVCOMP.C[id];if(!c)return null;const b=IB(id);return {ko:c.ko,mu:c.st[1]+b[1],tong:c.st[0]+b[0],che:c.st[4]+b[4]};};
@@ -1256,7 +1261,7 @@ const RULES=`• <b>전장 확대</b>: 두 손가락을 대각선으로도 벌�
 • <b>이동</b>: 앞으로 1칸 = 1, 60° 돌기 = 1. 이동 칸 = 2 + 속도÷3, 바람을 등지면 +1, 맞바람이면 −1(맞바람 7 이상은 손해 없음). 선회 7 이상인 배는 차례마다 한 번 공짜로 돎. 항해 숙련 Lv6 이상 +1.<br>
 • <b>포격</b>: 화포는 <b>옆구리</b>로 쏨. 이물 쪽은 1/3만, 고물 쪽은 못 쏨(거북선·열두 척은 사방). 사거리 2칸 + 화포 4 이상 +1, 8 이상 +1. 명중은 포술 숙련·거리로 정해짐.<br>
 • <b>⚫ 철환</b> = 배 몸체 피해 · <b>💥 산탄</b> = 선원 피해(사거리 −1). 철환은 가끔 불을 냄(몇 턴 동안 내구가 줄어듦).<br>
-• <b>🪝 갈고리</b>(이웃 칸): 갈고리가 걸려야 백병전이 시작됨. 걸릴 확률 약 55% (백병 숙련이 높고 선원이 많으면 ↑, 적 배가 더 빠르면 ↓, 15~90%). 빗나가면 그 차례는 끝.<br>• <b>⚔ 백병전</b>: 최대 4합. 선원 수 × 백병 숙련 × 선장 무력·통솔로 겨룸. 우리가 붙을 때는 <b>1대1</b>을 걸 수 있음. 이기면 배를 <b>나포</b>.<br>
+• <b>🪝 갈고리</b>(이웃 칸): 갈고리가 걸려야 백병전이 시작됨. 걸릴 확률 약 55% (백병 숙련이 높고 선원이 많으면 ↑, 적 배가 더 빠르면 ↓, 15~90%). 빗나가면 그 차례는 끝.<br>• <b>⚔ 백병전</b>: 기본 1합. 백병 강화나 특화 갈고리가 실제로 발동할 때만 최대 2합. 선원 피해나 사기 차이만으로 바로 나포하지 않고, 적 전력이 무너지면 나포해요. 선원 수 × 백병 숙련 × 선장 무력·통솔로 겨룸. 우리가 붙을 때는 <b>1대1</b>을 걸 수 있음. 이기면 배를 <b>나포</b>.<br>
 • <b>🐉 화염</b>(거북선·열두 척만): 뱃머리 앞 2칸 부채꼴의 적 모두에게 불길. 선원과 내구에 피해를 주고 반드시 불이 붙어요. 3턴에 한 번.<br>• <b>✦ 직책 특화기</b>: 지정 직책에 배치된 인물의 명령을 직접 선택해요. 자동전투에서는 AI가 골라요. 전투 화면의 직책 특화기에서 효과와 최근 발동을 볼 수 있어요. 사용한 기술은 다음 턴부터 다시 쓸 수 있어요.<br>• <b>⛵ 함대 도주</b>: 기함을 가장자리로 옮겨 시도. 성공률은 서로의 속도, 우리 항해 숙련, 적과의 거리를 반영해요(10~90%). 실패하면 다음 턴에 다시 시도할 수 있어요. 가장자리에서 <b>이 배 이탈</b>을 누르면 선택한 배만 전장에서 빼요. 함대가 전장을 떠나면 전리품은 없어요.<br>
 • 배가 상하면 상한 만큼 실은 짐 일부가 바다에 떨어짐.<br>• 이기면 전리품(돈·짐)과 나포한 배(함대에 넣거나 30% 값에 팖). 지면 짐을 모두 잃고 돈 30%를 잃음. 상한 배는 항구 조선소에서 수리.`;
 function abort(){if(!B)return false;try{busy=false;if(!B.over)B.over='fled';pop('');finish();}catch(e){console.error(e);B=null;scr.classList.remove('on');}return true;}

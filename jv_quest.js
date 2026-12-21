@@ -17,7 +17,7 @@ function pname(pi){const p=port(pi);return p?p.ko:'?';}
 function reg(pi){return port(pi).region;}
 function regKo(r){return (J().REG[r]||{}).ko||'';}
 function josa(w,a,b){const c=w.charCodeAt(w.length-1);if(c<0xAC00||c>0xD7A3)return w+a;return w+(((c-0xAC00)%28)?a:b);}
-function rpos(r){return ({1:0,2:1,3:1,4:1.5,5:2,6:3,7:4,8:5,9:6,10:6.5,11:8,12:9,13:11,14:12,15:12.5,16:14,17:.8,18:2,19:3,20:6.5,21:8.5,22:12.8,23:13,24:14.5,25:15.5,26:16})[r]||0;}
+function rpos(r){return ({1:0,2:1,3:1,4:1.5,5:2,6:3,7:4,8:5,9:6,10:6.5,11:8,12:9,13:11,14:12,15:12.5,16:14,17:.8,18:2,19:3,20:6.5,21:8.5,22:12.8,23:13,24:14.5,25:15.5,26:16,27:1.25,28:14.2,29:7.2,30:8.6,31:17,32:18,33:19,34:1.1,35:8.2})[r]||0;}
 function openPorts(){const s=S();return P().filter(p=>p.kind!=='find'&&s.open.includes(p.region));}
 function today(){return Math.floor(S().day);}
 function dstr(d){const t=new Date(Date.UTC(1432,2,1)+Math.floor(d)*86400000);return `${t.getUTCFullYear()}년 ${t.getUTCMonth()+1}월 ${t.getUTCDate()}일`;}
@@ -39,7 +39,7 @@ function mkQuest(p,i,mi){const r=srng(p.ko+'|'+mi+'|'+i);const s=S();const op=op
  const near=op.filter(q=>q!==p&&Math.abs(rpos(q.region)-rpos(R))<=2.5);if(!near.length)return null;
  const x=r();const kind=x<.42?'deliver':x<.72?'hunt':'bounty';const epic=kind!=='deliver'&&r()<.15;
  const q={id:'q'+p.i+'_'+mi+'_'+i,kind,epic,from:p.i,made:mi};const pk=a=>a[Math.floor(r()*a.length)];
- if(kind==='deliver'){const cand=[];for(const o of near){for(const n of (J().SPEC[o.ko]||[])){if(n.startsWith('r:'))continue;const g=J().GOODS.find(g=>g.n===n);if(g&&!(J().SPEC[p.ko]||[]).includes(n))cand.push([o,g]);}}if(!cand.length)return null;
+ if(kind==='deliver'){const cand=[];for(const o of near){for(const n of (J().SPEC[o.ko]||[])){if(n.startsWith('r:'))continue;const g=J().GOODS.find(g=>g.n===n);if(g&&J().marketGoods(o).includes(g)&&!(J().SPEC[p.ko]||[]).includes(n))cand.push([o,g]);}}if(!cand.length)return null;
   const [o,g]=pk(cand);const n=Math.round((20+r()*40)/5)*5;const dist=Math.abs(rpos(o.region)-rpos(R))+(o.region===R?.5:0);
   q.g=g.n;q.n=n;q.src=o.i;q.days=Math.round(90+r()*110);q.rew={gold:Math.round(n*g.b*(1.05+.12*dist)/10)*10+300,sk:{trd:30+n},fameT:4+Math.round(dist*2)};
   q.title=`${g.n} ${n}개 납품`;q.desc=`${p.ko} 상인 조합이 ${g.n} ${n}개를 급히 구해요. 어디서 나는지는 주막에서 물어보면 알 수 있어요.`;}

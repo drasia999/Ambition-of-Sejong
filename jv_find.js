@@ -340,6 +340,9 @@ let SHEET=null;(function(){const im=new Image();im.onload=()=>{SHEET=im.src;};im
 // The original artwork is 10 columns × 9 rows with 89 painted goods. Expansion
 // goods use a related painted material when available, never an unpainted cell.
 function icon(n,sz){sz=sz||44;let i=J().GOODS.findIndex(g=>g.n===n);
+ const art=J().GOODS[i]?.tradeArt;
+ if(Number.isInteger(art)&&art>=0&&art<50){const c=art%10,r=Math.floor(art/10);
+  return `<span class="gico" style="width:${sz}px;height:${sz}px;background:url(${A0}ui/jv_goods_icons_new50.webp?v=1) ${-c*sz}px ${-r*sz}px/${sz*10}px ${sz*5}px no-repeat"></span>`; }
  if(i>=89){
   const material=/조개|진주|구슬/.test(n)?'전복':/생선|건어|말린 물고기/.test(n)?'말린 해산물':/해초/.test(n)?'다시마':/무명|면포|섬유|직물/.test(n)?'면포':/바구니|주머니|돗자리|짚자리/.test(n)?'화문석':/토기|그릇|목기/.test(n)?'자기':/뼈 장식/.test(n)?'상아':/석재/.test(n)?'마노':null;
   i=material?J().GOODS.findIndex(g=>g.n===material):-1;
@@ -376,7 +379,7 @@ function marketEntry(n,p,mode){
  const calc=(store||sell)&&g?`<button type="button" class="btn sm" data-mgrid-act="calc" data-mgrid-mode="${store?'buy':'sell'}" data-mgrid-name="${mEsc(n)}">🧮 계산기</button>`:'';
  const buy=store?`<section><h4>매입</h4><p>${pr?.buy?`개당 ${j.NY(pr.buy)} · 지금 살 수 있는 수량 ${mb}개`:'이 항구에서는 팔지 않아요.'}${quota&&pr?.buy?`<br>이번 달 남은 재고 ${quota.buyRemaining}/${quota.buyLimit}개 · ${quota.days}일 뒤 갱신`:''}</p>${mb?`<div class="mgrid-actions">${act('buy',1,1,pr.buy,'1개')}${act('buy',10,mb>=10?10:0,pr.buy,'10개')}${act('buy','max',mb,pr.buy,'전체')}${calc}</div>`:pr?.buy?`<small>${s.gold<pr.buy?'돈이 모자라요.':j.cargoUsed()>=j.capOf()?'짐칸이 가득 찼어요.':(quota?`이번 달 재고가 다 팔렸어요. ${quota.days}일 뒤 갱신돼요.`:'지금은 더 살 수 없어요.')}</small>`:''}</section>`:'';
  const sales=sell?`<section><h4>판매</h4><p>개당 ${actualSell} · 팔 수 있는 수량 ${ms}개${quota?`<br>이번 달 남은 판매 한도 ${quota.sellRemaining}/${quota.sellLimit}개 · ${quota.days}일 뒤 갱신`:''}</p>${ms?`<div class="mgrid-actions">${act('sell',1,1,pr.sell,'1개')}${act('sell',10,ms>=10?10:0,pr.sell,'10개')}${calc}</div>`:`<small>${c?.n?(quota?`이번 달 판매 한도를 다 채웠어요. ${quota.days}일 뒤 다시 팔 수 있어요.`:'이 항구는 지금 더 사지 않아요.'):'가진 물건이 없어요.'}</small>`}</section>`:'';
- const detail=`<div class="shop-market-detail mgrid-oneway">${head}${mode==='open'&&pr?`<p>이 항구 판매가 ${actualSell}</p>`:''}${buy}${sales}</div>`;
+ const detail=`<div class="shop-market-detail mgrid-oneway">${head}${g?.tradeBio?'<p><small>'+mEsc(g.tradeBio)+'</small></p>':''}${mode==='open'&&pr?`<p>이 항구 판매가 ${actualSell}</p>`:''}${buy}${sales}</div>`;
  const hover=`${head}${pr?`<p>${fees}</p>`:''}`;
  const price=store?(pr?.buy?j.NY(pr.buy):'구매 불가'):sell?(pr?.sell?actualSell:'판매 불가'):undefined;
  const meta=sell&&pctText?`<span class="mgrid-meta"><b class="mgrid-pct ${pct<0?'mgrid-loss':profit?'mgrid-gain':''}">${pctText}</b></span>`:'';
@@ -5655,7 +5658,7 @@ const LS={
  war:[WAR,'⚔ 해전 배우기',['우리 배를 누르고 갈 칸을 누르면 움직여요. 포는 배 옆구리 쪽으로 쏘는 게 가장 세요.','적 배에 붙으면 갈고리를 걸어 백병전을 할 수 있어요. 선원이 많은 쪽이 유리해요.','어려우면 「⚙ 자동」을 눌러도 돼요. 질 것 같으면 가장자리로 빠져 달아날 수 있어요.']],
  // 기능이 처음 열릴 때
  guild:[TRD,'📜 조합',['조합에서는 의뢰를 맡을 수 있어요. 한 번에 4개까지예요.','상업은 조합, 공업은 항구, 조선은 조선소의 「투자」에서 올려요. 금액을 골라 누르면 돈이 들어가요. 항구별로 상업·공업·조선에 각각 월 1회 투자하고 매월 1일 다시 투자할 수 있어요.<br>앞선 해역에서 세 투자 단계와 상업·전투 명성 합을 채우면 다음 바다가 열려요. 세 투자는 서로 다른 항구에서 해도 돼요.']],
- market:[TRD,'🏪 시장',['왼쪽 항구 물품을 누르면 사고, 오른쪽 짐칸 물품을 누르면 팔 수 있어요. 1개·10개 또는 계산기로 수량을 정해요.','시장 재고는 항구마다, 품목마다 달라요. 상업 투자와 명성이 높아지면 더 많이 살 수 있고, 특산품과 명의 대항은 양이 더 많아요. 구매와 판매 한도는 각각 따로 계산하고, 게임 달력 매월 1일에 모두 갱신돼요. 시장에서 다음 갱신까지 며칠 남았는지 볼 수 있어요. 짐칸·돈이 부족하면 재고가 남아도 그만큼만 살 수 있어요.','짐칸에서 수익률을 확인하세요. 45% 이상 이익이면 금 테두리가 반짝여요. 평균 매입가가 0인 물건은 수익률이 나오지 않아요.','짐칸 물품 그림을 빠르게 두 번 누르면 해당 항구의 이번 달 판매 한도 안에서 그 물품을 전량 팔아요. 모든 짐을 팔려면 「적재품 전부 팔기」를 누르세요.']],
+ market:[TRD,'🏪 시장',['왼쪽 항구 물품을 누르면 사고, 오른쪽 짐칸 물품을 누르면 팔 수 있어요. 1개·10개 또는 계산기로 수량을 정해요.','시장 재고는 항구마다, 품목마다 달라요. 상업 투자가 높아지면 판매하는 교역품 종류가 늘어나고 4단계에서 모든 품목이 열려요. 일부 좋은 명산은 1단계부터 살 수 있어요. 상업 투자와 명성이 높아지면 더 많이 살 수 있고, 특산품과 명의 대항은 양이 더 많아요. 구매와 판매 한도는 각각 따로 계산하고, 게임 달력 매월 1일에 모두 갱신돼요. 시장에서 다음 갱신까지 며칠 남았는지 볼 수 있어요. 짐칸·돈이 부족하면 재고가 남아도 그만큼만 살 수 있어요.','짐칸에서 수익률을 확인하세요. 45% 이상 이익이면 금 테두리가 반짝여요. 평균 매입가가 0인 물건은 수익률이 나오지 않아요.','짐칸 물품 그림을 빠르게 두 번 누르면 해당 항구의 이번 달 판매 한도 안에서 그 물품을 전량 팔아요. 모든 짐을 팔려면 「적재품 전부 팔기」를 누르세요.']],
  supply:[NAV,'🧺 보급',['물·식량은 날마다 줄어요. 위의 「⚡ 자동 보급」으로 물·식량을 가득 채워요.','다친 선원(🩹)도 여기서 치료해요.']],
  yard:[WAR,'⚓ 조선소',['조선소에서 배를 고치고, 새 배를 사거나 팔 수 있어요.','「🔧 전체 수리」를 누르면 모든 배를 한 번에 고쳐요. 싸우기 전에 꼭 고치세요.']],
  inn:[TRD,'🍶 주막',['주막에서는 동료를 만나고 소문을 들어요.','전설 동료를 찾으려면 「사람 소문」에서 소문을 듣고 「명사록」에서 만나는 곳과 영입 조건을 확인하세요. 전투가 필요한 영입은 준비창에서 전력을 비교하고, 준비한 뒤 다시 도전할 수 있어요.']],

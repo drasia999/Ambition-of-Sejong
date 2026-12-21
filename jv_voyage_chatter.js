@@ -10,8 +10,9 @@ const enabled=()=>W.JV?.S?.voyChat?.off!==true;
 const status=()=>W.JV?.S?(W.JV.S.voyChat??={}):null;
 function close(){card?.remove();card=null;until=0;advice=false;}
 function getCrew(s){return (Array.isArray(s.party)?s.party:[]).filter(m=>m&&typeof m.id==='string'&&!m.home&&!m.fl);}
+function epicCrew(s){return getCrew(s).filter(m=>W.JVCOMP?.C?.[m.id]&&["E","L"].includes(W.JVCOMP.grade(m.id)));}
 function active(s,official=false){
- if(!s||s.inPort!=null||(!official&&!enabled())||(!official&&!getCrew(s).length)||D.hidden||
+ if(!s||s.inPort!=null||(!official&&!enabled())||(!official&&!epicCrew(s).length)||D.hidden||
     W.JVTUT?.guiding?.()||W.JVNAV?.B||W.JVDUEL?.D||W.JVSTORY?.running||D.querySelector(blocked))return false;
  if(typeof scene==='string'&&scene!=='sea'||typeof paused!=='undefined'&&paused||typeof seaHold!=='undefined'&&seaHold||typeof battleVoyage!=='undefined'&&battleVoyage)return false;
  if(typeof amWaiting!=='undefined'&&amWaiting&&s.auto===amWaiting||typeof amInTransit!=='undefined'&&amInTransit)return false;
@@ -41,20 +42,14 @@ function portrait(m,c){
  const tile=D.createElement('div');tile.className='vc-portrait';tile.setAttribute('aria-hidden','true');
  const anchor=D.createElement('span');anchor.textContent='⚓';tile.append(anchor);
  const img=D.createElement('img');img.alt='';img.decoding='async';tile.append(img);
- // The registration atlas contains the actual speaker's picture. Register its
- // exact cell on the visible img for JVRC's asynchronous atlas decoder.
- if(c?.fc&&W.JVRC?.srcOf){
-  img.dataset.fc=c.fc.join(':');
-  const u=W.JVRC.srcOf(c,m.id);
-  if(u?.startsWith('data:'))img.src=u;
-  return tile;
- }
- // A missing picture must never show someone else's face. Load only the
- // speaker's registered image or their own ID, leaving the neutral icon if absent.
- if(W.JVRC?.cutPortraitId?.(m.id)){img.dataset.cutportrait=m.id;img.src=W.JVRC.srcOf(c,m.id);return tile;}
+ // The resolver now returns small individual WebP cells rather than data URLs.
+ // Probe the exact registered asset, avoiding unrelated fallback faces.
+ const path=W.JVRC?.srcOf?.(c,m.id);
  const ids=[...new Set([c?.pt,m.id])].filter(id=>typeof id==='string'&&/^[a-z0-9_-]+$/i.test(id));
- const tryNext=()=>{const id=ids.shift();if(!id)return;const probe=new Image();
-  probe.onload=()=>{img.src=probe.src;};probe.onerror=tryNext;probe.src='assets/portraits/jv_pt_'+id+'.webp';};
+ const paths=[...new Set([path,...ids.map(id=>'assets/portraits/jv_pt_'+id+'.webp')].filter(Boolean))];
+ const tryNext=()=>{const url=paths.shift();if(!url)return;const probe=new Image();
+  probe.onload=()=>{if(W.JVRC?.cutPortraitId?.(m.id))img.dataset.cutportrait=m.id;img.src=probe.src;};
+  probe.onerror=tryNext;probe.src=url;};
  tryNext();return tile;
 }
 function show(m,e){
@@ -78,14 +73,15 @@ function entries(s,m){
  });
 }
 function drawEvent(s,st){
- const crew=getCrew(s);
+ const crew=epicCrew(s);
+ if(!crew.length)return false;
  let hint;if(Math.random()<.15)try{hint=W.JVVOYHINT?.lookup?.(s);}catch(_){}
  if(hint&&typeof hint.key==='string'&&hint.key&&typeof hint.text==='string'&&hint.text.trim()&&hint.key!==st.hint){
   const m=crew[rnd(crew.length)];st.hint=hint.key;show(m,{text:W.JVVOICE?.hint?.(m.id,hint)||hint.text,choices:[]});return true;
  }
  // Save recent per-speaker lines, bounded, without changing story state.
  const recent=Array.isArray(st.recent)?st.recent.filter(x=>typeof x==='string').slice(-24):[];
- const poolCrew=Math.random()<.12&&s.hero&&!crew.some(m=>m.id===s.hero)?[{id:s.hero}]:crew;
+ const poolCrew=crew;
  const choices=poolCrew.map(m=>{const all=entries(s,m),fresh=all.filter(e=>e.key!==st.line&&!recent.includes(m.id+'|'+e.key));return [m,fresh.length?fresh:all.filter(e=>e.key!==st.line)];}).filter(p=>p[1].length);
  if(!choices.length)return false;
  const others=choices.filter(([m])=>m.id!==st.speaker),pickCrew=others.length?others:choices;
