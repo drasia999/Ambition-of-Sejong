@@ -462,7 +462,7 @@ body.sea-corners #jv-notice-fly .jv-notice-hide{flex:0 0 32px;min-height:44px}
 <button class="btn sm" id="aVoyageFree" aria-pressed="false">보급·피로 소모 없음: 끔</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.39.91 · 2026-12-22</div>
+<div id="ver">v0.39.92 · 2026-12-22</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -3376,7 +3376,7 @@ function fogNew(pi){S.fog={};S.fogDone={};S.fknown=[];delete S.fogSeaV1;fogEnsur
 
 function render(){window.JVGLOBAL?.paintHUD(S);ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#1c2a36';ctx.fillRect(0,0,CW,CH);if(!S||scene!=='sea'&&scene!=='port'){window.JVCONT?.hide();return;}
  const r=REG[S.sea];const im=img(MAPF(r));const IW=1672,IH=941;const fit=Math.max(CW/IW,CH/IH),chart=window.JVCONT?.paint(ctx,{s:S,all:REG,cam,w:CW,h:CH,zoom:drawSeaZoom(),img,mapFile:MAPF,IW,IH,portScene:scene!=='sea'||S.inPort!=null});if(chart===true)return;let xt=1;if(XF){xt=Math.min(1,(performance.now()-XF.t0)/XF.dur);if(xt>=1||S.inPort!=null)XF=null;}const ez=XF?1-Math.pow(1-xt,3):1;cam.s=fit*zoom*(window.JVCONT?1:1.12)*(XF?XF.zm+(1-XF.zm)*ez:1);
- const [gx,gy]=toGrid(S.sea,S.lon,S.lat);const px=gx/GW*IW,py=gy/GH*IH;const ccx=cam.free?cam.fx:px,ccy=cam.free?cam.fy:py;let cx=ccx*cam.s-(document.body.classList.contains('seaview')&&!cam.free?CW*.16:CW/2),cy=ccy*cam.s-CH/2;cx=IW*cam.s<CW?(IW*cam.s-CW)/2:Math.max(0,Math.min(IW*cam.s-CW,cx));cy=IH*cam.s<CH?(IH*cam.s-CH)/2:Math.max(0,Math.min(IH*cam.s-CH,cy));cam.x=cx;cam.y=cy;cam.sy=cam.s;if(chart){cam.x=cx=chart.x;cam.y=cy=chart.y;cam.s=chart.s;cam.sy=chart.sy;}if(cam.free){cam.fx=(cx+CW/2)/cam.s;cam.fy=(cy+CH/2)/cam.sy;}
+ const [gx,gy]=toGrid(S.sea,S.lon,S.lat);const px=gx/GW*IW,py=gy/GH*IH;const ccx=cam.free?cam.fx:px,ccy=cam.free?cam.fy:py;let cx=ccx*cam.s-(document.body.classList.contains('seaview')&&!cam.free?CW*.16:CW/2),cy=ccy*cam.s-CH/2;cx=IW*cam.s<CW?(IW*cam.s-CW)/2:Math.max(0,Math.min(IW*cam.s-CW,cx));cy=IH*cam.s<CH?(IH*cam.s-CH)/2:Math.max(0,Math.min(IH*cam.s-CH,cy));cam.x=cx;cam.y=cy;cam.sy=cam.s;if(chart){cam.x=cx=chart.x;cam.y=cy=chart.y;cam.s=chart.s;cam.sy=chart.sy;}if(cam.free){cam.fx=(cx+CW/2)/cam.s;cam.fy=(cy+(chart?.centerY??CH/2))/cam.sy;}
  ctx.save();ctx.translate(-cx,-cy);ctx.scale(cam.s,cam.sy);
  if(!chart&&im.ok)ctx.drawImage(im,0,0,IW,IH);else if(!chart){ctx.imageSmoothingEnabled=false;ctx.drawImage(maskCanvas(S.sea),0,0,IW,IH);ctx.imageSmoothingEnabled=true;}
  if(XF&&!chart){const oi=img(MAPF(REG[XF.rid]));if(oi.ok){const ob=REG[XF.rid].bbox,[ax,ay]=toGrid(S.sea,ob[0],ob[3]),[bx,by]=toGrid(S.sea,ob[2],ob[1]);ctx.globalAlpha=Math.max(0,1-ez);ctx.drawImage(oi,ax/GW*IW,ay/GH*IH,(bx-ax)/GW*IW,(by-ay)/GH*IH);ctx.globalAlpha=1;}}
@@ -3588,10 +3588,10 @@ function resetSeaPointers(){cancelMapHelmPress();JVTOUCH.cancel(cv);pts.clear();
 addEventListener('blur',resetSeaPointers);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)resetSeaPointers();});
 function seaTapAt(e){
- if(helmOwner===S)return;
+ if(helmOwner===S||window.JVPORTTIME?.skyHit?.(e.clientX,e.clientY))return;
  if(window.JVCONT?.status()?.frame?.overview){chartPortPick(window.JVCONT.marks(),e.clientX,e.clientY,13);return;}
  const IW=1672,IH=941;const mx=(e.clientX+cam.x)/cam.s,my=(e.clientY+cam.y)/cam.sy;const gx=mx/IW*GW,gy=my/IH*GH;
- if(S.oceanFree||S.oceanRun){const marked=window.JVSEAPORTS?.hit(window.JVCONT?.marks()||[],e.clientX,e.clientY,15)?.p;if(marked&&knownP(marked)){if(S.oceanRun)stopOceanOrder();awAsk(marked);return;}const g=window.JVCONT?.status()?.frame;const lo=g?g.pos[0]+(e.clientX-CW/2)/g.scale:fromGrid(S.sea,gx,gy)[0],la=g?g.pos[1]-(e.clientY-CH/2)/g.scale:fromGrid(S.sea,gx,gy)[1];if(helmOwner)helmOff();if(sailGibraltar(gibraltarDestination(lo,la)))return;if(S.oceanRun)stopOceanOrder();followShip();if(resumeMedCoast(lo,la))return;window.JVGLOBAL?.setTarget(S,lo,la);return;}
+ if(S.oceanFree||S.oceanRun){const marked=window.JVSEAPORTS?.hit(window.JVCONT?.marks()||[],e.clientX,e.clientY,15)?.p;if(marked&&knownP(marked)){if(S.oceanRun)stopOceanOrder();awAsk(marked);return;}const g=window.JVCONT?.status()?.frame;const lo=g?g.pos[0]+(e.clientX-g.center[0])/g.scale:fromGrid(S.sea,gx,gy)[0],la=g?g.pos[1]-(e.clientY-g.center[1])/g.scale:fromGrid(S.sea,gx,gy)[1];if(helmOwner)helmOff();if(sailGibraltar(gibraltarDestination(lo,la)))return;if(S.oceanRun)stopOceanOrder();followShip();if(resumeMedCoast(lo,la))return;window.JVGLOBAL?.setTarget(S,lo,la);return;}
  const missions=chartMissionShips(e.clientX,e.clientY,e.pointerType==='touch'?37:25);
  if(missions.length){
   const mark=window.JVSEAPORTS?.hit(window.JVCONT?.marks()||[],e.clientX,e.clientY,19)?.p;
@@ -3924,7 +3924,7 @@ setInterval(()=>{if(worldOn&&$('panel').classList.contains('on')&&$('wcv'))drawW
 window.SFX=SFX;window.JV={tradeReadyPlan,tradeReadyGo,shipMaxHP,canDockHere,drawSharedSeaFog,markVoyageFog,fogVisiblePort:fogPortVis,clearChartMovement,clearOceanPath,stopOceanOrder,finishOcean,enterOceanCoast,oceanDay,voyageUseDay,oceanLegName,knownP,openCoast,lockedCoast,lockedCoastRegion,projectedSeaGate,investmentSeaGate,warnSeaGate,get npcs(){return npcs},GUARD,get flXY(){return flXY},flVis,fleetMax:FLEET_MAX,crewMax,evWait:()=>evBusy()||!!portEvents.live,estWarn,estR,estTxt,estShort,estWho,portMusic,get AU(){return AU},voyEst,hereLL,supDays,marketGoods,marketUnlockTier,portStock,marketQuota,marketMonthDays,awAsk,amRouteLeg,amChart,voyagePreview,voyageLabel,useDay,dateStr,dateOf,priceOf,capOf:()=>cap(FS()),FS,tradeQ,maxBuy,maxSell,calcUI,prot,protInfo,pirOn,softFoes,merchOnly,YARD_REG,route,regAdj,enterRegion,regUnlock,regNext,newDay,FAR,subCheck,autoGo,REG,GOODS,SPEC,specOf,portUI:(...a)=>portUI(...a),portByName,natOf,sfxLoop,sfxHas:n=>!!sfxFind(n),addFB,rkB,fameB,fameT,supCost,shipPrice,shipSell,marketGoods,marketExtra,supMul,hireMul,canBuyShip,PORTS,SHIP,portRevenue,monthIdx,npcList,invOf,invLv,yardBase,tradeFx,priceOf:(...a)=>priceOf(...a),yardGrade,portAff,natOf,goEdge,neighborOf,updEdges,goHunt,sailFree,knownQuestPort:knownP,questPortGate:q=>S.open.includes(q.region)||!!amRouteLeg(amRouteFrom(),q)&&!amGate(amRouteFrom(),q),questBuy:(id)=>buyMarketGood(PORTS[S.inPort],FS(),null,id,true),HEROES,portKey,playBgm,NY,sfx,toast,autosave,get curTab(){return curTab},cargoUsed,cap:()=>cap(FS()),useDayF:()=>useDay(),supMax:()=>supMax(FS()),get cam(){return cam},get keys(){return keys},get S(){return S},set S(v){S=v},PORTS,REG,newGame,stepSea,setTarget,enterPort,portUI,openWorld,windAt,speedFactor,astar,toGrid,fromGrid,isSea,tryLeave,toTitle,load,save,get path(){return path},get scene(){return scene},startSea};
 </script>
 <script src="jv_traits.js?v=3"></script>
-<link rel="stylesheet" href="jv_shopgrid.css?v=8"><link rel="stylesheet" href="jv_ui_shipyard_art.css?v=2"><link rel="stylesheet" href="jv_ui_equipment_art.css?v=3"><link rel="stylesheet" href="jv_ui_journal_art.css?v=2"><link rel="stylesheet" href="jv_ui_extra_art.css?v=2"><link rel="stylesheet" href="jv_ui_scenic_panel.css?v=2"><link rel="stylesheet" href="jv_ui_living_art.css?v=1"><link rel="stylesheet" href="jv_ui_supply_scene.css?v=2"><link rel="stylesheet" href="jv_ui_scene_motion.css?v=1"><link rel="stylesheet" href="jv_ui_market_merchant.css?v=2"><link rel="stylesheet" href="jv_ui_port_boats.css?v=1"><link rel="stylesheet" href="jv_ui_button_type.css?v=1"><link rel="stylesheet" href="jv_ui_save_art.css?v=1"><link rel="stylesheet" href="jv_ui_wood_buttons.css?v=3"><link rel="stylesheet" href="jv_ui_icon_polish.css?v=2"><script src="jv_ui_icon_polish.js?v=2" defer></script><link rel="stylesheet" href="jv_ui_compact_detail.css?v=1"><link rel="stylesheet" href="jv_ui_dock_swap.css?v=1"><link rel="stylesheet" href="jv_ui_indoor_actor.css?v=1"><link rel="stylesheet" href="jv_ui_ambient_life.css?v=1"><script src="jv_ui_ambient_life.js?v=3" defer></script><script src="jv_scene_motion.js?v=1"></script><script src="jv_ui_port_boats.js?v=4" defer></script><script src="jv_shopgrid.js?v=9"></script><script src="jv_signature.js?v=7"></script><script src="jv_duel.js?v=36"></script><script src="jv_naval.js?v=68"></script>
+<link rel="stylesheet" href="jv_shopgrid.css?v=8"><link rel="stylesheet" href="jv_ui_shipyard_art.css?v=2"><link rel="stylesheet" href="jv_ui_equipment_art.css?v=3"><link rel="stylesheet" href="jv_ui_journal_art.css?v=2"><link rel="stylesheet" href="jv_ui_extra_art.css?v=2"><link rel="stylesheet" href="jv_ui_scenic_panel.css?v=2"><link rel="stylesheet" href="jv_ui_living_art.css?v=1"><link rel="stylesheet" href="jv_ui_supply_scene.css?v=2"><link rel="stylesheet" href="jv_ui_scene_motion.css?v=1"><link rel="stylesheet" href="jv_ui_market_merchant.css?v=2"><link rel="stylesheet" href="jv_ui_port_boats.css?v=1"><link rel="stylesheet" href="jv_ui_button_type.css?v=1"><link rel="stylesheet" href="jv_ui_save_art.css?v=1"><link rel="stylesheet" href="jv_ui_wood_buttons.css?v=3"><link rel="stylesheet" href="jv_ui_icon_polish.css?v=2"><script src="jv_ui_icon_polish.js?v=2" defer></script><link rel="stylesheet" href="jv_ui_compact_detail.css?v=1"><link rel="stylesheet" href="jv_ui_dock_swap.css?v=1"><link rel="stylesheet" href="jv_ui_indoor_actor.css?v=1"><link rel="stylesheet" href="jv_ui_ambient_life.css?v=1"><script src="jv_ui_ambient_life.js?v=3" defer></script><script src="jv_scene_motion.js?v=1"></script><script src="jv_ui_port_boats.js?v=4" defer></script><script src="jv_shopgrid.js?v=9"></script><script src="jv_signature.js?v=7"></script><script src="jv_duel.js?v=36"></script><script src="jv_naval.js?v=69"></script>
 <script src="jv_bio_data.js?v=1"></script><script src="jv_bio.js?v=1"></script>
 <script src="jv_help.js?v=17"></script><script src="jv_char.js?v=27"></script><script src="jv_tgain.js?v=18"></script><script src="jv_notice.js?v=1"></script><script src="jv_skill.js?v=11"></script>
 <script src="jv_story.js?v=41"></script><script src="jv_quest.js?v=19"></script><script src="jv_items.js?v=23"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find.js?v=252"></script><script src="jv_supply.js?v=7"></script><script src="jv_supply_villages.js?v=9"></script><script src="jv_comp.js?v=32"></script><script src="jv_post.js?v=28"></script>
@@ -3935,7 +3935,7 @@ window.SFX=SFX;window.JV={tradeReadyPlan,tradeReadyGo,shipMaxHP,canDockHere,draw
 <script src="jv_north_links.js?v=1"></script>
 <script src="jv_world_atlas.js?v=3"></script>
 <script src="jv_inland_data.js?v=2"></script><script src="jv_inland.js?v=1"></script><script src="jv_seamless_fog.js?v=5"></script><script src="jv_seamless_ports.js?v=2"></script><script src="jv_seamless_gate.js?v=2"></script>
-<script src="jv_continuous.js?v=14"></script><script src="jv_world_directory.js?v=4"></script>
+<script src="jv_continuous.js?v=15"></script><script src="jv_world_directory.js?v=4"></script>
 <script src="jv_planet_nav.js?v=1"></script>
 <script src="jv_global_ocean_routes.js?v=1"></script>
 <script src="jv_coast_steer.js?v=1"></script><script src="jv_global_ocean.js?v=7"></script>
@@ -4073,11 +4073,11 @@ new MutationObserver(()=>{if(isFS())label();}).observe(d.body,{childList:true,su
 <script src="jv_life_achievements.js?v=1" defer></script>
 <link rel="stylesheet" href="jv_port_thugs.css?v=3"><script src="jv_port_thugs.js?v=4" defer></script>
 <link rel="stylesheet" href="jv_ui_gear_locks.css?v=1">
-<link rel="stylesheet" href="jv_ui_port_times.css?v=5"><script src="jv_ui_port_times.js?v=5"></script>
+<link rel="stylesheet" href="jv_ui_port_times.css?v=6"><script src="jv_ui_port_times.js?v=6"></script>
 <link rel="stylesheet" href="jv_ui_nature_life.css?v=1"><script src="jv_ui_nature_life.js?v=3"></script>
 <link rel="stylesheet" href="jv_ui_harbor_living.css?v=1"><script src="jv_ui_harbor_living.js?v=2"></script>
 <link rel="stylesheet" href="jv_ui_local_actors.css?v=1"><script src="jv_ui_local_actors.js?v=2"></script>
 <link rel="stylesheet" href="jv_ui_harbor_big_boats.css?v=1">
-<link rel="stylesheet" href="jv_hud_layout.css?v=1"><script src="jv_hud_layout.js?v=1" defer></script>
+<link rel="stylesheet" href="jv_hud_layout.css?v=2"><script src="jv_hud_layout.js?v=2" defer></script>
 </body>
 </html>

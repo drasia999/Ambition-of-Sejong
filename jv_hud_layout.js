@@ -1,4 +1,4 @@
-/* 항해·해전·항구 및 주요 상세창의 사용자 인터페이스 배치 편집. */
+/* 항해·해전·항구 및 주요 상세창의 사용자 화면 배치·크기 조절. */
 (()=>{
 'use strict';
 const KEY='jv_hud_layout_v1', d=document, K=window, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -45,7 +45,7 @@ function place(e,v){
  const x=clamp(v.x*w,4,Math.max(4,w-b.width-4)),y=clamp(v.y*h,4,Math.max(4,h-b.height-4));
  e.style.translate=`${x-b.left}px ${y-b.top}px`;
 }
-const launcher=d.createElement('button');launcher.id='jv-layout-open';launcher.type='button';launcher.textContent='배치 편집';launcher.title='인터페이스 이동 및 크기 조절';launcher.setAttribute('aria-label',launcher.title);
+const launcher=d.createElement('button');launcher.id='jv-layout-open';launcher.type='button';launcher.innerHTML='<img src="assets/ui/jv_ui_layout_edit.webp" alt="" draggable="false"><span>화면 배치·크기 조절</span>';launcher.title='화면 배치·크기 조절';launcher.setAttribute('aria-label',launcher.title);
 d.body.append(launcher);launcher.hidden=true;
 function host(name){return name==='sea'?q('#hudTL'):name==='battle'?q('#navw .ntop'):name==='port'?q('#panel .port-quick'):null;}
 function canEdit(name){return !q('dialog[open]')&&(name!=='battle'||K.JVNAV?.layoutEditable?.());}
@@ -70,8 +70,8 @@ function make(tag,cls,text){const e=d.createElement(tag);if(cls)e.className=cls;
 function start(){
  if(overlay)return;ctx=context();if(!ctx||!canEdit(ctx))return;
  draft=JSON.parse(JSON.stringify(saved[profile(ctx)]||{}));
- overlay=make('div','jv-layout-edit');overlay.dataset.profile=profile(ctx);overlay.setAttribute('role','dialog');overlay.setAttribute('aria-label','인터페이스 배치 편집');overlay.setAttribute('aria-modal','true');
- const bar=make('div','jv-layout-bar');bar.innerHTML='<b>인터페이스 배치 편집</b><small>창을 끌어 이동 · 오른쪽 아래 모서리로 크기 조절</small><span class="jv-layout-actions"><button type="button" data-ed="minus" aria-label="선택 창 작게">－</button><button type="button" data-ed="plus" aria-label="선택 창 크게">＋</button><button type="button" data-ed="reset">기본 배치</button><button type="button" data-ed="cancel">취소</button><button type="button" data-ed="save">완료</button></span>';
+ overlay=make('div','jv-layout-edit');overlay.dataset.profile=profile(ctx);overlay.setAttribute('role','dialog');overlay.setAttribute('aria-label','화면 배치·크기 조절');overlay.setAttribute('aria-modal','true');
+ const bar=make('div','jv-layout-bar');bar.innerHTML='<b>화면 배치·크기 조절</b><small>창을 끌어 이동 · 오른쪽 아래 모서리로 크기 조절</small><span class="jv-layout-actions"><button type="button" data-ed="minus" aria-label="선택 창 작게">－</button><button type="button" data-ed="plus" aria-label="선택 창 크게">＋</button><button type="button" data-ed="reset">기본 배치</button><button type="button" data-ed="cancel">취소</button><button type="button" data-ed="save">완료</button></span>';
  overlay.append(bar);d.body.append(overlay);launcher.hidden=true;active=null;drag=null;
  overlay.addEventListener('pointerdown',down);overlay.addEventListener('pointermove',move);overlay.addEventListener('pointerup',up);overlay.addEventListener('pointercancel',up);overlay.addEventListener('lostpointercapture',up);
  let lastTouch=0;const act=k=>{if(k==='save')finish(true);else if(k==='cancel')finish(false);else if(k==='reset'){draft={};active=null;update();}else if(active)resizeBy(k==='plus'?.1:-.1);};

@@ -177,7 +177,10 @@
     const ownHull=window.chartHullSize?.(s.ship,1,true,zoom)??38.4;
     document.body.classList.toggle('chart-overview',overview);
     const blend=portScene?0:clamp((16-k)/Math.max(1,16-minK),0,1);
-    const centerLat=pos[1]+(9-pos[1])*blend, detail=1-clamp((23-k)/15,0,1);
+    // Local chart follows the ship slightly below the physical screen centre.
+    // Ease the bias out before world overview, which retains its exact camera.
+    const bias=portScene||overview?0:h*.08*clamp((k-16)/10,0,1);
+    const anchorY=h/2+bias,centerLat=pos[1]+(9-pos[1])*blend+bias/k, detail=1-clamp((23-k)/15,0,1);
     const xy=(lon,lat,raw=false)=>[w/2+((raw?lon:unwrap(lon,pos[0]))-pos[0])*k,h/2+(centerLat-lat)*k];
     const keep=new Set();
     function crop(im,x,y,w0,h0){
@@ -267,10 +270,10 @@
       return true;
     }
     if(cross||physical){
-      near.style.display='none';lastFrame={center:[w/2,h/2],pos:pos.slice(0,2),scale:k,region:s.sea};
+      near.style.display='none';lastFrame={center:[w/2,anchorY],pos:pos.slice(0,2),scale:k,region:s.sea};
       if(cross)ribbon(transit.pts,'#a0653e');else if(s.oceanRun)ribbon(s.oceanRun.points,'#a0653e');else if(s.oceanTarget?.length)ribbon([[s.lon,s.lat],...s.oceanTarget],'#a0653e');
       window.JVSEAPORTS?.paint(ctx,lastMarks,{width:w,height:h});
-      ctx.save();ctx.translate(...(cam.free&&!cross?xy(s.lon,s.lat):[w/2,h/2]));ctx.rotate(pos[2]);const sh=img('assets/ships/jv_ship_'+s.ship+'_top.webp');
+      ctx.save();ctx.translate(...(cam.free&&!cross?xy(s.lon,s.lat):[w/2,anchorY]));ctx.rotate(pos[2]);const sh=img('assets/ships/jv_ship_'+s.ship+'_top.webp');
       // 일반 항해와 배 크기도 같아야 해역 전환에서 갑자기 커 보이지 않는다.
       if(sh.ok){const f=ownHull*sh.width/sh.height;ctx.shadowColor='#231b16';ctx.shadowBlur=5;ctx.drawImage(sh,-f/2,-ownHull/2,f,ownHull);}
       ctx.restore();return true;
@@ -290,9 +293,9 @@
       }
       near.style.display=L.length?'flex':'none';lastAt=since;
     }
-    lastFrame={center:[w/2,h/2],pos:pos.slice(0,2),scale:k,region:s.sea};
+    lastFrame={center:[w/2,anchorY],pos:pos.slice(0,2),scale:k,region:s.sea};
     const [cx,cy]=xy(x0,y1);
-    return {x:-cx,y:-cy,s:(x1-x0)*k/IW,sy:(y1-y0)*k/IH};
+    return {x:-cx,y:-cy,s:(x1-x0)*k/IW,sy:(y1-y0)*k/IH,centerY:anchorY};
   }
   function hide(){near.style.display='none';document.body.classList.remove('chart-overview');}
   window.JVCONT={paint,minZoom,position,motion,drive,available:()=>available(j().S).map(v=>v.r.id),guide:()=>!!guide,stop,voyage,hide,wetAt:(id,p)=>wet(zones.find(x=>x.id===id),p),marks:()=>lastMarks,status:()=>({frame:lastFrame,cross:transit?.leg.id??null,guide:guide?.id??null,lastPassed,lastCross})};

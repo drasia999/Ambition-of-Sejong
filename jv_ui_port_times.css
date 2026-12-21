@@ -41,30 +41,27 @@
   @keyframes jv-festival-sway{from{transform:rotate(-1.1deg)}to{transform:rotate(1.2deg)}}
 }
 html.jv-scene-motion-hidden .jv-port-time-decor img{animation-play-state:paused!important}
-/* Stable layout: blend only the sea chart behind the HUD and all menus. */
-.jv-sea-time-layer {
-  position:fixed;z-index:2;
-}
-.jv-sea-time-layer::before,.jv-sea-time-layer::after {
-  content:"";position:absolute;inset:0;pointer-events:none;transition:opacity var(--jv-fade,.55s) linear;
-}
-.jv-sea-time-layer::before {
-  background:linear-gradient(155deg,#ffb55bd9 0%,#ed91559c 38%,#b5656733 72%,#4a425500 100%);
-  opacity:var(--jv-warm)
-}
-.jv-sea-time-layer::after {
-  background:radial-gradient(ellipse at 50% 50%,#173663 0%,#102a56 50%,#07182e 100%);
-  opacity:var(--jv-night)
-}
-.jv-sea-time-layer[data-weather="fog"] {
-  background:radial-gradient(ellipse at 54% 42%,#afc5cf0d 20%,#bfccd530 76%,#c6d9e538);
-}
-.jv-sea-time-layer[data-weather="rain"]{
-  background:linear-gradient(135deg,#1e354b16,#081b2b2b)
-}
-.jv-sea-time-layer[data-weather="squall"]{
-  background:linear-gradient(135deg,#34475d54 0%,#172b4363 100%)
-}
+/* Earth-like curved horizon. The chart below has no day/night tint. */
+.jv-sea-time-layer{position:fixed;z-index:2}
+.jv-sea-time-layer[data-weather="fog"]{background:radial-gradient(ellipse at 54% 42%,transparent 20%,#bfccd51c 76%,#c6d9e527)}
+.jv-sea-time-layer[data-weather="rain"]{background:linear-gradient(135deg,#1e354b08,#081b2b10)}
+.jv-sea-time-layer[data-weather="squall"]{background:linear-gradient(135deg,#34475d18,#172b4320)}
+.jv-sea-sky{position:absolute;top:0;left:0;right:0;height:clamp(72px,18vh,132px);pointer-events:none;z-index:3;overflow:visible}
+.jv-sea-sky[hidden]{display:none!important}
+.jv-sky-defs{position:absolute;left:0;top:0}
+.jv-sky-window{position:absolute;inset:0;clip-path:url(#jv-sky-curve);background:linear-gradient(180deg,var(--sky-top,#427eab),var(--sky-low,#cfe3da));transition:background .18s linear}
+.jv-sky-rim{position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:3}
+.jv-sky-rim path{fill:none;stroke:#decda7;stroke-width:1.5;vector-effect:non-scaling-stroke;filter:drop-shadow(0 1px 1px #395e68aa)}
+.jv-sky-stars{position:absolute;inset:0;opacity:var(--sky-stars,0);background:
+ radial-gradient(circle at 13% 20%,#fff6de 0 1px,transparent 1.5px),radial-gradient(circle at 21% 40%,#d4e7ff 0 .8px,transparent 1.4px),radial-gradient(circle at 32% 16%,#fff6de 0 1px,transparent 1.5px),radial-gradient(circle at 45% 26%,#e1ecff 0 1px,transparent 1.5px),radial-gradient(circle at 57% 13%,#fff6de 0 1px,transparent 1.5px),radial-gradient(circle at 68% 38%,#e1ecff 0 .8px,transparent 1.4px),radial-gradient(circle at 78% 15%,#fff6de 0 1px,transparent 1.5px),radial-gradient(circle at 85% 44%,#d4e7ff 0 .8px,transparent 1.4px),radial-gradient(circle at 91% 24%,#fff6de 0 1px,transparent 1.5px)}
+.jv-sky-haze{position:absolute;inset:0;background:radial-gradient(ellipse at 20% 90%,#fff6db80,transparent 46%),radial-gradient(ellipse at 85% 76%,#fff7db65,transparent 43%);opacity:var(--sky-haze,1)}
+.jv-sky-sun,.jv-sky-moon{position:absolute;width:clamp(31px,7.2vmin,52px);height:clamp(31px,7.2vmin,52px);transform:translate(-50%,-50%);display:block;transition:left .16s linear,top .16s linear,opacity .18s linear}
+.jv-sky-sun{left:var(--sun-x,9%);top:var(--sun-y,83%);opacity:var(--sun-opacity,0);background:url('assets/ui/jv_time_sun.webp') center/contain no-repeat;filter:drop-shadow(0 0 7px #fff0a566)}
+.jv-sky-moon{left:var(--moon-x,9%);top:var(--moon-y,83%);opacity:var(--moon-opacity,0);overflow:visible;filter:drop-shadow(0 0 3px #d4e6ff35)}
+.jv-moon-shadow{opacity:.10;filter:brightness(.4)}
+.jv-sky-storm{position:absolute;left:50%;top:3px;transform:translateX(-50%);z-index:4;border:1px solid #c5a571;border-radius:4px;background:#243a4ecc;color:#f7ecd2;font-size:11px;padding:1px 5px}
+@media(max-width:620px) and (orientation:portrait){.jv-sea-sky{height:clamp(172px,24vh,205px)}.jv-sky-storm{top:105px;left:auto;right:10px;transform:none}}
+@media(prefers-reduced-motion:reduce){.jv-sky-window,.jv-sky-sun,.jv-sky-moon{transition:none!important}}
 .jv-sea-lightning{
  position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0;
  background:radial-gradient(ellipse 39% 23% at var(--bolt-origin,70%) 0%,#e2effca6 0%,#b6d7ee35 39%,transparent 100%);

@@ -93,6 +93,23 @@ function solar(hour,lat,day){
  const phase=hour<rise-1.25||hour>set+1.5?'night':hour<rise+1.25?'dawn':hour>set-1.25?'dusk':'day';
  return {hour,phase,warm,dark,rise,set};
 }
+// Lunar age is evaluated against the game calendar, not the player's real clock.
+function moonPhase(day,f=0){
+ const l=dates(day).l;
+ let age,length=29.530588;
+ if(l){
+  // Civil lunar date is a close daily approximation; determine each month's
+  // 29/30 day length from the same astronomical calendar already in use.
+  age=l.day-1+clamp(f);for(let n=29;n<=30;n++){const x=dates(day+n-l.day+1).l;if(x?.day===1){length=n;break;}}
+ }else age=frac((BASE/DAY+day+f-Date.UTC(2000,0,6,18,14)/DAY)/length)*length;
+ const phase=frac(age/length),illuminated=(1-Math.cos(phase*2*Math.PI))/2,waxing=phase<.5;
+ const label=illuminated<.035?'삭':illuminated>.965?'보름달':phase<.22?'초승달':phase<.28?'상현달':phase<.5?'차는 달':phase<.72?'이지는 달':phase<.78?'하현달':'그믐달';
+ return {phase,illuminated,waxing,label,age,length};
+}
+function lunarPath(p){
+ const c=Math.cos(p.phase*2*Math.PI),r=Math.max(.0001,50*Math.abs(c)),outer=p.waxing?1:0,inner=p.waxing?(c>=0?0:1):(c>=0?1:0);
+ return 'M50 0 A50 50 0 0 '+outer+' 50 100 A'+r.toFixed(3)+' 50 0 0 '+inner+' 50 0 Z';
+}
 let lastS=null,lastSeaFrac=0,lastSeaSeen=false;
 function simFraction(s,inPort){
  let raw;
@@ -108,11 +125,11 @@ function simFraction(s,inPort){
 function readClock(s,inPort=false,p=null){
  const f=simFraction(s,inPort),hour=(6+f*24)%24; // 게임 하루는 새벽 6시부터 시작
  const lat=Number(p?.lat??s.lat)||0,day=Number(s.day)||0;
- return {...solar(hour,lat,day),day,lat,frac:f,season:season(day,lat),weather:visualWeather(s,day,f,lat,p?.region??s.sea,!inPort&&typeof stormT==='number'&&stormT>0)};
+ return {...solar(hour,lat,day),day,lat,frac:f,lunar:moonPhase(day,f),season:season(day,lat),weather:visualWeather(s,day,f,lat,p?.region??s.sea,!inPort&&typeof stormT==='number'&&stormT>0)};
 }
 const attr=(el,key,v)=>{if(el&&el.dataset[key]!==String(v))el.dataset[key]=String(v);};
 const vari=(el,key,value)=>{value=String(value);if(el&&el.style.getPropertyValue(key)!==value)el.style.setProperty(key,value);};
-let panel=null,seaLayer=null,seaRain=null,portLayer=null,portDecor=null,innerLayer=null,innerDecor=null,innerTarget=null,weatherFrame=0,lastRain=0,weatherKind='clear',rainPoints=[],lastReport=null,fastCut=1,rainStop=null,windSurfStop=null,rainSoundKey='',stormGlow=null,nextLightning=0,stormFlashEnd=0,lastThunder=-Infinity,stormWasLive=false,thunderDue=0,windX=.3;
+let panel=null,seaLayer=null,seaSky=null,seaRain=null,portLayer=null,portDecor=null,innerLayer=null,innerDecor=null,innerTarget=null,weatherFrame=0,lastRain=0,weatherKind='clear',rainPoints=[],lastReport=null,fastCut=1,rainStop=null,windSurfStop=null,rainSoundKey='',stormGlow=null,nextLightning=0,stormFlashEnd=0,lastThunder=-Infinity,stormWasLive=false,thunderDue=0,windX=.3;
 const reduced=matchMedia('(prefers-reduced-motion:reduce)');
 function layer(cl,name,host,first=false){const e=document.createElement('div');e.className=cl;e.setAttribute('aria-hidden','true');if(name)e.id=name;if(first)host.prepend(e);else host.append(e);return e;}
 function setLighting(el,c,kind,atten=1){const isPort=kind==='port',d=clamp(c.dark*atten),w=clamp(c.warm*atten),warm=+(w*(isPort?.31:.60)).toFixed(2),dark=+(d*(isPort?.50:.46)).toFixed(2);
@@ -190,7 +207,7 @@ function paintSwells(ctx,w,h,now,gust){
  const j=window.JV,fr=window.JVCONT?.status()?.frame;if(!j||!fr?.pos||!fr.scale||fr.overview)return;
  const S=j.S,rid=S?.sea;if(rid==null||!j.REG?.[rid])return;const sx=w/innerWidth,sy=h/innerHeight;
  const dir=windX<0?-1:1;
- const wet=(px,py)=>{const lon=fr.pos[0]+(px/sx-innerWidth/2)/fr.scale,lat=fr.pos[1]-(py/sy-innerHeight/2)/fr.scale;
+ const wet=(px,py)=>{const lon=fr.pos[0]+(px/sx-(fr.center?.[0]??innerWidth/2))/fr.scale,lat=fr.pos[1]-(py/sy-(fr.center?.[1]??innerHeight/2))/fr.scale;
   const [gx,gy]=j.toGrid(rid,lon,lat);return gx>=1&&gx<=416&&gy>=1&&gy<=233&&j.isSea(rid,gx|0,gy|0);};
  for(let i=0;i<44;i++){
   const px=frac(i*.317+now*.000043*dir)*w,py=frac(i*.183+Math.sin(i*1.7+now*.002)*.035)*h;
@@ -239,14 +256,48 @@ function updateRainSound(kind){const j=window.JV,a=j?.AU;
  const key=kind+'|'+Math.round(a.sfx*20);
  if(key===rainSoundKey)return;stopRainSound();rainStop=j.sfxLoop?.('sea_rain',kind==='squall'?.34:.16,.45)||null;if(kind==='squall'&&j.sfxHas?.('sea_waves'))windSurfStop=j.sfxLoop?.('sea_waves',.16,.65)||null;rainSoundKey=key;
 }
+function skyInit(){
+ const e=layer('jv-sea-sky','jv-sea-sky',seaLayer);
+ e.innerHTML='<svg class="jv-sky-defs" width="0" height="0" aria-hidden="true"><defs><clipPath id="jv-sky-curve" clipPathUnits="objectBoundingBox"><path d="M0 0 H1 V1 Q.5 .34 0 1 Z"/></clipPath></defs></svg><div class="jv-sky-window"><div class="jv-sky-stars"></div><div class="jv-sky-haze"></div><span class="jv-sky-sun"></span><svg class="jv-sky-moon" viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="jv-moon-lit"><path/></clipPath></defs><image class="jv-moon-shadow" href="assets/ui/jv_time_fullmoon.webp" width="100" height="100"/><image href="assets/ui/jv_time_fullmoon.webp" width="100" height="100" clip-path="url(#jv-moon-lit)"/></svg></div><svg class="jv-sky-rim" viewBox="0 0 1000 100" preserveAspectRatio="none"><path d="M0 100 Q500 34 1000 100"/></svg><span class="jv-sky-storm" hidden>⚡ 폭풍우</span>';
+ return e;
+}
+const blendRGB=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*clamp(t)));
+function skyColor(c){
+ const twilight=c.hour<12?[244,169,125]:[245,125,70],night=[14,30,69],day=[117,181,211];
+ return blendRGB(blendRGB(day,twilight,c.warm),night,Math.pow(c.dark,.84));
+}
+function skyArc(el,name,t,visibility=1){
+ // Bodies travel westward along the arc. Near the rim they fade beneath it.
+ const q=clamp(t,-.12,1.12),opacity=smooth((q+.10)/.13)*smooth((1.10-q)/.13)*visibility;
+ vari(el,'--'+name+'-x',(9+82*q).toFixed(2)+'%');
+ const tall=innerWidth<=620&&innerHeight>innerWidth;
+ vari(el,'--'+name+'-y',((tall?88:83)-(tall?31:57)*Math.sin(Math.PI*q)).toFixed(2)+'%');
+ vari(el,'--'+name+'-opacity',opacity.toFixed(3));
+}
+function paintSky(c){
+ const e=seaSky,sky=skyColor(c),upper=blendRGB(sky,c.dark>.5?[6,12,34]:[44,109,161],.42),low=blendRGB(sky,c.dark>.5?[38,65,100]:[233,220,170],.28);
+ vari(e,'--sky-top','rgb('+upper.join(',')+')');vari(e,'--sky-low','rgb('+low.join(',')+')');vari(e,'--sky-stars',smooth((c.dark-.52)/.44).toFixed(3));vari(e,'--sky-haze',(1-c.dark*.75).toFixed(2));
+ const span=c.set-c.rise;
+ let sun=(c.hour-c.rise)/span;if(c.hour<c.rise-3)sun=(c.hour+24-c.rise)/span;
+ skyArc(e,'sun',sun);
+ const lunar=c.lunar,moonRise=(c.rise+lunar.phase*24)%24,moonSpan=12.1;
+ let mt=(c.hour-moonRise)/moonSpan;if(c.hour<moonRise-2.4)mt+=24/moonSpan;
+ skyArc(e,'moon',mt,clamp(lunar.illuminated*9));
+ e.querySelector('#jv-moon-lit path').setAttribute('d',lunarPath(lunar));attr(e,'moonPhase',lunar.label);attr(e,'illumination',Math.round(lunar.illuminated*100));attr(e,'phase',c.phase);
+ e.querySelector('.jv-sky-storm').hidden=c.weather!=='squall';
+}
 function seaPaint(c,s){
- if(!seaLayer){seaLayer=layer('jv-sea-time-layer','jv-sea-atmosphere',document.body);seaRain=document.createElement('canvas');seaRain.className='jv-sea-rain';seaRain.setAttribute('aria-hidden','true');seaLayer.append(seaRain);stormGlow=layer('jv-sea-lightning','',seaLayer);}
+ if(!seaLayer){seaLayer=layer('jv-sea-time-layer','jv-sea-atmosphere',document.body);seaRain=document.createElement('canvas');seaRain.className='jv-sea-rain';seaRain.setAttribute('aria-hidden','true');seaLayer.append(seaRain);stormGlow=layer('jv-sea-lightning','',seaLayer);seaSky=skyInit();}
  seaLayer.hidden=false;const speed=typeof fast==='number'?fast:1;fastCut=(speed>=4||s.oceanRun?.days>=12)?.84:speed>=2?.93:1;
- setLighting(seaLayer,c,'sea',fastCut);attr(seaLayer,'phase',c.phase);attr(seaLayer,'hour',Math.floor(c.hour));attr(seaLayer,'weather',c.weather);
+ // Only the shallow sky band changes brightness; the chart itself stays readable.
+ const overview=!!window.JVCONT?.status()?.frame?.overview||document.body.classList.contains('chart-overview');
+ seaSky.hidden=overview;attr(seaLayer,'overview',overview?'1':'0');if(!overview)paintSky(c);
+ attr(seaLayer,'phase',c.phase);attr(seaLayer,'hour',Math.floor(c.hour));attr(seaLayer,'weather',c.weather);
  // Keep a readable watch beside the existing date, without another button or
  // altering the moving map, zoom controls, time flow, or save data.
  const date=document.querySelector('#hudL .sea-date')||document.querySelector('#hudL > span');
- if(date){
+ if(date&&!overview)date.querySelector('.jv-time-watch')?.remove();
+ if(date&&overview){
   let watch=date.querySelector('.jv-time-watch');
   if(!watch){watch=document.createElement('span');watch.className='jv-time-watch';watch.setAttribute('role','img');
    watch.innerHTML='<span class="jv-time-window"><span class="jv-time-sun"></span><span class="jv-time-moon"></span><span class="jv-time-water"></span></span><span class="jv-time-frame"></span>';date.append(watch);}
@@ -276,6 +327,13 @@ function seaPaint(c,s){
  if(precip&&!reduced.matches&&!weatherFrame){lastRain=performance.now();weatherFrame=requestAnimationFrame(rainLoop);}
  if(!precip&&weatherFrame){cancelAnimationFrame(weatherFrame);weatherFrame=0;}
 }
+// A visible sky tap must not select a hidden map coordinate. Drag/zoom and
+// helm actions keep their existing listeners, only destination taps are gated.
+function skyHit(x,y){
+ if(!seaSky||seaSky.hidden||seaLayer?.hidden||!Number.isFinite(x)||!Number.isFinite(y))return false;
+ const r=seaSky.getBoundingClientRect();if(r.width<=0||r.height<=0||x<r.left||x>r.right||y<r.top)return false;
+ const t=(x-r.left)/r.width,edge=r.top+r.height*(1-1.32*t*(1-t));return y<edge;
+}
 function clearSea(){stormLightning('clear');document.querySelector('#hudL .jv-time-watch')?.remove();stopRainSound();if(seaLayer)seaLayer.hidden=true;if(weatherFrame){cancelAnimationFrame(weatherFrame);weatherFrame=0;}}
 function refresh(){
  if(document.hidden)return;
@@ -294,5 +352,5 @@ function refresh(){
 const start=()=>{refresh();setInterval(refresh,150);document.addEventListener('visibilitychange',()=>{if(document.hidden)clearSea();else refresh();});reduced.addEventListener?.('change',refresh);};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 // 읽기 전용 검사: 인게임 날짜에서 계산된 풍경과 계절을 확인할 수 있다.
-window.JVPORTTIME={dates,festival,season,weather,visualWeather,solar,refresh,get status(){return lastReport&&{...lastReport};}};
+window.JVPORTTIME={dates,festival,season,weather,visualWeather,solar,moonPhase,lunarPath,skyHit,refresh,get status(){return lastReport&&{...lastReport};}};
 })();
