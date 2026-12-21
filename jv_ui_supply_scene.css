@@ -1,0 +1,107 @@
+/* 보급 항구: 장부를 왼쪽에 놓고, 실제 그린 부두 창고를 옆에 보여 준다.
+   기존 보급 배분/금액/선원 고용과 내리기 핸들러 및 팝업은 그대로 둔다. */
+#panel.port .pmain[data-facility="supply"] .pbody {
+  display:block; padding:8px; background:#715337; border:1px solid #ba985c;
+  border-radius:8px; box-shadow:inset 0 0 0 2px #3e291d50;
+}
+#panel.port .jv-supply-layout {
+  display:grid; grid-template-columns:minmax(0,1fr); gap:8px; align-items:start;
+  min-height:100%; min-width:0;
+}
+#panel.port .jv-supply-content {
+  min-width:0; position:relative; background:#f5ead6; color:#38291b; border:1px solid #ad8b54;
+  border-radius:7px; padding:9px; box-shadow:0 2px 7px #241a1366;
+  box-sizing:border-box;
+}
+#panel.port .jv-supply-content>.pcard:first-child {gap:5px!important;padding:6px;margin:0 0 6px!important}
+#panel.port .jv-supply-content .pcard {background:#fcf5e7;border-color:#c6a97a;margin:6px 0;padding:7px;min-width:0}
+#panel.port .jv-supply-content .jsbox {background:#fcf5e7;padding:7px;margin:0;border-color:#c6a97a}
+#panel.port .jv-supply-content .glist {gap:6px}
+#panel.port .jv-supply-content .grow {padding:5px 7px;gap:5px;margin:0;min-width:0}
+#panel.port .jv-supply-content .gname {flex:1 1 auto;min-width:0}
+#panel.port .jv-supply-content .jsbox h4 {display:flex;flex-wrap:wrap;gap:2px 6px;align-items:baseline;margin:0 0 5px;color:#704821}
+#panel.port .jv-supply-content .jsbox h4 small {font-size:11px;color:#6f5940;line-height:1.3}
+#panel.port .jv-supply-content .jsrow {gap:4px;margin:3px 0}
+#panel.port .jv-supply-content .jsrow .lb {min-width:44px;font-size:12px;font-weight:bold}
+#panel.port .jv-supply-content .jsrow small {font-size:11px;line-height:1.3}
+#panel.port .jv-supply-content .btn {max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;margin:0}
+#panel.port .jv-supply-content .hirebox {
+  margin:0;padding:6px 7px;box-sizing:border-box;border:1px solid #c6a97a;border-radius:6px;background:#fdf6e8
+}
+#panel.port .jv-supply-content .hirebox .hn {min-width:42px}
+#panel.port .jv-supply-content .hirebox small {font-size:11px}
+#panel.port .jv-supply-content .jv-supply-crew-grid>.pcard {border-color:#ccb386;background:#fffaf0}
+#panel.port .jv-supply-content .jv-supply-crew-grid input {border:1px solid #ac8b57;border-radius:4px;background:#fffdfa;color:#352719;padding:3px}
+#panel.port .jv-supply-content .sg-grid {grid-template-columns:repeat(auto-fit,minmax(min(62px,100%),82px));gap:5px}
+#panel.port .jv-supply-content .sg-shelf {min-width:0}
+#panel.port .jv-supply-scene {
+  position:relative;isolation:isolate;min-width:0;overflow:hidden;
+  border:1px solid #dfb873;border-radius:7px;box-shadow:0 3px 10px #1c100b88;
+  height:clamp(130px,25dvh,205px);grid-row:1;
+  background:#392a20;
+}
+#panel.port .jv-supply-paint {
+  position:absolute;inset:0;overflow:hidden;pointer-events:none;
+  background:url("assets/ui/jv_ui_supply_living.webp") 65% center/cover no-repeat;
+}
+#panel.port .jv-supply-scene .jv-supply-caption {
+  position:absolute;z-index:2;bottom:0;inset-inline:0;display:flex;justify-content:space-between;
+  align-items:center;gap:6px;flex-wrap:wrap;padding:7px 9px;
+  color:#ffeac1;background:linear-gradient(transparent,#302319e8 70%);
+  text-shadow:0 1px 2px #24180e;pointer-events:none;
+}
+#panel.port .jv-supply-caption>b {font-size:14px}
+#panel.port .jv-supply-caption>small {font-size:11px;color:#ffeac1}
+#panel.port .jv-supply-scene {--supply-worker:url("assets/ui/jv_living_merchant_europe.webp")}
+#panel.port [data-tavern-region="joseon"] .jv-supply-scene,
+#panel.port [data-tavern-region="ming"] .jv-supply-scene,
+#panel.port [data-tavern-region="japan"] .jv-supply-scene,
+#panel.port [data-tavern-region="ryukyu"] .jv-supply-scene,
+#panel.port [data-tavern-region="south"] .jv-supply-scene {--supply-worker:url("assets/ui/jv_living_merchant_east.webp")}
+#panel.port [data-tavern-region="india"] .jv-supply-scene,
+#panel.port [data-tavern-region="arab"] .jv-supply-scene,
+#panel.port [data-tavern-region="swahili"] .jv-supply-scene {--supply-worker:url("assets/ui/jv_living_merchant_arab.webp")}
+#panel.port .jv-supply-worker {
+  display:block;position:absolute;bottom:16%;left:54%;height:28%;aspect-ratio:160/256;
+  background-image:var(--supply-worker);background-size:400% 100%;background-repeat:no-repeat;
+  background-position:0 0;filter:drop-shadow(1px 2px 1px #120d0870);pointer-events:none;
+}
+@media(prefers-reduced-motion:no-preference) {
+  #panel.port.on .jv-supply-worker {animation:jv-supply-walk 13s linear infinite,jv-supply-step .90s steps(4,end) infinite}
+  @keyframes jv-supply-walk {0%{left:52%;opacity:0} 9%{opacity:.95} 69%{opacity:.95} 78%,100%{left:78%;opacity:0}}
+  @keyframes jv-supply-step {from{background-position:0 0}to{background-position:133.333% 0}}
+  #panel.port.on .jv-supply-paint::before {
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(ellipse at 70% 22%,#ffedbd1f,transparent 56%);
+    animation:jv-supply-light 9s ease-in-out alternate infinite;
+  }
+  @keyframes jv-supply-light {from{opacity:.25;transform:translateX(-3%)}to{opacity:.8;transform:translateX(3%)}}
+  html.jv-scene-motion-hidden #panel .jv-supply-worker,
+  html.jv-scene-motion-hidden #panel .jv-supply-paint::before {animation-play-state:paused}
+}
+@container(min-width:540px) {
+  #panel.port .jv-supply-layout {grid-template-columns:minmax(0,59%) minmax(0,1fr);gap:10px}
+  #panel.port .jv-supply-scene {
+    grid-row:auto;position:sticky;top:0;align-self:start;
+    height:clamp(155px,calc(100dvh - 170px),480px);
+  }
+}
+@media(pointer:coarse) {
+  #panel.port .jv-supply-content .btn {min-height:40px}
+  #panel.port .jv-supply-content .jv-supply-crew-grid input {min-height:36px}
+}
+#panel.port .pmain[data-tavern-region="joseon"] .jv-supply-paint,
+#panel.port .pmain[data-tavern-region="ming"] .jv-supply-paint,
+#panel.port .pmain[data-tavern-region="japan"] .jv-supply-paint,
+#panel.port .pmain[data-tavern-region="ryukyu"] .jv-supply-paint,
+#panel.port .pmain[data-tavern-region="south"] .jv-supply-paint {
+  background-image:url("assets/ui/jv_ui_supply_living_east.webp"),url("assets/ui/jv_ui_supply_living.webp");
+}
+/* The scene is now visible on its own: retire the old duplicated warehouse
+   behind the entire ledger rather than placing artwork behind every gauge. */
+#panelIn .pmain[data-facility="supply"] .jv-supply-content>.glist {
+  background:none;border:0;box-shadow:none;padding:0;
+}
+@container(min-width:540px) {
+  #panel.port .jv-supply-scene {height:clamp(125px,calc(min(100dvh,560px) - 148px),412px)}
+}

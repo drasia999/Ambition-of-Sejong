@@ -1,0 +1,112 @@
+/* 항해 일지의 저장 칸. 기존 슬롯 키, 저장/불러오기 처리, 저장 데이터는
+   손대지 않고 표기의 비중만 조정한다. */
+#panel.port .pmain[data-facility="save"] .glist{
+  gap:6px;
+}
+#panel.port .pmain[data-facility="save"] .grow{
+  align-items:center;
+  gap:8px;
+  padding:7px 8px;
+}
+#panel.port .pmain[data-facility="save"] .gname{
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+#panel.port .pmain[data-facility="save"] .gname>b{
+  display:block;
+  font:800 11px/1.15 var(--port-label-font, "Harbor Ledger Serif",serif);
+  color:#776343;
+  margin:0 0 3px;
+}
+#panel.port .pmain[data-facility="save"] .gname>small{
+  /* Override the generic compact list, which hides small text under 900px. */
+  display:block;
+  font:600 clamp(13px,1.65vw,16px)/1.35 system-ui,"Malgun Gothic",sans-serif;
+  color:#312719;
+  word-break:keep-all;
+  overflow-wrap:anywhere;
+}
+#panel.port .pmain[data-facility="save"] .gbtn .btn{
+  width:auto;
+  flex:0 0 auto;
+  min-width:70px;
+  padding:4px 8px;
+  font-size:12px;
+}
+#panel.port .pmain[data-facility="save"] :is([data-save],#bTitle){
+  font-family:var(--port-label-font,"Harbor Ledger Serif",serif);
+  font-weight:800;
+  border-color:transparent;
+  border-image:url("assets/ui/jv_ui_sea_button_frame.webp") 16% / 5px stretch;
+}
+@media(pointer:coarse){
+  #panel.port .pmain[data-facility="save"] :is([data-save],#bTitle){min-height:44px}
+}
+/* The little traveler walks on the open dock, using the same original
+   hand-painted animated sprite as the guild scene. Only the background moves. */
+#panel.port .pmain[data-facility="save"] .jv-scenic-view{
+  --save-traveler:url("assets/ui/jv_living_merchant_europe.webp");
+}
+#panel.port .pmain[data-facility="save"]:is([data-tavern-region="joseon"],[data-tavern-region="ming"],[data-tavern-region="japan"],[data-tavern-region="ryukyu"],[data-tavern-region="south"]) .jv-scenic-view{
+  --save-traveler:url("assets/ui/jv_living_merchant_east.webp");
+}
+#panel.port .pmain[data-facility="save"]:is([data-tavern-region="india"],[data-tavern-region="arab"],[data-tavern-region="swahili"]) .jv-scenic-view{
+  --save-traveler:url("assets/ui/jv_living_merchant_arab.webp");
+}
+@media(prefers-reduced-motion:no-preference){
+  #panel.port.on .pmain[data-facility="save"] .jv-scenic-view::after{
+    content:"";
+    position:absolute;
+    left:9%;
+    bottom:3%;
+    height:clamp(34px,24%,76px);
+    aspect-ratio:160/256;
+    background:var(--save-traveler) 0 0 / 400% 100% no-repeat;
+    pointer-events:none;
+    opacity:0;
+    animation:save-dock-stroll 16s linear infinite,jv-merchant-step .95s steps(4,end) infinite;
+    animation-delay:-4s,0s;
+  }
+  @keyframes save-dock-stroll{
+    0%{left:9%;opacity:0}
+    8%{opacity:.87}
+    70%{opacity:.87}
+    82%,100%{left:76%;opacity:0}
+  }
+  html.jv-scene-motion-hidden #panel.port.on .pmain[data-facility="save"] .jv-scenic-view::after{
+    animation-play-state:paused!important;
+  }
+}
+@container(max-width:554px){
+  #panel.port .pmain[data-facility="save"] .jv-scenic-view{min-height:100px}
+}
+@media(orientation:portrait) and (max-width:560px){
+  #panel.port.on .pmain[data-facility="save"] .jv-scenic-view::after{content:none}
+}
+/* The separate title-screen load dialog: give the description precedence but
+   keep the existing slot button as the sole explicit activation target. */
+#panel:not(.port) #panelIn:has([data-slot]) :is(.row:has([data-slot]),.row:has(.btn.dis[disabled])){
+  display:grid;
+  grid-template-columns:minmax(82px,auto) minmax(0,1fr);
+  align-items:center;
+  gap:8px;
+  padding:5px 0;
+}
+#panel:not(.port) #panelIn:has([data-slot]) :is([data-slot],.btn.dis[disabled],#bTitle){
+  font:800 12px/1.2 var(--port-label-font,"Harbor Ledger Serif",serif);
+  border-color:transparent;
+  border-image:url("assets/ui/jv_ui_sea_button_frame.webp") 16% / 5px stretch;
+  margin:0;
+  min-height:44px;
+}
+#panel:not(.port) #panelIn:has([data-slot]) :is(.row:has([data-slot]),.row:has(.btn.dis[disabled]))>span{
+  font-size:clamp(14px,2vw,17px);
+  font-weight:600;
+  overflow-wrap:anywhere;
+  word-break:keep-all;
+}
+#panel:not(.port) #panelIn:has([data-slot]){
+  padding:14px 18px;
+  background-color:#f5ead1;
+  box-shadow:0 0 0 2px #9c754e77 inset,0 6px 24px #0008;
+}

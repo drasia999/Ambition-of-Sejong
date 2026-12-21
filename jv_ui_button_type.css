@@ -1,0 +1,50 @@
+/* 항구 장부의 명조체와 실제로 그린 황동 장식. 배치와 버튼 동작은 유지한다.
+   Harbor Ledger Serif is already registered by jv_shopgrid.css (bundled OFL). */
+:root{
+  --port-label-font:"Harbor Ledger Serif","Noto Serif KR","Nanum Myeongjo","AppleMyungjo","Batang","Malgun Gothic",sans-serif;
+  --port-button-frame:url("assets/ui/jv_ui_sea_button_frame.webp");
+}
+/* Live labels and figures: the previous baseline sizes and wrapping still apply. */
+#panel.port .port-identity h2,
+#panel.port .port-location,
+#panel.port .port-header .pstat .chip,
+#panel.port .port-header .pstat .chip b,
+#panel.port .port-header .pstat .chip small,
+#panel.port.pscenic .port-scenic-open,
+#panel.port .prail .ptab b,
+#panel.port :is(.port-header,.pfoot,.pmb,.pbody) .btn,
+#panel.port .port-more>summary,
+.wvctl .btn,
+#autoBox .btn,
+.awask .btn{
+  font-family:var(--port-label-font);
+  font-weight:800;
+  letter-spacing:-.025em;
+}
+#panel.port .port-identity h2{letter-spacing:.025em}
+#panel.port .port-header .pstat .chip{font-variant-numeric:tabular-nums}
+#panel.port .port-location{letter-spacing:-.015em}
+#panel.port .prail .ptab b{letter-spacing:-.035em}
+/* Painted edge, not a CSS-drawn frame. Do not repaint icon-only shop slots,
+   toggles with their own illustrations, or numerical status / disabled fills. */
+#panel.port :is(.port-header,.pfoot,.pmb) .btn:not(.sg-slot),
+#panel.port .port-more>summary,
+#panel.port .pbody .btn:not(.sg-slot,.xpb,.pill,.sg-nav,.ga,.gc),
+.wvctl .btn,
+#autoBox .btn,
+.awask .btn{
+  border-color:transparent;
+  border-image:var(--port-button-frame) 16% / 5px stretch;
+}
+#panel.port .port-more[open]>summary{
+  box-shadow:inset 0 0 0 2px #9b743e99;
+}
+#panel.port :is(.port-header,.pfoot,.pmb,.pbody) .btn:focus-visible,
+#panel.port .port-more>summary:focus-visible,
+.wvctl .btn:focus-visible,
+#autoBox .btn:focus-visible,
+.awask .btn:focus-visible{
+  outline:2px solid #315f8a;
+  outline-offset:1px;
+}
+#panel.port :is(#bSail,#bSailAuto){letter-spacing:.015em}

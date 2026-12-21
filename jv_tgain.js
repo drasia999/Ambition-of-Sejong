@@ -206,6 +206,42 @@ function achHTML(){const s=init();let h='<div class="tach">';for(const [k,nm0,f,
  return h+'</div>';}
 function bestStat(i){const s=S();let best=['',0];const D=window.JVDUEL&&JVDUEL.DH[s.hero];const H=JV.HEROES.find(h=>h.id===s.hero);if(D&&D.st[i]>best[1])best=[H.ko,D.st[i]];
  for(const m of (s.party||[])){const c=window.JVCOMP&&JVCOMP.C[m.id];if(c&&c.st[i]>best[1])best=[c.ko,c.st[i]];}return best;}
+// Port training is a restrained living scene: reuse the actual duel artwork,
+ // never the combat engine. The purchases, masters and their handlers stay in
+ // the left book shelf, while the right court is always decorative.
+function trainingScene(p){
+ const region=window.JVQ?.twOf?.(p)?.[0]||'europe';
+ const pair=({joseon:['joseon','joseon','old_joseon'],ming:['ming','ming','scholar'],japan:['japan','japan','monk'],ryukyu:['south','japan','south'],south:['south','south','monk'],arab:['arab','arab','arab'],india:['south','arab','south'],swahili:['arab','south','arab']})[region]||['euro','euro','euro_captain'];
+ return '<div class="jv-training-scene" aria-hidden="true">'+pair.map((id,i)=>'<span class="jv-training-actor jv-training-actor-'+i+'"><span class="jv-training-fighter" style="--training-actor:url(assets/duel/jv_duel_gen_'+id+'.webp)"></span></span>').join('')+'</div>';
+}
+{const css=document.createElement('style');css.id='jv-training-art';css.textContent=`
+.jv-training-layout{display:grid;grid-template-columns:minmax(200px,30%) minmax(0,1fr);align-items:stretch;gap:clamp(7px,1vw,12px);min-height:min(430px,57dvh)}
+.jv-training-books{min-width:0;position:relative;box-sizing:border-box;background:#3b2a21 url('assets/ui/jv_ui_training_shelf.webp') center/100% 100% no-repeat;border-image:url('assets/ui/shop-grid/slot.webp') 25 / 9px stretch;padding:clamp(9px,1.7vw,19px);color:#f8e7bb;align-self:stretch}
+#panelIn .jv-training-books .pcard{background:#211a1470;border:1px solid #b9966590;color:#f9e8cb;padding:7px 8px;margin:0 0 7px;text-shadow:0 1px 2px #100900;box-shadow:0 2px 5px #1e130b50}
+#panelIn .jv-training-books .pcard>b{display:block;color:#fff2d4;font-family:"Harbor Ledger Serif","AppleMyungjo","Batang",serif;font-weight:800;line-height:1.35;margin:0 0 4px;text-shadow:0 1px 3px #130a04}
+#panelIn .jv-training-books .pcard>small,.jv-training-books .pcard>.sg-shelf>.sg-instr{color:#f1dbb3}
+.jv-training-books .sg-grid{grid-template-columns:repeat(auto-fill,minmax(min(51px,100%),1fr));gap:5px;margin-bottom:0}
+.jv-training-books .sg-slot{max-width:76px;margin:auto}
+.jv-training-books .sg-paper{color:#2c2116;text-shadow:none}.jv-training-books .sg-paper small{color:#5a4a34}
+.jv-training-scene{position:sticky;top:0;align-self:start;height:min(430px,57dvh);isolation:isolate;min-width:0;background:#776d54 url('assets/ui/jv_ui_training_yard.webp') center/cover no-repeat;border-image:url('assets/ui/shop-grid/slot.webp') 25 / 8px stretch;min-height:clamp(180px,49dvh,370px);overflow:hidden;pointer-events:none;container-type:inline-size}
+.jv-training-actor{position:absolute;display:block;aspect-ratio:1;width:clamp(48px,21cqw,160px);bottom:10%;pointer-events:none}
+.jv-training-fighter{display:block;width:100%;height:100%;background-image:var(--training-actor);background-size:900% 100%;background-position:0 0;background-repeat:no-repeat;filter:drop-shadow(2px 3px 2px #281b1450);animation:training-drill 5.6s steps(1,end) infinite}
+.jv-training-actor-0{left:17%;animation:training-footwork-a 5.6s ease-in-out infinite}
+.jv-training-actor-1{left:50%;transform:scaleX(-1);animation:training-footwork-b 5.6s ease-in-out infinite}
+.jv-training-actor-1 .jv-training-fighter{animation-delay:-2.8s}
+.jv-training-actor-2{left:69%;bottom:31%;width:clamp(35px,15cqw,98px);animation:training-patrol 11s ease-in-out infinite}
+.jv-training-actor-2 .jv-training-fighter{animation:training-instructor 11s steps(1,end) infinite}
+@keyframes training-drill{0%,17%,84%,100%{background-position:0% 0}22%,32%{background-position:37.5% 0}37%,49%{background-position:50% 0}54%,60%{background-position:62.5% 0}65%,78%{background-position:12.5% 0}}
+@keyframes training-footwork-a{0%,100%{translate:0 0}37%,49%{translate:10% 0}84%{translate:0 0}}
+@keyframes training-footwork-b{0%,100%{translate:0 0}7%,15%{translate:-10% 0}38%,60%{translate:0 0}66%,78%{translate:-3% 0}}
+@keyframes training-patrol{0%,100%{translate:-9% 0}50%{translate:15% -2px}}
+@keyframes training-instructor{0%,100%{background-position:0% 0}28%,65%{background-position:12.5% 0}}
+@media(max-width:620px) and (orientation:portrait){.jv-training-layout{grid-template-columns:1fr;min-height:0}.jv-training-books .sg-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;max-width:250px;margin:5px auto 0}.jv-training-books .sg-slot{max-width:63px}.jv-training-books{padding:10px}.jv-training-scene{position:relative;height:auto;aspect-ratio:16/9;min-height:0}.jv-training-actor{width:21cqw}.jv-training-actor-2{width:15cqw}}
+@media(orientation:landscape) and (max-height:460px){.jv-training-layout{grid-template-columns:minmax(150px,29%) minmax(0,1fr);min-height:0}.jv-training-books{padding:8px}.jv-training-books .pcard{padding:5px}.jv-training-books .pcard>b{font-size:13px;line-height:1.25}.jv-training-books .sg-instr{font-size:10px;line-height:1.2}.jv-training-books .sg-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}.jv-training-books .sg-slot{max-width:57px}.jv-training-scene{height:min(240px,calc(100dvh - 135px));min-height:135px}.jv-training-actor{width:clamp(48px,20cqw,120px)}}
+@media(prefers-reduced-motion:reduce){.jv-training-actor,.jv-training-fighter{animation:none!important}}
+html[data-training-paused] .jv-training-actor,html[data-training-paused] .jv-training-fighter{animation-play-state:paused!important}
+`;document.head.appendChild(css);
+ const v=()=>document.documentElement.toggleAttribute('data-training-paused',document.hidden);v();document.addEventListener('visibilitychange',v);}
 function innHTML(p){const s=init();let h='';const st=stockAt(p);
  if(st.length&&window.JVSHOPGRID?.render){
   const manuals=st.map(t=>{const x=T()[t]||[t,'','',0],tr=tier(t),have=s.tlearn.filter(l=>l.t===t).length,pr=JV.NY(price(t));
@@ -220,7 +256,7 @@ function innHTML(p){const s=init();let h='';const st=stockAt(p);
   h+='</div></div>';}
  for(const [,tid,who] of MASTERS.filter(m=>m[0]===p.ko)){const x=T()[tid]||[tid,'','',0];const done=s.trm[tid];const si=CATST[x[1]]??2;const [bn,bv]=bestStat(si);
   h+=`<div class="pcard"><b>🧑‍🏫 스승의 시험 — ${who}</b> <span class="tg h">상급</span><br><small>희귀 특성 「${x[0]}」(${x[1]}) · ${x[2]}<br>조건: 일행 중 누군가의 ${STN[si]} ${MTH} 이상 (지금 가장 높은 사람: ${bn} ${bv})</small><div class="row" style="gap:4px">${done?'<span class="tag">이미 받았어요</span>':`<button class="btn sm${bv>=MTH?' main':' dis'}" data-trm="${tid}">시험 보기</button>`}</div></div>`;}
- return h;}
+ return h?'<div class="jv-training-layout"><div class="jv-training-books">'+h+'</div>'+trainingScene(p)+'</div>':h;}
 document.addEventListener('click',e=>{const s=S();if(!s)return;init();
  const b=e.target.closest('[data-tbuy]');if(b){const t=b.dataset.tbuy;if(s.gold<price(t)){JV.toast('돈이 모자라요');return;}s.gold-=price(t);s.tlearn.push({t,xp:0,who:null});JV.sfx('port_coins');
   JV.toast(`수련서 「${nm(t)}」을(를) 샀어요. 인물 창 → 특성에서 누군가의 칸에 끼워 두세요 (${NEED[tier(t)]}일 항해하면 익힘)`,3600);JV.autosave();JV.portUI(JV.curTab);return;}

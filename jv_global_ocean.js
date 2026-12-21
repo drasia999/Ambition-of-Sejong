@@ -124,7 +124,7 @@
    delete s.auto.amReserve;s.auto.amCrossed=true;
   }
   if(a.openOnArrival&&!s.open.includes(a.region))s.open.push(a.region);
-  if(!s.open.includes(a.region)){cancel(s);J().toast('도착 해역이 잠겨 있어요.',2600);return;}
+  if(!s.open.includes(a.region)){cancel(s);if(!J().warnSeaGate?.(a.region))J().toast('도착 해역이 잠겨 있어요.',2600);return;}
   if(a.kind==='far')s.fars=(s.fars||0)+1;
   delete s.oceanRun;delete s.oceanFree;delete s.oceanDayAcc;
   s.spd=0;J().finishOcean(a);

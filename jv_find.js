@@ -337,9 +337,16 @@ const EMO={'인삼':'🌱','면포':'🧻','모시':'🧶','한지':'📜','청�
  '생강':'🫚','마노':'🔴','몰약':'🫙','용연향':'🐋','거북 등껍질':'🐢','올리브유':'🫒','보르도 포도주':'🍇','태피스트리':'🖼️','청어 절임':'🐟','호박':'🟠','비누':'🧼','산호':'🪸',
  '아마포':'🧺','카펫':'🧶','다시마':'🌊','연어 절임':'🍣','독수리 깃':'🪶','담비 모피':'🦡','말린 대구':'🐟','단치히 밀':'🌾','스웨덴 철':'⛓️','송진·타르':'🛢️','사향':'🫙','이집트 밀':'🌾'};
 let SHEET=null;(function(){const im=new Image();im.onload=()=>{SHEET=im.src;};im.src=A0+'ui/jv_goods_icons.webp?v=1';})();
-function icon(n,sz){sz=sz||44;const i=J().GOODS.findIndex(g=>g.n===n);if(SHEET&&i>=0&&i<100){const c=i%10,r=Math.floor(i/10);
-  return `<span class="gico" style="width:${sz}px;height:${sz}px;background:url(${SHEET}) ${-c*sz}px ${-r*sz}px/${sz*10}px ${sz*9}px"></span>`;}
- return `<span class="gico emo" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.62)}px">${EMO[n]||'📦'}</span>`;}
+// The original artwork is 10 columns × 9 rows with 89 painted goods. Expansion
+// goods use a related painted material when available, never an unpainted cell.
+function icon(n,sz){sz=sz||44;let i=J().GOODS.findIndex(g=>g.n===n);
+ if(i>=89){
+  const material=/조개|진주|구슬/.test(n)?'전복':/생선|건어|말린 물고기/.test(n)?'말린 해산물':/해초/.test(n)?'다시마':/무명|면포|섬유|직물/.test(n)?'면포':/바구니|주머니|돗자리|짚자리/.test(n)?'화문석':/토기|그릇|목기/.test(n)?'자기':/뼈 장식/.test(n)?'상아':/석재/.test(n)?'마노':null;
+  i=material?J().GOODS.findIndex(g=>g.n===material):-1;
+ }
+ if(SHEET&&i>=0&&i<89){const c=i%10,r=Math.floor(i/10);
+  return `<span class="gico" style="width:${sz}px;height:${sz}px;background:url(${SHEET}) ${-c*sz}px ${-r*sz}px/${sz*10}px ${sz*9}px no-repeat"></span>`;}
+ return `<span class="gico emo" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.62)}px">${EMO[n]||'📦'}</span>`; }
 const P=()=>J().PORTS[S().inPort];
 const GAIN=.3; // ★ 산 값보다 30% 넘게 남으면 반짝임 (J 12-18)
 function hot(n,p){const s=S(),c=s.cargo[n];if(!p||!c||!c.n||!(c.avg>0))return false;const g=J().GOODS.find(x=>x.n===n);if(!g)return false;const pr=J().priceOf(g,p,s.day);return pr.sell>=c.avg*(1+GAIN)&&J().maxSell(g,p)>0;}
@@ -398,14 +405,22 @@ function marketHTML(p,gs){
  const local=[...new Set(gs.filter(g=>J().priceOf(g,p,s.day).buy).map(g=>g.n))];
  const cargo=Object.keys(s.cargo||{}).filter(n=>s.cargo[n]?.n>0),marketRegion=marketActorRegion(p);
  const shelf=(names,mode,label)=>JVSHOPGRID.render(names.map(n=>({...marketEntry(n,p,mode),quickSell:mode==='sell'})),{label,guide:false});
- return `<div class="mgrid-split"><section class="pcard mgrid-pane" data-mgrid-scene="stall" data-mgrid-region="${marketRegion}" aria-labelledby="mgrid-shop-title">
+ // Keep independently scrollable shelves in place when a trade redraws the same port.
+ const old=document.querySelector('.mgrid-split[data-mgrid-port="'+p.i+'"]');
+ const scroll=Object.fromEntries([...(old?.querySelectorAll('[data-mgrid-scene] .sg-shelf')||[])].map(e=>[e.closest('[data-mgrid-scene]').dataset.mgridScene,e.scrollTop]));
+ if(Object.values(scroll).some(Boolean))requestAnimationFrame(()=>{
+  if(S()!==s||s.inPort!==p.i||J().curTab!=='market')return;
+  document.querySelectorAll('.mgrid-split[data-mgrid-port="'+p.i+'"] [data-mgrid-scene] .sg-shelf').forEach(e=>e.scrollTop=scroll[e.closest('[data-mgrid-scene]').dataset.mgridScene]||0);
+ });
+ const hero=['haeram','akane','lin','gileanes','niccolo','graceomalley'].includes(s.hero)?s.hero:'haeram';
+ return `<div class="mgrid-split mgrid-stage" data-mgrid-port="${p.i}" data-mgrid-region="${marketRegion}"><section class="pcard mgrid-pane" data-mgrid-scene="stall" data-mgrid-region="${marketRegion}" aria-labelledby="mgrid-shop-title">
   <div class="mgrid-front mgrid-front-stall"><div class="mgrid-front-controls">
   <header class="mgrid-head"><h3 id="mgrid-shop-title">항구 상품</h3><small>${local.length}종</small></header>
   <button class="btn sm mgrid-sidebtn" type="button" data-ware="find">🔍 물품 찾기</button>
   </div>${marketActor('seller',marketRegion)}</div>
   ${shelf(local,'market','항구에서 살 물품')||'<p class="mgrid-empty">파는 상품이 없어요.</p>'}
  </section><section class="pcard mgrid-pane" data-mgrid-scene="hold" data-mgrid-region="${marketRegion}" aria-labelledby="mgrid-cargo-title">
-  <div class="mgrid-front mgrid-front-hold">${marketActor('hero',['haeram','akane','lin','gileanes','niccolo','graceomalley'].includes(s.hero)?s.hero:'')}<div class="mgrid-front-controls">
+  <div class="mgrid-front mgrid-front-hold">${marketActor('hero',hero)}<div class="mgrid-front-controls">
   <header class="mgrid-head"><h3 id="mgrid-cargo-title">내 짐칸</h3><small>${used}/${cp}칸</small></header>
   <button class="btn sm mgrid-sidebtn" type="button" data-marketbulk="1" aria-label="적재품 전부 팔기" ${cargo.length?'':'disabled'}>적재품 전부 팔기</button>
   </div></div>
@@ -3850,12 +3865,12 @@ function items(){const s=S();if(!s)return [];const out=[];
  out.push(...(window.JVAMERICA_EPIC?.journal()||[]).map(it=>it.act?{...it,act:{...it.act,sceneButton:'[data-am-epic="read"]'}}:it));
  // 📖 이야기
  if(window.JVSAGA&&JVSAGA.list)for(const x of JVSAGA.list()){const pi=x.stp.port?PI(x.stp.port):null;
-  const G0=(JVSAGA.SG||{})[x.id]||{},isC=!!G0.who;out.push({act:pi!=null?{pi,tab:'main',saga:x.id,step:x.k}:x.stp.sea!=null?{sea:x.stp.sea,saga:x.id,step:x.k}:null,cat:isC?'tie':'story',ico:isC?'💞':'📖',title:x.ko,step:/^main_/.test(x.id)?'':`${x.k+1}/${x.n}단계`,goal:`「${x.stp.t}」${x.stp.fight?' ⚔ 해전 있음':''}`,go:pi!=null?[pi]:[],sea:x.stp.port?null:x.stp.sea,
+  const G0=(JVSAGA.SG||{})[x.id]||{},isC=!!G0.who;out.push({act:pi!=null?{pi,tab:'main',saga:x.id,step:x.k}:x.stp.sea!=null?{sea:x.stp.sea,saga:x.id,step:x.k}:null,cat:isC?'tie':'story',who:G0.who||null,ico:isC?'💞':'📖',title:x.ko,step:/^main_/.test(x.id)?'':`${x.k+1}/${x.n}단계`,goal:`「${x.stp.t}」${x.stp.fight?' ⚔ 해전 있음':''}`,go:pi!=null?[pi]:[],sea:x.stp.port?null:x.stp.sea,
    waitDays:x.wait,state:x.ok?'go':x.wait>0?'wait':'need',note:x.ok?(x.stp.port?`<b>${x.where}</b> 항구에 들어가면 바로 시작해요`:`<b>${x.where}</b>에 들어서면 시작해요`):x.wait>0?`⏳ ${x.wait}일 뒤(${J().dateStr(Math.ceil(JVSAGA.st()[x.id].t))})부터 <b>${x.where}</b>에서 시작해요`:`조건: ${x.why}`});}
  // 📜 의뢰
  if(window.JVQ&&s.qs)for(const q of JVQ.st().act){
   if(q.kind==='story'){const stp=(JVQ.STORY[q.hero]||[])[q.k];if(!stp)continue;const pi=PI(stp.port);
-   out.push({act:pi!=null?{pi,tab:'main',questId:q.id,questStep:q.k}:null,cat:'quest',ico:'📜',title:q.title,step:'',goal:`「${stp.t}」`,go:pi!=null?[pi]:[],state:'go',note:`<b>${stp.port}</b> 항구로 가세요`});continue;}
+   out.push({act:pi!=null?{pi,tab:'main',questId:q.id,questStep:q.k}:null,cat:'story',ico:'📖',title:q.title,step:'',goal:`「${stp.t}」`,go:pi!=null?[pi]:[],state:'go',note:`<b>${stp.port}</b> 항구로 가세요`});continue;}
   const left=Math.ceil(q.due-s.day),dl=`기한 ${left}일 남음`;let goal='',go=[],note='',state='on',act=null;
   const kn=Object.keys(q.known||{}).filter(k=>q.known[k]).map(Number),sure=kn.filter(k=>q.known[k]==='t');
   if(q.kind==='deliver'){const have=(s.cargo[q.g]||{}).n||0;goal=`${q.g} ${q.n}개를 ${PN(q.from)} 조합에 납품 (가진 것 ${have}/${q.n})`;
@@ -3874,7 +3889,7 @@ function items(){const s=S();if(!s)return [];const out=[];
  // 👥 처음 동료
  if(window.JVCOMP&&JVCOMP.qs)for(const q of JVCOMP.qs()){if(JVCOMP.has(q.id))continue;const c=JVCOMP.C[q.id]||{};const ok=JVCOMP.needOk(q);const pi=PI(q.port);
   const give=q.acts?.find(([a])=>a.startsWith('give:')),mat=give?.[0].split(':'),need=mat&&+mat[2]>(s.cargo?.[mat[1]]?.n||0);
-  out.push({act:ok&&pi!=null?(need?{pi,tab:q.tab||'main',buy:mat[1],need:+mat[2],task:'comp:'+q.id,comp:q.id}:{pi,tab:q.tab||'main',comp:q.id}):null,cat:'comp',ico:'👥',title:`${c.ko||q.id} 합류`,step:c.role||'',goal:q.t||'',go:ok&&pi!=null?[pi]:[],state:ok?'go':'need',
+  out.push({act:ok&&pi!=null?(need?{pi,tab:q.tab||'main',buy:mat[1],need:+mat[2],task:'comp:'+q.id,comp:q.id}:{pi,tab:q.tab||'main',comp:q.id}):null,cat:'comp',who:q.id,ico:'👥',title:`${c.ko||q.id} 합류`,step:c.role||'',goal:q.t||'',go:ok&&pi!=null?[pi]:[],state:ok?'go':'need',
    note:ok?`<b>${q.port}</b>${q.tab&&q.tab!=='main'?` 「${({inn:'주막',train:'수련소',save:'저장',market:'시장',supply:'보급',yard:'조선소',guild:'조합'})[q.tab]||q.tab}」 탭`:''}에서 만나요`:'이야기를 따라가면 만나요'});}
  // 🏯 왕명
  if(window.JVCOURT&&JVCOURT.role&&JVCOURT.role()&&s.ct&&s.ct.act){const e=s.ct.act,[a,b]=JVCOURT.prog(e),home=PI(JVCOURT.role().port);let go=[],note;
@@ -3887,26 +3902,36 @@ function items(){const s=S();if(!s)return [];const out=[];
 function targets(){const m={};try{for(const it of items())for(const i of it.go){const v=it.state==='go'?2:it.state==='wait'?1:0;if(v>(m[i]||0))m[i]=v;}}catch(e){}return m;}
 function count(){return items().length;}
 function completedLog(){
- const s=S(),counts=s.qs?.done||0,seen=new Set(),rows=[];
- for(const title of window.JVWORLDSTORY?.completed()||[])rows.push(`<div class="sgrow">📖 <b>${title}</b> <small>해역 이야기 완료</small></div>`);
- for(const title of window.JVAMERICA_EPIC?.completed()||[])rows.push(`<div class="sgrow">⚓ <b>${title}</b> <small>아메리카 대서사 완료</small></div>`);
- for(const title of window.JVGLOBALSTORY?.completed()||[])rows.push(`<div class="sgrow">📖 <b>${title}</b> <small>세계 해도 완료</small></div>`);
- const am=window.JVAM?.completed();if(am)rows.push(`<div class="sgrow">🧭 <b>${am}</b> <small>카리브 첫 원정 완료</small></div>`);
- for(const id of ['am_guide','am_trader','am_boatwright','am_current_reader']){const c=window.JVCOMP?.C?.[id];if(c&&JVCOMP.has(id)){seen.add(id);rows.push(`<div class="sgrow">👥 <b>${c.ko}</b> <small>합류</small></div>`);}}
- for(const q of (window.JVCOMP?.qs?.()||[])){
-  if(!JVCOMP.has(q.id)||seen.has(q.id))continue;
-  const c=JVCOMP.C[q.id];if(!c)continue;
-  seen.add(q.id);rows.push(`<div class="sgrow">👥 <b>${c.ko}</b> <small>합류</small></div>`);
- }
- const sg=window.JVSAGA?.SG||{};
- for(const [id,info] of Object.entries(sg)){
+ const s=S(),Q=s.qs||{},counts=Q.done||0,seen=new Set(),cats={trade:[],combat:[],explore:[],person:[],story:[],other:[]};
+ const add=(cat,title,what,day,art='')=>cats[cat].push({title,what,day,art});
+ const kindOf=r=>r.kind||(/납품$/.test(r.title)?'deliver':/^수배:/.test(r.title)?'bounty':/토벌|앞바다의 해적선/.test(r.title)?'hunt':null);
+ const history=Array.isArray(Q.completed)?Q.completed:(Q.recent||[]);
+ for(const r of history){const k=kindOf(r);add(k==='deliver'?'trade':k==='hunt'||k==='bounty'?'combat':k==='story'?'story':'other',r.title,k==='deliver'?'납품 의뢰':k==='hunt'?'함대 토벌 의뢰':k==='bounty'?'수배범 의뢰':k==='story'?'이야기 의뢰':'조합 의뢰 · 종류 미기록',r.day);}
+ const unknown=Math.max(0,counts-history.length);
+ if(unknown)add('other',`이전 의뢰 ${unknown}건`,'개별 이름과 종류는 이전 저장에 남아 있지 않아요.');
+ for(const title of window.JVWORLDSTORY?.completed()||[])add('story',title,'해역 이야기 완료');
+ for(const title of window.JVAMERICA_EPIC?.completed()||[])add('story',title,'아메리카 대서사 완료');
+ for(const title of window.JVGLOBALSTORY?.completed()||[])add('story',title,'세계 해도 완료');
+ const am=window.JVAM?.completed();if(am)add('story',am,'카리브 첫 원정 완료');
+ const person=id=>{
+  if(seen.has(id))return;const c=window.JVCOMP?.C?.[id];if(!c)return;seen.add(id);
+  let art='';try{const url=window.JVRC?.srcOf(c,id)||'assets/portraits/jv_pt_'+(c.pt||id)+'.webp';art=`<img src="${safeLog(url)}" ${c.fc?`data-fc="${safeLog(c.fc[0]+':'+c.fc[1])}"`:''} alt="" loading="lazy">`;}catch(e){}
+  add('person',c.ko,'합류 · '+(c.role||'동료'),null,art);
+ };
+ for(const id of ['am_guide','am_trader','am_boatwright','am_current_reader'])if(window.JVCOMP?.has(id))person(id);
+ for(const q of window.JVCOMP?.qs?.()||[])if(JVCOMP.has(q.id))person(q.id);
+ for(const [id,info] of Object.entries(window.JVSAGA?.SG||{})){
   const g=s.sg?.[id];
-  if(info.pre&&info.who&&(g?.other||g?.done||JVSAGA.has(info.who))){
-   const c=window.JVCOMP?.C?.[info.who];
-   if(c&&!seen.has(info.who)){seen.add(info.who);rows.push(`<div class="sgrow">👥 <b>${c.ko}</b> <small>합류</small></div>`);}
-  }else if(g?.done&&!g.skip)rows.push(`<div class="sgrow">📖 <b>${info.ko}</b> <small>이야기 완료</small></div>`);
+  if(info.pre&&info.who&&(g?.other||g?.done||JVSAGA.has(info.who)))person(info.who);
+  else if(g?.done&&!g.skip)add('story',info.ko,'이야기 완료');
  }
- return `${counts?`<p>완료한 조합 의뢰: <b>${counts}건</b></p>`:'완료한 조합 의뢰가 없어요.'}${rows.join('')}`;
+ for(const m of s.party||[])person(m.id);
+ const finds=new Map((window.JVFIND?.FP||[]).map(p=>[p.id,p]));
+ for(const [id,day] of Object.entries(s.fd?.got||{})){const p=finds.get(id);if(p)add('explore',p.n,(window.JVFIND.KN?.[p.k]?.[0]||'발견물')+' · '+(J().REG[p.r]?.ko||''),day);}
+ const icon=k=>`<span class="log-complete-icon" data-log-icon="${k}" aria-hidden="true"></span>`;
+ const labels={trade:'구매·교역 의뢰',combat:'전투 의뢰',explore:'탐험·발견',person:'인물 영입',story:'이야기 완료',other:'이전 기록'};
+ const group=k=>`<section class="log-complete-group"><h4>${icon(k)}<span>${labels[k]}</span><small>${cats[k].length}건</small></h4>${cats[k].sort((a,b)=>(b.day??-1)-(a.day??-1)).map(r=>`<div class="log-complete-row">${r.art}<div><b>${safeLog(r.title)}</b><small>${safeLog(r.what)}${Number.isFinite(r.day)?' · '+safeLog(J().dateStr(r.day)):''}</small></div></div>`).join('')||'<p class="lnone">기록이 없어요.</p>'}</section>`;
+ return [`<p class="log-complete-total">완료한 조합 의뢰 <b>${counts}건</b></p>`+group('trade')+group('combat')+group('explore'),group('person')+group('story')+(cats.other.length?group('other'):'')];
 }
 const safeLog=v=>String(v??'').replace(/<[^>]*>/g,'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
 function nearLog(L){
@@ -3970,18 +3995,50 @@ function logTop(L){
 }
 let logTab='all',logReturn=null;
 function win(launch,initial){if(initial)logTab=initial;else if(launch)logTab='all';const s=S();if(!s)return;try{window.JV&&JV.sfx&&JV.sfx('quest_log',.6);}catch(e){}let w=document.querySelector('.sgwin.jvlog');if(w)w.remove();if(launch)logReturn=launch;w=document.createElement('div');w.className='sgwin warew jvlog';
- const L=items(),CAT=[['story','📖 본 이야기'],['tie','💞 동료 이야기'],['comp','👥 동료 만나기'],['quest','📜 의뢰'],['court','🏯 왕명']],TABS=[['all','전체'],['story','📖 본 이야기'],['mate','💞 동료'],['job','📜 의뢰·왕명'],['explore','🔍 탐사'],['done','✓ 완료']];
+ const L=items(),CAT=[['story','📖 본 이야기'],['tie','💞 동료 이야기'],['comp','👥 동료 만나기'],['quest','📜 의뢰'],['court','🏯 왕명']],TABS=[['all','전체'],['story','본 이야기'],['mate','동료'],['job','의뢰·왕명'],['explore','탐사'],['done','완료']];
  const tag=it=>it.state==='go'?'<b class="go">지금 가능</b>':it.state==='wait'?'<b class="wt">기다리는 중</b>':it.state==='need'?'<b class="dn">조건 필요</b>':'<b class="wt">진행 중</b>';
  const where=it=>{if(!it.go.length)return it.sea?`📍 ${RG(it.sea)}`:'';return '📍 '+it.go.map(i=>{const p=P(i);const here=p&&p.region===s.sea;return `<b>${p?p.ko:'-'}</b>${here?' <span class="lhere">이 바다 ✨</span>':` <small>(${RG(p.region)})</small>`}`;}).join(' · ');};
- const row=(it,i)=>`<div class="sgrow${it.rb?' qrb':''}"><div>${it.ico} <b>${safeLog(it.title)}</b>${it.difficulty||''} <small>${it.step}</small> ${tag(it)}</div>${it.goal?`<div>🎯 ${it.goal}</div>`:''}${where(it)?`<div>${where(it)}</div>`:''}<div><small>${it.note}</small></div>${it?.act&&it.state==='go'?`<button class="btn sm main lgo" data-lgo="${i}">${it.act.clue&&!it.act.buy?'🔎 단서 찾기':'▶ 임무 진행'}</button>`:''}</div>`;
+ const entryArt=it=>{
+  const id=it.who||it.act?.comp||window.JVSAGA?.SG?.[it.act?.saga]?.who,c=id&&window.JVCOMP?.C?.[id];
+  if(c){try{const u=window.JVRC?.srcOf(c,id)||'assets/portraits/jv_pt_'+(c.pt||id)+'.webp';return `<img class="log-entry-portrait" src="${safeLog(u)}" ${c.fc?`data-fc="${safeLog(c.fc[0]+':'+c.fc[1])}"`:''} alt="" loading="lazy">`;}catch(e){}}
+  const k=it.cat==='tie'||it.cat==='comp'?'person':it.act?.buy||/납품/.test(it.title)?'trade':it.act?.hunt||it.difficulty||/토벌|수배|해적선/.test(it.title)?'combat':it.cat==='story'||it.cat==='court'?'story':'other';
+  return `<span class="log-complete-icon" data-log-icon="${k}" aria-hidden="true"></span>`;
+ };
+ const row=(it,i)=>`<div class="sgrow${it.rb?' qrb':''}"><div class="log-entry-heading">${entryArt(it)}<span><b>${safeLog(it.title)}</b>${it.difficulty||''} <small>${it.step}</small> ${tag(it)}</span></div>${it.goal?`<div>🎯 ${it.goal}</div>`:''}${where(it)?`<div>${where(it)}</div>`:''}<div><small>${it.note}</small></div>${it?.act&&it.state==='go'?`<button class="btn sm main lgo" data-lgo="${i}">${it.act.clue&&!it.act.buy?'🔎 단서 찾기':'▶ 임무 진행'}</button>`:''}</div>`;
  const COLS=[['story','📖 본 이야기',['story']],['job','📜 의뢰·왕명',['quest','court']],['mate','💞 동료 이야기',['tie','comp']]];
- let h='<div class="lcols"'+(logTab==='all'?'':' style="grid-template-columns:minmax(0,1fr)"')+'>'+COLS.filter(([k])=>logTab==='all'||logTab===k).map(([k,t,cs])=>{const g=L.filter(x=>cs.includes(x.cat));let b='';for(const [c,tt] of CAT){if(!cs.includes(c))continue;const gg=g.filter(x=>x.cat===c);if(gg.length)b+=`<div class="lgrp lg_${c}">${cs.length>1?`<h5 class="lsub">${tt} <small>${gg.length}</small></h5>`:''}`+gg.map(x=>row(x,L.indexOf(x))).join('')+'</div>';}
-  return `<div class="lcol lc_${k}"><h4 class="lcat">${t} <small>${g.length}</small></h4>${b||'<p class="lnone">없어요</p>'}</div>`;}).join('')+'</div>';
- w.innerHTML=`<div class="pcard wbox" style="display:block"><div class="logbar"><header class="loghead"><div class="logbook-id"><b>📜 항해일지</b><small>오늘 ${J().dateStr(s.day)}</small></div><button class="btn sm" data-vnotice="all">항해 알림</button><button class="btn sm" data-lgx="1">닫기</button></header><div class="row logtabs" style="gap:4px;flex-wrap:wrap;margin:6px 0">${TABS.map(([k,t])=>`<button class="btn sm${logTab===k?' main':''}" data-logtab="${k}" aria-pressed="${logTab===k}">${t}</button>`).join('')}</div></div>${logTab==='all'?nextLog(L)+logTop(L):''}${window.XP?XP('바다 지도에서 <b>반짝이는 금빛 고리</b>가 지금 갈 항구예요.<br>흐린 고리는 며칠 기다리면 이야기가 시작되는 항구예요.<br>이야기 한 단계를 마치면 다음 단계는 며칠 뒤부터 열려요.'):''}${logTab==='done'?completedLog():logTab==='explore'?(window.JVFIND?.guideHTML()||''):L.length?h:'<p>지금 진행 중인 일이 없어요. 항구 조합에서 의뢰를 받아 보세요.</p>'}</div>`;
+ // Separate paper leaves, with independent scrolling and a fixed binding.
+ const buildGroups=(list,groups,detail=false)=>'<div class="lcols">'+groups.map(([k,t,cs])=>{const g=list.filter(x=>cs.includes(x.cat));let b='';for(const [c,tt] of CAT){if(!cs.includes(c))continue;const gg=g.filter(x=>x.cat===c);if(gg.length)b+=`<div class="lgrp lg_${c}">${cs.length>1?`<h5 class="lsub">${tt} <small>${gg.length}</small></h5>`:''}`+gg.map(x=>row(x,L.indexOf(x))).join('')+'</div>';}
+  return `<div class="lcol lc_${k}">${detail?'':`<h4 class="lcat">${t} <small>${g.length}</small></h4>`}${b||'<p class="lnone">없어요</p>'}</div>`;}).join('')+'</div>';
+ const splitMarkup=(html,explore=false)=>{
+  const temp=document.createElement('template');temp.innerHTML=html;
+  const source=explore?temp.content.querySelector('.fd-guide'):temp.content;
+  if(!source)return [html,''];
+  const all=[...source.childNodes].filter(n=>n.nodeType!==3||n.textContent.trim());
+  const out=[[],[]],cut=Math.ceil(all.length/2);
+  all.forEach((n,i)=>out[i<cut?0:1].push(n.outerHTML??n.textContent));
+  return out.map(a=>explore?'<section class="fd-guide">'+a.join('')+'</section>':a.join(''));
+ };
+ let left,right,caption=['오늘의 길잡이','진행 중인 기록'];
+ if(logTab==='all'){
+  left=nextLog(L)+logTop(L);
+  right=L.length?buildGroups(L,COLS):'<p>지금 진행 중인 일이 없어요. 항구 조합에서 의뢰를 받아 보세요.</p>';
+ }else if(logTab==='done'){
+  [left,right]=completedLog();caption=['완료 기록','완료 기록 · 이어서'];
+ }else if(logTab==='explore'){
+  [left,right]=splitMarkup(window.JVFIND?.guideHTML()||'',true);caption=['유적·보물 단서','탐사 기록 · 이어서'];
+ }else{
+  const cols=COLS.filter(([k])=>logTab===k),cats=cols.flatMap(x=>x[2]),list=CAT.flatMap(([k])=>cats.includes(k)?L.filter(x=>x.cat===k):[]),cut=Math.ceil(list.length/2);
+  const title=cols[0]?.[1]||'기록';
+  caption=[title,title+' · 이어서'];left=buildGroups(list.slice(0,cut),cols,true);
+  right=list.length>cut?buildGroups(list.slice(cut),cols,true):'<p class="lnone">이어지는 기록이 없어요.</p>';
+ }
+ const helper=window.XP?XP('바다 지도에서 <b>반짝이는 금빛 고리</b>가 지금 갈 항구예요.<br>흐린 고리는 며칠 기다리면 이야기가 시작되는 항구예요.<br>이야기 한 단계를 마치면 다음 단계는 며칠 뒤부터 열려요.'):'';
+ const leaf=(body,i)=>`<section class="log-leaf log-leaf-${i===0?'left':'right'}" aria-label="${safeLog(caption[i])}"><header class="log-leaf-head"><h3>${caption[i]}</h3></header><div class="log-leaf-body" tabindex="0">${body||'<p class="lnone">이어지는 기록이 없어요.</p>'}</div><footer class="log-leaf-num">${i+1}</footer></section>`;
+ w.innerHTML=`<div class="pcard wbox log-bound" role="dialog" aria-modal="true" aria-label="항해일지" data-page="left"><div class="logbar"><header class="loghead"><div class="logbook-id"><b>📜 항해일지</b><small>오늘 ${J().dateStr(s.day)}</small></div>${helper}<button class="btn sm" data-vnotice="all">항해 알림</button><button class="btn sm" data-lgx="1">닫기</button></header><div class="row logtabs">${TABS.map(([k,t])=>`<button class="btn sm${logTab===k?' main':''}" data-logtab="${k}" aria-pressed="${logTab===k}"><span class="log-complete-icon log-tabicon" data-log-icon="${({all:'story',story:'story',mate:'person',job:'trade',explore:'explore',done:'other'})[k]}" aria-hidden="true"></span>${t}</button>`).join('')}</div><nav class="log-leaf-nav" aria-label="책장 선택"><button class="btn sm" data-logpage="left" aria-pressed="true">‹ ${safeLog(caption[0])}</button><button class="btn sm" data-logpage="right" aria-pressed="false">${safeLog(caption[1])} ›</button></nav></div><div class="log-spread">${leaf(left,0)}${leaf(right,1)}</div></div>`;
  const close=()=>{w.remove();logReturn?.focus();logReturn=null;};
  document.body.appendChild(w);w.querySelector(`[data-logtab="${logTab}"]`)?.focus({preventScroll:true});
  w.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();close();}});
- w.onclick=e=>{if(e.target.closest('[data-loginn]')&&s.inPort!=null){close();J().portUI('inn');document.querySelector('[data-fdrum]:not([disabled]),[data-fdlog]')?.focus();return;}const a=e.target.closest('[data-logtab]');if(a){logTab=a.dataset.logtab;win();return;}const b=e.target.closest('[data-lgo]');if(b){const it=L[+b.dataset.lgo];if(it&&it.act){const near=Number(b.dataset.lnear),act=Number.isInteger(near)&&it.go.includes(near)&&!it.act.buy?{...it.act,pi:near}:it.act;close();goAct(act,it.title);}return;}if(e.target===w||e.target.closest('[data-lgx]'))close();};}
+ w.onclick=e=>{const page=e.target.closest('[data-logpage]');if(page){const box=w.querySelector('.log-bound');box.dataset.page=page.dataset.logpage;for(const btn of w.querySelectorAll('[data-logpage]'))btn.setAttribute('aria-pressed',String(btn===page));return;}if(e.target.closest('[data-loginn]')&&s.inPort!=null){close();J().portUI('inn');document.querySelector('[data-fdrum]:not([disabled]),[data-fdlog]')?.focus();return;}const a=e.target.closest('[data-logtab]');if(a){logTab=a.dataset.logtab;win();return;}const b=e.target.closest('[data-lgo]');if(b){const it=L[+b.dataset.lgo];if(it&&it.act){const near=Number(b.dataset.lnear),act=Number.isInteger(near)&&it.go.includes(near)&&!it.act.buy?{...it.act,pi:near}:it.act;close();goAct(act,it.title);}return;}if(e.target===w||e.target.closest('[data-lgx]'))close();};}
 // ▶ 바로 가기: 자동 항해 → 도착하면 그 탭 열기(사야 하면 계산기까지)
 function bestBuyPort(g){
  const s=S(),j=J(),[lo,la,rid]=j.hereLL();let best=null,bd=Infinity;
@@ -4097,6 +4154,91 @@ document.addEventListener('click',e=>{const b=e.target.closest?.('[data-jvlog]')
 const css=document.createElement('style');css.textContent=`.qrb{position:relative;border:3px solid transparent!important;border-radius:8px;background:linear-gradient(#fffaf0,#fffaf0) padding-box,linear-gradient(var(--qa,0deg),#ff4d4d,#ffb347,#fff35c,#5ce67a,#4dc3ff,#8a6bff,#ff5ce1,#ff4d4d) border-box!important;animation:qrbSpin 2.4s linear infinite;box-shadow:0 0 10px #ffd86b99}@property --qa{syntax:'<angle>';inherits:false;initial-value:0deg}@keyframes qrbSpin{to{--qa:360deg}}.qrb::after{content:'✨ 보고 가능';position:absolute;right:8px;top:6px;font-size:12px;font-weight:700;color:#b5179e;text-shadow:0 0 4px #fff}.jvlog .wbox{max-height:88vh;overflow:auto;width:min(96vw,1180px);max-width:none}.jvlog .lcols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:8px 0;align-items:start}.jvlog .lcol{background:#0000000d;border-radius:8px;padding:4px 8px 8px;min-height:80px}.jvlog .lcol .lcat{margin-top:4px}.jvlog .lsub{margin:6px 0 2px;font-size:13px;opacity:.85}.jvlog .lnone{opacity:.6;font-size:13px}.jvlog .lc_story{border-top:4px solid #8a6a3a}.jvlog .lc_job{border-top:4px dotted #3d6e8f}.jvlog .lc_mate{border-top:4px dashed #c0507a}@media (max-width:760px){.jvlog .lcols{grid-template-columns:1fr}}.jvlog .ltabs{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}.jvlog .lgrp{border-left:5px solid #8a6a3a;padding-left:7px;margin:6px 0}.jvlog .lg_tie,.jvlog .lg_comp{border-left:5px dashed #c0507a}.jvlog .lg_tie .lcat,.jvlog .lg_comp .lcat{color:#a03565}.jvlog .lg_quest,.jvlog .lg_court{border-left:5px dotted #3d6e8f}.jvlog .lg_quest .lcat,.jvlog .lg_court .lcat{color:#2d5875}.jvlog .lcat{margin:10px 0 2px;border-bottom:1.5px solid #b9a77f;font-size:15px}.jvlog .lgo{margin-top:4px}.jvlog .lhere{background:#f3c86a;color:#3a2610;border-radius:5px;padding:0 5px;font-size:12px;font-weight:700}`;document.head.appendChild(css);
 const guidanceStyle=document.createElement('style');guidanceStyle.textContent=`.jvlog .log-next{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid #987444;border-left:4px solid #91622d;border-radius:8px;background:#f6ecd6;margin:8px 0;color:#382719}.jvlog .log-next dl{flex:1;min-width:0;display:grid;grid-template-columns:1.15fr 1fr 1.2fr;gap:6px 10px;margin:0}.jvlog .log-next dt{font-size:12px;font-weight:700;color:#755024}.jvlog .log-next dd{margin:2px 0 0;overflow-wrap:anywhere;font-size:14px}.jvlog .log-next button{flex:none}.fd-guide-links{gap:6px;flex-wrap:wrap}.fdcard [data-fdlog]+button{margin-left:6px}@media(max-width:620px){.jvlog .log-next{flex-wrap:wrap;gap:5px}.jvlog .log-next dl{flex:1 1 100%;grid-template-columns:minmax(0,1fr);gap:4px}.jvlog .log-next dl>div{display:grid;grid-template-columns:5.5em minmax(0,1fr)}.jvlog .log-next dd{margin:0}}`;
 document.head.appendChild(guidanceStyle);
+// All journal categories share the same two printed pages, not floating cards.
+const bookStyle=document.createElement('style');bookStyle.id='jv-logbook-leaves';bookStyle.textContent=`
+.sgwin.jvlog .wbox.log-bound{display:flex!important;flex-direction:column;align-items:stretch;gap:5px;width:min(96vw,1110px);height:min(94dvh,790px);max-height:94dvh;max-width:none;margin:0;padding:0;background:none;border:0;border-radius:0;box-shadow:none;overflow:hidden}
+.sgwin.jvlog .log-bound .logbar{position:relative;top:auto;flex:none;padding:6px 12px 4px;margin:0;background:#ead4aa url("assets/ui/jv_ui_panel.webp") center/100% 100% no-repeat;border:1px solid #80613a;border-radius:7px;box-shadow:0 2px 7px #261b1580}
+.sgwin.jvlog .log-bound .logbook-id>b,.log-leaf-head h3,.log-leaf .lcat,.log-leaf .lsub,.log-leaf .log-top>section>b{font-family:"Harbor Ledger Serif","AppleMyungjo","Nanum Myeongjo","Batang",serif;font-weight:800}
+.sgwin.jvlog .log-bound .loghead .logbook-id>b{color:#59341c;font-size:21px}
+.sgwin.jvlog .log-bound .logbar .logtabs{gap:5px!important;padding-top:3px;border-bottom:0;flex-wrap:wrap}
+.sgwin.jvlog .log-bound .logtabs>.btn{padding-inline:11px;min-height:34px;font-weight:800}
+.sgwin.jvlog .log-bound .logtabs>.btn[aria-pressed=true]{box-shadow:0 2px 2px #66422260}
+.log-spread{position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(15px,4vw,48px);flex:1;min-height:0;min-width:0;background:transparent url("assets/ui/jv_ui_voyage_ledger.webp") center/100% 100% no-repeat;padding:clamp(32px,5.8vh,42px) clamp(32px,6vw,73px) clamp(25px,4.5vh,45px);box-sizing:border-box;filter:drop-shadow(0 5px 8px #160d0890)}
+.log-leaf{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;color:#382719}
+.log-leaf-head{flex:none;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #94694080;margin-bottom:7px;padding-bottom:5px}
+.log-leaf-head h3{margin:0;font-size:clamp(16px,2.1vw,22px);color:#754424;line-height:1.35;overflow-wrap:anywhere}
+.log-leaf-body{flex:1;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#ab895b #e7d0a360;padding:0 6px 4px 0;line-height:1.45;overflow-wrap:anywhere}
+.log-leaf-num{flex:none;text-align:center;color:#896642;font:800 12px/1.4 "Harbor Ledger Serif","Batang",serif;padding-top:3px}
+.sgwin.jvlog .log-bound .log-leaf .lcols,.sgwin.jvlog .log-bound .log-leaf .log-top{display:block;margin:0}
+.sgwin.jvlog .log-bound .log-leaf .lcol{background:none;border:0;border-radius:0;padding:0;margin:0 0 12px;min-height:0}
+.sgwin.jvlog .log-bound .log-leaf .lcat{margin:2px 0 6px;color:#6a4428;border-bottom:1px solid #9f794ba0;padding:3px 0;font-size:17px}
+.sgwin.jvlog .log-bound .log-leaf .lcat small{float:right;font-size:12px;color:#8a6139}
+.sgwin.jvlog .log-bound .log-leaf .lgrp{border:0;padding:0;margin:4px 0}
+.sgwin.jvlog .log-bound .log-leaf .lsub{font-size:14px;color:#815335;margin:8px 0 4px}
+.sgwin.jvlog .log-bound .log-leaf .sgrow:not(.qrb){border:0;border-bottom:1px solid #a8814e65;border-radius:0;background:none;box-shadow:none;padding:5px 1px 8px;margin:0 0 5px}
+.sgwin.jvlog .log-bound .log-leaf .sgrow>div:first-child{font-weight:700;display:block;color:#412d1b;line-height:1.5}
+.sgwin.jvlog .log-bound .log-leaf .sgrow>div:first-child>small{font-weight:500}
+.sgwin.jvlog .log-bound .log-leaf .sgrow .lgo{min-height:32px;margin:4px 0 1px;font-size:12px;padding:3px 10px}
+.sgwin.jvlog .log-bound .log-leaf .qrb{margin:4px 0;padding:5px 8px}
+.sgwin.jvlog .log-bound .log-leaf .qrb:after{position:static;display:block;text-align:right}
+.sgwin.jvlog .log-bound .log-leaf .log-next{display:block;background:#eecb8c50;border:0;border-left:3px solid #9a6a35;box-shadow:none;padding:6px 8px;margin:0 0 12px}
+.sgwin.jvlog .log-bound .log-leaf .log-next dl{display:block;margin:0 0 5px}
+.sgwin.jvlog .log-bound .log-leaf .log-next dl>div{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:6px;border-bottom:1px solid #ad865343;padding:4px 0}
+.sgwin.jvlog .log-bound .log-leaf .log-next dt{font-size:12px;font-weight:800}
+.sgwin.jvlog .log-bound .log-leaf .log-next dd{margin:0}
+.sgwin.jvlog .log-bound .log-leaf .log-next button{display:block;margin:3px 0 0 auto;min-height:34px}
+.sgwin.jvlog .log-bound .log-leaf .log-top>section{background:none;border:0;border-radius:0;padding:0;margin:0 0 12px;box-shadow:none}
+.sgwin.jvlog .log-bound .log-leaf .log-top>section>b{color:#6a4428;border-bottom:1px solid #9f794b99;display:block;font-size:17px;margin:0 0 4px;padding:3px 0}
+.sgwin.jvlog .log-bound .log-leaf .log-mini{border-top:0;border-bottom:1px dashed #a8885760;margin:0;padding:6px 0}
+.sgwin.jvlog .log-bound .log-leaf .log-mini button{min-height:32px}
+.sgwin.jvlog .log-bound .log-leaf .fd-guide{background:none;border:0;padding:0;margin:0;box-shadow:none}
+.sgwin.jvlog .log-bound .log-leaf .fd-guide p{border-bottom:1px solid #a8885750;padding:4px 0 7px;margin:0 0 5px}
+
+ .sgwin.jvlog .log-bound .log-leaf .sgrow>div.log-entry-heading:first-child{display:flex;align-items:center;gap:7px;margin-bottom:3px;min-width:0}
+.log-entry-heading>span:last-child{min-width:0}
+.log-entry-heading .log-entry-portrait{display:block;width:34px;height:40px;object-fit:cover;object-position:center 30%;flex:none;border:1px solid #a98754;border-radius:3px}
+.log-entry-heading .log-complete-icon{width:30px;height:30px}
+.log-complete-total{font-size:14px;color:#533a22;margin:0 0 6px}
+.log-complete-group{margin:0 0 12px;min-width:0}
+.log-complete-group h4{display:flex;align-items:center;gap:7px;margin:0 0 3px;padding:0 0 4px;border-bottom:1px solid #9f794b99;color:#694323;font:800 16px/1.35 "Harbor Ledger Serif","AppleMyungjo","Batang",serif}
+.log-complete-group h4 span:nth-child(2){flex:1;min-width:0}
+.log-complete-group h4 small{color:#846043;font-size:12px;font-family:system-ui,sans-serif;font-weight:600}
+.sgwin.jvlog .log-bound .logtabs .log-tabicon{width:18px;height:18px;margin-right:4px;vertical-align:middle}
+.log-complete-icon{display:inline-block;width:31px;height:31px;flex:none;background: url("assets/ui/jv_ui_logbook_categories.webp") 0 0/200% 200% no-repeat}
+.log-complete-icon[data-log-icon=trade]{background-position:100% 0}
+.log-complete-icon[data-log-icon=combat]{background-position:0 100%}
+.log-complete-icon[data-log-icon=explore]{background-position:100% 100%}
+.log-complete-icon:is([data-log-icon=story],[data-log-icon=other]){background:url("assets/ui/jv_ui_letter.webp") center/contain no-repeat}
+.log-complete-row{display:flex;align-items:center;gap:8px;border-bottom:1px dashed #ac875570;padding:6px 0;margin:0;min-width:0}
+.log-complete-row img{display:block;object-fit:cover;width:37px;height:44px;flex:none;object-position:center 30%;border:1px solid #a98754;border-radius:3px;background:#ead4b2}
+.log-complete-row>div{min-width:0}.log-complete-row small{display:block;color:#654e36;font-size:12px;line-height:1.3}
+.log-leaf-nav{display:none}
+@media(max-height:460px) and (orientation:landscape){
+ .sgwin.jvlog .wbox.log-bound{height:95dvh;max-height:95dvh;gap:3px}
+ .sgwin.jvlog .log-bound .logbar{padding:3px 9px}
+ .sgwin.jvlog .log-bound .loghead .logbook-id>b{font-size:16px}
+ .sgwin.jvlog .log-bound .logtabs>.btn,.sgwin.jvlog .log-bound .loghead>.btn{min-height:31px;font-size:12px;padding:2px 8px}
+ .log-spread{padding:22px 49px 16px;gap:27px}
+ .log-leaf-head{margin-bottom:4px;padding-bottom:2px}.log-leaf-head h3{font-size:16px}
+ .log-leaf-num{padding:0;font-size:10px}
+}
+@media(max-width:600px) and (orientation:portrait){
+ .sgwin.jvlog .wbox.log-bound{width:96vw;height:94dvh;max-height:94dvh;gap:4px}
+ .sgwin.jvlog .log-bound .logbar{padding:6px 7px 5px}
+ .sgwin.jvlog .log-bound .loghead .logbook-id>b{font-size:17px}
+ .sgwin.jvlog .log-bound .loghead .logbook-id small{font-size:10px}
+ .sgwin.jvlog .log-bound .logtabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px!important}
+ .sgwin.jvlog .log-bound .logtabs .log-tabicon{width:15px;height:15px;margin-right:3px}.sgwin.jvlog .log-bound .logtabs>.btn{font-size:12px;min-width:0;padding:3px;white-space:normal;line-height:1.2;min-height:33px}
+ .log-leaf-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-top:5px}
+ .log-leaf-nav>.btn{margin:0;min-height:40px;min-width:0;font-size:13px;padding:4px;white-space:normal;line-height:1.2}
+ .log-leaf-nav>.btn[aria-pressed=true]{color:#fff1cb;background:#314b53 url("assets/ui/jv_ui_tab_on.webp") center/100% 100% no-repeat}
+ .log-spread{display:flex;background-size:200% 100%;background-position:left center;padding:26px 19px 28px;gap:0}
+ .log-bound[data-page=right] .log-spread{background-position:right center}
+ .log-spread .log-leaf{flex:1}.log-bound[data-page=left] .log-leaf-right,.log-bound[data-page=right] .log-leaf-left{display:none}
+ .log-leaf-head h3{font-size:19px}
+}
+@media(prefers-reduced-motion:reduce){.sgwin.jvlog .log-bound .qrb{animation:none}}
+`;document.head.appendChild(bookStyle);
 window.JVLOG={items,targets,count,win,goAct,bestBuyPort};
 })();
 // 「세종의 야망」 언어 시스템 v0.1 (2026-12-18, 정리안 v0.1 + J 결정)
@@ -5577,7 +5719,7 @@ function gtick(){if(window.JVCINE?.isPlaying?.()){if(G)G.mode=null;hideG();calmT
  if(el&&G.scrolled!==el){G.scrolled=el;try{el.scrollIntoView({block:'nearest',inline:'nearest'});}catch(e){}}
  G.mode='show';G.el=el;G.noclick=cur.k==='N'&&!G.tabFix;
  hl(el,true);card(cur.who,tx,cur.k==='N'&&!G.tabFix?(cur.btn||'다음 ▶'):'',el);}
-function guard(e){if(window.JVCINE?.isPlaying?.()||!e.isTrusted||!G||!G.mode||!guiding())return;const tg=e.target;if(!(tg instanceof Element))return;if(tg.closest('#tutG,#jvSOS,#jvSOSw'))return;
+function guard(e){if(window.JVCINE?.isPlaying?.()||!e.isTrusted||!G||!G.mode||!guiding())return;const tg=e.target;if(!(tg instanceof Element))return;if(tg.closest('#tutG,#jvSOS,#jvSOSw,[data-fs]'))return;
  if(G.mode==='show'){if(G.el&&!G.noclick&&G.el.contains(tg))return;/* J 12-19 멈춤 점검: 반짝이는 곳이 다른 창에 가려져 있으면 막지 않음 */if(G.el){const r=G.el.getBoundingClientRect();const top=r.width?document.elementFromPoint(r.x+r.width/2,r.y+r.height/2):null;if(!G.el.isConnected||!r.width||!top||!G.el.contains(top)&&!top.closest('#tutG'))return;}}
  else if(G.mode==='wait'){if(tg.closest(ALLOW_WAIT)||G.cur?.marketRecovery&&domTab()==='market'&&tg.closest('#panelIn .pbody'))return;}
  e.stopPropagation();e.stopImmediatePropagation();if(e.cancelable)e.preventDefault();}

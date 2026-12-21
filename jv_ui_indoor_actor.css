@@ -1,0 +1,124 @@
+/* 실내는 가까운 손님/상인으로, 야외 창고와 수련장·항만은 기존 먼 인물로.
+   조합 원화의 오른쪽 통로 위에 실제 전신 상인 그림을 얹는다. */
+#panel.port .pmain[data-facility="guild"]:has(.jv-scenic-layout) .pbody {
+  background:#4e3828;box-shadow:inset 0 0 0 2px #b9945840;
+}
+#panel.port .pmain[data-facility="guild"] .jv-scenic-view {
+  --guild-actor:url("assets/ui/jv_market_seller_full_europe.webp");
+  background:#725337 url("assets/town/jv_bg_guild.webp") right bottom/cover no-repeat;
+  border:1px solid #c2a374;border-radius:7px;box-sizing:border-box;
+  height:clamp(150px,calc(min(100dvh,560px) - 160px),400px);min-height:0;
+  align-self:start;isolation:isolate;
+}
+#panel.port .pmain[data-facility="guild"]:is([data-tavern-region="joseon"],[data-tavern-region="ming"],[data-tavern-region="japan"],[data-tavern-region="ryukyu"],[data-tavern-region="south"]) .jv-scenic-view {
+  --guild-actor:url("assets/ui/jv_market_seller_full_east.webp");
+}
+#panel.port .pmain[data-facility="guild"]:is([data-tavern-region="india"],[data-tavern-region="arab"],[data-tavern-region="swahili"]) .jv-scenic-view {
+  --guild-actor:url("assets/ui/jv_market_seller_full_arab.webp");
+}
+#panel.port.on .pmain[data-facility="guild"] .jv-scenic-view::after {
+  content:"";position:absolute;left:67%;bottom:10%;height:53%;aspect-ratio:240/400;
+  transform:translateX(-50%) scaleX(-1);transform-origin:center bottom;
+  background:var(--guild-actor) 0 0/400% 100% no-repeat;
+  opacity:1;pointer-events:none;z-index:1;
+  filter:drop-shadow(-2px 3px 2px #2619106f);
+  animation:none;
+}
+@media(prefers-reduced-motion:no-preference) {
+  #panel.port.on .pmain[data-facility="guild"] .jv-scenic-view::after {
+    animation:jv-guild-greeting 9s steps(1,end) infinite;
+  }
+  @keyframes jv-guild-greeting {
+    0%,100% {background-position:0% 0}
+    22% {background-position:33.333333% 0}
+    38% {background-position:66.666667% 0}
+    65% {background-position:100% 0}
+    79% {background-position:0% 0}
+  }
+}
+/* 좁은 실내에서도 바닥이 잘리지 않도록 별도 배경 칸과 인물을 함께 고정한다. */
+@media (orientation:landscape) and (max-height:450px) {
+  #panel.port .pmain[data-facility="guild"] .jv-scenic-view {
+    height:clamp(135px,calc(100dvh - 155px),300px)
+  }
+  #panel.port.on .pmain[data-facility="guild"] .jv-scenic-view::after {left:69%;bottom:10%;height:53%}
+}
+@container(max-width:554px) {
+  #panel.port .pmain[data-facility="guild"] .jv-scenic-layout {
+    grid-template-rows:clamp(126px,19dvh,165px) auto;
+  }
+  #panel.port .pmain[data-facility="guild"] .jv-scenic-layout>.jv-scenic-view {
+    grid-row:1;min-height:0;width:100%;height:100%;background-position:right bottom;
+  }
+  #panel.port .pmain[data-facility="guild"] .jv-scenic-layout>.jv-scenic-content {grid-row:2}
+  #panel.port.on .pmain[data-facility="guild"] .jv-scenic-view::after {left:85%;bottom:6%;height:60%}
+}
+/* 주막: 방 가운데 바닥을 화면에 남기며, 기존 지역 원화를 별도로 표시한다.
+   걸음은 중앙의 짧은 통로만 지나가고 높은 전경 가구 뒤에 생기지 않는다. */
+#panel.port .pmain[data-facility="inn"]:has(.jv-scenic-layout) .pbody {
+  background:#4b3423;animation:none;box-shadow:inset 0 0 0 2px #b9945840;
+}
+#panel.port .pmain[data-facility="inn"] .jv-scenic-view {
+  --inn-room-actor:url("assets/ui/jv_living_merchant_europe.webp");
+  --inn-room-x:50%;--inn-room-height:44%;--inn-room-foot:9%;
+  background:#725337 var(--tavern) center bottom/cover no-repeat;
+  border:1px solid #c2a374;border-radius:7px;box-sizing:border-box;
+  min-height:0;align-self:start;height:clamp(150px,calc(min(100dvh,560px) - 160px),400px);
+}
+#panel.port .pmain[data-facility="inn"]:is([data-tavern-region="joseon"],[data-tavern-region="ming"],[data-tavern-region="japan"],[data-tavern-region="ryukyu"],[data-tavern-region="south"]) .jv-scenic-view {
+  --inn-room-actor:url("assets/ui/jv_living_merchant_east.webp");
+}
+#panel.port .pmain[data-facility="inn"]:is([data-tavern-region="india"],[data-tavern-region="arab"],[data-tavern-region="swahili"]) .jv-scenic-view {
+  --inn-room-actor:url("assets/ui/jv_living_merchant_arab.webp");--inn-room-height:38%;
+}
+#panel.port .pmain[data-facility="inn"][data-tavern-region="joseon"] .jv-scenic-view {--inn-room-height:40%}
+#panel.port .pmain[data-facility="inn"][data-tavern-region="japan"] .jv-scenic-view {background-position:60% bottom;--inn-room-height:44%;--inn-room-x:45%}
+#panel.port .pmain[data-facility="inn"]:is([data-tavern-region="south"],[data-tavern-region="ryukyu"]) .jv-scenic-view {--inn-room-height:35%;--inn-room-x:44%}
+#panel.port.on .pmain[data-facility="inn"] .jv-scenic-view::after {
+  content:"";position:absolute;left:var(--inn-room-x);bottom:var(--inn-room-foot);height:var(--inn-room-height);
+  aspect-ratio:160/256;transform:translateX(-50%);pointer-events:none;opacity:1;
+  background:var(--inn-room-actor) 33.333333% 0/400% 100% no-repeat;
+  filter:drop-shadow(2px 3px 2px #23190f70);animation:none;
+}
+@media(prefers-reduced-motion:no-preference) {
+  #panel.port.on .pmain[data-facility="inn"] .jv-scenic-view::after {
+    animation:jv-inn-room-stroll 13s linear infinite,jv-merchant-step 1s steps(4,end) infinite;
+    animation-delay:-2s,0s;
+  }
+  @keyframes jv-inn-room-stroll {
+    0% {left:calc(var(--inn-room-x) - 15%);opacity:0}
+    9% {opacity:1}
+    69% {opacity:1}
+    78%,100% {left:calc(var(--inn-room-x) + 15%);opacity:0}
+  }
+  /* 새 별도 배경의 일본식 주막은 먼바다가 오른쪽 창으로 옮겨진다. */
+  #panel.port.on .pmain[data-facility="inn"][data-tavern-region="japan"] .jv-scenic-view::before {
+    top:53%;left:75%;animation:jv-inn-room-boat 19s linear infinite;
+  }
+  @keyframes jv-inn-room-boat {
+    0% {left:71%;opacity:0}
+    9% {opacity:.83}
+    64% {opacity:.83}
+    76%,100% {left:91%;opacity:0}
+  }
+}
+@media (orientation:landscape) and (max-height:450px) {
+  #panel.port .pmain[data-facility="inn"] .jv-scenic-view {height:clamp(135px,calc(100dvh - 155px),300px)}
+}
+@container(max-width:554px) {
+  #panel.port .pmain[data-facility="inn"] .jv-scenic-layout {grid-template-rows:clamp(126px,19dvh,165px) auto}
+  #panel.port .pmain[data-facility="inn"] .jv-scenic-view {min-height:0;width:100%;height:100%;grid-row:1}
+  #panel.port .pmain[data-facility="inn"] .jv-scenic-content {grid-row:2}
+  #panel.port.on .pmain[data-facility="inn"] .jv-scenic-view::before {animation:none;content:none}
+}
+html.jv-scene-motion-hidden #panel.port.on .pmain:is([data-facility="guild"],[data-facility="inn"]) .jv-scenic-view::after {animation-play-state:paused}
+/* Keep the short portrait scenic strip tall enough to show both the person's
+   head and feet plus the shop floor, rather than cropping to the lower counter. */
+@container(max-width:554px) {
+  #panel.port .pmain:is([data-facility="guild"],[data-facility="inn"]) .jv-scenic-layout[data-scenic-kind] {
+    grid-template-rows:clamp(132px,19dvh,165px) auto!important;
+  }
+  #panel.port .pmain:is([data-facility="guild"],[data-facility="inn"]) .jv-scenic-layout[data-scenic-kind]>.jv-scenic-view {
+    height:100%!important;
+  }
+}

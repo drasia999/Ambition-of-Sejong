@@ -59,9 +59,43 @@ function showPeek(b){
 function cancelQuick(){if(quick){clearTimeout(quick.timer);quick=null;}}
 function close(){
  cancelQuick();if(!active)return;
- const {box,tile,scrollers}=active;active=null;box.remove();tile.setAttribute('aria-expanded','false');
+ const {box,tile,scrollers}=active;active=null;box.querySelector('.sg-content')?._artResize?.disconnect();box.remove();tile.setAttribute('aria-expanded','false');
  if(tile.isConnected){for(const [n,t,l] of scrollers){n.scrollTop=t;n.scrollLeft=l;}tile.focus({preventScroll:true});}
  clearPeek();
+}
+// Repeat the actual tile artwork at reading size. Do not copy the cell, its
+// quantity badge, price, or interactive button into the read-only visual.
+function renderDetail(b,c,paper){
+ c._artResize?.disconnect();
+ const fragment=cell(b).querySelector('[data-sg-info]').content.cloneNode(true);
+ const grid=b.closest('.sg-grid'), theme=grid.dataset.sgTheme;
+ const artwork=b.querySelector('.sg-icon')?.firstElementChild;
+ const ownArt=grid.hasAttribute('data-sg-ships')||['supply','token'].includes(theme)||
+  fragment.querySelector('.sg-ship-art,.qtc-card,.rc-profile,.cbio');
+ const showArt=!!(artwork&&!artwork.matches('.sg-empty')&&!ownArt);
+ paper.classList.toggle('sg-paper-illustrated',showArt);
+ c.classList.toggle('sg-has-art',showArt);
+ if(!showArt){c.replaceChildren(fragment);return;}
+ const visual=document.createElement('div');visual.className='sg-detail-visual';visual.setAttribute('aria-hidden','true');
+ const plate=document.createElement('div');plate.className='sg-detail-plate';
+ const copy=document.createElement('div');copy.className='sg-detail-copy';
+ const art=artwork.cloneNode(true);art.classList.add('sg-detail-art');
+ art.querySelectorAll('.mgrid-qty,.sg-price,.mgrid-meta,.qtc-shared').forEach(n=>n.remove());
+ // The sprite uses inline pixel or percentage background positioning;
+ // retain its original size and scale the whole rendered element as one.
+ const r=artwork.getBoundingClientRect(),w=artwork.offsetWidth||r.width||44,h=artwork.offsetHeight||r.height||44;
+ art.style.width=w+'px';art.style.height=h+'px';art.style.maxWidth='none';art.style.maxHeight='none';art.style.flex='none';
+ art.style.boxSizing='border-box';
+ if(art.tagName==='IMG'){art.alt='';art.style.objectFit='contain';}
+ // Equipment detail already repeats a small copy of its icon; replace that
+ // with the larger visual, preserving the adjacent title and properties.
+ fragment.querySelector('.dh>.iic')?.remove();
+ const first=fragment.firstElementChild;
+ if(first?.tagName===artwork.tagName&&first.getAttribute('style')===artwork.getAttribute('style')&&artwork.hasAttribute('style'))first.remove();
+ plate.append(art);visual.append(plate);copy.append(fragment);c.replaceChildren(visual,copy);
+ const resize=()=>{const factor=Math.min(plate.clientWidth/w,plate.clientHeight/h,4);if(factor>0)art.style.transform='translate(-50%,-50%) scale('+factor+')';};
+ if('ResizeObserver'in window){c._artResize=new ResizeObserver(resize);c._artResize.observe(plate);}
+ requestAnimationFrame(resize);resize();
 }
 function open(b){
  if(!b.isConnected||active?.tile===b&&active.box.isConnected)return;
@@ -71,13 +105,13 @@ function open(b){
  const head=document.createElement('header');head.className='sg-head';
  const back=document.createElement('button');back.type='button';back.className='sg-back';back.textContent='닫기';back.setAttribute('aria-label','상품 정보 닫기');
  const name=document.createElement('strong');name.id=title;name.textContent=b.dataset.sgName;
- const c=document.createElement('div');c.className='sg-content';c.append(cell(b).querySelector('[data-sg-info]').content.cloneNode(true));
+ const c=document.createElement('div');c.className='sg-content';renderDetail(b,c,paper);
  const tiles=[...b.closest('.sg-grid').querySelectorAll(tileSel)];
  let at=tiles.indexOf(b);
  function step(dir){
   const next=tiles[at+dir];if(!next?.isConnected)return;
   const pos=captureScroll(c);active.tile.setAttribute('aria-expanded','false');active.tile=next;next.setAttribute('aria-expanded','true');at+=dir;
-  name.textContent=next.dataset.sgName;c.replaceChildren(cell(next).querySelector('[data-sg-info]').content.cloneNode(true));restoreScroll(c,pos);update();
+  name.textContent=next.dataset.sgName;renderDetail(next,c,paper);restoreScroll(c,pos);update();
  }
  const prev=navButton(-1,step),next=navButton(1,step);
  function update(){prev.disabled=at<=0;next.disabled=at>=tiles.length-1;}
@@ -122,7 +156,7 @@ document.addEventListener('click',e=>{
 },true);
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape')cancelQuick();
- if(!active?.box.isConnected){active=null;return;}if(!active.box.contains(e.target))return;
+ if(!active?.box.isConnected){active?.box.querySelector('.sg-content')?._artResize?.disconnect();active=null;return;}if(!active.box.contains(e.target))return;
  if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();close();return;}
  if(e.key==='Tab'){const buttons=[...active.box.querySelectorAll('button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled),[tabindex="0"]')].filter(x=>x.getClientRects().length);if(!buttons.length)return;
   if((e.shiftKey&&e.target===buttons[0])||(!e.shiftKey&&e.target===buttons.at(-1))){e.preventDefault();buttons[e.shiftKey?buttons.length-1:0].focus();}

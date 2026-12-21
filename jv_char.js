@@ -12,7 +12,11 @@ const css=`#charw{background:#14202c url(${A0}maps/jv_map_world_oldview.webp) ce
 #charw::before{content:"";position:absolute;inset:0;background:#0b1520b0}
 .cwrap{position:relative;display:flex;gap:10px;width:min(1040px,100%);height:min(600px,100%);padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
 .cbust{position:relative;flex:0 0 auto;height:100%;aspect-ratio:600/906;max-width:34%;filter:drop-shadow(0 8px 20px #000a)}
-.cbust .img{position:absolute;left:8.6%;right:8.7%;top:9.1%;bottom:16.5%;width:82.7%;height:74.4%;object-fit:cover;object-position:center top;background:linear-gradient(#e9dcbb,#c9b78f)}
+.cbust > img.img{position:absolute;left:8.6%;right:8.7%;top:9.1%;bottom:16.5%;width:82.7%;height:74.4%;object-fit:contain;object-position:center;background:linear-gradient(#b8a181,#8e7354);box-sizing:border-box}
+.cbust > img.img:is([data-fc^="east:"],[src*="/jv_pt_n_obs_"]){padding:7%;background:radial-gradient(ellipse,#e4d8c1,#a99776)}
+.cmate img:is([data-fc^="east:"],[src*="/jv_pt_n_obs_"]),.cpick img:is([data-fc^="east:"],[src*="/jv_pt_n_obs_"]){padding:3px;box-sizing:border-box}
+.rcr img,.cqh img,.cqs img,.cjbox img,.ctc img,.ctop img,.ctpro img,.admp img,#stoneW .pool img,#stoneW .got img,#stoneW .big img{object-fit:contain!important;object-position:center!important;background:#e3d0ac;box-sizing:border-box}
+:is(.rcr,.cqh,.cqs,.cjbox,.ctc,.ctop,.ctpro,.admp,#stoneW) img:is([data-fc^="east:"],[src*="/jv_pt_n_obs_"]){padding:3px}
 .cbust .frm{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .cbust .plate{position:absolute;left:9%;right:9%;bottom:4.6%;height:11%;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;color:#fff7e2;text-shadow:0 1px 2px #000;overflow:hidden}
   .cbust .plate small+small{display:none}
@@ -52,11 +56,11 @@ const css=`#charw{background:#14202c url(${A0}maps/jv_map_world_oldview.webp) ce
 .csec{margin:8px 0 4px;font-weight:900;border-bottom:1.5px solid #b9a77f;padding-bottom:2px;display:flex;justify-content:space-between}
 .csec small{font-weight:400;color:#6a5a44}
 .cchips{display:flex;flex-wrap:wrap;gap:5px}.cchip{border:1.5px solid #2b2118;border-radius:5px;background:#f7efd9;padding:2px 8px;font-size:13px}
-.cmate{display:flex;gap:6px;align-items:flex-start;background:#f7efd9;border:1.5px solid #b9a77f;border-radius:6px;padding:4px;font-size:13px}.cmate img{width:42px;height:56px;object-fit:cover;border:1px solid #2b2118;border-radius:3px}.cmate small{display:block;font-size:11px;color:#5a4a36;line-height:1.25}
+.cmate{display:flex;gap:6px;align-items:flex-start;background:#f7efd9;border:1.5px solid #b9a77f;border-radius:6px;padding:4px;font-size:13px}.cmate img{width:42px;height:56px;object-fit:contain;object-position:center;background:#e6d4b2;border:1px solid #2b2118;border-radius:3px}.cmate small{display:block;font-size:11px;color:#5a4a36;line-height:1.25}
 .cgrid2{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}
 .cpicks{display:flex;gap:4px;overflow-x:auto;padding:0 2px 4px;margin-bottom:4px;border-bottom:1.5px solid #b9a77f}
 .cpick{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:1px;background:#f7efd9;border:2px solid #b9a77f;border-radius:6px;padding:2px 3px;cursor:pointer;font:700 11px/1.1 inherit;color:#2b2118;min-width:46px}
-.cpick img{width:36px;height:44px;object-fit:cover;object-position:top;border-radius:3px}.cpick.on{border-color:#9b2d20;background:#fff3d6;box-shadow:0 0 0 2px #9b2d2055}
+.cpick img{width:36px;height:44px;object-fit:contain;object-position:center;background:#e6d4b2;border-radius:3px}.cpick.on{border-color:#9b2d20;background:#fff3d6;box-shadow:0 0 0 2px #9b2d2055}
 .cmates{max-height:min(295px,45vh);overflow:auto;overscroll-behavior:contain;padding-right:4px}.cmate{cursor:pointer}.cmate.on{border-color:#9b2d20}
 .cpbar,.csort{display:flex;align-items:center;flex-wrap:wrap;gap:4px;padding:3px 4px}
 .cpbar{border-bottom:1px solid #b9a77f}.cpbar .btn{min-height:32px;margin:0;padding:3px 8px}.cpbar .cpwhy{width:100%;color:#7b2921;font-size:12px}
@@ -93,10 +97,10 @@ function hero(){const S=JV.S;const H=JV.HEROES.find(h=>h.id===S.hero)||JV.HEROES
  const party=(S.party||[]).filter(m=>window.JVCOMP&&JVCOMP.C[m.id]);if(who!=='hero'&&!party.some(m=>m.id===who))who='hero';
  const TR=window.JVTR;
  if(who==='hero'){const L=TR?TR.list('hero'):S.traits.map(t=>[t,0]);
-  return {isH:1,id:H.id,ko:H.ko,line1:`${H.sex} · ${H.age}세 · 주인공`,line2:H.who,bust:`${A0}talk/jv_tk_${H.id}_n.webp`,alt:`${A0}portraits/jv_pt_${H.id}.webp`,H,st:(D&&D.st)||[60,60,60,60,60],tr:L.map(x=>x[0]),fix:L.map(x=>x[1]),lr:L.map(x=>x[2]),sk:S.skill,lang:window.JVLANG?JVLANG.rawOf('hero'):(S.lang||HLANG[S.hero]||[]),skill:H.skill,role:'기함 선장',aff:null};}
+  return {isH:1,id:H.id,ko:H.ko,line1:`${H.sex} · ${H.age}세 · 주인공`,line2:H.who,bust:`${A0}portraits/jv_pt_${H.id}.webp`,alt:`${A0}portraits/jv_pt_${H.id}.webp`,H,st:(D&&D.st)||[60,60,60,60,60],tr:L.map(x=>x[0]),fix:L.map(x=>x[1]),lr:L.map(x=>x[2]),sk:S.skill,lang:window.JVLANG?JVLANG.rawOf('hero'):(S.lang||HLANG[S.hero]||[]),skill:H.skill,role:'기함 선장',aff:null};}
  const m=party.find(x=>x.id===who),c=JVCOMP.C[who];const L=TR?TR.list(who):[];
  if(!S.cskill)S.cskill={};if(!S.cskill[who])S.cskill[who]=TR?TR.compSkill(who):{};
- return {isH:0,id:who,ko:c.ko,line1:c.who.split(' · ')[0]+' · '+(window.JVPOST?JVPOST.roleOf(who):c.role),line2:c.who,bust:(window.JVRC&&JVRC.tkSrc&&JVRC.tkSrc(c))||`${A0}portraits/jv_pt_${who}.webp`,alt:`${A0}portraits/jv_pt_${who}.webp`,st:c.st,tr:L.map(x=>x[0]),fix:L.map(x=>x[1]),lr:L.map(x=>x[2]),sk:S.cskill[who],lang:window.JVLANG?JVLANG.rawOf(who):((TR&&TR.CT[who]||{}).lang||[]),skill:c.skill,role:c.role,aff:m.aff};}
+ return {isH:0,id:who,ko:c.ko,line1:c.who.split(' · ')[0]+' · '+(window.JVPOST?JVPOST.roleOf(who):c.role),line2:c.who,bust:window.JVRC?.srcOf?.(c,who)||`${A0}portraits/jv_pt_${c.pt||who}.webp`,alt:`${A0}portraits/jv_pt_${c.pt||"n_euro_captain"}.webp`,st:c.st,tr:L.map(x=>x[0]),fix:L.map(x=>x[1]),lr:L.map(x=>x[2]),sk:S.cskill[who],lang:window.JVLANG?JVLANG.rawOf(who):((TR&&TR.CT[who]||{}).lang||[]),skill:c.skill,role:c.role,aff:m.aff};}
 const ic=i=>`<span class="ci" style="background-position:${i/15*100}% 0"></span>`;
 function bar(lb,sub,v,cls,mark,ii,shown){return `<div class="crow"><div class="lb"><b>${ii>=0?ic(ii):''}${lb}</b>${sub?`<small>${sub}</small>`:''}</div><div class="cbar ${cls||''}"><i style="width:${Math.min(100,v)}%"></i>${mark?`<em style="left:${mark}%"></em>`:''}</div><div class="v">${shown!=null?shown:v}</div></div>`;}
 function tslot(tid,fixed,cls,lr){const T=window.JV_TRAITS||{};const x=T[tid];if(!x)return `<div class="tslot e">빈칸</div>`;const TR=window.JVTR;
@@ -153,12 +157,13 @@ function body(){const S=JV.S,c=hero(),T=window.JV_TRAITS||{},TR=window.JVTR;let 
   <div class="csec">기록</div><div class="cchips"><span class="cchip">항해 ${S.day}일</span><span class="cchip">가 본 바다 ${S.visited.length}/16</span><span class="cchip">들른 항구 ${S.seenPorts.length}</span><span class="cchip">1대1 ${d.win}승 ${d.lose}패</span><span class="cchip">필살기 마무리 ${d.spFinish}</span><span class="cchip">맞필살 상쇄 ${d.cancel}</span><span class="cchip">폭풍 ${S.storms||0}번</span><span class="cchip">거래 ${S.traded||0}번</span></div>`;
   else h+=`<div class="csec">직책 기록</div><div class="cchips"><span class="cchip">호감도 ${c.aff} · 발휘율 ${hrate(c.aff)}%</span></div><p style="font-size:13px">${c.line2}</p>`;
   h+=`<div class="csec">고유 능력</div><p style="font-size:14px">${c.skill}</p>`;
-  h+=`<div class="csec">함께하는 사람 <small>${(S.party||[]).length+1}명 · 누르면 그 사람 창으로</small></div><div class="tgrid cmates" tabindex="0" aria-label="함께하는 사람 목록">${mates().map(([id,nm,sub,src,metric])=>`<button class="cmate${id===who?' on':''}" data-cw="${id}"><img src="${src}" alt=""><div><b>${nm}</b><small>${sub}</small>${metric?`<small class="cmetric">${metric}</small>`:''}</div></button>`).join('')}</div>`;}
+  h+=`<div class="csec">함께하는 사람 <small>${(S.party||[]).length+1}명 · 누르면 그 사람 창으로</small></div><div class="tgrid cmates" tabindex="0" aria-label="함께하는 사람 목록">${mates().map(([id,nm,sub,src,metric])=>`<button class="cmate${id===who?' on':''}" data-cw="${id}"><img src="${src}" ${faceAttrs(id)} alt=""><div><b>${nm}</b><small>${sub}</small>${metric?`<small class="cmetric">${metric}</small>`:''}</div></button>`).join('')}</div>`;}
  return h;}
+function faceAttrs(id){const c=id==='hero'?null:window.JVCOMP?.C?.[id];return c?.fc?`data-fc="${c.fc[0]}:${c.fc[1]}"`:"";}
 function mates(){
  const S=JV.S,H=JV.HEROES.find(h=>h.id===S.hero)||JV.HEROES[0];
  const r=[['hero',H.ko,'주인공 · '+(window.JVPOST?JVPOST.roleOf('hero'):'기함 선장'),`${A0}portraits/jv_pt_${H.id}.webp`]];
- for(const m of (S.party||[])){const c=window.JVCOMP&&JVCOMP.C[m.id];if(c)r.push([m.id,c.ko,`${window.JVPOST?JVPOST.roleOf(m.id):c.role} · 호감 ${m.aff}`,`${A0}portraits/jv_pt_${m.id}.webp`]);}
+ for(const m of (S.party||[])){const c=window.JVCOMP&&JVCOMP.C[m.id];if(c)r.push([m.id,c.ko,`${window.JVPOST?JVPOST.roleOf(m.id):c.role} · 호감 ${m.aff}`,window.JVRC?.srcOf?.(c,m.id)||`${A0}portraits/jv_pt_${c.pt||m.id}.webp`]);}
  if(cSort==='default')return r;
  const label=CSORT.find(([k])=>k===cSort)?.[1]||'';
  const rows=r.map((row,index)=>{
@@ -181,8 +186,8 @@ function mates(){
 }
 function draw(){const c=hero();const S=JV.S;const nb=(S.tbook||[]).length;
  const roster=mates(),at=roster.findIndex(([id])=>id===who);
- const sel=roster.map(([id,nm,,src,metric])=>`<button class="cpick${id===who?' on':''}" data-cw="${id}" title="${nm}${metric?' · '+metric:''}" aria-label="${nm}${metric?', '+metric:''}"><img src="${src}" alt=""><span>${nm.split(' ')[0]}</span>${metric?`<small class="cmetric">${metric}</small>`:''}</button>`).join('');
- scr.innerHTML=`<div class="cwrap"><div class="cbust"><img class="img ${c.isH||!window.JVCOMP||!JVCOMP.grade?'':'g'+JVCOMP.grade(c.id)}" src="${c.bust}" onerror="this.onerror=null;this.src='${c.alt}'"><img class="frm" src="${A0}ui/jv_ui_char_frame.webp" alt=""><div class="plate"><b>${c.ko}</b><small>${c.line1}</small><small>${c.line2}</small></div></div>
+ const sel=roster.map(([id,nm,,src,metric])=>`<button class="cpick${id===who?' on':''}" data-cw="${id}" title="${nm}${metric?' · '+metric:''}" aria-label="${nm}${metric?', '+metric:''}"><img src="${src}" ${faceAttrs(id)} alt=""><span>${nm.split(' ')[0]}</span>${metric?`<small class="cmetric">${metric}</small>`:''}</button>`).join('');
+ scr.innerHTML=`<div class="cwrap"><div class="cbust"><img class="img ${c.isH||!window.JVCOMP||!JVCOMP.grade?'':'g'+JVCOMP.grade(c.id)}" src="${c.bust}" ${faceAttrs(c.isH?'hero':c.id)} onerror="this.onerror=null;this.src='${c.alt}'"><img class="frm" src="${A0}ui/jv_ui_char_frame.webp" alt=""><div class="plate"><b>${c.ko}</b><small>${c.line1}</small><small>${c.line2}</small></div></div>
  <section class="cmain">${sortBar()}<div class="cpicknav"><button class="sg-step" data-cstep="-1" aria-label="이전 인물"${at<=0?' disabled':''}>‹</button><div class="cpicks">${sel}</div><button class="sg-step" data-cstep="1" aria-label="다음 인물"${at>=roster.length-1?' disabled':''}>›</button></div><header class="chead"><button class="btn sm${tab==='stat'?' main':''}" data-ct="stat">능력·숙련</button><button class="btn sm${tab==='trait'?' main':''}" data-ct="trait">특성 ${c.tr.length}/15${nb?` <span class="tnew">📜${nb}</span>`:''}</button><button class="btn sm${tab==='rec'?' main':''}" data-ct="rec">직책·기록</button>${window.JVITEM?`<button class="btn sm${tab==='eq'?' main':''}" data-ct="eq">🎒 장비</button>`:''}<span class="sp"></span><button class="btn sm" data-ct="close">✕ 닫기</button></header>
  ${postBar()}<div class="cbody">${body()}</div></section></div>`;}
 function scrollY(){return scr.querySelector('.cbody')?.scrollTop||0;}

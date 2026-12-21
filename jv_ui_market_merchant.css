@@ -47,3 +47,163 @@
 .mgrid-split .mgrid-pane[data-mgrid-scene="hold"][data-mgrid-region="africa"]{--mgrid-scene:url('jv_ui_market_dock_hold_africa.webp')}
 .mgrid-split .mgrid-pane[data-mgrid-scene="stall"][data-mgrid-region="ocean"]{--mgrid-scene:url('jv_ui_market_stall_ocean.webp')}
 .mgrid-split .mgrid-pane[data-mgrid-scene="hold"][data-mgrid-region="ocean"]{--mgrid-scene:url('jv_ui_market_dock_hold_ocean.webp')}
+
+/* Painted continuous quay: on a wide screen the seller, merchandise, hero
+   and cargo are actors and shelves in one scene rather than adjacent cards. */
+.mgrid-stage{
+  --mgrid-stall:url('jv_ui_market_stall.webp');
+  --mgrid-hold:url('jv_ui_market_dock_hold.webp');
+  --mgrid-stage-art:url('jv_ui_market_stage_east.webp');
+}
+.mgrid-stage[data-mgrid-region="arab"]{--mgrid-stage-art:url('jv_ui_market_stage_arab.webp');--mgrid-stall:url('jv_ui_market_stall_arab.webp');--mgrid-hold:url('jv_ui_market_dock_hold_arab.webp')}
+.mgrid-stage[data-mgrid-region="europe"]{--mgrid-stage-art:url('jv_ui_market_stage_europe.webp');--mgrid-stall:url('jv_ui_market_stall_europe.webp');--mgrid-hold:url('jv_ui_market_dock_hold_europe.webp')}
+.mgrid-stage[data-mgrid-region="america"]{--mgrid-stage-art:url('jv_ui_market_stage_america.webp');--mgrid-stall:url('jv_ui_market_stall_america.webp');--mgrid-hold:url('jv_ui_market_dock_hold_america.webp')}
+.mgrid-stage[data-mgrid-region="africa"]{--mgrid-stage-art:url('jv_ui_market_stage_africa.webp');--mgrid-stall:url('jv_ui_market_stall_africa.webp');--mgrid-hold:url('jv_ui_market_dock_hold_africa.webp')}
+.mgrid-stage[data-mgrid-region="ocean"]{--mgrid-stage-art:url('jv_ui_market_stage_ocean.webp');--mgrid-stall:url('jv_ui_market_stall_ocean.webp');--mgrid-hold:url('jv_ui_market_dock_hold_ocean.webp')}
+@media(min-width:680px){
+  .pbody .mgrid-stage{
+    position:relative;box-sizing:border-box;display:grid;gap:0;
+    grid-template-columns:46% 16% 38%;
+    min-height:clamp(260px,48dvh,420px);
+    height:clamp(260px,46vw,420px);
+    border:2px solid #785437;border-radius:8px;
+    box-shadow:inset 0 0 0 1px #f4d8a875,0 3px 8px #271b1930;
+    background-color:#47362e;
+    background-image:var(--mgrid-stage-art),var(--mgrid-stall),var(--mgrid-hold);
+    background-position:center,left center,right center;
+    background-size:100% 100%,50% 100%,50% 100%;
+    background-repeat:no-repeat;
+    padding:0;margin:2px 0 8px;
+  }
+  #panel.port.on .pbody .mgrid-stage > .mgrid-pane[data-mgrid-scene]{
+    position:static;display:flex;flex-flow:column nowrap;
+    gap:3px;box-sizing:border-box;min-height:0;min-width:0;
+    width:100%;height:100%;background:none!important;animation:none!important;
+    border:0;box-shadow:none;border-radius:0;margin:0;
+  }
+  #panel.port.on .pbody .mgrid-stage > .mgrid-pane[data-mgrid-scene="stall"]{grid-column:1;padding:0}
+  #panel.port.on .pbody .mgrid-stage > .mgrid-pane[data-mgrid-scene="hold"]{grid-column:3;padding:0}
+  .mgrid-stage{
+    --stall-x:17.5%;--stall-w:17.5%;--stall-top:31%;--stall-bottom:84%;
+    --hold-x:67%;--hold-w:27%;--hold-top:36.5%;--hold-bottom:76%;
+  }
+  .mgrid-stage[data-mgrid-region="europe"]{
+    --stall-x:15.5%;--stall-w:17.5%;--stall-top:32%;--stall-bottom:80%;
+    --hold-x:67%;--hold-w:28%;--hold-top:37%;--hold-bottom:76%;
+  }
+  .mgrid-stage .mgrid-pane .mgrid-front{display:block;flex:none;min-width:0}
+  .mgrid-stage .mgrid-pane .mgrid-front-controls{position:absolute;top:10.5%}
+  .mgrid-stage .mgrid-pane[data-mgrid-scene="stall"] .mgrid-front-controls{left:var(--stall-x);width:var(--stall-w)}
+  .mgrid-stage .mgrid-pane[data-mgrid-scene="hold"] .mgrid-front-controls{left:var(--hold-x);width:var(--hold-w);top:13%}
+  .mgrid-stage .mgrid-head{display:flex;gap:2px 4px}
+  .mgrid-stage .mgrid-pane .mgrid-front-controls .mgrid-head h3{font-size:clamp(12px,1.7vw,17px);white-space:nowrap}
+  .mgrid-stage .mgrid-pane .mgrid-front-controls .mgrid-sidebtn{min-height:32px}
+  .mgrid-stage .mgrid-actorstage{
+    position:absolute;min-width:0;min-height:0;z-index:0;padding:0;
+    overflow:visible;isolation:auto;
+  }
+  .mgrid-stage .mgrid-actorstage-seller{left:1%;bottom:23%;width:16%;height:45%}
+  .mgrid-stage .mgrid-actorstage-hero{left:37%;bottom:10%;width:21%;height:60%}
+  .mgrid-stage .mgrid-actor-seller{
+    max-width:100%;width:auto;height:100%;max-height:100%;
+    filter:drop-shadow(1px 4px 3px #170b0680);
+  }
+  .mgrid-stage .mgrid-actor-hero{height:100%;width:auto;max-width:100%;max-height:100%;filter:drop-shadow(3px 3px 4px #170b0677)}
+  .mgrid-stage .mgrid-pane > .sg-shelf,.mgrid-stage .mgrid-pane > .mgrid-empty{
+    position:absolute;min-height:0;flex:none;
+    overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;
+    scrollbar-width:thin;scrollbar-color:#b69056 #3b302766;
+    padding:3px 3px 4px;box-sizing:border-box;margin:0;
+  }
+  .mgrid-stage .mgrid-pane[data-mgrid-scene="stall"] > :is(.sg-shelf,.mgrid-empty){
+    left:var(--stall-x);width:var(--stall-w);top:var(--stall-top);max-height:calc(var(--stall-bottom) - var(--stall-top));
+  }
+  .mgrid-stage .mgrid-pane[data-mgrid-scene="hold"] > :is(.sg-shelf,.mgrid-empty){
+    left:var(--hold-x);width:var(--hold-w);top:var(--hold-top);max-height:calc(var(--hold-bottom) - var(--hold-top));
+  }
+  .mgrid-stage .mgrid-pane[data-mgrid-scene] .sg-grid{
+    margin:0;gap:5px;align-content:start;grid-template-columns:repeat(3,minmax(0,1fr));
+  }
+  .mgrid-stage .mgrid-pane[data-mgrid-scene="stall"] .sg-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mgrid-stage .mgrid-pane[data-mgrid-scene] .sg-slot{min-height:44px;width:44px;height:44px;margin-inline:auto;border-width:5px;border-image-width:5px}
+  .mgrid-stage .mgrid-pane[data-mgrid-scene] .sg-cell{background:#21180dd9;padding:2px 2px 2px}
+  .mgrid-stage .mgrid-pane[data-mgrid-scene] .sg-price{font-size:11px;margin-top:1px}
+  .mgrid-stage .mgrid-pane[data-mgrid-scene] .mgrid-quickhint{position:absolute;left:var(--hold-x);width:var(--hold-w);top:calc(var(--hold-bottom) + 1.5%);font-size:10px;margin:0;padding:3px 4px;box-sizing:border-box}
+}
+@media(min-width:680px) and (max-height:460px){
+  .pbody .mgrid-stage{height:max(220px,calc(100dvh - 144px));min-height:220px}
+  .mgrid-stage .mgrid-pane .mgrid-front-controls{top:1.5%}
+  .mgrid-stage .mgrid-pane[data-mgrid-scene="hold"] .mgrid-front-controls{top:6%}
+}
+@media(min-width:680px) and (pointer:coarse){
+  .mgrid-stage .mgrid-pane .mgrid-front-controls .mgrid-sidebtn{min-height:44px}
+}
+
+@media(min-width:680px) and (max-width:900px){
+  .mgrid-stage .mgrid-meta .mgrid-pct{font-size:10px;white-space:nowrap;overflow-wrap:normal}
+  .mgrid-stage .mgrid-pane[data-mgrid-scene] .sg-cell:has([data-sg-profit="3"]) .mgrid-pct{padding-inline:1px}
+}
+@media(max-width:679px){
+  .mgrid-stage{height:clamp(300px,58dvh,490px)}
+  .pbody .mgrid-stage .mgrid-pane[data-mgrid-scene]{height:100%;min-height:0;background-size:cover}
+  .mgrid-stage .mgrid-pane > .sg-shelf{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;padding:2px;box-sizing:border-box}
+  .mgrid-stage .mgrid-pane > .mgrid-front{flex:none}
+  .mgrid-stage .mgrid-pane > .mgrid-quickhint{flex:none}
+}
+
+/* Full-height painted sellers are used only on the spacious promenade.
+   All four poses share their feet anchor; the original portraits remain on phones. */
+@media(min-width:680px){
+  .mgrid-stage .mgrid-actorstage-seller{left:1%;bottom:12%;width:15.5%;height:54%}
+  .mgrid-stage .mgrid-actor-seller{aspect-ratio:3/5;background-size:400% 100%}
+  .mgrid-stage .mgrid-actor-seller[data-market-actor="east"]{background-image:url('assets/ui/jv_market_seller_full_east.webp')}
+  .mgrid-stage .mgrid-actor-seller[data-market-actor="arab"]{background-image:url('assets/ui/jv_market_seller_full_arab.webp')}
+  .mgrid-stage .mgrid-actor-seller[data-market-actor="europe"]{background-image:url('assets/ui/jv_market_seller_full_europe.webp')}
+  .mgrid-stage .mgrid-actor-seller[data-market-actor="america"]{background-image:url('assets/ui/jv_market_seller_full_america.webp')}
+  .mgrid-stage .mgrid-actor-seller[data-market-actor="africa"]{background-image:url('assets/ui/jv_market_seller_full_africa.webp')}
+  .mgrid-stage .mgrid-actor-seller[data-market-actor="ocean"]{background-image:url('assets/ui/jv_market_seller_full_ocean.webp')}
+  .mgrid-stage[data-mgrid-region="arab"]{--stall-x:17.2%;--stall-w:16%;--stall-top:31%;--stall-bottom:83%;--hold-x:66.8%;--hold-w:29%;--hold-top:36%;--hold-bottom:74%}
+  .mgrid-stage[data-mgrid-region="america"]{--stall-x:14.7%;--stall-w:17.4%;--stall-top:32%;--stall-bottom:83%;--hold-x:65.7%;--hold-w:28.8%;--hold-top:39%;--hold-bottom:75%}
+  .mgrid-stage[data-mgrid-region="africa"]{--stall-x:15.1%;--stall-w:16.8%;--stall-top:33%;--stall-bottom:82%;--hold-x:68.2%;--hold-w:26.5%;--hold-top:38%;--hold-bottom:75%}
+  .mgrid-stage[data-mgrid-region="ocean"]{--stall-x:15.4%;--stall-w:17.5%;--stall-top:32%;--stall-bottom:84%;--hold-x:67.2%;--hold-w:27.8%;--hold-top:37%;--hold-bottom:76%}
+  .mgrid-stage:is([data-mgrid-region="europe"],[data-mgrid-region="africa"],[data-mgrid-region="america"],[data-mgrid-region="ocean"]) .mgrid-actorstage-seller{left:.7%;width:13.7%}
+}
+@media(min-width:680px) and (prefers-reduced-motion:no-preference){
+  .mgrid-stage{--mgrid-walker:url('assets/ui/jv_living_merchant_europe.webp')}
+  .mgrid-stage:is([data-mgrid-region="east"],[data-mgrid-region="ocean"]){--mgrid-walker:url('assets/ui/jv_living_merchant_east.webp')}
+  .mgrid-stage:is([data-mgrid-region="arab"],[data-mgrid-region="africa"]){--mgrid-walker:url('assets/ui/jv_living_merchant_arab.webp')}
+  .mgrid-stage::before{
+    content:"";position:absolute;left:36%;bottom:38%;height:15%;aspect-ratio:160/256;
+    pointer-events:none;z-index:0;
+    background:var(--mgrid-walker) 0 100%/400% 100% no-repeat;
+    filter:drop-shadow(1px 1px 1px #321a104c);
+    animation:mgrid-promenade 15s linear infinite,mgrid-pass-steps 1s step-end infinite;
+  }
+  @keyframes mgrid-promenade{
+    0%,100%{left:36%;opacity:0}
+    9%{opacity:.95}
+    50%{left:43%;bottom:43%;opacity:.95}
+    64%,99%{left:47%;bottom:45%;opacity:0}
+  }
+  @keyframes mgrid-pass-steps{
+    0%{background-position:0 100%}25%{background-position:33.333% 100%}
+    50%{background-position:66.666% 100%}75%{background-position:100% 100%}
+  }
+  #panel:not(.on) .mgrid-stage::before,html[data-mgrid-hidden] .mgrid-stage::before,html.jv-scene-motion-hidden .mgrid-stage::before{animation-play-state:paused}
+}
+
+/* Set the sellers' feet on the actual painted ground, away from foreground
+   baskets and foliage, and keep a full second row inside the cutaway on PCs. */
+@media(min-width:680px){
+  .mgrid-stage[data-mgrid-region="east"] .mgrid-actorstage-seller{left:4%;width:14%;bottom:12%}
+  .mgrid-stage[data-mgrid-region="america"] .mgrid-actorstage-seller{left:5.4%;width:13%;bottom:6%}
+  .mgrid-stage[data-mgrid-region="africa"] .mgrid-actorstage-seller{left:4.7%;width:13%;bottom:8%}
+  .mgrid-stage[data-mgrid-region="ocean"] .mgrid-actorstage-seller{left:3%;width:13.7%;bottom:10%}
+  .mgrid-stage[data-mgrid-region="america"]{--hold-top:38%;--hold-bottom:76%}
+  .mgrid-stage[data-mgrid-region="africa"]{--hold-top:37%;--hold-bottom:76%}
+  .mgrid-stage .mgrid-pane[data-mgrid-scene] .sg-grid{gap:3px}
+  .mgrid-stage .mgrid-pane[data-mgrid-scene] .sg-cell{padding:1px 1px 2px}
+  .mgrid-stage .mgrid-pane[data-mgrid-scene] .sg-price{line-height:1.05;margin-top:1px;font-size:10px}
+  .mgrid-stage .mgrid-meta{margin-top:1px;gap:0}
+  .mgrid-stage .mgrid-meta .mgrid-pct{line-height:1.05;font-size:10px}
+}

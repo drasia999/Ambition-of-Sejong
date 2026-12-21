@@ -168,3 +168,147 @@
   #panel.port .jv-scenic-layout[data-scenic-kind="base"]:has(.pnext)>.jv-scenic-content,
   #panel.port .pmain:is([data-facility="guild"],[data-facility="inn"],[data-facility="train"]) .jv-scenic-layout[data-scenic-kind="base"]>.jv-scenic-content {grid-row:2}
 }
+
+/* 투자: 정보 카드와 생활 풍경을 별개의 공간으로 둔다.
+   실제 조선소/창고 원화는 오른쪽 장면에만 표시하므로 정보가 긴
+   화면에서도 빈 목재판처럼 보이지 않는다. */
+#panel.port .pmain:is([data-facility="main"],[data-facility="yard"]):has(.jv-scenic-layout[data-scenic-kind="investment"]) .pbody {
+  background:#4e3828;
+  box-shadow:inset 0 0 0 2px #b9945840;
+}
+#panel.port .pmain[data-facility="yard"] .jv-scenic-layout[data-scenic-kind="investment"] {
+  --jv-invest-scene:url("assets/ui/jv_ui_invest_shipyard_workshop.webp");
+  --jv-invest-limit:48%;
+}
+#panel.port .pmain[data-facility="main"] .jv-scenic-layout[data-scenic-kind="investment"] {
+  --jv-invest-scene:url("assets/ui/jv_ui_invest_industry_workshop.webp");
+  --jv-invest-limit:100%;
+}
+#panel.port .pmain:is([data-facility="main"],[data-facility="yard"]) .jv-scenic-layout[data-scenic-kind="investment"]>.jv-scenic-view {
+  min-width:0; min-height:150px;
+  background:var(--jv-invest-scene) 72% bottom/cover no-repeat #7d7056;
+  border:1px solid #c2a374;
+  border-radius:6px;
+  box-shadow:inset 0 0 0 2px #25170960;
+  align-self:start;
+  box-sizing:border-box;
+}
+#panel.port .pmain[data-facility="yard"] .jv-scenic-layout[data-scenic-kind="investment"]>.jv-scenic-view {background-position:right bottom}
+@container(min-width:555px) {
+  #panel.port .pmain:is([data-facility="main"],[data-facility="yard"]) .jv-scenic-layout[data-scenic-kind="investment"]>.jv-scenic-view {
+    position:sticky;top:0;
+    height:max(150px,calc(min(100dvh,560px) - 148px))
+  }
+}
+@media (orientation:landscape) and (max-height:450px) {
+  @container(min-width:555px) {
+    #panel.port .pmain:is([data-facility="main"],[data-facility="yard"]) .jv-scenic-layout[data-scenic-kind="investment"]>.jv-scenic-view {
+      height:clamp(130px,calc(100dvh - 145px),320px);min-height:130px
+    }
+  }
+}
+@container(max-width:554px) {
+  #panel.port .pmain:is([data-facility="main"],[data-facility="yard"]) .jv-scenic-layout[data-scenic-kind="investment"] {
+    grid-template-rows:clamp(112px,18dvh,155px) auto;
+  }
+  #panel.port .pmain:is([data-facility="main"],[data-facility="yard"]) .jv-scenic-layout[data-scenic-kind="investment"]>.jv-scenic-view {
+    grid-row:1;min-height:0;width:100%;height:100%;background-position:center 67%;
+  }
+  #panel.port .pmain[data-facility="yard"] .jv-scenic-layout[data-scenic-kind="investment"]>.jv-scenic-view {background-size:160% auto;background-position:right 63%}
+  #panel.port .pmain:is([data-facility="main"],[data-facility="yard"]) .jv-scenic-layout[data-scenic-kind="investment"]>.jv-scenic-content {
+    grid-row:2;
+  }
+}
+@media(prefers-reduced-motion:no-preference) {
+  #panel.port.on .pmain:is([data-facility="main"],[data-facility="yard"]) .jv-scenic-layout[data-scenic-kind="investment"] {
+    --jv-invest-walker:url("assets/ui/jv_living_merchant_europe.webp");
+  }
+  #panel.port.on .pmain:is([data-facility="main"],[data-facility="yard"]):is([data-tavern-region="joseon"],[data-tavern-region="ming"],[data-tavern-region="japan"],[data-tavern-region="ryukyu"],[data-tavern-region="south"]) .jv-scenic-layout[data-scenic-kind="investment"] {
+    --jv-invest-walker:url("assets/ui/jv_living_merchant_east.webp");
+  }
+  #panel.port.on .pmain:is([data-facility="main"],[data-facility="yard"]):is([data-tavern-region="india"],[data-tavern-region="arab"],[data-tavern-region="swahili"]) .jv-scenic-layout[data-scenic-kind="investment"] {
+    --jv-invest-walker:url("assets/ui/jv_living_merchant_arab.webp");
+  }
+  #panel.port.on .pmain:is([data-facility="main"],[data-facility="yard"]) .jv-scenic-layout[data-scenic-kind="investment"]>.jv-scenic-view::after {
+    content:"";position:absolute;bottom:3%;left:-20%;
+    height:clamp(27px,24%,94px);aspect-ratio:160/256;
+    pointer-events:none;background-image:var(--jv-invest-walker);
+    background-size:400% 100%;background-position:0 0;
+    background-repeat:no-repeat;
+    filter:drop-shadow(2px 2px 2px #48311c4a);
+    animation:jv-invest-walk 14s linear infinite, jv-merchant-step 1.05s steps(4,end) infinite;
+    animation-delay:-3s,0s;
+  }
+  @keyframes jv-invest-walk {
+    0% {left:-18%;opacity:0}
+    8% {opacity:.96}
+    54% {opacity:.96}
+    65%,100% {left:var(--jv-invest-limit);opacity:0}
+  }
+}
+@container(max-width:554px) {
+  #panel.port.on .pmain:is([data-facility="main"],[data-facility="yard"]) .jv-scenic-layout[data-scenic-kind="investment"]>.jv-scenic-view::after {
+    content:none;animation:none;
+  }
+}
+
+/* 주막의 실제 지역 풍경 위, 사람은 앞마루 안에서만 지나간다.
+   보노쓰에서 보이는 일본식 주막에는 멀리 수면을 오가는 작은 배도 둔다.
+   회랑이나 식탁을 가리는 장식은 만들지 않는다. */
+@media(prefers-reduced-motion:no-preference) {
+  #panel.port.on .pmain[data-facility="inn"] .jv-scenic-layout[data-scenic-kind="base"] {
+    --jv-inn-walker:url("assets/ui/jv_living_merchant_europe.webp");
+    --jv-inn-foot:5%;
+    --jv-inn-limit:48%;
+  }
+  #panel.port.on .pmain[data-facility="inn"]:is([data-tavern-region="joseon"],[data-tavern-region="ming"],[data-tavern-region="japan"],[data-tavern-region="ryukyu"],[data-tavern-region="south"]) .jv-scenic-layout[data-scenic-kind="base"] {
+    --jv-inn-walker:url("assets/ui/jv_living_merchant_east.webp");
+  }
+  #panel.port.on .pmain[data-facility="inn"]:is([data-tavern-region="india"],[data-tavern-region="arab"],[data-tavern-region="swahili"]) .jv-scenic-layout[data-scenic-kind="base"] {
+    --jv-inn-walker:url("assets/ui/jv_living_merchant_arab.webp");
+  }
+  #panel.port.on .pmain[data-facility="inn"][data-tavern-region="japan"] .jv-scenic-layout[data-scenic-kind="base"] {
+    --jv-inn-foot:5%;
+    --jv-inn-limit:44%;
+  }
+  @container(min-width:555px) {
+    #panel.port.on .pmain[data-facility="inn"] .jv-scenic-view::after {
+      content:"";position:absolute;bottom:var(--jv-inn-foot);left:-12%;
+      height:clamp(38px,29%,105px);aspect-ratio:160/256;
+      pointer-events:none;background:var(--jv-inn-walker) 0 0/400% 100% no-repeat;
+      filter:drop-shadow(1px 2px 2px #23190f60);
+      animation:jv-inn-walk 13s linear infinite,jv-merchant-step 1.1s steps(4,end) infinite;
+      animation-delay:-3s,0s;
+    }
+    #panel.port.on .pmain[data-facility="inn"][data-tavern-region="japan"] .jv-scenic-view::before {
+      content:"";position:absolute;inset:auto;top:49.5%;left:49%;
+      width:clamp(14px,7%,24px);aspect-ratio:451/300;
+      pointer-events:none;background:url("assets/ships/jv_ship_hyeopseon_side.webp") center/contain no-repeat;
+      opacity:0;filter:sepia(.18) saturate(.7);
+      animation:jv-inn-distant-boat 19s linear infinite;
+      animation-delay:-4s;
+    }
+  }
+  @keyframes jv-inn-walk {
+    0% {left:-12%;opacity:0}
+    10% {opacity:.92}
+    60% {opacity:.92}
+    73%,100% {left:var(--jv-inn-limit);opacity:0}
+  }
+  @keyframes jv-inn-distant-boat {
+    0% {left:49%;opacity:0;transform:translateY(0)}
+    9% {opacity:.83}
+    64% {opacity:.83}
+    76%,100% {left:81%;opacity:0;transform:translateY(2px)}
+  }
+  @media (orientation:landscape) and (max-height:450px) {
+    #panel.port.on .pmain[data-facility="inn"][data-tavern-region="japan"] .jv-scenic-layout[data-scenic-kind="base"] {
+      --jv-inn-foot:8%;
+    }
+    @container(min-width:555px) {
+      #panel.port.on .pmain[data-facility="inn"][data-tavern-region="japan"] .jv-scenic-view::before {
+        top:51%;
+      }
+    }
+  }
+}

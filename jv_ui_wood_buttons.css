@@ -1,0 +1,68 @@
+/* Shared painted shipboard controls. Deliberately change paint and lettering
+   only, never dimensions, spacing, ordering, hit-testing, or game logic.
+   Custom illustrated controls and color-coded combat/steering commands retain
+   their dedicated artwork and state colors. */
+:root{
+  --jv-wood-frame:url("assets/ui/jv_ui_sea_button_frame.webp");
+  --jv-wood-surface:url("assets/ui/jv_ui_wood_button_surface.webp");
+  --jv-wood-font:"Harbor Ledger Serif","Noto Serif KR","Nanum Myeongjo","AppleMyungjo","Batang","Malgun Gothic",sans-serif;
+}
+/* Equal specificity to legacy .btn: more specific component rules still
+   override these base decorations, including dialogs created by scripts. */
+.btn:where(:not(.sg-slot,.sg-nav,.ptab,.edge,.ix,.xpb,.ga,.gc,.gb,.gs,.sea-pause,.sea-tools-close,.held,.hot,#bSail,[style*="background"])),
+#panel.port .port-more>summary{
+  font-family:var(--jv-wood-font);
+  font-weight:800;
+  letter-spacing:-.02em;
+  border-color:transparent;
+  border-image:var(--jv-wood-frame) 16% / 5px stretch;
+}
+/* Only neutral, text-based commands gain the pale ship timber artwork.
+   Explicit action colors are left as before. The border does not paint over
+   those colors. Existing icon atlases, tabs and dedicated buttons keep their
+   own image. */
+.btn:where(:not(.main,.on,.dis,.sp,.sg-slot,.sg-nav,.ptab,.edge,.ix,.xpb,.ga,.gc,.gb,.gs,.sea-pause,.sea-tools-close,.held,.hot,.port-stock,[aria-pressed="true"],[aria-selected="true"],[aria-current="page"],[style*="background"],:disabled):not(#navw *,#duel *,#hudB *,#hudTL *,#mobileSeaDialog *,#helmControl *, .sg-content *, .sg-grid *, .jvcine *, .jvh-tabs *)),
+#panel.port .port-more>summary{
+  background-image:linear-gradient(#fff3d942,#fff3d942),var(--jv-wood-surface);
+  background-position:center;
+  background-size:100% 100%;
+  background-repeat:no-repeat;
+  background-blend-mode:normal,multiply;
+}
+.btn:where(:not(.main,.on,.dis,.sp,.sg-slot,.sg-nav,.ptab,.edge,.ix,.xpb,.ga,.gc,.gb,.gs,.sea-pause,.sea-tools-close,.held,.hot,.port-stock,[aria-pressed="true"],[aria-selected="true"],[aria-current="page"],[style*="background"],:disabled):not(#navw *,#duel *,#hudB *,#hudTL *,#mobileSeaDialog *,#helmControl *, .sg-content *, .sg-grid *, .jvcine *, .jvh-tabs *)):is(:hover,:active){
+  background-image:linear-gradient(#fff3d966,#fff3d966),var(--jv-wood-surface);
+  background-position:center;
+  background-size:100% 100%;
+  background-repeat:no-repeat;
+  background-blend-mode:normal,multiply;
+}
+.btn:where(:not(.sg-slot,.sg-nav,.ptab,.edge,.ix,.xpb,.ga,.gc,.gb,.gs,.sea-pause,.sea-tools-close,.held,.hot,#bSail,[style*="background"])):focus-visible{
+  outline:2px solid #315f8a;
+  outline-offset:1px;
+}
+/* Main actions keep the familiar navy fill, gently textured like a painted
+   wooden ship cabin. The active gold and red/green command states are not
+   overridden. More-specific component artwork remains authoritative. */
+.btn.main:where(:not(.sp,.on,.dis,#bSail,[aria-pressed="true"],[style*="background"],:disabled):not(#navw *,#duel *,#hudB *,#hudTL *,#mobileSeaDialog *,#helmControl *, .sg-content *, .sg-grid *, .jvcine *, .jvh-tabs *)){
+  background-image:var(--jv-wood-surface);
+  background-size:100% 100%;
+  background-position:center;
+  background-repeat:no-repeat;
+  background-blend-mode:multiply;
+}
+/* Existing detailed shop buttons and departure already have a complete
+   painted frame; avoid stacking a second nine-slice over them. */
+#panel.port .pbody .sg-content .btn,
+#panel.port :is(.pfoot,.pmb) #bSail{
+  border-image:none;
+}
+
+/* The port facility rail already carries distinct painted icons. Use the
+   timber picture behind ordinary inactive icons while preserving the selected
+   navy plaque and the special token-shop decoration. */
+#panel.port .prail .ptab:not(.on,.qt-tab){
+  background-image:linear-gradient(#fff3d942,#fff3d942),var(--jv-wood-surface);
+  background-position:center;
+  background-size:100% 100%;
+  background-repeat:no-repeat;
+}

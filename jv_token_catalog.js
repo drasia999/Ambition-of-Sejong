@@ -37,9 +37,8 @@ function fallback(c,id){
 }
 function portrait(c,id){
  const primary=window.JVRC?.srcOf?.(c,id)||imgPath('portraits','jv_pt_',valid(c.pt)?c.pt:id);
- const talk=c.tk?window.JVRC?.tkSrc?.(c):null;
- const set=c.fc||(!c.fc&&c.tk&&!talk?c.tk:null),atlas=set?set.join(':'):'';
- return '<div class="qtc-art qtc-portrait"><img loading="lazy" decoding="async" alt="'+E(c.ko)+' 초상" src="'+E(talk||primary)+'" data-qtc-fallback="'+E(fallback(c,id))+'"'+(atlas?' data-fc="'+E(atlas)+'"':'')+'><small class="qtc-shared" hidden>공용 초상</small></div>';
+ const set=c.fc,atlas=set?set.join(':'):'';
+ return '<div class="qtc-art qtc-portrait"><img loading="lazy" decoding="async" alt="'+E(c.ko)+' 초상" src="'+E(primary)+'" data-qtc-fallback="'+E(fallback(c,id))+'"'+(atlas?' data-fc="'+E(atlas)+'"':'')+'><small class="qtc-shared" hidden>공용 초상</small></div>';
 }
 function itemIcon(id){
  const t=window.JVITEM?.IT?.[id],p=window.JVITEM?.shopPreview?.(id,2);
@@ -188,9 +187,9 @@ const style=document.createElement('style');style.textContent=`
 :is(.qt-shop,.rc-profile) .qtc-main{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px}
 :is(.qt-shop,.rc-profile) .qtc-art,:is(.qt-shop,.rc-profile) .qtc-item-icon{border:1px solid #d3ad64;border-radius:6px;background-color:#1d2b3e;overflow:hidden}
 :is(.qt-shop,.rc-profile) .qtc-art{display:grid;place-items:center;width:56px;height:70px}
-:is(.qt-shop,.rc-profile) .qtc-art img{width:100%;height:100%;object-fit:cover;object-position:center 30%}
+:is(.qt-shop,.rc-profile) .qtc-art img{width:100%;height:100%;object-fit:contain;object-position:center;background:#e0caa4;box-sizing:border-box}
 :is(.qt-shop,.rc-profile) .qtc-ship-img{width:60px;height:62px;background:radial-gradient(ellipse at center,#7194a4,#233b50 75%)}
-:is(.qt-shop,.rc-profile) .qtc-ship-img img{object-fit:contain;object-position:center}
+:is(.qt-shop,.rc-profile) .qtc-ship-img img{object-fit:contain;object-position:center;background:transparent}
 :is(.qt-shop,.rc-profile) .qtc-shared{position:absolute;align-self:end;padding:1px 3px;color:#fff8e8;background:#172333;font-size:9px}
 :is(.qt-shop,.rc-profile) .qtc-item-icon{--qtc-icon-size:46px;display:inline-block;width:var(--qtc-icon-size);height:var(--qtc-icon-size);box-sizing:content-box;background-image:var(--qtc-sheet);background-size:calc(var(--qtc-icon-size)*var(--qtc-cols)) var(--qtc-icon-size);background-position:calc(-1*var(--qtc-icon-size)*var(--qtc-cell)) 0;background-repeat:no-repeat}
 :is(.qt-shop,.rc-profile) .qtc-icon-fallback{display:grid;place-items:center;color:#f9d897;font-size:22px}
@@ -205,6 +204,7 @@ const style=document.createElement('style');style.textContent=`
 :is(.qt-shop,.rc-profile) .qtc-tile-art{width:100%;height:100%;min-width:0;min-height:0;display:grid;place-items:center}
 :is(.qt-shop,.rc-profile) .qtc-tile-art .qtc-art{width:100%;height:100%;max-width:100%;max-height:100%;border:0;background:transparent;border-radius:0}
 :is(.qt-shop,.rc-profile) .qtc-tile-art .qtc-shared{display:none}
+:is(.qt-shop,.rc-profile) .qtc-portrait img:is([data-fc^="east:"],[src*="/jv_pt_n_obs_"]){padding:6%;background:#e0caa4}
 :is(.qt-shop,.rc-profile) .qtc-tile-art .qtc-item-icon{--qtc-icon-size:40px;max-width:100%;max-height:100%;border:0;background-color:transparent}
 :is(.qt-shop,.rc-profile) .qtc-actions{display:flex;flex-wrap:wrap;gap:6px;padding:3px 8px 8px 8px;justify-content:flex-end}
 :is(.qt-shop,.rc-profile) .qtc-actions .qtc-side{color:#fbecd1;background:#293e54;border-color:#8c6a34}

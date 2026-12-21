@@ -54,8 +54,25 @@ function mkQuest(p,i,mi){const r=srng(p.ko+'|'+mi+'|'+i);const s=S();const op=op
   q.rew={gold:Math.round((epic?5000:1800)+r()*1500+len*400),sk:{dip:40,mel:50},fameT:10,fameB:epic?30:10,item:epic?'epic':null};
   q.title=`수배: ${q.who}${epic?' (에픽)':''}`;q.desc=`현상금이 걸린 무뢰배 「${q.who}」(${q.look})를 잡아 와 주세요. 항구를 옮겨 다니고 있어요.`;}
  return q;}
-function board(p){const Q=st(),mi=J().monthIdx?J().monthIdx(S().day):Math.floor(S().day/30);const k=p.ko;if(!Q.board[k]||Q.board[k].m!==mi){const L=[];for(let i=0;i<3;i++){const q=mkQuest(p,i,mi);if(q)L.push(q);}Q.board[k]={m:mi,list:L};}
- return Q.board[k].list.filter(q=>!Q.act.some(a=>a.id===q.id)&&!(Q.hist||[]).includes(q.id));}
+const BOARD_PAGE_SIZE=4,BOARD_OFFER_COUNT=8;
+function board(p){const Q=st(),mi=J().monthIdx?J().monthIdx(S().day):Math.floor(S().day/30);const k=p.ko;let entry=Q.board[k];
+ if(!entry||entry.m!==mi){entry=Q.board[k]={m:mi,list:[],offerCount:0};}
+ // 기존 세이브의 이번 달 3개는 그대로 두고 새 후보만 추가한다.
+ // 수락했던 id는 기존 이력과 함께 계속 제외한다.
+ if((entry.offerCount||0)<BOARD_OFFER_COUNT){const start=entry.offerCount??3;
+   for(let i=start;i<BOARD_OFFER_COUNT;i++){const q=mkQuest(p,i,mi);if(q&&!entry.list.some(a=>a.id===q.id))entry.list.push(q);}
+   entry.offerCount=BOARD_OFFER_COUNT;
+ }
+ return entry.list.filter(q=>!Q.act.some(a=>a.id===q.id)&&!(Q.hist||[]).includes(q.id));}
+const boardSessions=new WeakMap();
+function boardPageState(p){const save=S();let map=boardSessions.get(save);if(!map){map=new Map();boardSessions.set(save,map);}
+ const mi=st().board[p.ko]?.m;let pg=map.get(p.ko);if(!pg||pg.mi!==mi){pg={mi,n:0};map.set(p.ko,pg);}return pg;}
+function questOffers(p,L=board(p)){const state=boardPageState(p),count=Math.max(1,Math.ceil(L.length/BOARD_PAGE_SIZE));
+ const n=state.n=Math.max(0,Math.min(state.n,count-1)),pg=(d,label)=>`<button class="btn sm qpage-btn" data-qpage="${d}" aria-label="${label}" ${d<0?n===0?'disabled':'':n===count-1?'disabled':''}>${d<0?'◀':'▶'}</button>`;
+ let h=`<section class="gqboard" aria-label="의뢰 게시판"><header class="gqpage"><strong>의뢰 게시판</strong><span class="gqpage-nav">${pg(-1,'이전 의뢰 4개')}<span aria-live="polite">${n+1} / ${count}</span>${pg(1,'다음 의뢰 4개')}</span><small>남은 의뢰 ${L.length}개</small></header><div class="gqgrid">`;
+ if(!L.length)h+='<small>이번 달 의뢰는 다 나갔어요. 다음 달에 다시 오세요.</small>';
+ for(const q of L.slice(n*BOARD_PAGE_SIZE,(n+1)*BOARD_PAGE_SIZE))h+=`<article class="qoffer qscroll${q.epic?' epic':''}"><div class="qscroll-kind"><b>${KINDN[q.kind]}${q.epic?' ✨에픽':''}</b>${dzTag(q)}</div><h4><button class="qtitle" data-qdetail="${q.id}" aria-label="${q.title} 상세보기">${q.title} <span aria-hidden="true">ⓘ</span></button></h4><small class="qbrief">기한 ${q.days}일<br>💰 ${NY(q.rew.gold||0)}</small><button class="btn sm main qseal" data-qacc="${q.id}" aria-label="${q.title} 의뢰 맡기">맡기</button></article>`;
+ return h+'</div></section>';}
 function accept(q){const Q=st();if(Q.act.filter(a=>a.kind!=='story').length>=3)return toast('의뢰는 한 번에 3개까지 맡을 수 있어요');
  const a=JSON.parse(JSON.stringify(q));a.start=today();a.due=a.start+a.days;a.known={};a.state='go';Q.act.push(a);(Q.hist=Q.hist||[]).push(q.id);sfx('ui_page',.7);
  toast(`📜 「${a.title}」을 맡았어요 · 기한 ${dstr(a.due)}<br><small>주막의 여인에게 수소문하면 어디로 가야 할지 알 수 있어요</small>`,3200);J().autosave();}
@@ -76,7 +93,15 @@ function giveRew(q){const s=S(),rw=q.rew||{};const out=[];if(rw.gold){s.gold+=rw
  // J 12-19: 조합 의뢰 보상 — 의뢰 낸 항구 상업 투자 +보상금 25% ★
  try{if(q.kind!=='story'&&q.from!=null&&rw.gold){const p=port(q.from);if(p){const add=Math.round(rw.gold*INV_RW/100)*100||Math.round(rw.gold*INV_RW);if(!s.inv)s.inv={};const o=s.inv[p.ko]=s.inv[p.ko]||{com:0,ind:0,ship:0};const l0=J().invLv(o.com);o.com+=add;const l1=J().invLv(o.com);out.push(`🏦 ${p.ko} 상업 투자 +${NY(add)}${l1>l0?` (상업 ${l1}단계!)`:''}`);}}}catch(e){}
  return out.join(' · ');}
-function finish(q,ok){const Q=st();Q.act=Q.act.filter(a=>a!==q);if(ok){Q.done++;Q.recent=[{day:today(),title:q.title},...(Q.recent||[])].slice(0,8);const t=giveRew(q);sfx('jingle_title',.6);toast(`✅ 의뢰 완료 「${q.title}」<br>${t}`,4200);}else{Q.fail++;S().fameX=(S().fameX||0)-3;toast(`⌛ 의뢰 「${q.title}」 기한이 지나 실패했어요 (상업 명성 −3)`,3200);sfx('ui_wrong',.6);}J().autosave();}
+// Preserve an individual completed record for the voyage journal. Legacy saves
+// retain their known recent records without inventing missing quest types.
+function rememberCompleted(Q,q,where){
+ if(!Array.isArray(Q.completed))Q.completed=(Q.recent||[]).map(x=>({...x}));
+ const r={id:q.id,kind:q.kind,title:q.title,day:today(),port:where??q.from};
+ if(!Q.completed.some(x=>x.id&&x.id===r.id))Q.completed.unshift(r);
+ Q.recent=[r,...(Q.recent||[])].slice(0,8);
+}
+function finish(q,ok){const Q=st();Q.act=Q.act.filter(a=>a!==q);if(ok){Q.done++;rememberCompleted(Q,q);const t=giveRew(q);sfx('jingle_title',.6);toast(`✅ 의뢰 완료 「${q.title}」<br>${t}`,4200);}else{Q.fail++;S().fameX=(S().fameX||0)-3;toast(`⌛ 의뢰 「${q.title}」 기한이 지나 실패했어요 (상업 명성 −3)`,3200);sfx('ui_wrong',.6);}J().autosave();}
 function checkDue(){const Q=st();for(const q of Q.act.slice())if(q.kind!=='story'&&q.due&&today()>q.due&&q.state!=='ret')finish(q,false);}
 // ---------- 수소문 ----------
 const ASK_COST=30;
@@ -155,7 +180,7 @@ function storyStart(){const s=S(),Q=st();if(!STORY[s.hero]||Q.storyOn)return;if(
  const L=STORY[s.hero];Q.act.unshift({id:'story_'+s.hero,kind:'story',hero:s.hero,k:0,title:({haeram:'남쪽 바닷길',akane:'누명의 흔적',lin:'보선의 목재'})[s.hero],from:-1,known:{},state:'go'});
  setTimeout(()=>toast(`📜 「${Q.act[0].title}」 이야기 의뢰가 시작됐어요. 다음 행선지: ${L[0].port}`,3600),1200);}
 function storyStep(q,p){const L=STORY[q.hero],stp=L[q.k];const hero=S().hero;const steps=[{title:stp.t,sub:`이야기 의뢰 · ${p.ko}`}].concat(stp.s.map(x=>Array.isArray(x)&&x[0].split(':')[0]===q.hero?[hero+(x[0].includes(':')?':'+x[0].split(':')[1]:''),x[1]]:x));
- scene(p,steps,{},()=>{const t=giveRew({rew:stp.rw});q.k++;const nx=L[q.k];if(!nx){st().act=st().act.filter(a=>a!==q);st().done++;toast(`✅ 이야기 의뢰를 마쳤어요!<br>${t}`,4200);sfx('jingle_title',.6);}
+ scene(p,steps,{},()=>{const t=giveRew({rew:stp.rw});q.k++;const nx=L[q.k];if(!nx){st().act=st().act.filter(a=>a!==q);st().done++;rememberCompleted(st(),q,p.i);toast(`✅ 이야기 의뢰를 마쳤어요!<br>${t}`,4200);sfx('jingle_title',.6);}
   else toast(`📜 ${stp.t} — ${t}<br>다음 행선지: <b>${nx.port}</b>`,4000);J().autosave();});}
 // ---------- 지도 표시용 ----------
 function targets(){const s=S();if(!s||!s.qs)return {};const m={};for(const q of st().act){
@@ -188,9 +213,11 @@ function rewTxt(r,q){const a=[];if(r.gold)a.push('💰 '+NY(r.gold));if(q&&q.kin
 function guildHTML(p){checkDue();const Q=st();const mine=Q.act.filter(q=>q.kind!=='story'&&q.from===p.i);const L=board(p);
  let h=`<div class="pcard"><b>🏛 ${p.ko} 상인 조합 — 의뢰</b>${window.XP?XP('의뢰는 한 번에 3개까지 · 기한 3개월~1년<br>어디로 가야 할지는 <b>주막의 여인</b>에게 수소문하세요<br>의뢰 목록은 달마다 바뀌어요'):''}</div>`;
  for(const q of mine){const rb=(q.kind==='deliver'&&((S().cargo[q.g]||{}).n||0)>=q.n)||q.state==='ret';h+=(rb?qLine(q).replace(/^<div class="qcard/,'<div class="qrb qcard'):qLine(q))+(canReport(q,p)?`<div class="row" style="margin:-4px 0 8px"><button class="btn main" data-qrep="${q.id}">${q.kind==='deliver'?`📦 ${q.g} ${q.n}개 납품하고 보상 받기`:'📜 보고하고 보상 받기'}</button><small>${rewTxt(q.rew,q)}</small></div>`:'');}
- h+='<div class="gqgrid">';if(!L.length)h+='<small>이번 달 의뢰는 다 나갔어요. 다음 달에 다시 오세요.</small>';
- for(const q of L)h+=`<div class="qoffer${q.epic?' epic':''}"><b>${KINDN[q.kind]}${q.epic?' ✨에픽':''}</b>${dzTag(q)}<h4>${q.title}</h4><p>${q.desc}</p><small>기한 ${q.days}일 · 보상 ${rewTxt(q.rew,q)}</small><button class="btn sm main" data-qacc="${q.id}">맡기</button></div>`;
- h+='</div>';const others=Q.act.filter(q=>q.kind==='story'||q.from!==p.i);if(others.length)h+=`<div class="pcard"><b>📒 맡은 의뢰</b>${others.map(qLine).join('')}</div>`;return h;}
+ h+=questOffers(p,L);const others=Q.act.filter(q=>q.kind==='story'||q.from!==p.i);if(others.length)h+=`<div class="pcard"><b>📒 맡은 의뢰</b>${others.map(qLine).join('')}</div>`;return h;}
+function closeQuestDetail(){const d=document.querySelector('dialog.jv-qdetail');if(d){if(d.open&&d.close)d.close();d.remove();}}
+function showQuestDetail(q){closeQuestDetail();const d=document.createElement('dialog');d.className='jv-qdetail';d.setAttribute('aria-label',q.title+' 상세보기');
+ d.innerHTML=`<header><b>${KINDN[q.kind]}${q.epic?' ✨에픽':''}</b>${dzTag(q)}<button class="btn sm" data-qdetail-close aria-label="상세 닫기">✕</button></header><h3>${q.title}</h3><p>${q.desc}</p><p><b>기한</b> ${q.days}일<br><b>보상</b> ${rewTxt(q.rew,q)}</p><button class="btn main qseal" data-qacc="${q.id}" aria-label="${q.title} 의뢰 맡기">맡기</button>`;
+ document.body.appendChild(d);if(d.showModal)d.showModal();else d.setAttribute('open','');d.addEventListener('close',()=>d.remove());}
 function innHTML(p){const Q=st();const act=Q.act.filter(q=>q.kind!=='story'&&q.state!=='ret');const [k,ko,who]=twOf(p);
  let h=`<div class="pcard twcard"><img src="${A0}talk/jv_tk_tw_${k}_n.webp" onerror="this.onerror=null;this.src='${A0}portraits/jv_pt_n_${TW[k][2]}.webp'"><div><b>🍷 ${ko}</b> <small>${who}</small><br><small>술 한 잔 ${NY(ASK_COST)} · 의뢰마다 하루 한 번</small><div class="row" style="gap:6px;margin-top:4px">`;
  if(!act.length)h+='<small>지금 맡은 의뢰가 없어요. 항구 「조합」 탭에서 의뢰를 맡아 보세요.</small>';
@@ -198,7 +225,11 @@ function innHTML(p){const Q=st();const act=Q.act.filter(q=>q.kind!=='story'&&q.s
  return h+'</div></div></div>';}
 function rerender(){try{const t=J().curTab;if(S().inPort!=null&&J().portUI)J().portUI(t);}catch(e){}}
 document.addEventListener('click',e=>{const s=S();if(!s||s.inPort==null)return;const p=port(s.inPort);
- const a=e.target.closest('[data-qacc]');if(a){const q=board(p).find(x=>x.id===a.dataset.qacc);if(q){accept(q);rerender();}return;}
+ if(e.target.closest('[data-qdetail-close]')){closeQuestDetail();return;}
+ const detail=e.target.closest('[data-qdetail]');if(detail){const q=board(p).find(x=>x.id===detail.dataset.qdetail);if(q)showQuestDetail(q);return;}
+ const nav=e.target.closest('[data-qpage]');if(nav){if(nav.disabled)return;const list=board(p),page=boardPageState(p);page.n=Math.max(0,Math.min(page.n+Number(nav.dataset.qpage),Math.max(0,Math.ceil(list.length/BOARD_PAGE_SIZE)-1)));
+   const holder=nav.closest('.gqboard'),scroller=holder?.closest('.pbody'),top=scroller?.scrollTop;if(holder){holder.outerHTML=questOffers(p,list);if(scroller&&top!=null)scroller.scrollTop=top;}return;}
+ const a=e.target.closest('[data-qacc]');if(a){const q=board(p).find(x=>x.id===a.dataset.qacc);if(q){closeQuestDetail();accept(q);rerender();}return;}
  const k=e.target.closest('[data-qask]');if(k){if(k.classList.contains('dis'))return toast('오늘은 더 들을 얘기가 없대요. 내일 다시 물어보세요');ask(k.dataset.qask,p.i);return;}
  const r=e.target.closest('[data-qrep]');if(r){const q=st().act.find(x=>x.id===r.dataset.qrep);if(!q||!canReport(q,p))return;if(q.kind==='deliver'){const c=s.cargo[q.g];c.n-=q.n;if(c.n<=0)delete s.cargo[q.g];}finish(q,true);rerender();return;}});
 {const css=document.createElement('style');css.textContent=`.gqgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin:6px 0}.qoffer{background:#fffaf0;border:2px solid #b9a77f;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:3px;font-size:14px}.qoffer h4{margin:0;font-size:16px}.qoffer p{margin:0;font-size:13px;line-height:1.35;color:#3a2a1a}.qoffer small{font-size:12px;color:#5a4a36}.qoffer.epic,.qcard.epic{border-color:#9b2d20;background:#fff1e6}
