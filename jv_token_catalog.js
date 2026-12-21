@@ -31,6 +31,7 @@ const plain=v=>typeof v==='number'?nfmt(v):String(v??'기록 없음');
 const imgPath=(dir,prefix,id)=>A+dir+'/'+prefix+id+'.webp';
 const valid=s=>/^[a-z0-9_]+$/.test(s||'');
 function fallback(c,id){
+ if(window.JVRC?.portraitFallback)return JVRC.portraitFallback(c,id);
  const rg={gen_japan:'japan',gen_ming:'ming',gen_joseon:'joseon',gen_south:'south',gen_arab:'arab',gen_euro:'euro'};
  const g=rg[window.JVRC?.dsheet?.(id)]||rg[window.JVRC?.duelSheetForNation?.((c.who||'').split(' · ')[0])]||'euro';
  return imgPath('portraits','jv_pt_',window.JVRC?.personSex?.(id,c)==='f'?'n_tavern_'+(g==='euro'?'europe':g):'n_'+g+'_captain');

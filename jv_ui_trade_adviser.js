@@ -38,7 +38,7 @@ function preview(j,s,p,q){
  if(routeState!==s||routeKey!==k){routeState=s;routeKey=k;routeCache=new Map();}
  if(routeCache.has(q.i))return routeCache.get(q.i);
  let r=null;
- try{const v=j.tradeReadyPlan(q);if(v?.routeOK)r={ok:true,low:false,have:v.have,e:{days:v.days},plan:{limited:false,total:v.total},quote:v};}catch(_){}
+ try{const v=j.tradeReadyPlan(q);if(v?.routeOK)r={ok:true,low:false,have:v.have,e:{days:v.days},plan:{limited:false,total:v.total},quote:v};else if(v?.reason)r={ok:false,reason:v.reason};}catch(_){}
  routeCache.set(q.i,r);return r;
 }
 function candidates(g,p,a,mode){
@@ -56,11 +56,11 @@ function candidates(g,p,a,mode){
  const sorted=[...shortlist].sort((a,b)=>b.guess-a.guess||a.d-b.d).slice(0,18);
  const close=[...shortlist].sort((a,b)=>a.d-b.d).slice(0,10);
  const pool=[...new Map([...sorted,...close].map(x=>[x.q.i,x])).values()];
- const best=[],available=mode==='buy'?j.maxBuy(g,p,now):0;
+ let viable=0,firstBlocked='';const best=[],available=mode==='buy'?j.maxBuy(g,p,now):0;
  for(const {q} of pool){
   const leg=preview(j,s,p,q);
-  if(!leg?.ok||!leg.e||!Number.isFinite(leg.e.days)||leg.low||leg.plan?.limited)continue;
-  if(Number.isFinite(leg.have)&&leg.have<leg.e.days)continue;
+  if(!leg?.ok||!leg.e||!Number.isFinite(leg.e.days)||leg.low||leg.plan?.limited){if(!firstBlocked&&leg?.reason)firstBlocked=leg.reason;continue;}
+  if(Number.isFinite(leg.have)&&leg.have<leg.e.days)continue;viable++;
   const days=Math.max(1,Math.ceil(leg.e.days)),arrival=day+days;
   const expected=j.priceOf(g,q,arrival).sell;
   if(!Number.isFinite(expected)||expected<=base)continue;
@@ -73,7 +73,7 @@ function candidates(g,p,a,mode){
   best.push({q,expected:quoted,actualExpected:expected,days,margin:quoted-base,qty:supply,voyageCost,quote:leg.quote});
  }
  best.sort((a,b)=>b.expected-a.expected||a.days-b.days||a.voyageCost-b.voyageCost);
- return {choice:best[0]||null,cost,here,base,reason:shortlist.length?'이 항구보다 확실히 더 남는 곳은 지금 아는 항로에서 찾지 못했어요.':'아직 시세를 비교할 수 있는 열린 항구가 없어요.'};
+ return {choice:best[0]||null,cost,here,base,reason:shortlist.length?(!viable&&firstBlocked?firstBlocked:'이 항구보다 확실히 더 남는 곳은 지금 아는 항로에서 찾지 못했어요.'):'아직 시세를 비교할 수 있는 열린 항구가 없어요.'};
 }
 const ny=v=>J().NY(v);
 function line(g,mode,a,p){
@@ -149,11 +149,36 @@ function scene(info,a,mode,stage){
   let quote=info.choice.quote;
   const fmt=n=>new Intl.NumberFormat('ko-KR',{maximumFractionDigits:1}).format(n);
   function update(){details.textContent='보급 '+ny(quote.supply||0)+' · 수리 '+ny(quote.repair||0)+' · 선원 '+ny((quote.hire||0)+(quote.heal||0))+(quote.extra?' · 추가 보급 '+ny(quote.extra):'')+' · 합계 '+ny(quote.total||0);
-   note.textContent=quote.reason||('배마다 선원 80% 이상'+(quote.hired?' · '+quote.hired+'명 고용':'')+(quote.healed?' · '+quote.healed+'명 치료':'')+' · 식량·물 가득, 선체 수리. 교역품은 자동으로 사지 않아요.');
-   yes.disabled=!quote.ok;
+   const guided=window.JVTUT?.guiding?.(),blocked=guided||!quote.ok;
+   const reason=guided?'튜토리얼 안내를 먼저 마친 뒤 출항해 주세요.':quote.reason;
+   note.textContent=reason||('배마다 선원 80% 이상'+(quote.hired?' · '+quote.hired+'명 고용':'')+(quote.healed?' · '+quote.healed+'명 치료':'')+' · 식량·물 가득, 선체 수리. 교역품은 자동으로 사지 않아요.');
+   note.classList.toggle('jv-advice-blocked',!!blocked);
+   yes.classList.toggle('is-blocked',!!blocked);yes.setAttribute('aria-disabled',String(!!blocked));yes.textContent=blocked?'출항 불가 · 이유 확인':'승낙 · 출항';yes.disabled=false;
   }
-  yes.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(J().S!==owner||owner.inPort!==origin||J().curTab!=='market')return;yes.disabled=true;const result=j.tradeReadyGo(q,quote.token);if(result.ok){window.JVSHOPGRID?.close?.();return;}quote=j.tradeReadyPlan(q);if(result.reason&&!quote.reason)quote.reason=result.reason;update();});
-  no.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();ask.remove();});
+  let busy=false;
+  function accept(){
+   if(busy)return;
+   if(J().S!==owner||owner.inPort!==origin||J().curTab!=='market'){J().toast('항구 정보가 바뀌었어요. 교역 조언을 다시 열어 주세요.');return;}
+   if(window.JVTUT?.guiding?.()){J().toast('튜토리얼 안내를 먼저 마쳐 주세요.');return;}
+   const fresh=j.tradeReadyPlan(q);
+   if(!fresh.ok){quote=fresh;update();J().toast(fresh.reason||'이 항로에서는 출항할 수 없어요.');return;}
+   // Only an actual change in preparation or route estimate requires new consent.
+   if(fresh.token!==quote.token){quote=fresh;quote.reason='준비 비용이나 항로가 바뀌었어요. 새 내용을 확인한 뒤 다시 승낙하세요.';update();return;}
+   busy=true;yes.disabled=true;
+   const result=j.tradeReadyGo(q,fresh.token);
+   if(result.ok){window.JVSHOPGRID?.close?.();return;}
+   busy=false;quote=j.tradeReadyPlan(q);if(result.reason&&!quote.reason)quote.reason=result.reason;update();J().toast(result.reason||'출항 조건을 다시 확인하세요.');
+  }
+  // iOS touch can lose the synthesized click when the floating card animates.
+  // Act on a complete, non-drag touch that began ON this button; then suppress
+  // its duplicate click. Keyboard and desktop still use ordinary click.
+  function tapButton(btn,run){let down=null,lastTap=-Infinity;
+   btn.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.pointerType==='pen')down={id:e.pointerId,x:e.clientX,y:e.clientY};});
+   btn.addEventListener('pointercancel',()=>down=null);
+   btn.addEventListener('pointerup',e=>{const d=down;down=null;if(!d||d.id!==e.pointerId||Math.hypot(e.clientX-d.x,e.clientY-d.y)>12||!btn.contains(document.elementFromPoint(e.clientX,e.clientY)))return;lastTap=performance.now();e.preventDefault();e.stopPropagation();run();});
+   btn.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(performance.now()-lastTap<700)return;run();});
+  }
+  tapButton(yes,accept);tapButton(no,()=>ask.remove());
   update();box.append(ask);
  }
  speech.append(portrait,box);

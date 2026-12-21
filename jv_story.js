@@ -453,18 +453,17 @@ async function cgUrl(k){if(CGU[k])return CGU[k];if(window.JVCGX&&JVCGX[k])return
 async function first(list){for(const u of list){const ok=await probe(u);if(ok)return ok;}return null;}
 // 바다 선장·상인·검은 닻 간부 반신 묶음 (v3.4 요청, 받은 것만 — 순서 = 칸)
 const NPCT=["n_japan_navigator", "n_ryukyu_captain", "n_south_captain", "n_india_captain", "n_arab_captain", "n_swahili_captain", "n_tavern_arab", "n_tavern_south", "n_euro_captain", "ba_boss", "ba_wako", "ba_corsair", "ba_slaver", "ba_smuggler", "xuande", "ashikaga", "n_japan_merchant", "n_joseon_merchant", "n_euro_merchant", "n_ming_merchant", "n_pirate_navigator", "n_joseon_captain", "n_japan_captain", "n_ming_navigator", "n_east_boatswain", "n_joseon_navigator", "n_ming_captain", "n_east_gunner", "n_west_boatswain", "n_west_gunner", "n_west_surveyor", "n_tavern_europe", "n_guild_master", "n_quest_noble", "n_quest_widow", "n_pirate_captain", "n_pirate_captain2", "st_quartermaster_kr", "st_smith_jp", "st_shipwright_cn", "st_shipwright_eu", "st_smith_eu", "st_smith_ar", "n_obs_joseon", "n_obs_japan", "n_obs_euro", "n_obs_ming", "n_obs_south", "n_obs_arab"];let NPCP=null;const NPCU={};
-function npcBust(k){const i=NPCT.indexOf(k);if(i<0)return null;if(NPCU[k])return Promise.resolve(NPCU[k]);if(!NPCP)NPCP=new Promise(r=>{const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src=`${A}talk/jv_tk_atlas_npc.webp?v=7`;});
- return NPCP.then(im=>{if(!im)return null;const c=document.createElement('canvas');c.width=600;c.height=900;c.getContext('2d').drawImage(im,(i%16)*600,Math.floor(i/16)*900,600,900,0,0,600,900);return NPCU[k]=c.toDataURL('image/webp',.88);});}
+function npcBust(k){const i=NPCT.indexOf(k);return i<0?null:probe(`${A}talk/parts/npc_${i}.webp`);}
 async function charImg(id,mood){if(['thug','guard','brawler','raider'].includes(id)&&window.JVDUEL?.localThugArt){const fixed=id==='thug'?{nat:'조선',region:1}:id==='guard'?{nat:'명',region:3}:window.JV?.PORTS?.[JV.S?.inPort];if(fixed){const a=JVDUEL.localThugArt(fixed);return {u:`${A}portraits/jv_pt_${a.pt}.webp`,tk:0};}}const c=CH[id]||{},cc=window.JVCOMP&&(JVCOMP.C[id]||(c.pt&&JVCOMP.C[c.pt])),key=c.pt||id;
  // 아메리카·새 해역 인물은 투명 반신 원화 자체를 이야기 장면에 사용한다.
- if(window.JVRC?.cutPortraitId?.(id)){const u=await first([`${A}portraits/jv_pt_${id}.webp`]);if(u)return {u,tk:1};}
+ if(window.JVRC?.cutPortraitId?.(key)){const u=await first([`${A}portraits/jv_pt_${key}.webp`]);if(u)return {u,tk:1};}
  const nb=c.pt&&NPCT.includes(c.pt)?npcBust(c.pt):(!c.pt&&NPCT.includes(id))?npcBust(id):null;if(nb){const u=await nb;if(u)return {u,tk:1};}
  if(cc&&window.JVRC?.tkSrcAsync){const u=await JVRC.tkSrcAsync(cc);if(u)return {u,tk:1};}
  const tid=typeof c.tk==='string'?c.tk:(c.pt&&!CH[c.pt]&&id==='npc_cap'?c.pt:id);
  const L=[`${A}talk/jv_tk_${tid}_${mood||'n'}.webp?v=3`];if(mood&&mood!=='n')L.push(`${A}talk/jv_tk_${tid}_n.webp?v=4`);
  const u=await first(L);if(u)return {u,tk:1};
  if(c.np&&!c.pt&&!c.tk)return null;
- if(cc&&window.JVRC?.portraitAsync){const url=await JVRC.portraitAsync(cc,id);const p=await first([url]);if(p)return {u:p,tk:0};}
+ if(cc&&window.JVRC?.portraitAsync){const url=await JVRC.portraitAsync(cc,c.pt&&JVCOMP.C[c.pt]?c.pt:id);const p=await first([url]);if(p)return {u:p,tk:0};}
  const p=await first([key,...(c.alt||[])].map(k=>`${A}portraits/jv_pt_${k}.webp${/^n_(guild_master|quest_noble)$/.test(k)?'?v=2':''}`));return p?{u:p,tk:0}:null;}
 function bgImg(key){const b=BG[key]||['',''];const pm=/^ports\/jv_port_(\w+)$/.exec(b[0]);return first([`${A}scene/jv_sc_${key}.webp`]).then(u=>u?{u,f:''}:(pm&&window.PBG&&PBG.has(pm[1])?PBG.url(pm[1]).then(v=>v?{u:v,f:b[1]}:null):b[0]?first([`${A}${b[0]}.webp`]).then(v=>v?{u:v,f:b[1]}:null):null));}
 // ---------- 화면 ----------

@@ -771,18 +771,25 @@ const LOCAL_EXTRA_NAMES={america:{m:['샘물 만의 어부','사구 만의 뱃�
 const FC={joseon:['east',[0,1,2,3]],japan:['east',[4,5,6,7]],ming:['east',[8,9,10,11]],south:['west',[0,1,2,3]],arab:['west',[4,5,6,7]],euro:['west',[8,9,10,11]]};
 const FEM={east:[2,3,6,7,10,11],west:[2,6,10,11]};
 const FSRC={n20:'jv_pt_atlas_n20',tk6:'jv_tk_atlas_n20',east:'jv_pt_norm_realistic',west:'jv_pt_norm_realistic',ep1:'jv_pt_atlas_ep1',ep2:'jv_pt_atlas_ep2',tk1:'jv_tk_atlas_ep1',tk2:'jv_tk_atlas_lg1',tk3:'jv_tk_atlas_ep2',tk4:'jv_tk_atlas_mt',tk5:'jv_tk_atlas_ec'},FSZ={east:[312,416,12],west:[312,416,12],n20:[480,640,32],tk6:[600,900,32],ep1:[480,640,5],ep2:[480,640,5],tk1:[600,900,5],tk2:[600,900,7],tk3:[600,900,5],tk4:[600,900,18],tk5:[600,900,9]},FDIR={tk6:'talk',tk1:'talk',tk2:'talk',tk3:'talk',tk4:'talk',tk5:'talk'},FOFF={west:12},FV={ep2:4,tk3:5,n20:6,tk6:6};
-const FIMG={},FURL={},FWAIT={};function fload(k){if(FIMG[k])return FWAIT[k];const im=new Image();FIMG[k]=im;let done;FWAIT[k]=new Promise(r=>done=r);im.onerror=()=>done(false);im.onload=()=>{const [w,h,n]=FSZ[k]||[240,320,12];const per=Math.max(1,Math.floor(im.width/w));for(let i=0;i<n;i++){const c=document.createElement('canvas');c.width=w;c.height=h;const ctx=c.getContext('2d'),sx=((i+(FOFF[k]||0))%per)*w,sy=Math.floor((i+(FOFF[k]||0))/per)*h;
-ctx.drawImage(im,sx,sy,w,h,0,0,w,h);FURL[k+':'+i]=c.toDataURL('image/webp',.85);}document.querySelectorAll('img[data-fc]').forEach(x=>{const u=FURL[x.dataset.fc];if(u){x.src=u;x.style.filter='';}});done(true);};im.src=`${A0}${FDIR[k]||'portraits'}/${FSRC[k]}.webp?v=${FV[k]||3}`;return FWAIT[k];}
-function tkSrc(c){if(c&&c.tk){fload(c.tk[0]);return FURL[c.tk[0]+':'+c.tk[1]]||null;}return null;}
+// Atlas originals remain available to older builds. Current clients use
+// individual, small WebP cells: mobile WebKit need not decode a giant sheet,
+// or hold dozens of synchronous canvas/data-URL extractions in memory.
+const FURL={},FWAIT={};
+function fload(k){if(FWAIT[k])return FWAIT[k];if(!Object.prototype.hasOwnProperty.call(FSZ,k))return Promise.resolve(false);const n=FSZ[k][2];for(let i=0;i<n;i++)FURL[k+':'+i]=A0+(FDIR[k]||'portraits')+'/parts/'+k+'_'+i+'.webp';return FWAIT[k]=Promise.resolve(true);}
+const PART_OK={};
+function partProbe(url){if(!url)return Promise.resolve(null);if(PART_OK[url])return PART_OK[url];return PART_OK[url]=new Promise(resolve=>{const im=new Image();let settled=false,timer;const finish=ok=>{if(settled)return;settled=true;clearTimeout(timer);resolve(ok?url:null);if(!ok)delete PART_OK[url];};timer=setTimeout(()=>finish(false),4500);im.onload=()=>finish(im.naturalWidth>0&&im.naturalHeight>0);im.onerror=()=>finish(false);im.src=url;});}
+function tkSrc(c){if(Array.isArray(c?.tk)){fload(c.tk[0]);return FURL[c.tk[0]+':'+c.tk[1]]||null;}return null;}
 // 대화 반신 원본과 인물 정보용 초상은 서로 다른 표시 방식으로 사용한다.
 const CUTPORTRAIT=new Set(['am_guide','am_trader','am_boatwright','am_current_reader','wx_brazil','wx_japan','wx_australia']);
-async function tkSrcAsync(c){if(!Array.isArray(c?.tk))return null;await fload(c.tk[0]);return tkSrc(c);}
-async function portraitAsync(c,id){if(c?.fc)await fload(c.fc[0]);return srcOf(c,id);}
-function portraitAttrs(c,id){return (c?.fc?'data-fc="'+c.fc.join(':')+'" ':'')+(CUTPORTRAIT.has(id)?'data-cutportrait="'+id+'"':'');}
+async function tkSrcAsync(c){return partProbe(tkSrc(c));}
+async function portraitAsync(c,id){return await partProbe(srcOf(c,id))||await partProbe(portraitFallback(c,id));}
+function portraitAttrs(c,id){return (c?.fc?'data-fc="'+c.fc.join(':')+'" ':'')+(CUTPORTRAIT.has(id)?'data-cutportrait="'+id+'" ':'')+'data-portrait-fallback="'+portraitFallback(c,id)+'"';}
 function fallbackPortrait(c,id){const nation=id?natW(id):(c?.who||'').split(' · ')[0],rg={gen_japan:'japan',gen_ming:'ming',gen_joseon:'joseon',gen_south:'south',gen_arab:'arab',gen_euro:'euro',gen_america:'america',gen_oceania:'oceania',gen_africa:'africa',gen_india:'india',gen_arctic:'arctic'};const cu=c?.nat&&NAT[c.nat]?c.nat:rg[duelSheetForNation(nation)]||'euro';
  if(['america','oceania','africa','india','arctic'].includes(cu))return 'n_'+cu+'_'+(personSex(id||c?.id,c)==='f'?'f':'m');if(personSex(id||c?.id,c)==='f'||id==='seondeok')return 'n_tavern_'+(cu==='euro'?'europe':cu);return 'n_'+cu+'_captain';}
-function srcOf(c,id){if(CUTPORTRAIT.has(id))return A0+'portraits/jv_pt_'+id+'_card.webp';if(c?.fc){fload(c.fc[0]);const u=FURL[c.fc[0]+':'+c.fc[1]];if(u)return u;return A0+'portraits/jv_pt_'+fallbackPortrait(c,id)+'.webp';}
- return A0+'portraits/jv_pt_'+(c?.pt||id||fallbackPortrait(c,id))+'.webp';}
+function portraitFallback(c,id){return A0+'portraits/jv_pt_'+fallbackPortrait(c,id==='hero'?S()?.hero:id)+'.webp';}
+function srcOf(c,id){if(id==='hero')id=S()?.hero||'haeram';if(CUTPORTRAIT.has(id))return A0+'portraits/jv_pt_'+id+'_card.webp';if(Array.isArray(c?.fc)){fload(c.fc[0]);const u=FURL[c.fc[0]+':'+c.fc[1]];if(u)return u;return portraitFallback(c,id);}
+ const key=c?.pt||((c?.gr==='N'||/^nm_/.test(id||''))?null:id);return key?A0+'portraits/jv_pt_'+key+'.webp':portraitFallback(c,id);}
+document.addEventListener('error',e=>{const im=e.target;if(!(im instanceof HTMLImageElement)||im.dataset.portraitRetried)return;let url=im.dataset.portraitFallback;if(!url&&im.dataset.fc){const [k,index]=im.dataset.fc.split(':');if(k==='east'||k==='west'){const n=Number(index),cu=(k==='east'?['joseon','japan','ming']:['south','arab','euro'])[Math.floor(n/4)]||'euro';url=A0+'portraits/jv_pt_'+ptFor(cu,'선장',FEM[k]?.includes(n)?'f':'m')+'.webp';}}if(url&&im.getAttribute('src')!==url){im.dataset.portraitRetried='1';im.src=url;im.style.filter='';}},true);
 const NAT={joseon:'조선',japan:'일본',ming:'명',south:'남양',arab:'아라비아',euro:'유럽',america:'아메리카',oceania:'오세아니아',africa:'아프리카',india:'인도',arctic:'북태평양'};
 const ROLES=[['선장',0],['항해사',2],['갑판장',1],['포수',2],['측량사',2],['기함 교역상',3],['기함 선의',2],['관측수',4]];
 const RSKN={'선장':['nav'],'항해사':['nav','sur'],'갑판장':['mel','rep'],'포수':['gun'],'측량사':['sur'],'기함 교역상':['trd','dip'],'기함 선의':['med'],'관측수':['sur']};
@@ -1016,7 +1023,7 @@ function payday(){const s=S();if(!s||!(s.party||[]).length)return;const r=R();r.
 function debtTotal(){const d=(S().rc||{}).debt||{};return Object.values(d).reduce((a,b)=>a+b,0);}
 function wageLine(){const s=S();if(!s||!(s.party||[]).length)return '';const d=debtTotal(),mx=Math.max(0,...Object.values((S().rc||{}).dm||{}));return `<p><small>💰 동료 봉급 매달 1일 ${J().NY(wageTotal())}${d?` · <b style="color:#9b2d20">밀린 봉급 ${J().NY(d)}${mx?` (연속 ${mx}달째 못 받은 사람 있음 · ${LEAVE}달이면 떠나요)`:''}</b>`:''}</small></p>`;}
 setTimeout(()=>{fload('ep1');fload('ep2');fload('tk1');fload('tk2');fload('tk3');fload('tk4');fload('tk5');fload('n20');fload('tk6');},500);
-window.JVRC={portraitAttrs,portraitAsync,tkSrcAsync,cutPortraitId:id=>CUTPORTRAIT.has(id),nationOf:natW,regionCulture:cul,nationCulture,nationPortrait:(nat,region,sex='m')=>ptFor(nationCulture(nat,region),'선장',sex),womanSheetForNation,streetCandidates,streetHire,dsheet:duelSheetForPerson,duelSheetForNation,personSex,ptOf,hireRole,roleCost,isLeg,fa,addFa,isBond,bondSet,bAct,MEET,SEA,parts,adjC,ask,askList,seaBtn,seaGo,courtHTML,recommend,findCheck,one,ways,prisoners,srcOf,tkSrc,leave,wage,wageTotal,payday,wageLine,debtTotal,LG,innHTML,onPort,book,tick,cond,list,reg,payCost,pool,R};
+window.JVRC={portraitAttrs,portraitAsync,portraitFallback,tkSrcAsync,cutPortraitId:id=>CUTPORTRAIT.has(id),nationOf:natW,regionCulture:cul,nationCulture,nationPortrait:(nat,region,sex='m')=>ptFor(nationCulture(nat,region),'선장',sex),womanSheetForNation,streetCandidates,streetHire,dsheet:duelSheetForPerson,duelSheetForNation,personSex,ptOf,hireRole,roleCost,isLeg,fa,addFa,isBond,bondSet,bAct,MEET,SEA,parts,adjC,ask,askList,seaBtn,seaGo,courtHTML,recommend,findCheck,one,ways,prisoners,srcOf,tkSrc,leave,wage,wageTotal,payday,wageLine,debtTotal,LG,innHTML,onPort,book,tick,cond,list,reg,payCost,pool,R};
 })();
 // 「세종의 야망」 조정 · 벼슬 · 왕명 v0.1 (12-17) — 설계 jv_sejong_court_v0.1.md (port v0.1 4장을 지금 시스템에 맞춤)
 // S.ct = {f:총애(쌓임), rk:벼슬 단계 0~7, act:진행 중 왕명|null, off:[제안 3], om:제안한 달, done:해낸 수, gift:{단계:1}}
@@ -5756,7 +5763,7 @@ function calcVal(){const e=q$('.calcw .calcv');return e?String(parseInt(e.textCo
 function fullNow(){const s=S();return s.food>=J().supMax()-0.5&&s.water>=J().supMax()-0.5;}
 function teachOf(i){const L=TEACH[S().hero]||[];if(L[i]&&hasC(L[i]))return L[i];return L.find(hasC)||null;}
 function spk(who){if(!who)return {src:'',nm:'📘 길잡이'};const s=S();if(who==='hero'){const h=(J().HEROES||[]).find(x=>x.id===s.hero)||{};return {src:`assets/portraits/jv_pt_${s.hero}.webp`,nm:h.ko||''};}
- const c=(JVCOMP.C||{})[who];if(!c)return {src:'',nm:'📘 길잡이'};let u='';try{u=c.fc?JVRC.srcOf(c):`assets/portraits/jv_pt_${c.pt||who}.webp`;}catch(e){}return {src:u,nm:c.ko};}
+ const c=(JVCOMP.C||{})[who];if(!c)return {src:'',nm:'📘 길잡이'};let u='';try{u=JVRC.srcOf(c,who);}catch(e){}return {src:u,nm:c.ko};}
 const jo=(w,a,b)=>{const c=(w||'').charCodeAt((w||'').length-1)-0xAC00;return c>=0&&c<11172&&c%28?a:b;};const eun=w=>w+jo(w,'은','는'),ro=w=>{const c=w.charCodeAt(w.length-1)-0xAC00;return w+(c>=0&&c<11172&&c%28&&c%28!==8?'으로':'로');},eul=w=>w+jo(w,'을','를'),iga=w=>w+jo(w,'이','가');
 const C_=(id,sel,tx,o)=>Object.assign({id,k:'C',sel,tx},o||{});
 const N_=(id,tx,o)=>Object.assign({id,k:'N',tx},o||{});
