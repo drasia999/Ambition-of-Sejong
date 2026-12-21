@@ -110,7 +110,7 @@ function navalLabel(x,y,fs,text,side){cx.save();cx.font=`900 ${fs}px "Harbor Led
 function navalShipBars(sh,x,y){
  const fs=Math.min(hs*.58,Math.max(hs*.29,8.5*devicePixelRatio/mapZ)),lw=fs*1.05,step=Math.max(fs*.97,hs*.20),h=Math.max(hs*.12,step*.52);
  const bw=Math.min(hs*1.25,hs*1.66-lw),left=x-(bw+lw)/2,by=y+hs*.57;
- const rows=[['체',navalRatio(sh.hp,sh.hpMax),'hp'],['병',navalRatio(sh.crew,sh.crewMax),'crew'],['사',navalMorale(sh)/100,'mor']];
+ const rows=[['내',navalRatio(sh.hp,sh.hpMax),'hp'],['병',navalRatio(sh.crew,sh.crewMax),'crew'],['사',navalMorale(sh)/100,'mor']];
  for(let i=0;i<rows.length;i++){const [lab,v,kind]=rows[i],yy=by+i*step;navalLabel(left+lw*.47,yy+h/2,fs,lab,sh.side);navBar(left+lw,yy,bw,h,v,kind,sh.side);}
 }
 function draw(t){if(!B)return;cx.setTransform(1,0,0,1,0,0);
@@ -392,7 +392,7 @@ function info(){const sh=B.sel;const e=document.getElementById('nInfo');if(!e)re
  const gauge=(kind,label,full,value,ratio)=>`<div class="ns-gauge" data-kind="${kind}" title="${full} ${value}"><strong aria-hidden="true">${label}</strong><b>${value}</b><meter aria-label="${full}" min="0" max="1" value="${ratio}"></meter></div>`;
  const effects=[PATK[wpOf(sh).p]||'',trOf(sh).ko?`✦ ${trOf(sh).ko}(${trOf(sh).d})`:'',sh.smokeT>=B.turn?'연막':'',sh.shieldT>=B.turn?'방패':'',sh.fire?'불':''].filter(Boolean);
  e.innerHTML=`<div class="ns-head"><span class="ns-side">${sh.side==='p'?'아군':'적군'}</span><b>${sh.ko}</b>${sh.capt?`<small title="${sh.capt}">· ${sh.capt}</small>`:''}</div>
- <div class="ns-gauges">${gauge('hp','체','내구',Math.ceil(sh.hp)+'/'+sh.hpMax,navalRatio(sh.hp,sh.hpMax))}${gauge('crew','병','선원',sh.crew+'/'+sh.crewMax+'명',navalRatio(sh.crew,sh.crewMax))}${gauge('mor','사','사기',Math.round(navalMorale(sh))+'%',navalMorale(sh)/100)}</div>
+ <div class="ns-gauges">${gauge('hp','내','내구',Math.ceil(sh.hp)+'/'+sh.hpMax,navalRatio(sh.hp,sh.hpMax))}${gauge('crew','병','선원',sh.crew+'/'+sh.crewMax+'명',navalRatio(sh.crew,sh.crewMax))}${gauge('mor','사','사기',Math.round(navalMorale(sh))+'%',navalMorale(sh)/100)}</div>
  <div class="ns-readouts">${stat('부상병',wndOf(sh)+'명',100,'heal')}${stat('화포',sh.guns,46.6667)}${stat('사거리',rangeOf(sh)+'칸 ('+arcTxt+')',40)}${sh.side==='p'?stat('이동',sh.mp+'칸 남음',33.3333):''}</div>
  <div class="ns-effects">${sh.side==='p'&&AMK[sh.ammo]?AMK[sh.ammo]+(effects.length?' · ':''):''}${effects.join(' · ')}</div>`;btns();}
 function blocked(why,help){return why?` aria-disabled="true" data-why="${why}" title="${why}"`:help?` title="${help}"`:'';}
@@ -1017,7 +1017,7 @@ function lskOk(id){const t=LT()[id];if(!t)return '없는 스킬';const a=lskShip
 function adjFoes(){return ships('e').filter(e=>ships('p').some(p=>hdist(p,e)===1));}
 function lskTargets(id){const t=LT()[id];const a=lskShip(id);if(!t||!a)return [];if(t.tg==='r3')return ships('e').filter(e=>hdist(a,e)<=3);if(t.tg==='r4')return ships('e').filter(e=>hdist(a,e)<=4);if(id==='h_lin')return ships('e').filter(e=>!(e.capt&&/두목/.test(e.capt))&&S().gold>=e.crew*20);if(t.tg==='adj')return adjFoes();if(id==='yudayou')return ships('e').filter(e=>!e.noCap);return ships('e');}
 function addCrew(n){let left=n;for(const x of ships('p').sort((u,v)=>(v.crewMax-v.crew)-(u.crewMax-u.crew))){const k=Math.min(left,Math.max(0,x.crewMax-x.crew));if(k>0){x.crew+=k;x.addC=(x.addC||0)+k;left-=k;const [px1,py1]=px(x.q,x.r);addFloat(px1,py1,'👥+'+k,'#9fe0a0');}if(!left)break;}return n-left;}
-// 체력·선원 막대 (J 12-19 「예쁘게, 그라데이션」): 둥근 틀 + 세로 광택 + 체력 비율에 따라 초록→노랑→빨강
+// 내구·선원 막대 (J 12-19 「예쁘게, 그라데이션」): 둥근 틀 + 세로 광택 + 내구 비율에 따라 초록→노랑→빨강
 function rr(x,y,w,h,r){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath();}
 function hpCol(f){const L=[[0,[214,58,46]],[.3,[232,160,48]],[.6,[150,206,70]],[1,[64,200,110]]];let i=0;while(i<L.length-2&&f>L[i+1][0])i++;const [a,ca]=L[i],[b,cb]=L[i+1],t=Math.max(0,Math.min(1,(f-a)/(b-a)));return ca.map((v,k)=>Math.round(v+(cb[k]-v)*t));}
 const NBI={};function navBar(x,y,w,h,f,kind,side){if(!(w>2&&h>1))return;const r=Math.max(0,Math.min(h/2,6*devicePixelRatio)),pad=Math.max(1,h*.14);cx.save();
