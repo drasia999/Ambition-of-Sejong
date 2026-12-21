@@ -20,14 +20,14 @@
   const stamp=document.createElement('div');stamp.id='cont-trip';stamp.className='hbox';document.body.append(stamp);
   let transit=null,guide=null,lastFrame=null,lastMarks=[],lastUI='',lastAt=0,lastCross=null,lastPassed=null;
   const art=new Map(),soft=new WeakMap();
-  function softEdges(im){
+  function softEdges(im,limit=1024,fade=.09){
     if(!im.ok)return im;
     let v=soft.get(im);if(v)return v;
-    v=document.createElement('canvas');v.width=Math.min(1024,im.naturalWidth);v.height=Math.max(1,Math.round(v.width*im.naturalHeight/im.naturalWidth));const x=v.getContext('2d');
+    v=document.createElement('canvas');v.width=Math.min(limit,im.naturalWidth);v.height=Math.max(1,Math.round(v.width*im.naturalHeight/im.naturalWidth));const x=v.getContext('2d');
     x.drawImage(im,0,0,v.width,v.height);x.globalCompositeOperation='destination-in';
     const edge=(w,h,vertical)=>{
       const g=x.createLinearGradient(0,0,vertical?0:w,vertical?h:0);
-      g.addColorStop(0,'transparent');g.addColorStop(.09,'#fff');g.addColorStop(.91,'#fff');g.addColorStop(1,'transparent');x.fillStyle=g;x.fillRect(0,0,w,h);
+      g.addColorStop(0,'transparent');g.addColorStop(fade,'#fff');g.addColorStop(1-fade,'#fff');g.addColorStop(1,'transparent');x.fillStyle=g;x.fillRect(0,0,w,h);
     };
     edge(v.width,v.height,false);edge(v.width,v.height,true);v.ok=true;soft.set(im,v);return v;
   }
@@ -210,18 +210,6 @@
         const t=chartArt('assets/continuous/world/'+((i%8+8)%8)+'_'+j+'.webp',keep);
         if(t.ok)crop(t,x,y,w0,h0);
       }
-    const visible=Object.values(all).filter(m=>{
-      if(!s.open.includes(m.id)&&m.id!==s.sea)return false;
-      const [x,y]=xy(m.bbox[0],m.bbox[3]);
-      return x<w&&y<h&&x+(m.bbox[2]-m.bbox[0])*k>0&&y+(m.bbox[3]-m.bbox[1])*k>0;
-    }).sort((a,b)=>(b.bbox[2]-b.bbox[0])*(b.bbox[3]-b.bbox[1])-(a.bbox[2]-a.bbox[0])*(a.bbox[3]-a.bbox[1])||a.id-b.id);
-    for(const m of visible.slice(0,7))draw(softEdges(chartArt(mapFile(m),keep)),m.bbox);
-    for(const z of zones){
-      if(!z.ids.some(id=>id===s.sea||s.open.includes(id)))continue;
-      const [x,y]=xy(z.bbox[0],z.bbox[3]);
-      if(x>=w||y>=h||x+(z.bbox[2]-z.bbox[0])*k<=0||y+(z.bbox[3]-z.bbox[1])*k<=0)continue;
-      if(!z.collisionOnly)draw(chartArt('assets/continuous/'+z.id+'.webp',keep),z.bbox);if(z.ids.includes(s.sea))preload(z);
-    }
       const reliefRows=[255,255,252,244];
       const strength=clamp((k-16)/10,0,1);
       // Only visible land-cover tiles are decoded; no change to navigable geography.
@@ -235,6 +223,19 @@
           if(tile.ok)crop(tile,x,y,w0,h0);
         }
       }
+      ctx.globalAlpha=detail;
+    const visible=Object.values(all).filter(m=>{
+      if(!s.open.includes(m.id)&&m.id!==s.sea)return false;
+      const [x,y]=xy(m.bbox[0],m.bbox[3]);
+      return x<w&&y<h&&x+(m.bbox[2]-m.bbox[0])*k>0&&y+(m.bbox[3]-m.bbox[1])*k>0;
+    }).sort((a,b)=>(b.bbox[2]-b.bbox[0])*(b.bbox[3]-b.bbox[1])-(a.bbox[2]-a.bbox[0])*(a.bbox[3]-a.bbox[1])||a.id-b.id);
+    for(const m of visible.slice(0,7))draw(softEdges(chartArt(mapFile(m),keep)),m.bbox);
+    for(const z of zones){
+      if(!z.ids.some(id=>id===s.sea||s.open.includes(id)))continue;
+      const [x,y]=xy(z.bbox[0],z.bbox[3]);
+      if(x>=w||y>=h||x+(z.bbox[2]-z.bbox[0])*k<=0||y+(z.bbox[3]-z.bbox[1])*k<=0)continue;
+      if(!z.collisionOnly)draw(softEdges(chartArt('assets/continuous/'+z.id+'.webp'+(['seto','gibraltar','tsugaru'].includes(z.id)?'?v=2':''),keep),1800,.07),z.bbox);if(z.ids.includes(s.sea))preload(z);
+    }
     ctx.restore();
     }
     trimArt(keep);

@@ -6,7 +6,7 @@ const FLAG=['trd','dip','med','mil'];
 const pct=n=>Math.round(n*100)+'%';
 const ICONS=new Set(['hook','volley','evade','armor','aid','aim','melee','repair','riposte','precision','resolve','buy','sell','salvage','command']);
 function icon(k,size=24){
- const key=ICONS.has(k)?k:'command',n=Math.max(16,Math.min(32,Number(size)||24));
+ const key=k==='feint'?'precision':ICONS.has(k)?k:'command',n=Math.max(16,Math.min(32,Number(size)||24));
  return '<img class="jvsig-icon" src="assets/ui/signatures/'+key+'.webp" width="'+n+'" height="'+n+'" alt="" aria-hidden="true" style="vertical-align:middle;object-fit:contain;margin-right:4px;flex:none">';
 }
 
@@ -21,6 +21,7 @@ function icon(k,size=24){
   repair:n=> '이 배의 최대 내구 '+pct(n)+'를 즉시 회복해요. 배의 행동을 마치고 다음 턴부터 재사용.',
  };
  const duelText={
+  feint:n=>'공격 차례에 직접 선택해 일반 공격을 하면, 상대가 같은 높이를 막아도 중단 공격의 '+pct(n)+' 피해를 입혀요. 일반 적중 시 기존 피해 그대로, 필살기에 적용되지 않아요. 다음 공격 차례부터 재사용.',
   riposte:n=>'방어 차례에 직접 선택한 뒤 같은 높이의 일반 공격을 막으면 중단 공격의 '+pct(n)+' 피해로 받아쳐요. 다음 사용 가능한 차례부터 재사용.',
   precision:n=>'공격 차례에 직접 선택한 뒤 일반 공격을 하면 적중 시 피해가 '+pct(n)+' 늘어요. 다음 사용 가능한 차례부터 재사용.',
   resolve:n=>'방어 차례에 직접 선택하면 이번 일반 공격의 피해를 '+pct(n)+' 줄여요. 다음 사용 가능한 차례부터 재사용.',
@@ -31,9 +32,9 @@ const rows={
  cheokjungyeong:['bos','hook','선봉의 갈고리',1,'precision','홀로 여는 길',.22],
  kanggamchan:['mil','armor','빈틈없는 대비',.30],
  euljimundeok:['cap','evade','유인 항로',.23],
- kimyusin:['cap','melee','진군의 북',.18],
+ kimyusin:['cap','melee','진군의 북',.18,'resolve','흔들림 없는 자세',.25],
  yeongaesomun:['bos','hook','철벽을 넘는 칼',1,'precision','칼날의 기세',.22],
- choeyeong:['cap','melee','선봉의 호령',.20],
+ choeyeong:['cap','melee','선봉의 호령',.20,'feint','철검의 돌파',.35],
  turgutreis:['cap','volley','달아나는 척 일제 사격',.44],
  yudayou:['bos','melee','수군의 대형',.18,'riposte','막고 찌르기',.60],
  albuquerque:['cap','aim','좁은 물길의 포대',.13],
@@ -62,11 +63,11 @@ const rows={
  choiyeon:['gun','volley','손질한 예비 총통',.36],
  cailong:['bos','melee','보선 해병의 구령',.14,'precision','해병의 첫 칼',.16],
  // 직책 특화기 2차: 기존 동료 20명.
- yijongmu:['cap','melee','아소만의 군령',.21],
- luqingying:['cap','armor','복건 수군의 진형',.23],
+ yijongmu:['cap','melee','아소만의 군령',.21,'precision','한 치 앞의 칼',.22],
+ luqingying:['cap','armor','복건 수군의 진형',.23,'riposte','창끝의 되받기',.55],
  vascodagama:['cap','aim','곶을 도는 일제 사격',.14],
  tsukishimarei:['bos','melee','파도 사이 한 걸음',.16,'precision','달빛 첫 칼',.20],
- goeunhae:['bos','evade','물결에 몸을 낮춰',.20],
+ goeunhae:['bos','evade','물결에 몸을 낮춰',.20,'resolve','물결을 타는 발',.22],
  jangyeongsil:['bos','repair','선체 점검표',.13],
  davinci:['bos','repair','겹판의 설계',.16],
  seondeok:['nav','evade','별빛이 가리킨 물길',.23],
@@ -85,9 +86,9 @@ const rows={
 };
 const book=Object.freeze(Object.fromEntries(Object.entries(rows).map(([id,[role,effect,name,power,de,dn,dp]])=>[id,Object.freeze({
  sea:Object.freeze({role,effect,name,power,desc:text[effect](power),cooldown:1}),
- ...(de?{duel:Object.freeze({effect:de,name:dn,power:dp,desc:duelText[de](dp),cooldown:1})}:{})
+ ...(de?{duel:Object.freeze({role:'bos',effect:de,name:dn,power:dp,desc:duelText[de](dp),cooldown:1})}:{})
 })])));
-const get=id=>Object.hasOwn(book,id)?book[id]:null;
+const get=id=>{const k=id==='hero'?window.JV?.S?.hero:id;return Object.hasOwn(book,k)?book[k]:null;};
 const SALVAGE=Object.freeze({id:'am_guide',role:'sur',name:'물밑 흔적 읽기',power:.06,range:2.6,rest:12,desc:'가까운 물길을 지나면 낮은 확률(6%)로 난파선·보물 상자·유적을 발견해요. 같은 곳은 항해일마다 한 번, 성공하면 12일 쉬어요. 주변 조사 메뉴에서 직접 15% 탐색도 시도할 수 있어요(하루 한 번).'});
 function salvageFor(state){
  return state?.party?.some(m=>m.id===SALVAGE.id&&!m.fl&&!m.home)&&state.fleet?.some(f=>f.posts?.sur===SALVAGE.id)?SALVAGE:null;
@@ -122,10 +123,10 @@ function tradeFor(state){
  t.success=state.day;return {...x,count,amount};
 }
 function duelFor(id,state,fi=null){
- const x=get(id)?.duel;
- if(!x||!state?.party?.some(m=>m.id===id&&!m.fl&&!m.home))return null;
+ const hero=id==='hero'||id===state?.hero,key=hero?'hero':id,identity=hero?state?.hero:id,x=book[identity]?.duel;
+ if(!id||!x||!state||(!hero&&!state.party?.some(m=>m.id===id&&!m.fl&&!m.home)))return null;
  const fleet=state.fleet||[];
- return (Number.isInteger(fi)?fleet[fi]?.posts?.bos===id:fleet.some(f=>f.posts?.bos===id))?x:null;
+ return (Number.isInteger(fi)?fleet[fi]?.posts?.bos===key:fleet.some(f=>f.posts?.bos===key))?x:null;
 }
 function forShip(state,i){
  const posts=state?.fleet?.[i]?.posts||{},flag=i===0?(state.fpost||{}):{};
@@ -139,19 +140,19 @@ function forShip(state,i){
  return result;
 }
 function matching(id,role){
- const x=get(id);if(x?.sea.role!==role)return [];
- const out=[x.sea];if(x.duel)out.push(x.duel);
+ const x=get(id);if(!x)return [];
+ const out=[];if(x.sea.role===role)out.push(x.sea);if(role==='bos'&&x.duel)out.push(x.duel);
  if(role==='sur'&&id===SALVAGE.id)out.push(SALVAGE);
  if(role==='trd'&&Object.hasOwn(TRADE,id))out.push({...TRADE[id],desc:tradeDesc(TRADE[id])});
  return out;
 }
 function profile(id,state){
- const s=get(id);if(!s)return '';
+ const identity=id==='hero'?state?.hero:id,s=book[identity];if(!s)return '';
  const sea=s.sea, match=(state?.fleet||[]).findIndex((f,i)=>forShip(state,i).some(x=>x.id===id));
- return '<section class="pcard jvsig-profile" aria-label="직책 특화기"><b>'+icon('command')+'직책 특화기</b><div style="margin-top:4px"><b>'+icon(sea.effect)+sea.name+'</b> · '+ROLES[sea.role]+'<br><small>'+sea.desc+'</small><br><small>'+ (match===0?'기함에서 사용 가능':match>0?(match+1)+'번 배에서 사용 가능':ROLES[sea.role]+'에 배치해야 사용할 수 있어요')+'</small></div>'+
+ return '<section class="pcard jvsig-profile" aria-label="직책 특화기"><b>'+icon('command')+'직책 특화기</b><div style="margin-top:4px"><b>'+icon(sea.effect)+sea.name+'</b> · 해전 · '+ROLES[sea.role]+'<br><small>'+sea.desc+'</small><br><small>'+ (match===0?'기함에서 사용 가능':match>0?(match+1)+'번 배에서 사용 가능':ROLES[sea.role]+'에 배치해야 사용할 수 있어요')+'</small></div>'+
  (id===SALVAGE.id?'<div style="margin-top:6px"><b>'+icon('salvage')+SALVAGE.name+'</b> · 측량사 · 항해 전용<br><small>'+SALVAGE.desc+'</small></div>':'')+
  (Object.hasOwn(TRADE,id)?'<div style="margin-top:6px"><b>'+icon(TRADE[id].kind)+TRADE[id].name+'</b> · 기함 교역상 · 교역 전용<br><small>'+tradeDesc(TRADE[id])+'</small></div>':'')+
- (s.duel?'<div style="margin-top:6px"><b>'+icon(s.duel.effect)+s.duel.name+'</b> · 1대1 · 갑판장 전용<br><small>'+s.duel.desc+' 갑판장으로 배치되어 직접 결투에 나설 때만 발동해요.</small></div>':'')+'</section>';
+ (s.duel?'<div style="margin-top:6px"><b>'+icon(s.duel.effect)+s.duel.name+'</b> · 1대1 · 갑판장 전용<br><small>'+s.duel.desc+' 갑판장으로 배치되어 직접 결투에 나설 때만 발동해요.</small><br><small>'+(duelFor(id,state)?'갑판장 배치 완료 · 직접 결투에 나서면 사용 가능':'갑판장에 배치해야 사용할 수 있어요')+'</small></div>':'')+'</section>';
 }
 window.JVSIG={get,forShip,duelFor,salvageFor,tradeFor,tradeStatus,armTrade,tradeDesc,marketBonus,matching,profile,icon,ROLES};
 })();

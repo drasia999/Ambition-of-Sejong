@@ -338,11 +338,11 @@ function openProfile(key,opener){
  el.addEventListener('pointerup',e=>{if(!start||e.pointerId!==start.id)return;const dx=e.clientX-start.x,dy=e.clientY-start.y;start=null;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.4){stepProfile(dx<0?1:-1);e.preventDefault();}});
  el.querySelector('[data-pprofile-close]')?.focus();
 }
-function sigHint(w,k){const a=window.JVSIG?.get(w)?.sea;return a?.role===k?`<br><small title="${a.desc}">${JVSIG.icon(a.effect,20)}${a.name}</small>`:"";}
+function sigHint(w,k){const a=window.JVSIG?.matching(w,k)?.[0];return a?`<br><small title="${a.desc}">${JVSIG.icon(a.effect,20)}${a.name}</small>`:"";}
 function sigDetail(w,k){
- const a=window.JVSIG?.get(w);if(a?.sea?.role!==k)return '';
- const x=a.sea,all=JVSIG.matching(w,k);
- return `<details class="pwskill"><summary title="직책 특화기 정보">${JVSIG.icon(x.effect,20)}${x.name}${all.length>1?' 외 '+(all.length-1)+'개':''}</summary>${all.map(q=>`<small style="display:block"><b>${JVSIG.icon(q.effect||q.kind||'salvage',20)}${q.name}</b> · ${q.desc}</small>`).join('')}</details>`;
+ const all=window.JVSIG?.matching(w,k)||[];if(!all.length)return '';
+ const x=all[0];
+ return `<details class="pwskill"><summary title="직책 특화기 정보">${JVSIG.icon(x.effect,20)}${x.name}${all.length>1?' 외 '+(all.length-1)+'개':''}</summary>${all.map(q=>`<small style="display:block"><b>${JVSIG.icon(q.effect||q.kind||'salvage',20)}${q.name}</b> · ${q===window.JVSIG?.get(w)?.duel?'1대1 · ':''}${q.desc}</small>`).join('')}</details>`;
 }
 function showCandidates(i,k,focus,refocus=false){
  const ho=holder({i,k}),lk=combatLock()||(isLocked({i,k})?'이 직책은 잠겨 있어요. 배치 화면에서 잠금을 먼저 해제해 주세요.':'');
