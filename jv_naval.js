@@ -1200,9 +1200,26 @@ function quickSea(opt={}){
  ui();prepareBattle(opt);if(!ships('p').length||!ships('e').length){B=null;return false;}
  onDoneCb=opt.onDone||null;busy=false;scr.classList.add('on','quick-sea');return skipGo();
 }
-// Normal commissioned battle tracks rotate without immediate repetition. Boss overrides remain exact.
-let lastBattleBgm=null;
-function navalBattleMusic(){const list=(Array.isArray(window.JVNAV_BGM_TRACKS)?window.JVNAV_BGM_TRACKS:['battle1','battle2']).filter(Boolean);const L=list.filter(k=>k!==lastBattleBgm);const pool=L.length?L:(list.length?list:['battle1']);lastBattleBgm=pool[Math.random()*pool.length|0];return lastBattleBgm;}
+// Normal commissioned battle tracks: shuffle exactly one full cycle before any repeat.
+let lastBattleBgm=null,battleBgmBag=[],battleBgmPlayed=new Set();
+function navalBattleMusic(){
+ const valid=k=>typeof k==='string'&&typeof BGM!=='undefined'&&Object.hasOwn(BGM,k)&&typeof BGM[k]==='string'&&!!BGM[k];
+ const defaults=['battle1','battle2'],configured=Array.isArray(window.JVNAV_BGM_TRACKS)?window.JVNAV_BGM_TRACKS:defaults;
+ let list=[...new Set(configured.filter(valid))];if(!list.length)list=defaults.filter(valid);if(!list.length)list=['battle1'];
+ const available=new Set(list);
+ // If the playlist changes, discard removed songs and weave only new, unplayed songs into this cycle.
+ battleBgmBag=battleBgmBag.filter(k=>available.has(k));
+ for(const k of list)if(!battleBgmPlayed.has(k)&&!battleBgmBag.includes(k)){
+  battleBgmBag.splice(Math.floor(Math.random()*(battleBgmBag.length+1)),0,k);
+ }
+ if(!battleBgmBag.length){
+  battleBgmPlayed.clear();battleBgmBag=list.slice();
+  for(let i=battleBgmBag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[battleBgmBag[i],battleBgmBag[j]]=[battleBgmBag[j],battleBgmBag[i]];}
+ }
+ // Avoid immediate repeats across cycle boundaries (when two or more songs are available).
+ if(battleBgmBag.length>1&&battleBgmBag[0]===lastBattleBgm){const j=1+Math.floor(Math.random()*(battleBgmBag.length-1));[battleBgmBag[0],battleBgmBag[j]]=[battleBgmBag[j],battleBgmBag[0]];}
+ lastBattleBgm=battleBgmBag.shift();battleBgmPlayed.add(lastBattleBgm);return lastBattleBgm;
+}
 function start(opt){if(window.sceneWait&&!(B&&!B.over)&&(storyOn()||duelOn()))return sceneWait(()=>storyOn()||duelOn(),()=>start(opt));ui();try{window.closePops&&closePops();}catch(e){}img(`${A0}fx/jv_fx_grapple.webp`);img(`${A0}fx/jv_fx_dragonfire.webp`);opt=opt||{};const s=S();onDoneCb=opt.onDone||null;
  const notice=document.getElementById('nSigNotice');if(notice){clearTimeout(notice._t);notice.hidden=true;}mapReset();prepareBattle(opt);scr.classList.remove('quick-sea');scr.classList.add('on');layout();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
  B.bgm=opt.bgm||navalBattleMusic();try{J().playBgm(B.bgm);}catch(e){}

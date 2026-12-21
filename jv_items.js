@@ -640,5 +640,5 @@ document.addEventListener('click',e=>{
  J().toast((on?'🔒 잠금: ':'잠금 해제: ')+lockLabel(kind,id,sl),1400);
 },true);
 try{invCss();}catch(e){}
-window.JVITEM={slotLocked,setSlotLock,shipSlots,lockedItem,shopPreview,fleetKeys,openInv,closeInv,autoPeople,autoShips,shipGearHTML,lockWhy,fit,gainShip,IT,onShip,L,give,reward,stB,skB,eqOf,shipFx,applyFS,stormRed,fatRed,affMul,fameMul,xpMul,morB,preB,melB,priceFx,tradeSrc,duelFx,open,close,portCard,charHTML,showInfo,hideInfo,bodyHTML,shopList,buy,sell,equip,unequip,norm,carried,get ver(){return ver}};
+window.JVITEM={icon,slotLocked,setSlotLock,shipSlots,lockedItem,shopPreview,fleetKeys,openInv,closeInv,autoPeople,autoShips,shipGearHTML,lockWhy,fit,gainShip,IT,onShip,L,give,reward,stB,skB,eqOf,shipFx,applyFS,stormRed,fatRed,affMul,fameMul,xpMul,morB,preB,melB,priceFx,tradeSrc,duelFx,open,close,portCard,charHTML,showInfo,hideInfo,bodyHTML,shopList,buy,sell,equip,unequip,norm,carried,get ver(){return ver}};
 })();

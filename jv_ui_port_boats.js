@@ -91,7 +91,9 @@ function boot(){
   // little shipyard comparison icon. Keep the known lane and cap portrait
   // widths so the vessel can still travel rather than fill the whole view.
   const big=!!track.large&&full;
-  const width=big?Math.min(w*s*track.large,rect.width*.43,w*(b-a)*.80):w*s;
+  const baseWidth=big?Math.min(w*s*track.large,rect.width*.43,w*(b-a)*.80):w*s;
+  // 항구 그림의 움직이는 배만 30% 확대. 선저와 원래 물길·안전한 클립은 유지.
+  const width=baseWidth*1.3;
   const first=cropX+w*a, last=cropX+w*b, bottom=cropY+h*y;
   // On portrait keep a short, visible, still-safe subset of the original path.
   // Cropping is not a reason to move a vessel outside its safe route.

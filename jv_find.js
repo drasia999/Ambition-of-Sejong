@@ -5684,6 +5684,18 @@ const css=`#tutC{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);
 #stoneW .pool .seen img{border-color:#e0a500;box-shadow:0 0 6px #e0a500}#stoneW .big{display:flex;gap:14px;align-items:center;margin:10px 0;padding:10px;border-radius:10px;background:#fff6dc}
 #stoneW .big img{width:120px;height:160px;object-fit:cover;border-radius:10px;border:3px solid #e0a500}#stoneW .got{display:flex;flex-wrap:wrap;gap:8px}#stoneW .got div{text-align:center;font-size:12px;cursor:pointer}
 #stoneW .got .sel img{outline:3px solid #c0392b}#stoneW .row{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap}
+#tutG:has(.tut-gift-list){max-height:calc(100dvh - 12px);overflow:auto}
+#tutG .tut-gift-list{max-height:min(46vh,360px);overflow:auto}
+.tut-gift-popup{width:min(94vw,650px);max-height:90dvh;overflow:auto}.tut-gift-popup h3{margin:0 0 6px}
+.tut-gift-list{display:grid;gap:4px;margin-top:6px}.tut-gift-group>b{display:block;margin:2px 0;color:#72501e;font-size:13px}
+.tut-gift-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.tut-gift-cell{padding:3px;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:2px 4px;background:#fff9df;border:1px solid #c2a165;border-radius:5px;color:#38271a}
+.tut-gift-cell .iic{flex:none;display:inline-block;border:1px solid #ab8855;border-radius:4px;background-color:#e7d4a4;background-repeat:no-repeat}
+.tut-gift-cell strong,.tut-gift-cell small{display:block;font-size:11px;line-height:1.18;overflow-wrap:anywhere}
+.tut-gift-cell details{grid-column:1/-1;font-size:10px}.tut-gift-cell summary{cursor:pointer;color:#765220}
+@media(min-width:700px){.tut-gift-popup .tut-gift-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-height:460px){#tutG .tut-gift-list{max-height:44vh}.tut-gift-cell .iic{zoom:.8}}
+@media(max-height:460px) and (min-width:650px){#tutG:has(.tut-gift-list){width:min(760px,96vw)}#tutG .tut-gift-grid{grid-template-columns:repeat(4,minmax(0,1fr))}#tutG .tut-gift-list{max-height:56vh}}
 #tutStone{position:fixed;right:12px;bottom:88px;z-index:8000;display:none}`;
 const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 let q=[],showing=0;
@@ -5692,9 +5704,56 @@ function show(k,who){const t=T(),L=LS[k];if(!t||t.d[k]||!who)return;t.d[k]=1;
  d.innerHTML=`${img(who)}<div><b>${c.ko} · ${c.role||''}</b><div class="tt">${L[1]}</div>${L[2].map(x=>`<p>${x}</p>`).join('')}<button class="btn">알겠어요</button></div>`;
  document.body.appendChild(d);try{J().sfx('ui_think',.5);}catch(e){}
  d.querySelector('button').onclick=()=>{d.remove();showing=0;after();try{J().autosave&&J().autosave();}catch(e){}};}
-function reward(t){if(!t||t.got)return false;t.got=1;t.rewardV=2;t.stone=(t.stone||0)+2;return true;}
+// 신규 튜토리얼 보상 v3: 장비는 거래 가능한 이 시대의 일반 장비만.
+// 실제 장비 8개를 보관하고 소환석은 기존 소환 UI에서 사용한다.
+const REWARD_SLOTS=['weapon','armor','tool','acc'],REWARD_NAMES={weapon:'무기',armor:'갑옷',tool:'도구',acc:'장신구',ship:'배 장비'},REWARD_Q=['보통','좋은','명품'];
+function rewardSeed(s,t){let h=2166136261;for(const ch of [s.hero,s.day,s.saved||0,...(t.used||[])].join('|')){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return ()=>{h=Math.imul(h,1664525)+1013904223|0;return (h>>>0)/4294967296;};}
+function makeGiftPlan(s,rng){
+ const items=Object.values(window.JVITEM?.IT||{}).filter(x=>x.shop&&x.price>0&&!x.leg&&!x.fx?.fut),owned=new Set((s.itm?.bag||[]).map(x=>x.id)),used=new Set(),plan=[];
+ function one(slot){
+  let pool=items.filter(x=>x.slot===slot&&!used.has(x.id));
+  if(slot==='ship')pool=pool.filter(x=>!['highdeck','steady_gunbed','cargo2'].includes(x.id)||(s.fleet||[]).some(f=>{const sh=J().SHIP[f.id];return sh&&(x.id==='highdeck'?sh.guns>=6:x.id==='steady_gunbed'?sh.guns>=3:sh.slots>=6);}));
+  const fresh=pool.filter(x=>!owned.has(x.id));if(fresh.length)pool=fresh;if(!pool.length)return false;
+  const x=pool[Math.floor(rng()*pool.length)],v=slot==='ship'?0:rng(),q=slot==='ship'?0:v<.65?0:v<.95?1:2;
+  used.add(x.id);plan.push({id:x.id,q});return true;
+ }
+ for(const slot of [...REWARD_SLOTS,'ship','ship','ship','ship'])if(!one(slot))return null;return plan;
+}
+function giftGear(s,t,rng){
+ if(!window.JVITEM?.give)return false;
+ if(!Array.isArray(t.rewardGearPlan))t.rewardGearPlan=makeGiftPlan(s,rng);
+ if(!t.rewardGearPlan||t.rewardGearPlan.length!==8)return false;
+ if(!Array.isArray(t.rewardGear))t.rewardGear=[];
+ for(let i=t.rewardGear.length;i<t.rewardGearPlan.length;i++){
+  const {id,q}=t.rewardGearPlan[i],x=JVITEM.give(id,q,true);if(!x)return false;
+  t.rewardGear.push({id:x.id,q:x.q,u:x.u});
+ }
+ return t.rewardGear.length===8;
+}
+function reward(t){
+ if(!t||t.got)return false;const s=S();if(!giftGear(s,t,Math.random))return false;
+ t.got=1;t.rewardV=3;t.stone=(t.stone||0)+3;return true;
+}
+function giftHTML(t){
+ const a=t?.rewardGear||[];if(!a.length)return '';
+ function group(title,rows){return '<div class="tut-gift-group"><b>'+title+'</b><div class="tut-gift-grid">'+rows.map(x=>{
+  const item=window.JVITEM?.IT?.[x.id];if(!item)return '';
+  return '<div class="tut-gift-cell">'+(JVITEM.icon?.(x,false)||'🎁')+'<span><strong>'+item.ko+'</strong><small>'+REWARD_NAMES[item.slot]+(item.slot==='ship'?'':' · '+REWARD_Q[x.q])+'</small></span><details><summary>설명</summary><small>'+item.desc+'</small></details></div>';
+ }).join('')+'</div></div>';}
+ return '<div class="tut-gift-list">'+group('인물 장비 4개',a.filter(x=>JVITEM.IT[x.id]?.slot!=='ship'))+group('배 장비 4개',a.filter(x=>JVITEM.IT[x.id]?.slot==='ship'))+'<small>모두 장비 창고에 넣었어요. 원하는 인물이나 배에 장착하세요.</small></div>';
+}
+function showRewardGift(bonus){
+ if(!bonus||document.getElementById('tutGift'))return;
+ const t=T(),w=document.createElement('div');w.id='tutGift';w.className='awask';
+ const ids=bonus.ids||[],names=ids.map(id=>JVCOMP.C[id]?.ko||id).join(' · ');
+ const stones=bonus.stones||0,txt=(names?'전설 동료 합류: '+names+'<br>':'')+(stones?'전설 소환석 '+stones+'개 지급<br>':'');
+ w.innerHTML='<div class="pcard tut-gift-popup" role="dialog" aria-modal="true" aria-label="튜토리얼 보상"><h3>🎁 튜토리얼 보상</h3><p>'+txt+'</p>'+giftHTML(t)+'<button class="btn main" data-giftclose>확인</button></div>';
+ w.onclick=e=>{if(e.target.closest('[data-giftclose]'))w.remove();};
+ document.body.append(w);
+}
+
 function after(){const t=T();if(!t||t.got)return;if(CORE.every(k=>t.d[k])&&reward(t)){
- setTimeout(()=>{try{J().toast(`🎓 기초 배우기를 모두 마쳤어요!<br>보상: <b>💎 전설 소환석</b> 2개 — 항구 화면 오른쪽 아래 단추로 써요.`,5200);J().sfx('gear_get',.8);}catch(e){}},400);}}
+ const state=S();setTimeout(()=>{if(S()!==state)return;try{showRewardGift({stones:3});J().sfx('gear_get',.8);}catch(e){}},400);}}
 function want(k){const t=T();if(!t||t.d[k]||q.includes(k))return;q.push(k);}
 // 상황 보기 (0.8초마다)
 let lastTab='',lastTier=null,lastFleet=null;
@@ -5721,11 +5780,26 @@ function heroIds(){return ['niccolo','gileanes','graceomalley','haeram','akane',
 function pool(wide=false){const C=JVCOMP.C,out=[],used=new Set(Array.isArray(S()?.tut?.used)?S().tut.used:[]);for(const id of JVCOMP.LEGEND){const c=C[id];if(!c||heroIds().includes(id))continue;if((c.who||'').split('·').map(x=>x.trim()).includes('적'))continue;
   if(JVCOMP.grade(id)!=='L')continue;if(!wide&&c.st.reduce((a,b)=>a+b,0)>=TOP)continue;if(JVCOMP.has(id)||used.has(id))continue;out.push(id);}return out;}
 // 기존 보상 저장은 한 번만 추가 영입. 같은 옛 저장을 다시 열어도 같은 인물이 나와요.
-function upgradeReward(){const s=S(),t=s&&s.tut;if(!t||!t.got||t.rewardV>=2||!window.JVCOMP?.joinSilent)return null;
- const available=pool(),all=available.length?available:pool(true),seen=new Set(t.gacha?.seen||[]);let P=all.filter(id=>id!==t.gacha?.cur&&!seen.has(id));if(!P.length)P=all.filter(id=>id!==t.gacha?.cur);if(!P.length)P=all;
- if(!P.length){t.rewardV=2;t.stone=(t.stone||0)+1;return {stone:true};}
- const old=Array.isArray(t.used)?t.used:[],seed=[s.hero,s.day,s.saved||0,...old].join('|');let h=2166136261;for(const ch of seed){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}const id=P[(h>>>0)%P.length];
- t.rewardV=2;t.used=old.concat(id);if(!JVCOMP.joinSilent(id,70)){t.used=old;t.stone=(t.stone||0)+1;return {stone:true};}return {id};}
+function upgradeReward(){
+ const s=S(),t=s&&s.tut;if(!t||!window.JVCOMP?.joinSilent||!window.JVITEM?.give)return null;
+ if(!t.got){if(t.g?.done&&CORE.every(k=>t.d?.[k])&&reward(t))return {stones:3,gear:true,ids:[]};return null;}
+ const version=Math.max(1,Math.floor(Number(t.rewardV)||1)),gearWas=Array.isArray(t.rewardGear)&&t.rewardGear.length===8;
+ if(version>=3&&gearWas)return null;
+ const rng=rewardSeed(s,t);if(!giftGear(s,t,rng))return null;
+ const ids=[];let stones=0;
+ // v1→v3 direct migration grants both missing legends; v2→v3 only one.
+ // Pending stones & current reroll offer are independent from this grant.
+ for(let v=version;v<3;v++){
+  const available=pool(),all=available.length?available:pool(true),seen=new Set(t.gacha?.seen||[]);
+  let P=all.filter(id=>id!==t.gacha?.cur&&!seen.has(id));if(!P.length)P=all.filter(id=>id!==t.gacha?.cur);
+  const id=P.length?P[Math.floor(rng()*P.length)]:null,old=Array.isArray(t.used)?t.used:[];
+  if(id&&JVCOMP.joinSilent(id,70)){t.used=old.concat(id);ids.push(id);}
+  else{t.stone=(t.stone||0)+1;stones++;}
+  t.rewardV=v+1;
+ }
+ t.rewardV=Math.max(3,version);
+ return {id:ids[0]||null,ids,stone:!!stones,stones,gear:!gearWas};
+}
 function openStone(){const t=T();if(!t||t.stone<1||document.getElementById('stoneW'))return;const narrow=pool(),P=narrow.length?narrow:pool(true);if(!P.length){J().toast('지금은 소환할 수 있는 전설이 없어요.',2600);return;}
  if(!t.gacha)t.gacha={left:MAXR,seen:[],cur:null};const g=t.gacha;g.seen=g.seen.filter(id=>P.includes(id));if(g.cur&&!P.includes(g.cur))g.cur=null;if(g.left<=0&&!g.seen.length){g.left=MAXR;g.cur=null;}
  const w=document.createElement('div');w.id='stoneW';document.body.appendChild(w);
@@ -5817,7 +5891,7 @@ function build(hero){const L=(JVCOMP.Q||{})[hero]||[];const ord=L.filter(q=>!q.n
  st.push(N_('tour_speed','항해 속도는 바다 오른쪽 아래 「×1」 단추에서 바꿔요.<br>×1은 평소 속도, ×2·×4는 두 배·네 배 빠르게 시간이 흘러요. 보급도 항해 날짜가 지날 때마다 줄어요.',{who:()=>teachOf(0)}));
  st.push(N_('tour_obs','바다는 처음에 안개로 덮여 있어요. 배가 지나가면 둘레 안개가 걷혀요.<br>「⚓ 직책」 화면의 돛대 위 「관측수」 칸에 👁 관측 특기가 있는 동료를 두면 더 멀리 봐서, 안개가 넓게 걷혀요.<br>한 해역의 바다를 70% 열면 그 해역 지도가 모두 열려요.',{who:()=>teachOf(2)}));
  st.push(N_('tour_log','「항해일지」에는 본 이야기, 의뢰, 동료 일이 모여 있어요. 할 일을 잊으면 여기를 보세요.',{sel:'#panelIn [data-jvlog]',who:()=>teachOf(1)}));
- st.push(N_('reward','기초를 모두 배웠어요! 보상으로 <b>💎 전설 소환석</b> 2개를 받았어요.<br>오른쪽 아래 단추로 서로 다른 전설 동료 두 명을 영입할 수 있어요.',{sel:'#tutStone',pre:()=>{const t=T();if(reward(t)){try{J().sfx('gear_get',.8);}catch(e){}}btn();},who:()=>teachOf(2)}));
+ st.push(N_('reward',()=> '기초를 모두 배웠어요! 보상으로 <b>💎 전설 소환석 3개</b>를 받았어요. 오른쪽 아래 단추로 서로 다른 전설 동료 세 명을 영입할 수 있어요.'+giftHTML(T()),{sel:'#tutStone',pre:()=>{const t=T();if(reward(t)){try{J().sfx('gear_get',.8);J().autosave();}catch(e){}}btn();},who:()=>teachOf(2)}));
  st.push(N_('end','이제부터는 자유롭게 해 보세요! ⛵<br>어디로 갈지, 무엇을 사고팔지 모두 선장님 마음이에요.',{who:'hero',btn:'자유롭게 시작!'}));
  return st;}
 // 화면
@@ -5876,7 +5950,7 @@ addEventListener('resize',()=>{if(G&&G.mode==='show'&&G.el){hl(G.el,true);}});
 setInterval(()=>{try{gtick();}catch(e){console.error(e);}},250);
 setInterval(()=>{try{if(G&&G.mode==='show'&&G.el&&G.el.isConnected)hl(G.el,true);}catch(e){}},60);
 
-window.JVTUT={T,LS,TEACH,pool,upgradeReward,openStone,show,want,get q(){return q},guiding,get G(){return G},gsteps:()=>G&&G.steps};
+window.JVTUT={T,LS,TEACH,pool,upgradeReward,showRewardGift,openStone,show,want,get q(){return q},guiding,get G(){return G},gsteps:()=>G&&G.steps};
 })();
 // 「세종의 야망」 전설 액티브 스킬 v0.1 (J 12-18) — 전설(grade L)마다 1개. 전투 = 해전당 1회(jv_naval 이 씀), 항해 = 30일에 1번(바다·항구).
 // 표: 문서 「세종의 야망 — 전설 액티브 스킬 목록 v0.1」 https://claude.ai/artifact/FsDnh8LYodBNHxFGfUPKbE  (★ 수치 J 확인 전)
