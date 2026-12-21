@@ -67,7 +67,7 @@ function solar(hour,lat,day){
  const crest=Math.max(0,1-Math.min(Math.abs(hour-rise),Math.abs(hour-set))/2.3);
  const warm=smooth(crest)*.8, dark=1-daylight;
  const phase=hour<rise-1.25||hour>set+1.5?'night':hour<rise+1.25?'dawn':hour>set-1.25?'dusk':'day';
- return {hour,phase,warm,dark};
+ return {hour,phase,warm,dark,rise,set};
 }
 let lastS=null,lastSeaFrac=0,lastSeaSeen=false;
 function simFraction(s,inPort){
@@ -161,9 +161,29 @@ function seaPaint(c,s){
  setLighting(seaLayer,c,'sea',fastCut);attr(seaLayer,'phase',c.phase);attr(seaLayer,'hour',Math.floor(c.hour));attr(seaLayer,'weather',c.weather);
  // Keep a readable watch beside the existing date, without another button or
  // altering the moving map, zoom controls, time flow, or save data.
- const watch=document.querySelector('#hudL .sea-date')||document.querySelector('#hudL > span');
- if(watch){const hour=Math.floor(c.hour),min=Math.floor((c.hour-hour)*60/10)*10,phase=({dawn:'새벽',day:'낮',dusk:'노을',night:'밤'})[c.phase];
-  attr(watch,'jvClock',phase+' '+String(hour).padStart(2,'0')+':'+String(min).padStart(2,'0'));attr(watch,'jvPhase',c.phase);}
+ const date=document.querySelector('#hudL .sea-date')||document.querySelector('#hudL > span');
+ if(date){
+  let watch=date.querySelector('.jv-time-watch');
+  if(!watch){watch=document.createElement('span');watch.className='jv-time-watch';watch.setAttribute('role','img');
+   watch.innerHTML='<span class="jv-time-window"><span class="jv-time-sun"></span><span class="jv-time-moon"></span><span class="jv-time-water"></span></span><span class="jv-time-frame"></span>';date.append(watch);}
+  const phase=({dawn:'새벽',day:'낮',dusk:'노을',night:'밤'})[c.phase];watch.setAttribute('aria-label',phase);watch.title=phase;
+  const blend=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*clamp(t)));
+  // The painted horizon stays still. The sun and moon follow continuous arcs;
+  // hue follows actual light, not a discrete four-image flip.
+  const daySky=[131,194,219],twilight=c.hour<12?[244,169,125]:[245,125,70],nightSky=[18,32,72];
+  const sky=blend(blend(daySky,twilight,c.warm),nightSky,Math.pow(c.dark,.84));
+  vari(watch,'--clock-sky','rgb('+sky.join(',')+')');
+  const arc=(name,t)=>{
+   const q=clamp(t,-.16,1.16),opacity=smooth((q+.13)/.1)*smooth((1.13-q)/.1);
+   vari(watch,'--'+name+'-x',(12+76*q).toFixed(2)+'%');
+   vari(watch,'--'+name+'-y',(55-37*Math.sin(Math.PI*q)).toFixed(2)+'%');
+   vari(watch,'--'+name+'-opacity',opacity.toFixed(3));
+  };
+  const span=c.set-c.rise,nightSpan=24-span;
+  let st=(c.hour-c.rise)/span;if(c.hour<c.rise-3)st=(c.hour+24-c.rise)/span;
+  let mt=(c.hour-c.set)/nightSpan;if(c.hour<c.set-3)mt=(c.hour+24-c.set)/nightSpan;
+  arc('sun',st);arc('moon',mt);vari(watch,'--clock-water-light',(1-c.dark*.42).toFixed(2));
+ }
  vari(seaLayer,'--jv-fade',speed>=4?'180ms':speed>=2?'300ms':'550ms');
  weatherKind=c.weather;updateRainSound(weatherKind);
  const precip=['rain','squall','snow'].includes(weatherKind);
@@ -171,7 +191,7 @@ function seaPaint(c,s){
  if(precip&&!reduced.matches&&!weatherFrame){lastRain=performance.now();weatherFrame=requestAnimationFrame(rainLoop);}
  if(!precip&&weatherFrame){cancelAnimationFrame(weatherFrame);weatherFrame=0;}
 }
-function clearSea(){const watch=document.querySelector('#hudL [data-jv-clock]');if(watch){delete watch.dataset.jvClock;delete watch.dataset.jvPhase;}stopRainSound();if(seaLayer)seaLayer.hidden=true;if(weatherFrame){cancelAnimationFrame(weatherFrame);weatherFrame=0;}}
+function clearSea(){document.querySelector('#hudL .jv-time-watch')?.remove();stopRainSound();if(seaLayer)seaLayer.hidden=true;if(weatherFrame){cancelAnimationFrame(weatherFrame);weatherFrame=0;}}
 function refresh(){
  if(document.hidden)return;
  const j=window.JV,s=j?.S;if(!j||!s){clearSea();clearPort();return;}

@@ -197,6 +197,49 @@ body:has(#navw.quick-sea.on) #toast{z-index:39!important;pointer-events:none!imp
 #navw button.btn:is(:disabled,.dis,[aria-disabled=true]){background-color:#e3dac8;color:#6a6052;filter:grayscale(.45);opacity:.72}
 #navw button.btn:focus-visible{outline:2px solid #1c78a1;outline-offset:1px}
 #navw .ntop button.btn,#navw .nlegend button.btn{border-width:5px}
+/* A compact painted captain's instrument panel. It owns only the status
+   card; the command buttons and their positioning logic remain separate. */
+#navw .nbar{justify-content:space-between;align-items:flex-end;pointer-events:none}
+#navw .nbar>.ninfo,#navw .nbar>.nbtns{pointer-events:auto}
+#navw .ninfo{
+  box-sizing:border-box;flex:0 1 auto;width:min(43vw,440px);min-width:220px;
+  max-height:none;display:flex;flex-direction:column;gap:3px;
+  background:transparent;
+  border:0;border-image:url('assets/ui/jv_ui_sea_plaque.webp') 42 48 42 48 fill / 11px stretch;
+  border-radius:0;color:#ffe7b5;padding:12px 14px;
+  font-size:12px;line-height:1.14;overflow:hidden;text-shadow:0 1px 2px #0f1b1a;
+}
+#navw .ninfo b{font-size:inherit;color:#fff4d4}
+#navw .ninfo .ns-head{display:flex;align-items:center;gap:5px;min-width:0;font-family:"Harbor Ledger Serif","Noto Serif KR","Batang",serif;font-weight:800}
+#navw .ninfo .ns-head>b{font-size:14px}
+#navw .ninfo .ns-head small{font-size:11px;color:#dbc7a0;overflow-wrap:anywhere;min-width:0}
+#navw .ninfo .ns-side{white-space:nowrap;font-size:10px;font-weight:800;border:1px solid #d4ad65;border-radius:3px;padding:2px 3px;background:#234559;color:#e3f1ff;flex:none}
+#navw .ninfo[data-side="e"] .ns-side{background:#6f3028;color:#ffe6d9}
+#navw .ninfo .ns-readouts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px 6px;align-items:start}
+#navw .ninfo .ns-metric{min-width:0;display:flex;gap:3px;align-items:center;color:#d8c49f}
+#navw .ninfo .ns-metric>span{display:block;min-width:0;overflow-wrap:anywhere}
+#navw .ninfo .ns-metric b{display:block;font-size:12px;line-height:1.2;font-variant-numeric:tabular-nums}
+#navw .ninfo .ns-metric small{display:block;font-size:10px;line-height:1.12}
+#navw .ninfo .ns-icon{height:16px;width:16px;flex:none;background-image:url('assets/ui/jv_ui_stat_icons.webp');background-size:1600% 100%;background-position:var(--pos) 0;background-repeat:no-repeat}
+#navw .ninfo .ns-icon.crew{background-image:url('assets/ui/jv_ui_icons_wood.webp');background-size:1200% 100%}
+#navw .ninfo .ns-icon.heal{background-image:url('assets/ui/jv_ui_job_icons_wood.webp');background-size:1200% 100%}
+#navw .ninfo .ns-effects{font-size:10px;line-height:1.25;color:#f2dfb3;overflow-wrap:anywhere}
+#navw .ninfo .ns-empty{color:#d9c8a6;font-size:11px;line-height:1.25}
+@media (orientation:landscape) and (max-height:450px){
+ #navw .ninfo{width:min(45vw,380px);min-width:0;padding:10px 12px;gap:2px;font-size:11px}
+ #navw .ninfo .ns-head>b{font-size:13px}
+ #navw .ninfo .ns-icon{width:14px;height:14px}
+ #navw .ninfo .ns-readouts{gap:2px 4px}
+ #navw .ninfo .ns-metric b{font-size:11px}
+ #navw .ninfo .ns-effects{font-size:9px}
+}
+@media (orientation:portrait) and (max-width:620px){
+ #navw .nbar{display:grid;justify-content:stretch;align-items:end}
+ #navw .ninfo{width:min(100%,400px);min-width:0;max-height:none;justify-self:start;padding:10px 12px;gap:2px}
+ #navw .ninfo .ns-readouts{gap:2px 4px}
+ #navw .ninfo .ns-effects{font-size:10px}
+}
+
 </style><canvas></canvas><div class="ntop"><b>⚔ 해전</b><span id="nTurn"></span><span class="sp"></span><button id="nAutoOff" class="btn sm" data-n="auto" type="button" hidden>⏸ 자동전투 끄기</button><button id="nSkip" class="btn sm" data-n="skip" type="button" title="전력을 비교하고 결과만 봐요" hidden>⏩ 해전 스킵</button><button id="nRules" class="btn sm" data-n="rules" type="button">규칙</button></div><aside class="nlegend" id="nLegend" aria-label="함대 전설 기술" hidden><div id="nLegendGauge"></div><button class="btn sm" data-n="lsk" id="nLegendBtn" type="button">⭐ 전설 기술</button></aside><div class="nlog" id="nLog"></div><div id="nSigNotice" aria-live="polite" hidden></div><div class="nbar"><div class="ninfo" id="nInfo"></div><div class="nbtns" id="nBtns"></div></div><div id="nPop"></div>`;
  document.body.appendChild(scr);cv=scr.querySelector('canvas');cx=cv.getContext('2d');
  cv.addEventListener('pointerdown',mapDown);cv.addEventListener('pointermove',mapMove);
@@ -267,9 +310,14 @@ function info(){const sh=B.sel;const e=document.getElementById('nInfo');if(!e)re
  const overlay=!!document.querySelector('#navw #nPop .npop');
  document.getElementById('nRules').hidden=!playing||overlay;skipButton(overlay);
  drawLegend();tryLegend();
- if(!sh){e.innerHTML=`<b>배를 고르세요</b><br><small>파란 고리: 우리 배 · 빨간 고리: 적 · 적 함대를 모두 물리치면 승리</small>`;return btns();}
+ if(!sh){delete e.dataset.side;e.innerHTML=`<div class="ns-head"><b>배를 고르세요</b></div><div class="ns-empty">파란 고리: 우리 배 · 빨간 고리: 적<br>적 함대를 모두 물리치면 승리</div>`;return btns();}
  const arcTxt=allArc(sh)?'사방':'옆구리(이물 조금)';
- e.innerHTML=`<b>${sh.side==='p'?'🔵':'🔴'} ${sh.ko}</b>${sh.capt?` · ${sh.capt}`:''}<br>🛠 내구 ${Math.ceil(sh.hp)}/${sh.hpMax} · 👥 선원 ${sh.crew}/${sh.crewMax}명 · 🩹 부상병 ${wndOf(sh)}명<br>화포 ${sh.guns} · 사거리 ${rangeOf(sh)}칸(${arcTxt})${sh.side==='p'?` · 이동 ${sh.mp}칸 남음 · ${AMK[sh.ammo]||''}`:''}<br><small>${PATK[wpOf(sh).p]||''}${trOf(sh).ko?` · ✦ ${trOf(sh).ko}(${trOf(sh).d})`:''}${sh.smokeT>=B.turn?' · 🌫 연막':''}${sh.shieldT>=B.turn?' · 🛡 방패':''}${sh.fire?' · 🔥 불':''}</small>`;btns();}
+ const stat=(lab,value,idx,extra='')=>`<div class="ns-metric"><i aria-hidden="true" class="ns-icon ${extra}" style="--pos:${idx}%"></i><span><small>${lab}</small><b>${value}</b></span></div>`;
+ e.dataset.side=sh.side;
+ const effects=[PATK[wpOf(sh).p]||'',trOf(sh).ko?`✦ ${trOf(sh).ko}(${trOf(sh).d})`:'',sh.smokeT>=B.turn?'연막':'',sh.shieldT>=B.turn?'방패':'',sh.fire?'불':''].filter(Boolean);
+ e.innerHTML=`<div class="ns-head"><span class="ns-side">${sh.side==='p'?'아군':'적군'}</span><b>${sh.ko}</b>${sh.capt?`<small title="${sh.capt}">· ${sh.capt}</small>`:''}</div>
+ <div class="ns-readouts">${stat('내구',Math.ceil(sh.hp)+'/'+sh.hpMax,73.3333)}${stat('선원',sh.crew+'/'+sh.crewMax+'명',81.8182,'crew')}${stat('부상병',wndOf(sh)+'명',100,'heal')}${stat('화포',sh.guns,46.6667)}${stat('사거리',rangeOf(sh)+'칸 ('+arcTxt+')',40)}${sh.side==='p'?stat('이동',sh.mp+'칸 남음',33.3333):''}</div>
+ <div class="ns-effects">${sh.side==='p'&&AMK[sh.ammo]?AMK[sh.ammo]+(effects.length?' · ':''):''}${effects.join(' · ')}</div>`;btns();}
 function blocked(why,help){return why?` aria-disabled="true" data-why="${why}" title="${why}"`:help?` title="${help}"`:'';}
 function weaponWhy(sh,k){const w=WD[k],l=wLeft(sh,k);if(!wReady(sh,k))return l==='✕'?'이번 해전에서 이미 썼어요':`${l}턴 뒤에 다시 쓸 수 있어요`;
  if(k==='dragon')return dfTargets(sh).length?'':'뱃머리 앞 2칸 안에 적이 없어요';

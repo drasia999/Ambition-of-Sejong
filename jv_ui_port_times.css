@@ -110,7 +110,20 @@ body:has(.scr.on) .jv-sea-time-layer {display:none!important}
 .jv-port-time-full-decor[data-style-kind="ground"] {flex-direction:column;align-items:flex-end;justify-content:flex-start;gap:2px}
 .jv-port-time-full-decor[data-style-kind="ground"]::after {content:attr(data-festival-label);color:#fff2ce;background:#3e3024de;border:1px solid #b9985f;border-radius:4px;padding:2px 5px;font-size:clamp(10px,1.15vmin,13px);font-weight:700;line-height:1.2}
 
-/* A compact watch beside the current date, visible through ordinary map zoom. */
-#hudL [data-jv-clock]::after{content:attr(data-jv-clock);display:block;font:700 10px/1.2 system-ui,sans-serif;letter-spacing:.02em;white-space:nowrap;color:#d8eafb;text-align:center}
-#hudL [data-jv-phase="dawn"]::after,#hudL [data-jv-phase="dusk"]::after{color:#ffd29c}
-#hudL [data-jv-phase="day"]::after{color:#fff3b7}
+
+/* Layered painted nautical clock; no numeric game-time display. */
+#hudL .sea-date{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+#hudL .jv-time-watch{
+ position:relative;display:inline-block;width:38px;height:38px;flex:0 0 38px;vertical-align:middle;
+ isolation:isolate;pointer-events:none;--clock-sky:#83c2db;--clock-water-light:1;
+}
+.jv-time-window{position:absolute;inset:15%;border-radius:50%;overflow:hidden;background:var(--clock-sky);transition:background-color .25s linear}
+.jv-time-window>span,.jv-time-frame{position:absolute;display:block;background-repeat:no-repeat;pointer-events:none}
+.jv-time-sun,.jv-time-moon{width:55%;height:55%;background-size:contain;background-position:center;transform:translate(-50%,-50%);transition:top .18s linear,left .18s linear,opacity .18s linear}
+.jv-time-sun{left:var(--sun-x);top:var(--sun-y);opacity:var(--sun-opacity);background-image:url('assets/ui/jv_time_sun.webp')}
+.jv-time-moon{left:var(--moon-x);top:var(--moon-y);opacity:var(--moon-opacity);background-image:url('assets/ui/jv_time_moon.webp')}
+.jv-time-water{left:0;right:0;top:53%;bottom:0;background-image:url('assets/ui/jv_time_water.webp');background-position:center top;background-size:100% 100%;filter:brightness(var(--clock-water-light));transition:filter .25s linear}
+.jv-time-frame{inset:0;background:url('assets/ui/jv_time_frame.webp') center/contain no-repeat}
+@media(max-width:570px){#hudL .jv-time-watch{width:32px;height:32px;flex-basis:32px}}
+@media(max-width:345px){body.sea-corners #hudL .sea-date{display:inline-flex;font-size:0;gap:0}}
+@media(prefers-reduced-motion:reduce){.jv-time-window,.jv-time-sun,.jv-time-moon,.jv-time-water{transition:none!important}}
