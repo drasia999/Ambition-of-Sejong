@@ -648,7 +648,7 @@ const MELBTN='<div style="text-align:center;margin-top:6px"><button class="btn s
 function askDuel(e){if(B.melAuto){const c=melDecide(e);log(c==='duel'?'🤖 1:1 자동 — 1대1을 걸어요':'🤖 1:1 자동 — 바로 돌격해요');return Promise.resolve(c);}return new Promise(res=>{pop(`<b>⚔ 백병전 — ${e.ko}에 붙었어요</b><p>적 선원 ${e.crew}명. 바로 돌격할까요, 적 지휘관에게 1대1을 걸까요?<br><small>1대1에서 이기면 적 기세가 크게 꺾이고(우리 힘 ×1.35, 적 ×0.6), 지면 우리 힘이 ×0.75가 돼요.</small></p><div class="row" style="justify-content:center;gap:6px"><button class="btn main" data-bd="go">⚔ 돌격</button><button class="btn" data-bd="duel">🤺 1대1 신청</button></div>${MELBTN}`);
  const h=ev=>{const t=ev.target.closest('[data-bd]');if(!t)return;scr.removeEventListener('click',h);pop('');if(t.dataset.bd==='auto'){B.melAuto=true;info();return res(melDecide(e));}res(t.dataset.bd);};scr.addEventListener('click',h);});}
 function duel(e,sub){return new Promise(res=>{const foe={id:'nav_'+(e.unit||'ba'),ko:e.capt||'적 선장',st:(e.cap.st||[e.cap.tong||57,e.cap.mu||57,40,36,52]),tr:['fire'],sheet:e.duelSheet||'ba_wako',pt:e.pt||'ba_wako',who:e.duelWho,line:'바다는 우리 것이다!'};
- scr.classList.remove('on');try{JVDUEL.start(null,{foe,nav:1,duelFi:B?.board?.p?.fi,...(sub?{sub}:{}),...(B&&B.melAuto?{autoOn:1}:{}),onBack:w=>{scr.classList.add('on');res(!!w);}});}catch(err){scr.classList.add('on');res(false);}});}
+ scr.classList.remove('on');try{JVDUEL.start(null,{foe,nav:1,duelFi:B?.board?.p?.fi,...(sub?{sub}:{}),...(B&&B.melAuto?{autoOn:1}:{}),onBack:w=>{scr.classList.add('on');if(B&&!B.over)try{J().playBgm(B.bgm||lastBattleBgm||'battle1');}catch(e){}res(!!w);}});}catch(err){scr.classList.add('on');res(false);}});}
 // ---------- 백병전 v2 (v0.6.0, J 12-16) ----------
 // 선원 10명 = 유닛 1명(한쪽 최대 24명, 넘으면 1명이 더 많은 선원). 한 합: 달려듦 → 챙챙 → 먼지구름 → 구름이 걷히면 몇몇이 쓰러져 있음. 최대 4합.
 // 힘 = 선원 × 백병 숙련 × 지휘(선장 무력·통솔, 갑판장 무력) × 사기 ★. 사기 15 아래로 떨어지면 항복·도주.
@@ -1200,9 +1200,12 @@ function quickSea(opt={}){
  ui();prepareBattle(opt);if(!ships('p').length||!ships('e').length){B=null;return false;}
  onDoneCb=opt.onDone||null;busy=false;scr.classList.add('on','quick-sea');return skipGo();
 }
+// Normal commissioned battle tracks rotate without immediate repetition. Boss overrides remain exact.
+let lastBattleBgm=null;
+function navalBattleMusic(){const list=(Array.isArray(window.JVNAV_BGM_TRACKS)?window.JVNAV_BGM_TRACKS:['battle1','battle2']).filter(Boolean);const L=list.filter(k=>k!==lastBattleBgm);const pool=L.length?L:(list.length?list:['battle1']);lastBattleBgm=pool[Math.random()*pool.length|0];return lastBattleBgm;}
 function start(opt){if(window.sceneWait&&!(B&&!B.over)&&(storyOn()||duelOn()))return sceneWait(()=>storyOn()||duelOn(),()=>start(opt));ui();try{window.closePops&&closePops();}catch(e){}img(`${A0}fx/jv_fx_grapple.webp`);img(`${A0}fx/jv_fx_dragonfire.webp`);opt=opt||{};const s=S();onDoneCb=opt.onDone||null;
  const notice=document.getElementById('nSigNotice');if(notice){clearTimeout(notice._t);notice.hidden=true;}mapReset();prepareBattle(opt);scr.classList.remove('quick-sea');scr.classList.add('on');layout();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
- try{J().playBgm(opt.bgm||(Math.random()<.5?'battle1':'battle2'));}catch(e){}
+ B.bgm=opt.bgm||navalBattleMusic();try{J().playBgm(B.bgm);}catch(e){}
  B.sel=ships('p')[0];if(!B.sel){over('lose');return B;}B.reach=reach(B.sel);info();log(opt.title||'⚔ 적 함대와 맞섰어요!');pop('');
  if(opt.first==='e'){B.sel=null;B.reach=null;setTimeout(()=>enemyPhase(),600);}
  return B;}

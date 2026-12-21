@@ -462,7 +462,7 @@ body.sea-corners #jv-notice-fly .jv-notice-hide{flex:0 0 32px;min-height:44px}
 <button class="btn sm" id="aVoyageFree" aria-pressed="false">보급·피로 소모 없음: 끔</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.39.77 · 2026-12-21</div>
+<div id="ver">v0.39.78 · 2026-12-21</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -838,14 +838,35 @@ const JVBLOB={"bgm/jv_bgm_battle1.mp3":"/_blob/142df6a47badf99d6bcc70997f6ddd6b"
 const BLOBOK=!/github\.io$/.test(location.hostname)&&(/[?&]blob=1/.test(location.search)||!/^(localhost|127\.)/.test(location.hostname)&&!/[?&]noblob=1/.test(location.search));
 function asrc(p,q){return BLOBOK&&JVBLOB[p]?JVBLOB[p]:A+p+(q||'');}
 const PK2={url:null,p:null,get(){if(!this.p)this.p=fetch(asrc('bgm/jv_bgm_pack2.mp3','?v=1')).then(r=>{if(!r.ok)throw 0;return r;}).catch(()=>fetch(`${A}bgm/jv_bgm_pack2.mp3?v=1`)).then(r=>r.blob()).then(b=>{this.url=URL.createObjectURL(b);}).catch(e=>{this.p=null;});return this.p;}};
-function playBgm(id){AU.want=id;const f=BGM[id];if(AU.cur===f)return;AU.cur=f;if(AU.bgm){const o=AU.bgm;fadeOut(o);}AU.bgm=null;if(!f||!AU.unlocked)return;
- if(f.startsWith('pack2:')){const [st,du]=PACK2[f.slice(6)];if(!PK2.url){PK2.get().then(()=>{if(AU.cur===f){AU.cur=null;playBgm(id);}});return;}const a=new Audio(PK2.url);a.preload='auto';a.volume=0;const go=()=>{try{a.currentTime=st;}catch(e){}a.play().catch(()=>{});};if(a.readyState>=1)go();else a.addEventListener('loadedmetadata',go,{once:true});
-  a.addEventListener('timeupdate',()=>{if(a.currentTime>=st+du-.12||a.currentTime<st-.5){try{a.currentTime=st;}catch(e){}}});a.addEventListener('ended',()=>{try{a.currentTime=st;a.play().catch(()=>{});}catch(e){}});AU.bgm=a;fadeIn(a);return;}
- const a=new Audio(asrc(`bgm/${f}.mp3`,'?v=1'));a.addEventListener('error',()=>{const u=`${A}bgm/${f}.mp3?v=1`;if(AU.bgm!==a||AU.want!==id)return;const backup=id==='token_shop'&&S?.inPort!=null?portMusic(PORTS[S.inPort]):TRADE_BGM_FALLBACK[id];if(backup){playBgm(backup);return;}if(!a.src.endsWith(u.slice(-30))){a.src=u;a.play().catch(()=>{});}},{once:true});a.loop=id!=='am_landfall';if(id==='am_landfall')a.addEventListener('ended',()=>{if(AU.bgm===a)playBgm('am_harbor');},{once:true});a.volume=0;a.play().catch(()=>{});AU.bgm=a;fadeIn(a);}
-function fadeOut(a){let v=a.volume;const t=setInterval(()=>{v-=0.05;if(v<=0){a.pause();clearInterval(t);}else a.volume=v;},60);}
-function fadeIn(a){let v=0;const t=setInterval(()=>{v+=0.05;if(v>=AU.vol||AU.bgm!==a){clearInterval(t);if(AU.bgm===a)a.volume=AU.vol;}else a.volume=v;},60);}
-function unlockAudio(){sfxInit();if(SFX.ctx&&SFX.ctx.state==='suspended')SFX.ctx.resume();if(AU.unlocked)return;AU.unlocked=true;AU.cur=null;playBgm(AU.want);}
-addEventListener('pointerdown',unlockAudio,{once:false});
+// WebKit permits audible playback on an element that was started by a user gesture.
+ // Keep exactly one player across scenes; never wait for a new Audio element to unlock.
+let bgmEpoch=0,bgmFade=null;
+function stopBgmFade(){if(bgmFade){clearInterval(bgmFade);bgmFade=null;}}
+function bgmVolume(a,v){a.volume=Math.max(0,Math.min(1,v));a.muted=AU.vol<=0;}
+function bgmTry(a){if(!a||AU.bgm!==a||AU.pending||document.hidden)return;try{const p=a.play();p?.catch(()=>{});}catch(e){}}
+function playBgm(id,attempted=[]){AU.want=id;const f=BGM[id];if(AU.cur===f&&AU.bgm&&!AU.bgm.error){if(AU.bgm.paused)bgmTry(AU.bgm);return;}
+ const epoch=++bgmEpoch;stopBgmFade();AU.cur=f;AU.pending=false;const a=AU.player||(AU.player=new Audio());a.preload='auto';a.pause();a.onloadedmetadata=a.ontimeupdate=a.onended=a.onerror=a.onplaying=null;AU.bgm=null;if(!f||!AU.unlocked)return;
+ AU.bgm=a;bgmVolume(a,0);const active=()=>epoch===bgmEpoch&&AU.bgm===a;
+ const packed=f.startsWith('pack2:'),part=packed?PACK2[f.slice(6)]:null,path=packed?'bgm/jv_bgm_pack2.mp3':`bgm/${f}.mp3`;
+ let direct=false,seeked=!packed;AU.pending=packed&&!PK2.url;
+ const choose=u=>{if(!active())return;AU.pending=false;a.src=u;a.load();bgmTry(a);};
+ const restart=()=>{if(!active()||!part)return;try{a.currentTime=part[0];seeked=true;}catch(e){}};
+ a.loop=!packed&&id!=='am_landfall';
+ a.onloadedmetadata=()=>{if(!active())return;if(packed)restart();bgmTry(a);};
+ a.ontimeupdate=()=>{if(active()&&packed&&(a.currentTime>=part[0]+part[1]-.12||a.currentTime<part[0]-.5))restart();};
+ a.onended=()=>{if(!active())return;if(packed){restart();bgmTry(a);}else if(id==='am_landfall')playBgm('am_harbor');};
+ a.onplaying=()=>{if(active()&&seeked)fadeIn(a);};
+ a.onerror=()=>{if(!active())return;const u=A+path+'?v=1',absolute=new URL(u,location.href).href;
+  if(!direct&&a.src!==absolute){direct=true;choose(u);return;}
+  const backup=id==='token_shop'&&S?.inPort!=null?portMusic(PORTS[S.inPort]):TRADE_BGM_FALLBACK[id]||(id==='battle1'?'battle2':id==='battle2'?'battle1':null)||(id==='battle_boss'?'battle1':null);
+  if(backup&&backup!==id&&!attempted.includes(backup)){playBgm(backup,attempted.concat(id));return;} // Keep the selected id, so a gesture can retry a temporarily blocked track.
+ };
+ if(packed&&!PK2.url){a.removeAttribute('src');a.load();PK2.get().then(()=>{if(active())choose(PK2.url||asrc(path,'?v=1'));});}else choose(packed?PK2.url:asrc(path,'?v=1'));
+}
+function fadeOut(a){stopBgmFade();a.pause();bgmVolume(a,0);}
+function fadeIn(a){stopBgmFade();let v=0;bgmVolume(a,0);bgmFade=setInterval(()=>{v+=0.05;if(AU.bgm!==a){stopBgmFade();return;}bgmVolume(a,Math.min(v,AU.vol));if(v>=AU.vol)stopBgmFade();},60);}
+function unlockAudio(){sfxInit();if(SFX.ctx&&SFX.ctx.state==='suspended')SFX.ctx.resume();if(!AU.unlocked){AU.unlocked=true;AU.cur=null;playBgm(AU.want);}else if(AU.pending)return;else if(AU.bgm?.error){AU.cur=null;playBgm(AU.want);}else if(AU.bgm?.paused)bgmTry(AU.bgm);}
+addEventListener('pointerdown',unlockAudio);addEventListener('click',unlockAudio,true);
 document.addEventListener('click',e=>{const b=e.target.closest('.btn,.card');if(b&&!b.dataset.tab)sfx('ui_click',.6);},true);
 // ---------- geo ----------
 function toGrid(rid,lon,lat){const [x0,y0,x1,y1]=REG[rid].bbox;return [(lon-x0)/(x1-x0)*GW,(y1-lat)/(y1-y0)*GH];}
@@ -3404,7 +3425,7 @@ setInterval(()=>{try{const D=window.JVDUEL&&JVDUEL.D,d=document.getElementById('
 // J 12-19 멈춤 점검: 「항구 소식 확인 중」 가림막이 6초 넘게 남으면 걷음 (뒤 일이 오류로 끊긴 경우)
 let evbT=0;setInterval(()=>{try{const b=document.getElementById('evblock');if(!b||b.style.display!=='flex'){evbT=0;return;}if(++evbT>=12){evbT=0;b.style.display='none';portEvents.live=0;console.warn('소식 가림막 걷기');}}catch(e){}},500);
 let stuckPortT=0;setInterval(()=>{try{if(!S||S.inPort==null||scene!=='sea'||worldOn||document.querySelector('.scr.on,#story.on,.awask,.encw,.smenu,.fdpop,.warew,#evblock[style*="flex"]')||(window.JVNAV&&JVNAV.B&&!JVNAV.B.over)||(window.JVSTORY&&JVSTORY.running)){stuckPortT=0;return;}if(++stuckPortT>=3){stuckPortT=0;console.warn('항구 화면 다시 열기 (멈춤 막기)');portUI(curTab||'main');}}catch(e){}},500);
-document.addEventListener('visibilitychange',()=>{paused=document.hidden;if(AU.bgm){if(document.hidden)AU.bgm.pause();else AU.bgm.play().catch(()=>{});}});
+document.addEventListener('visibilitychange',()=>{paused=document.hidden;if(AU.bgm){if(document.hidden)AU.bgm.pause();else bgmTry(AU.bgm);}});
 // ---------- input ----------
 function minSeaZoom(){return window.JVCONT?JVCONT.minZoom(CW,CH):1;}
 function setSeaZoom(z){if(Number.isFinite(z))zoom=Math.max(minSeaZoom(),Math.min(4,z));}
@@ -3679,7 +3700,7 @@ function fleetAskOrder(){
 function fleetHtml(){FS();const n=S.fleet.length;return (n>1?`<p><b>함대 ${n}척</b> — 짐칸 ${cap(FS())} · 선원 ${crewMin(FS())}~${crewMax(FS())}명</p>`:'')+fleetPaceHTML()+S.fleet.map((f,i)=>shipCard(SHIP[f.id],i)).join('');}
 function shipCard(s,i){return `<div class="row fp-ship${i===0?' fp-flag':''}"><img src="${A}ships/jv_ship_${s.id}_top.webp" class="shipimg" data-shipview="${s.id}"${i>=0?` data-shipfi="${i}"`:''}><div><b>${i===0?'⚑ 기함 ':i>0?(i+1)+'번 배 ':''}${s.ko}</b>${tierBadge(s.id)}${i>=0?` <button class="btn sm" data-shipview="${s.id}" data-shipfi="${i}">⚓ 배 정보·장비</button>`:''} ${s.fut?'<span class="fut">⌛ 미래의 배</span>':''}<br><small>${shipRoleLabel(s)} · 실제 등장: ${s.year} · 속도 ${s.spd} · 선회 ${s.turn} · 맞바람 ${s.up} · 내구 ${shipHullRating(s)} · 짐칸 ${cap(s)} · ${i>=0?crewShipText(i)+' (최소 '+crewMin(s)+'명)':'선원 '+crewMin(s)+'~'+crewMax(s)+'명'}${s.far?' · 🍙 식량·물 −25%':''}</small></div></div>`;}
 function setHtml(){return `<h3>설정</h3><div class="row">배경음악 <input type="range" id="sBgm" min="0" max="1" step="0.05" value="${AU.vol}"> 효과음 <input type="range" id="sSfx" min="0" max="1" step="0.05" value="${AU.sfx}"></div><div class="row"><label><input type="checkbox" id="sLow" ${localStorage.jv_low==='1'?'checked':''}> 낮은 사양 모드 (화면 해상도 낮춤)</label></div><div class="row">${window.JVVOYCHAT?.settingsHTML()||''}</div>`;}
-function bindSet(){const b=$('sBgm');if(!b)return;b.oninput=()=>{AU.vol=+b.value;localStorage.jv_bgmvol=AU.vol;if(AU.bgm)AU.bgm.volume=AU.vol;};$('sSfx').oninput=e=>{AU.sfx=+e.target.value;localStorage.jv_sfxvol=AU.sfx;};$('sLow').onchange=e=>{localStorage.jv_low=e.target.checked?'1':'0';DPR=e.target.checked?1:Math.min(2,devicePixelRatio||1);resize();};}
+function bindSet(){const b=$('sBgm');if(!b)return;b.oninput=()=>{AU.vol=+b.value;localStorage.jv_bgmvol=AU.vol;if(AU.bgm){stopBgmFade();bgmVolume(AU.bgm,AU.vol);if(AU.vol>0&&AU.bgm.paused)bgmTry(AU.bgm);}};$('sSfx').oninput=e=>{AU.sfx=+e.target.value;localStorage.jv_sfxvol=AU.sfx;};$('sLow').onchange=e=>{localStorage.jv_low=e.target.checked?'1':'0';DPR=e.target.checked?1:Math.min(2,devicePixelRatio||1);resize();};}
 if(localStorage.jv_low==='1')DPR=1,resize();
 // ---------- title / pick ----------
 function traitGrid(){const T=window.JV_TRAITS;if(!T)return '';if(!S.traits)S.traits=(window.JV_TSTART||{})[S.hero]||[];const tr=S.traits;
@@ -3850,7 +3871,7 @@ setInterval(()=>{if(worldOn&&$('panel').classList.contains('on')&&$('wcv'))drawW
 window.SFX=SFX;window.JV={tradeReadyPlan,tradeReadyGo,shipMaxHP,canDockHere,drawSharedSeaFog,markVoyageFog,fogVisiblePort:fogPortVis,clearChartMovement,clearOceanPath,stopOceanOrder,finishOcean,enterOceanCoast,oceanDay,voyageUseDay,oceanLegName,knownP,openCoast,lockedCoast,lockedCoastRegion,projectedSeaGate,investmentSeaGate,warnSeaGate,get npcs(){return npcs},GUARD,get flXY(){return flXY},flVis,fleetMax:FLEET_MAX,crewMax,evWait:()=>evBusy()||!!portEvents.live,estWarn,estR,estTxt,estShort,estWho,portMusic,get AU(){return AU},voyEst,hereLL,supDays,marketGoods,marketQuota,marketWeekDays,awAsk,amRouteLeg,amChart,voyagePreview,voyageLabel,useDay,dateStr,dateOf,priceOf,capOf:()=>cap(FS()),FS,tradeQ,maxBuy,maxSell,calcUI,prot,protInfo,pirOn,softFoes,merchOnly,YARD_REG,route,regAdj,enterRegion,regUnlock,regNext,newDay,FAR,subCheck,autoGo,REG,GOODS,SPEC,specOf,portUI:(...a)=>portUI(...a),portByName,natOf,sfxLoop,sfxHas:n=>!!sfxFind(n),addFB,rkB,fameB,fameT,supCost,shipPrice,shipSell,marketGoods,marketExtra,supMul,hireMul,canBuyShip,PORTS,SHIP,portRevenue,monthIdx,npcList,invOf,invLv,yardBase,tradeFx,priceOf:(...a)=>priceOf(...a),yardGrade,portAff,natOf,goEdge,neighborOf,updEdges,goHunt,sailFree,knownQuestPort:knownP,questPortGate:q=>S.open.includes(q.region)||!!amRouteLeg(amRouteFrom(),q)&&!amGate(amRouteFrom(),q),questBuy:(id)=>buyMarketGood(PORTS[S.inPort],FS(),null,id,true),HEROES,portKey,playBgm,NY,sfx,toast,autosave,get curTab(){return curTab},cargoUsed,cap:()=>cap(FS()),useDayF:()=>useDay(),supMax:()=>supMax(FS()),get cam(){return cam},get keys(){return keys},get S(){return S},set S(v){S=v},PORTS,REG,newGame,stepSea,setTarget,enterPort,portUI,openWorld,windAt,speedFactor,astar,toGrid,fromGrid,isSea,tryLeave,toTitle,load,save,get path(){return path},get scene(){return scene},startSea};
 </script>
 <script src="jv_traits.js?v=3"></script>
-<link rel="stylesheet" href="jv_shopgrid.css?v=8"><link rel="stylesheet" href="jv_ui_shipyard_art.css?v=2"><link rel="stylesheet" href="jv_ui_equipment_art.css?v=2"><link rel="stylesheet" href="jv_ui_journal_art.css?v=2"><link rel="stylesheet" href="jv_ui_extra_art.css?v=2"><link rel="stylesheet" href="jv_ui_scenic_panel.css?v=2"><link rel="stylesheet" href="jv_ui_living_art.css?v=1"><link rel="stylesheet" href="jv_ui_supply_scene.css?v=2"><link rel="stylesheet" href="jv_ui_scene_motion.css?v=1"><link rel="stylesheet" href="jv_ui_market_merchant.css?v=2"><link rel="stylesheet" href="jv_ui_port_boats.css?v=1"><link rel="stylesheet" href="jv_ui_button_type.css?v=1"><link rel="stylesheet" href="jv_ui_save_art.css?v=1"><link rel="stylesheet" href="jv_ui_wood_buttons.css?v=3"><link rel="stylesheet" href="jv_ui_icon_polish.css?v=2"><script src="jv_ui_icon_polish.js?v=2" defer></script><link rel="stylesheet" href="jv_ui_compact_detail.css?v=1"><link rel="stylesheet" href="jv_ui_dock_swap.css?v=1"><link rel="stylesheet" href="jv_ui_indoor_actor.css?v=1"><link rel="stylesheet" href="jv_ui_ambient_life.css?v=1"><script src="jv_ui_ambient_life.js?v=3" defer></script><script src="jv_scene_motion.js?v=1"></script><script src="jv_ui_port_boats.js?v=2" defer></script><script src="jv_shopgrid.js?v=9"></script><script src="jv_signature.js?v=6"></script><script src="jv_duel.js?v=34"></script><script src="jv_naval.js?v=62"></script>
+<link rel="stylesheet" href="jv_shopgrid.css?v=8"><link rel="stylesheet" href="jv_ui_shipyard_art.css?v=2"><link rel="stylesheet" href="jv_ui_equipment_art.css?v=2"><link rel="stylesheet" href="jv_ui_journal_art.css?v=2"><link rel="stylesheet" href="jv_ui_extra_art.css?v=2"><link rel="stylesheet" href="jv_ui_scenic_panel.css?v=2"><link rel="stylesheet" href="jv_ui_living_art.css?v=1"><link rel="stylesheet" href="jv_ui_supply_scene.css?v=2"><link rel="stylesheet" href="jv_ui_scene_motion.css?v=1"><link rel="stylesheet" href="jv_ui_market_merchant.css?v=2"><link rel="stylesheet" href="jv_ui_port_boats.css?v=1"><link rel="stylesheet" href="jv_ui_button_type.css?v=1"><link rel="stylesheet" href="jv_ui_save_art.css?v=1"><link rel="stylesheet" href="jv_ui_wood_buttons.css?v=3"><link rel="stylesheet" href="jv_ui_icon_polish.css?v=2"><script src="jv_ui_icon_polish.js?v=2" defer></script><link rel="stylesheet" href="jv_ui_compact_detail.css?v=1"><link rel="stylesheet" href="jv_ui_dock_swap.css?v=1"><link rel="stylesheet" href="jv_ui_indoor_actor.css?v=1"><link rel="stylesheet" href="jv_ui_ambient_life.css?v=1"><script src="jv_ui_ambient_life.js?v=3" defer></script><script src="jv_scene_motion.js?v=1"></script><script src="jv_ui_port_boats.js?v=2" defer></script><script src="jv_shopgrid.js?v=9"></script><script src="jv_signature.js?v=6"></script><script src="jv_duel.js?v=34"></script><script src="jv_naval.js?v=63"></script>
 <script src="jv_bio_data.js?v=1"></script><script src="jv_bio.js?v=1"></script>
 <script src="jv_help.js?v=14"></script><script src="jv_char.js?v=26"></script><script src="jv_tgain.js?v=17"></script><script src="jv_notice.js?v=1"></script><script src="jv_skill.js?v=10"></script>
 <script src="jv_story.js?v=41"></script><script src="jv_quest.js?v=17"></script><script src="jv_items.js?v=21"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find.js?v=247"></script><script src="jv_supply.js?v=7"></script><script src="jv_supply_villages.js?v=9"></script><script src="jv_comp.js?v=32"></script><script src="jv_post.js?v=27"></script>
@@ -3926,6 +3947,7 @@ body:has(#panel.port.on) #ver{display:none}
 #panel.port .port-more-pop .btn{margin:0;min-height:40px}
 #panel.port .port-stage-bottom{display:flex;flex-direction:column;gap:5px;align-self:flex-end;width:min(100%,365px);max-height:calc(100% - 84px);min-height:0}
 #panel.port .port-stage-feed{overflow:auto;max-height:28dvh;overscroll-behavior:contain;min-height:0;width:100%}
+@media (orientation:landscape) and (max-height:500px){#panel.port .port-stage-feed{max-height:46dvh}#panel.port .pmini .port-task-card .port-task-top>.btn,#panel.port .pmini .port-task-card .port-task-tab{min-height:36px}#panel.port .pmini .port-task-card .port-task-current>.btn{min-height:40px}}
 #panel.port .pmini .pnext{width:100%;margin:0 0 3px;padding:4px 7px;gap:3px 6px}
 #panel.port .pmini .pnext>div{flex-basis:110px}
 #panel.port .pmini .pnext .btn{min-height:40px;padding:3px 6px;font-size:11px}
