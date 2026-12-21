@@ -5341,7 +5341,7 @@ const LS={
  war:[WAR,'⚔ 해전 배우기',['우리 배를 누르고 갈 칸을 누르면 움직여요. 포는 배 옆구리 쪽으로 쏘는 게 가장 세요.','적 배에 붙으면 갈고리를 걸어 백병전을 할 수 있어요. 선원이 많은 쪽이 유리해요.','어려우면 「⚙ 자동」을 눌러도 돼요. 질 것 같으면 가장자리로 빠져 달아날 수 있어요.']],
  // 기능이 처음 열릴 때
  guild:[TRD,'📜 조합',['조합에서는 의뢰를 맡을 수 있어요. 한 번에 3개까지예요.','상업은 조합, 공업은 항구, 조선은 조선소의 「투자」에서 올려요. 금액을 골라 누르면 돈이 들어가요.<br>앞선 해역에서 세 투자 단계와 상업·전투 명성 합을 채우면 다음 바다가 열려요. 세 투자는 서로 다른 항구에서 해도 돼요.']],
- market:[TRD,'🏪 시장',['사고팔 물건을 누르고 개수를 정하면 돼요.','같은 물건도 항구마다 값이 달라요. 「🔍 물품 찾기」로 어디서 파는지 찾을 수 있어요.']],
+ market:[TRD,'🏪 시장',['왼쪽 항구 물품을 누르면 사고, 오른쪽 짐칸 물품을 누르면 팔 수 있어요. 1개·10개 또는 계산기로 수량을 정해요.','짐칸에서 수익률을 확인하세요. 45% 이상 이익이면 금 테두리가 반짝여요. 원가를 알 수 없는 물건은 수익률이 나오지 않아요.','짐칸 물품 그림을 빠르게 두 번 누르면 그 물품 전량을 팔아요. 모든 짐을 팔려면 「적재품 전체팔기」를 누르세요.']],
  supply:[NAV,'🧺 보급',['물·식량은 날마다 줄어요. 위의 「⚡ 자동 보급」으로 물·식량을 가득 채워요.','다친 선원(🩹)도 여기서 치료해요.']],
  yard:[WAR,'⚓ 조선소',['조선소에서 배를 고치고, 새 배를 사거나 팔 수 있어요.','「🔧 전체 수리」를 누르면 모든 배를 한 번에 고쳐요. 싸우기 전에 꼭 고치세요.']],
  inn:[TRD,'🍶 주막',['주막에서는 동료를 만나고 소문을 들어요.','전설 동료를 찾으려면 「사람 소문」에서 소문을 듣고 「명사록」에서 만나는 곳과 영입 조건을 확인하세요.']],
@@ -5458,7 +5458,7 @@ const marketBuyOpen=()=>!!q$('.shop-market-detail,.warew.wbuy');
 function buySteps(pf,good,n,bought){const gd=typeof good==='function'?good:()=>good;return [
  C_(pf+'_tab','#panelIn .ptab[data-tab="market"]',()=>gd()?`「${gd()}」${jo(gd(),'은','는')} 시장에서 사요. 「시장」 탭을 누르세요.`:'물건은 시장에서 사고팔아요. 「시장」 탭을 누르세요.',{done:()=>domTab()==='market'||marketBuyOpen()||!!q$('.calcw')||bought()}),
  C_(pf+'_cell',()=>`#panelIn [data-sg-key="market:${CSS.escape(gd())}"],#panelIn .wcell[data-wbuy="${CSS.escape(gd())}"]`,()=>`이 항구 시장에서 파는 물건들이에요. 「${gd()}」 그림을 누르세요.`,{tab:'market',done:()=>marketBuyOpen()||!!q$('.calcw')||bought()}),
- N_(pf+'_how','살 때는 세 가지 방법이 있어요.<br>① 「1개」·「10개」: 정해진 개수만큼 묶음으로 사기<br>② 「최대」: 지금 살 수 있는 만큼 모두 사기<br>③ 「🧮 계산기」: 원하는 개수를 정확히 넣어 사기',{sel:'.shop-market-detail,.warew .wbtns',done:()=>!!q$('.calcw')||bought()||!marketBuyOpen()}),
+ N_(pf+'_how','살 때는 세 가지 방법이 있어요.<br>① 「1개」·「10개」: 정해진 개수만큼 묶음으로 사기<br>② 「전체」: 지금 살 수 있는 만큼 모두 사기<br>③ 「🧮 계산기」: 원하는 개수를 정확히 넣어 사기',{sel:'.shop-market-detail,.warew .wbtns',done:()=>!!q$('.calcw')||bought()||!marketBuyOpen()}),
  C_(pf+'_calc','.shop-market-detail [data-mgrid-act="calc"],.warew [data-wq="calc"]',`${n}개가 필요하니 계산기를 써요. 「🧮 계산기」를 누르세요.`,{done:()=>!!q$('.calcw')||bought()}),
  C_(pf+'_num',()=>{const v=calcVal();return v&&v!==String(n)?'.calcw [data-ck="C"]':`.calcw [data-ck="${n}"]`;},()=>{const v=calcVal();return v&&v!==String(n)?'숫자가 달라요. 「C」를 눌러 지우세요.':`숫자 「${n}」${'013678'.includes(String(n).slice(-1))?'을':'를'} 누르세요.`;},{done:()=>calcVal()===String(n)||bought()}),
  C_(pf+'_buy','.calcw [data-ck="buy"]',`${n}개가 맞아요. 아래 「사기 ${n}개」를 누르세요.`,{done:bought})];}
@@ -5499,6 +5499,8 @@ function build(hero){const L=(JVCOMP.Q||{})[hero]||[];const ord=L.filter(q=>!q.n
  for(const [k] of [['main'],['guild'],['market'],['supply'],['yard'],['world'],['inn'],['train'],['save']]){const L2=X[k]||LS[k];if(!L2)continue;
   st.push(N_('tour_'+k,`<b>${L2[1]}</b><br>${L2[2].join('<br>')}`,{tab:k,sel:()=>domTab()!==k?null:k==='main'?'#panelIn .pprep':k==='supply'?'#panelIn [data-sup="auto"]':k==='inn'?'#panelIn [data-rcbook]':null,who:()=>teachOf(L2[0]),tabTx:`「${TABKO[k]}」 탭을 누르세요.`}));}
  st.push(N_('tour_sail','「🧭 자동항해」는 가 본 항구를 골라 알아서 가요.<br>옆의 「출항」은 배를 직접 몰고 바다로 나가요.',{sel:'#panelIn .sailbtns',who:()=>teachOf(0)}));
+ st.push(N_('tour_helm','바다 오른쪽 아래 「조타」를 누르면 배가 자동으로 앞으로 나아가요.<br>휴대폰에서는 「좌현」·「우현」을 길게 누르고, PC에서는 ←·→ 또는 A·D로 방향을 돌려요. PC는 H로 조타를 켤 수 있어요.<br>「조타」를 다시 누르거나 「멈춤」을 누르면 멈춰요.',{who:()=>teachOf(0)}));
+ st.push(N_('tour_speed','항해 속도는 바다 오른쪽 아래 「×1」 단추에서 바꿔요.<br>×1은 평소 속도, ×2·×4는 두 배·네 배 빠르게 시간이 흘러요. 보급도 항해 날짜가 지날 때마다 줄어요.',{who:()=>teachOf(0)}));
  st.push(N_('tour_obs','바다는 처음에 안개로 덮여 있어요. 배가 지나가면 둘레 안개가 걷혀요.<br>「⚓ 직책」 화면의 돛대 위 「관측수」 칸에 👁 관측 특기가 있는 동료를 두면 더 멀리 봐서, 안개가 넓게 걷혀요.<br>한 해역의 바다를 70% 열면 그 해역 지도가 모두 열려요.',{who:()=>teachOf(2)}));
  st.push(N_('tour_log','「항해일지」에는 본 이야기, 의뢰, 동료 일이 모여 있어요. 할 일을 잊으면 여기를 보세요.',{sel:'#panelIn [data-jvlog]',who:()=>teachOf(1)}));
  st.push(N_('reward','기초를 모두 배웠어요! 보상으로 <b>💎 전설 소환석</b> 2개를 받았어요.<br>오른쪽 아래 단추로 서로 다른 전설 동료 두 명을 영입할 수 있어요.',{sel:'#tutStone',pre:()=>{const t=T();if(reward(t)){try{J().sfx('gear_get',.8);}catch(e){}}btn();},who:()=>teachOf(2)}));
@@ -5536,7 +5538,7 @@ function gtick(){if(window.JVCINE?.isPlaying?.()){if(G)G.mode=null;hideG();calmT
   if(el&&!(window.storyOn&&storyOn())){G.mode='show';G.el=el;G.noclick=false;G.cur=null;hl(el,true);card(s.cqDuel||null,duelTx(k,D),'',el);}else hideG();return;}
  let cur=null;for(const st of G.steps){if(g.seen[st.id])continue;let d=false;try{d=!!(st.done&&st.done());}catch(e){}if(d)continue;cur=st;break;}
  if(!cur){g.done=1;['nav','trd'].concat(['guild','market','supply','yard','inn','train','world','duel']).forEach(k=>t.d[k]=1);hideG();G.mode=null;try{J().autosave();}catch(e){}return;}
- if(G.cur!==cur){G.cur=cur;G.since=Date.now();G.idle=0;G.poked=0;G.miss=0;GC._k='';try{cur.pre&&cur.pre();}catch(e){}G.scrolled=0;}
+ if(G.cur?.id!==cur.id){G.cur=cur;G.since=Date.now();G.idle=0;G.poked=0;G.miss=0;GC._k='';try{cur.pre&&cur.pre();}catch(e){}G.scrolled=0;}else G.cur=cur;
  let el=null,tx=typeof cur.tx==='function'?cur.tx():cur.tx;
  if(cur.sel){const sl=typeof cur.sel==='function'?cur.sel():cur.sel;el=q$(sl);}
  if(!el&&cur.tab&&domTab()!==cur.tab&&s.inPort!=null&&!overlayUp(null)){el=q$(`#panelIn .ptab[data-tab="${cur.tab}"]`);tx=cur.tabTx||`먼저 「${TABKO[cur.tab]}」 탭으로 가요. 반짝이는 탭을 누르세요.`;G.tabFix=1;}else G.tabFix=0;
