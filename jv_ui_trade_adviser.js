@@ -111,13 +111,13 @@ function exhaustedSale(g,p,a){
   out.push({q,days,price,room,qty:Math.min(have,room),quote:leg.quote});
  }
  out.sort((x,y)=>y.price-x.price||x.days-y.days||y.qty-x.qty||x.q.i-y.q.i);
- const v=out[0],reason=particle(g.n,'은','는')+' '+have+'개가 남았지만 이 항구의 이번 주 매입 한도가 찼어요.';
+ const v=out[0],reason=particle(g.n,'은','는')+' '+have+'개가 남았지만 이 항구의 이번 달 매입 한도가 찼어요.';
  if(!v)return {main:reason,sub:'지금 아는 열린 항구 중 매입할 수 있는 다른 항로를 찾지 못했어요.',route:quota.days+'일 뒤 이 항구의 한도가 갱신돼요.'};
  // Do not imply a higher price than here: here is unavailable, not cheap.
  const original=particle(g.n,'은','는')+' '+have+'개가 남았어요. '+clean(v.q.ko)+'에서 팔아 보면 좋겠어요.';
  let main=original;
  try{const spoken=window.JVVOICE?.trade?.(a.id,{goods:g.n,port:clean(v.q.ko),mode:'sellQuota',original:main});if(typeof spoken==='string'&&spoken.includes(g.n)&&spoken.includes(clean(v.q.ko)))main=spoken;}catch(_){}
- return {main,sub:'이번 주 이 항구 매입 한도 소진 · 남은 '+have+'개 / '+clean(v.q.ko)+' 예상 판매가 '+ny(v.price),route:'약 '+v.days+'일 항해 · 현재 '+v.room+'개 매입 가능 (최대 '+v.qty+'개 판매) · 도착 시세와 한도는 달라질 수 있어요. 이곳은 '+quota.days+'일 뒤 갱신돼요.',choice:v,
+ return {main,sub:'이번 달 이 항구 매입 한도 소진 · 남은 '+have+'개 / '+clean(v.q.ko)+' 예상 판매가 '+ny(v.price),route:'약 '+v.days+'일 항해 · 현재 '+v.room+'개 매입 가능 (최대 '+v.qty+'개 판매) · 도착 시세와 한도는 달라질 수 있어요. 이곳은 '+quota.days+'일 뒤 갱신돼요.',choice:v,
   validate:()=>{if(!(j.S.cargo?.[g.n]?.n>0))return '판매할 물건이 남아 있지 않아요.';if(j.marketQuota(g,p).sellRemaining>0)return '이 항구의 매입 한도가 갱신됐어요. 시세를 다시 비교해 주세요.';if(j.marketQuota(g,v.q).sellRemaining<=0)return '추천 항구의 매입 한도가 바뀌었어요. 시세를 다시 비교해 주세요.';return '';}};
 }
 const ny=v=>J().NY(v);
@@ -135,7 +135,7 @@ function line(g,mode,a,p){
  let limit='';
  if(mode==='buy'&&v.qty===0){
   const j=J(),s=j.S;
-  limit=s.gold<r.cost?' 지금은 돈이 모자라요.':j.cargoUsed()>=j.capOf()?' 짐칸이 가득 찼어요.':!j.maxBuy(g,p,j.priceOf(g,p,s.day))?(j.marketQuota?' 이번 주 재고가 없어요. '+j.marketQuota(g,p).days+'일 뒤 갱신됩니다.':' 오늘은 더 살 수 없어요. 재입고 뒤에 사세요.'):' 항해 후 보급 비용을 고려하면 예산이 부족해요.';
+  limit=s.gold<r.cost?' 지금은 돈이 모자라요.':j.cargoUsed()>=j.capOf()?' 짐칸이 가득 찼어요.':!j.maxBuy(g,p,j.priceOf(g,p,s.day))?(j.marketQuota?' 이번 달 재고가 없어요. '+j.marketQuota(g,p).days+'일 뒤 갱신됩니다.':' 오늘은 더 살 수 없어요. 재입고 뒤에 사세요.'):' 항해 후 보급 비용을 고려하면 예산이 부족해요.';
  }
  return {main,sub,route:'약 '+v.days+'일 항해 · 도착 시세는 달라질 수 있어요.'+limit,choice:v};
 }
@@ -269,7 +269,7 @@ function saleExhausted(g,p,force=false){
  const j=J(),owner=j?.S,a=adviser();
  if(!owner||!g||!a||window.JVTUT?.guiding?.()||!(owner.cargo?.[g.n]?.n>0))return;
  const quota=j.marketQuota?.(g,p);if(!quota||quota.sellRemaining!==0)return;
- const key=quota.week+'|'+p.i+'|'+g.n;let seen=quotaSeen.get(owner);if(!seen)quotaSeen.set(owner,seen=new Set());
+ const key=quota.month+'|'+p.i+'|'+g.n;let seen=quotaSeen.get(owner);if(!seen)quotaSeen.set(owner,seen=new Set());
  if(seen.has(key)&&!force)return;
  const seq=++purchaseSequence;
  requestAnimationFrame(()=>{
