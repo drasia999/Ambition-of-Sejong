@@ -576,7 +576,13 @@ async function aiW(e,stage){const foes=ships(e.side==='e'?'p':'e');if(!foes.leng
   await useW(e,k,tg[0]);return true;}
  return false;}
 // ---------- 백병전 ----------
-const UNIT={haeram:['joseon_sword','joseon_spear','joseon_archer'],akane:['japan_naginata','japan_archer','joseon_sword'],lin:['ming_shield','ming_spear','joseon_archer'],gileanes:['euro_crossbow','future_musketeer','ba_spear'],niccolo:['arab_saber','euro_crossbow','ba_spear'],graceomalley:['ba_axe','euro_crossbow','ba_hook'],ba:['ba_axe','ba_hook','ba_spear'],south:['malay_kris','ba_spear','ba_hook'],arab:['arab_saber','ba_spear','ba_axe'],euro:['euro_crossbow','future_musketeer','ba_axe']};
+const UNIT={joseon:['joseon_sword','joseon_spear','joseon_archer'],japan:['japan_naginata','japan_archer'],ming:['ming_shield','ming_spear'],euro:['euro_crossbow','ba_spear','ba_axe'],ba:['ba_axe','ba_hook','ba_spear'],south:['malay_kris','ba_spear','ba_hook'],arab:['arab_saber','ba_spear','ba_axe'],africa:['africa_m'],america:['america_m'],oceania:['oceania_m'],india:['india_m'],arctic:['arctic_m']};
+const HERO_UNIT={haeram:'joseon',akane:'japan',lin:'ming',gileanes:'euro',niccolo:'euro',graceomalley:'euro'};
+function unitSet(side,sh){let k;
+ if(side==='p')k=sh?.temp?'joseon':HERO_UNIT[S().hero]||'joseon';
+ else{k=HERO_UNIT[sh.unit]||sh.unit;if(sh.duelWho&&window.JVRC?.nationOf){const nat=JVRC.nationOf(sh.duelWho);if(nat)k=JVRC.nationCulture(nat);}if(!k&&sh.duelSheet){const m=sh.duelSheet.match(/^gen_(joseon|japan|ming|south|arab|euro|africa|america|oceania|india|arctic)/);if(m)k=m[1];}if(!k&&sh.pt){const m=sh.pt.match(/^n_(joseon|japan|ming|south|arab|euro|africa|america|oceania|india|arctic|swahili|ryukyu)/);if(m)k=({swahili:'africa',ryukyu:'south'}[m[1]]||m[1]);}}
+ return UNIT[k]||UNIT.ba;
+}
 // 갈고리 걸기 ★ (J 12-16): 붙기 전에 갈고리를 던져 걸려야 백병전. 확률 55% + (백병 숙련 − 적 항해)/20 + 선원 많으면 +10%, 적이 더 빠르면 −10% (15~90%)
 function sigHook(a,b){return !B.lskRun&&!B.lskBd&&hdist(a,b)===1&&!trOf(b).hookImm&&sigOf(a,'hook');}
 function hookChance(a,b){if(sigHook(a,b)||a.side==='p'&&B.zcgT>=B.turn)return 1;const am=a.side==='p'?(a.melSk||400):a.mel,bn=b.side==='p'?(b.nav||300):(b.nav||300);let c=.55+(am-bn)/2000+(a.crew>b.crew?.1:0)-((b.s.spd||0)>(a.s.spd||0)?.1:0)+(trOf(a).hookAtk||0)-(trOf(b).hookDef||0)+(roleOf(a)?.hook||0);if(trOf(b).hookImm)return 0;if(b.side==='p'&&B.yuanT>=B.turn)return 0;return Math.max(.1,Math.min(.9,c));}
@@ -670,7 +676,7 @@ function kneelScene(cn,shipKo){if(B.fast)return 0;if(window.JVCUT&&JVCUT.has('ch
 function atkM(sh){if(!B)return 1;let m=1;if(B.stortT>=B.turn)m*=sh.side==='p'?1.3:.7;if(B.cjkT>=B.turn)m*=sh.side==='p'?1.5:.5;if(B.salsuT>=B.turn)m*=sh.side==='p'?1.3:.6;return m;}
 const UMAX=40;
 function makeUnits(){const bd=B.board;const per=Math.max(5,Math.ceil(Math.max(bd.p.crew,bd.e.crew)/UMAX));bd.per=per;
- const mk=(side,sh)=>{const set=UNIT[side==='p'?(S().hero||'haeram'):(sh.unit||'ba')]||UNIT.ba;const n=Math.max(1,Math.ceil(sh.crew/per));const arr=[];for(let i=0;i<n;i++)arr.push({sheet:set[i%set.length],side,i,dead:0,ph:Math.random()*6,jx:Math.random(),jy:Math.random()});return arr;};
+ const mk=(side,sh)=>{const set=unitSet(side,sh);const n=Math.max(1,Math.ceil(sh.crew/per));const arr=[];for(let i=0;i<n;i++)arr.push({sheet:set[i%set.length],side,i,dead:0,ph:Math.random()*6,jx:Math.random(),jy:Math.random()});return arr;};
  bd.units=mk('p',bd.p).concat(mk('e',bd.e));}
 function liveU(side){return B.board.units.filter(u=>u.side===side&&!u.dead);}
 // 이번 합에 쓰러질 유닛 수 = 남은 선원을 유닛 수로 다시 셈
@@ -706,7 +712,7 @@ function drawBoard(t){const bd=B.board;if(!bd.off||!bd.units)return;const G=bdGe
  const kC=inFight?Math.min(1,el/RT.charge):0;
  // 쓰러진 유닛 먼저(아래), 그다음 산 유닛
  const order=bd.units.slice().sort((a,b)=>(b.dead?1:0)-(a.dead?1:0));
- for(const u of order){const im=img(`${A0}units/jv_unit_${u.sheet}.webp?v=3`);const P=uPos(u,G);let X,Y,fr=0,alpha=1;
+ for(const u of order){const im=img(`${A0}units/jv_unit_${u.sheet}.webp?v=4`);const P=uPos(u,G);let X,Y,fr=0,alpha=1;
   const deadNow=u.dead&&(u.dead<(bd.round||1)||!inFight||el>=RT.dust);
   if(deadNow){X=u.lx||P.mx;Y=u.ly||P.my;fr=8;alpha=.75;}
   else if(inFight){if(el<RT.charge){X=P.bx+(P.mx-P.bx)*kC;Y=P.by+(P.my-P.by)*kC;fr=1+(Math.floor(t/110)%2);}
@@ -1209,5 +1215,5 @@ const RULES=`• <b>전장 확대</b>: 두 손가락을 대각선으로도 벌�
 • <b>🐉 화염</b>(거북선·열두 척만): 뱃머리 앞 2칸 부채꼴의 적 모두에게 불길. 선원과 내구에 피해를 주고 반드시 불이 붙어요. 3턴에 한 번.<br>• <b>✦ 직책 특화기</b>: 지정 직책에 배치된 인물의 명령을 직접 선택해요. 자동전투에서는 AI가 골라요. 전투 화면의 직책 특화기에서 효과와 최근 발동을 볼 수 있어요. 사용한 기술은 다음 턴부터 다시 쓸 수 있어요.<br>• <b>⛵ 함대 도주</b>: 기함을 가장자리로 옮겨 시도. 성공률은 서로의 속도, 우리 항해 숙련, 적과의 거리를 반영해요(10~90%). 실패하면 다음 턴에 다시 시도할 수 있어요. 가장자리에서 <b>이 배 이탈</b>을 누르면 선택한 배만 전장에서 빼요. 함대가 전장을 떠나면 전리품은 없어요.<br>
 • 배가 상하면 상한 만큼 실은 짐 일부가 바다에 떨어짐.<br>• 이기면 전리품(돈·짐)과 나포한 배(함대에 넣거나 30% 값에 팖). 지면 짐을 모두 잃고 돈 30%를 잃음. 상한 배는 항구 조선소에서 수리.`;
 function abort(){if(!B)return false;try{busy=false;if(!B.over)B.over='fled';pop('');finish();}catch(e){console.error(e);B=null;scr.classList.remove('on');}return true;}
-window.JVNAV={start,abort,quickSea,seaSkipPreview,seaRiskHTML,skipLock,_foeDuelP:foeDuelP,_hotOn:hotOn,HOT,get B(){return B},_lsk:lskUse,lskOk,lskShip,_hook:hookChance,_pow:(x)=>powerOf(x,1),_ePhase:enemyPhase,WP,WD,TR,_useW:(a,k,b)=>useW(a,k,b),wTargets:(a,k)=>wTargets(a,k),_fire:(a,b)=>fire(a,b),_ai:(e)=>aiTurn(e),info:()=>info(),fcOf,fcMax,FOC,FOC_SUP,ysPm,lskList,_lskAuto:()=>lskAuto(),skipPop,skipGo,skipEst,skipOpen,SKIP,tacPop,tacAtk,tacUse,bdAdv,bdRisk,BD_AI,_board:(a,b)=>board(a,b,true),dragonFire,dfTargets,reach,canFire,mpOf,hdist,RULES};
+window.JVNAV={unitSet,start,abort,quickSea,seaSkipPreview,seaRiskHTML,skipLock,_foeDuelP:foeDuelP,_hotOn:hotOn,HOT,get B(){return B},_lsk:lskUse,lskOk,lskShip,_hook:hookChance,_pow:(x)=>powerOf(x,1),_ePhase:enemyPhase,WP,WD,TR,_useW:(a,k,b)=>useW(a,k,b),wTargets:(a,k)=>wTargets(a,k),_fire:(a,b)=>fire(a,b),_ai:(e)=>aiTurn(e),info:()=>info(),fcOf,fcMax,FOC,FOC_SUP,ysPm,lskList,_lskAuto:()=>lskAuto(),skipPop,skipGo,skipEst,skipOpen,SKIP,tacPop,tacAtk,tacUse,bdAdv,bdRisk,BD_AI,_board:(a,b)=>board(a,b,true),dragonFire,dfTargets,reach,canFire,mpOf,hdist,RULES};
 })();

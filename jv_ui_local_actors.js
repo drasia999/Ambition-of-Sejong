@@ -27,9 +27,8 @@ const src=key=>key==='america_mainland'?null:local.includes(key)?'jv_local_civil
 const seller=key=>key==='america_mainland'?'jv_market_seller_full_america.webp':local.includes(key)?'jv_local_seller_'+key+'.webp':'jv_market_seller_full_'+({joseon:'east',arab:'arab',europe:'europe'}[key]||'europe')+'.webp';
 const trainingImages=new Map();
 function readyDuel(name){
- if(['america','africa','oceania'].includes(name))return false; // use painted local footwork until matching duel art is available
  if(trainingImages.has(name))return trainingImages.get(name);
- trainingImages.set(name,false);const img=new Image();img.onload=()=>{trainingImages.set(name,true);update();};img.src='assets/duel/jv_duel_gen_'+name+'.webp';return false;
+ trainingImages.set(name,false);const img=new Image();img.onload=()=>{trainingImages.set(name,true);update();};img.src='assets/duel/jv_duel_gen_'+name+'.webp?v=5';return false;
 }
 function update(){
  const j=window.JV,p=j?.S?.inPort!=null?j.PORTS?.[j.S.inPort]:null,panel=d.querySelector('#panel'),main=panel?.querySelector('.pmain');
@@ -44,8 +43,8 @@ function update(){
  // sprites are still the country's actual duel art (trainingScene).
  const instructor=main.querySelector('.jv-training-actor-2 .jv-training-fighter');
  const trainers=main.querySelectorAll('.jv-training-actor:not(.jv-training-actor-2) .jv-training-fighter');
- const duel=({america:'america',africa:'africa',ocean:'oceania',america_mainland:'america'})[key];
- if(duel&&readyDuel(duel)){for(const f of trainers){f.classList.remove('jv-local-footwork');f.style.setProperty('--training-actor','url(assets/duel/jv_duel_gen_'+duel+'.webp)');}}
+ const duel=({america:'america',africa:'africa',ocean:'oceania',america_mainland:'america',india:'india',swahili:'africa',ryukyu:'south',australia:'oceania',north:'arctic',andes:'america'})[key];
+ if(duel&&readyDuel(duel)){for(const f of trainers){f.classList.remove('jv-local-footwork');f.style.setProperty('--training-actor','url(assets/duel/jv_duel_gen_'+duel+'.webp?v=5)');}}
  else if(duel||['india','swahili','ryukyu','australia','north','andes'].includes(key)){for(const f of trainers)if(!f.classList.contains('jv-local-footwork'))f.classList.add('jv-local-footwork');}
  if(instructor&&(local.includes(key)||key==='america_mainland')&&!instructor.classList.contains('jv-local-instructor')){
    instructor.classList.add('jv-local-instructor');

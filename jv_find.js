@@ -616,22 +616,32 @@ const LG={
  zainab:{rg:[11],c:{},m:['pay'],hero:'niccolo'},vijayan:{rg:[11],c:{},m:['pay'],hero:'niccolo'},yusuf:{rg:[11],c:{},m:['pay'],hero:'niccolo'},
  tibbot:{rg:[14],c:{},m:['pay'],hero:'graceomalley'},maeve:{rg:[14],c:{},m:['pay'],hero:'graceomalley'},hugh:{rg:[14],c:{},m:['pay'],hero:'graceomalley'}};
 const DS={madoseok:'gen_joseon',choiyeon:'gen_woman',hyeonildo:'gen_scholar',kurobe:'gen_japan',dogen:'gen_monk',oritsu:'gen_woman',cailong:'gen_ming',pengxiulan:'gen_woman',hasan:'gen_arab',diogo:'gen_euro',beatriz:'gen_woman',afonso:'gen_euro',zainab:'gen_woman',vijayan:'gen_arab',yusuf:'gen_arab',tibbot:'gen_euro',maeve:'gen_woman',hugh:'gen_euro',zhengchenggong:'zhengchenggong',barbarossa:'gen_arab',chenzuyi:'gen_pirate',jangyeongsil:'gen_scholar',yisunji:'gen_scholar',jeonginji:'gen_scholar',mahuan:'gen_scholar',shohashi:'gen_south',parameswara:'gen_south',ibnmajid:'gen_arab',ibnbattuta:'gen_arab',gileanes:'gen_euro',niccolo:'gen_euro',drake:'gen_euro',vascodagama:'gen_euro',kanggamchan:'gen_joseon',euljimundeok:'gen_joseon',kimyusin:'gen_joseon',yeongaesomun:'gen_joseon',gyebaek:'gen_joseon',seondeok:'gen_woman',bidam:'gen_joseon',cheokjungyeong:'gen_joseon',gajahmada:'gen_south',choeyeong:'gen_joseon',turgutreis:'gen_arab',yudayou:'gen_ming',albuquerque:'gen_euro',kunjali:'gen_arab',kukiyoshitaka:'gen_japan',magellan:'gen_euro',stortebeker:'gen_pirate',choemuseon:'gen_joseon',henrique:'gen_euro',pirireis:'gen_arab',yiye:'gen_joseon',parkmujin:'gen_joseon',danbi:'gen_woman',iwaisosuke:'gen_japan',xulan:'gen_woman',lequang:'gen_south',nuraini:'gen_woman',vikram:'gen_arab',amina:'gen_woman',elenabardi:'gen_woman',ingrid:'gen_woman',luqingying:'gen_woman',tsukishimarei:'gen_woman',yeomunhui:'gen_woman',suyao:'gen_woman',yunharin:'gen_woman',goeunhae:'gen_woman',hansodam:'gen_woman',minaseshino:'gen_woman',nakandakarichiru:'gen_woman',tranthihoa:'gen_woman',yisunsin:'yisunsin',yijongmu:'yijongmu',kimjongseo:'kimjongseo',murakami:'murakami',qijiguang:'qijiguang',graceomalley:'graceomalley',jangbogo:'jangbogo',hanseol:'hanseol',soun:'soun',ushi:'ushi',sari:'sari',laila:'laila'};
-function duelSheetForNation(nat){
- if(/조선|고구려|신라|백제|고려/.test(nat))return 'gen_joseon';
- if(/일본|^왜$/.test(nat))return 'gen_japan';
- if(/아라비아|아랍|아프리카|페르시아|지중해|오스만|구자라트|벵골|스와힐리|인도/.test(nat))return 'gen_arab';
- if(/남양|믈라카|류큐|참파|자바|향료|대월/.test(nat))return 'gen_south';
- if(/^(명|중국)/.test(nat))return 'gen_ming';return 'gen_euro';
+// Port nationality is more precise than sea region. The latter is only
+// a fallback for the game's unnamed local settlements and unknown labels.
+function nationCulture(nat,region){nat=String(nat||'').trim();
+ if(/북극|알래스카|알류샨|베링|캄차카|러시아 극동|북태평양|아이누/.test(nat))return 'arctic';
+ if(/구자라트|벵골|인도|말라바르|실론/.test(nat))return 'india';
+ if(/아메리카|카리브|신대륙|브라질|타이노|마야|아즈텍|잉카|페루|파타고니아|북미|남미|안데스/.test(nat))return 'america';
+ if(/오스트레일리아|호주|오세아니아|폴리네시아|멜라네시아|하와이|마리아나|태평양 제도|태즈메이니아/.test(nat))return 'oceania';
+ if(/아프리카|스와힐리|기니|콩고|베냉|말리|에티오피아|수아킨/.test(nat))return 'africa';
+ if(/조선|고구려|신라|백제|고려/.test(nat))return 'joseon';
+ if(/일본|^왜$/.test(nat))return 'japan';
+ if(/아라비아|아랍|페르시아|오스만|호르무즈|아덴|맘루크/.test(nat))return 'arab';
+ if(/남양|믈라카|류큐|참파|자바|향료|대월|아유타야|루손|브루나이/.test(nat))return 'south';
+ if(/^(명|중국)/.test(nat))return 'ming';
+ if(/유럽|포르투갈|카스티야|아라곤|한자|플랑드르|잉글랜드|스코틀랜드|베네치아|제노바|로도스|비잔티움|시칠리아|아테네|칼마르|피렌체|흑해|지중해/.test(nat))return 'euro';
+ return Number.isFinite(Number(region))&&Number(region)>0?cul(Number(region)):'euro';
 }
+function duelSheetForNation(nat,region){return 'gen_'+nationCulture(nat,region);}
 const HERO_SHEET={haeram:'haeram',akane:'akane',lin:'lin',gileanes:'gileanes',niccolo:'niccolo',graceomalley:'graceomalley'};
 // v0.35.14 새 결투 그림 10종(시온 12-20): 고유 그림이 있으면 그것 먼저, 없으면 아래 공용 그림
 const DS2={cheokjungyeong:'gen_old_joseon',kanggamchan:'gen_old_joseon',euljimundeok:'gen_old_joseon',kimyusin:'gen_old_joseon',yeongaesomun:'gen_old_joseon',gyebaek:'gen_old_joseon',bidam:'gen_old_joseon',choeyeong:'gen_old_joseon',henrique:'gen_euro_noble',davinci:'gen_euro_noble',columbus:'gen_euro_captain',vascodagama:'gen_euro_captain',drake:'gen_euro_captain',magellan:'gen_euro_captain',albuquerque:'gen_euro_captain',
  tsukishimarei:'gen_japan_woman',minaseshino:'gen_japan_woman',oritsu:'gen_japan_woman',luqingying:'gen_ming_woman',suyao:'gen_ming_woman',xulan:'gen_ming_woman',pengxiulan:'gen_ming_woman',elenabardi:'gen_euro_woman',ingrid:'gen_euro_woman',beatriz:'gen_euro_woman',maeve:'gen_euro_woman',amina:'gen_arab_woman',zainab:'gen_arab_woman',nuraini:'gen_south_woman',tranthihoa:'gen_south_woman',nakandakarichiru:'gen_south_woman'};
 // 노멀 여자: 나라별 여자 그림(조선은 gen_woman 그대로)
-function womanSheetForNation(nat){if(/일본|^왜$/.test(nat))return 'gen_japan_woman';if(/^(명|중국)/.test(nat))return 'gen_ming_woman';if(/아라비아|아랍|아프리카|페르시아|오스만|구자라트|벵골|스와힐리|인도/.test(nat))return 'gen_arab_woman';if(/남양|믈라카|류큐|참파|자바|향료|대월/.test(nat))return 'gen_south_woman';if(/조선|고구려|신라|백제|고려/.test(nat))return 'gen_woman';return 'gen_euro_woman';}
-const FEMALE_SHEETS=new Set(['gen_woman','gen_japan_woman','gen_ming_woman','gen_euro_woman','gen_arab_woman','gen_south_woman','akane','graceomalley','hanseol','sari','laila','soun','ushi']);
+function womanSheetForNation(nat,region){const cu=nationCulture(nat,region);return cu==='joseon'?'gen_woman':'gen_'+cu+'_woman';}
+const FEMALE_SHEETS=new Set(['gen_woman','gen_japan_woman','gen_ming_woman','gen_euro_woman','gen_arab_woman','gen_south_woman','gen_america_woman','gen_oceania_woman','gen_africa_woman','gen_india_woman','gen_arctic_woman','akane','graceomalley','hanseol','sari','laila','soun','ushi']);
 function personSex(id,c=C()[id]){const s=c?.sex||window.JV?.HEROES?.find(x=>x.id===id)?.sex;if(s==='f'||s==='여')return 'f';if(s==='m'||s==='남')return 'm';const k=(c?.who||'').match(/(?:^| · )(여|남)(?=\s*\d|\s*(?:·|$))/)?.[1];return k==='여'?'f':k==='남'?'m':null;}
-function duelSheetForPerson(id){const c=C()[id],own=HERO_SHEET[id]||DS[id],sheet=(own&&!/^gen_/.test(own))?own:(DS2[id]||own);if(personSex(id,c)==='f')return FEMALE_SHEETS.has(sheet)?sheet:(c&&c.gr==='N'?womanSheetForNation(natW(id)):'gen_woman');if(sheet)return sheet;const ns=duelSheetForNation(c?natW(id):'');return (ns==='gen_euro'&&c&&c.gr==='N'&&c.role==='선장')?'gen_euro_captain':ns;}
+function duelSheetForPerson(id){const c=C()[id],own=HERO_SHEET[id]||DS[id],sheet=(own&&!/^gen_/.test(own))?own:(DS2[id]||own),nation=natW(id);if(personSex(id,c)==='f'||id==='seondeok')return FEMALE_SHEETS.has(sheet)?sheet:womanSheetForNation(nation);if(id==='mahuan')return 'gen_ming';if(['vijayan','vikram','kunjali'].includes(id))return 'gen_india';if(sheet)return sheet;const ns=duelSheetForNation(nation);return (ns==='gen_euro'&&c&&c.gr==='N'&&c.role==='선장')?'gen_euro_captain':ns;}
 const R=()=>{const s=S();if(!s.rc)s.rc={at:{},mv:{},met:{},heard:{},ev:{},norm:[],pool:{},rum:-1,seq:0,q:{}};const r=s.rc;['at','mv','met','heard','ev','pool','q'].forEach(k=>{if(!r[k])r[k]={};});if(!r.norm)r.norm=[];return r;};
 const has=id=>window.JVCOMP&&JVCOMP.has(id);
 function sum(id){const c=C()[id];return c?c.st.reduce((a,b)=>a+b,0):300;}
@@ -757,6 +767,7 @@ const NM={joseon:{m:['박돌쇠','김막동','이개똥','최억쇠','오만석'
  arab:{m:['살림','유수프','하미드','오마르','카림','아민','라시드','타릭'],f:['자이납','파리다','누르','마리암','아미나','할리마']},
  euro:{m:['주앙','페드루','디에고','마르코','토마스','루카','후안','페르난'],f:['안나','이네스','마르타','클라라','브리짓','카테리나']}};
 // 얼굴판 칸 (가로 4×세로 3): east = 조선 0~3 · 일본 4~7 · 명 8~11 / west = 남양·인도 0~3 · 아라비아·아프리카 4~7 · 유럽 8~11
+const LOCAL_EXTRA_NAMES={america:{m:['샘물 만의 어부','사구 만의 뱃사람','물때를 읽는 사내','해안의 장인'],f:['샘물 만의 길잡이','사구 만의 상인','바람을 읽는 여인','포구의 장인']},oceania:{m:['붉은 흙 만의 어부','산호 포구의 뱃사람','섬의 장인','별을 읽는 사내'],f:['산호 만의 길잡이','섬의 장터지기','별을 읽는 여인','바람을 읽는 어부']},africa:{m:['아마두','바카리','무사','주마'],f:['아와','파투','자하라','니아']},india:{m:['라만','라주','고빈다','말리크'],f:['미라','라타','라다','카말라']},arctic:{m:['북쪽 만의 어부','얼음 바다의 뱃사람','물개 사냥꾼','해안의 장인'],f:['북쪽 만의 길잡이','얼음 바다의 어부','포구의 장인','별을 읽는 여인']}};Object.assign(NM,LOCAL_EXTRA_NAMES);
 const FC={joseon:['east',[0,1,2,3]],japan:['east',[4,5,6,7]],ming:['east',[8,9,10,11]],south:['west',[0,1,2,3]],arab:['west',[4,5,6,7]],euro:['west',[8,9,10,11]]};
 const FEM={east:[2,3,6,7,10,11],west:[2,6,10,11]};
 const FSRC={n20:'jv_pt_atlas_n20',tk6:'jv_tk_atlas_n20',east:'jv_pt_norm_realistic',west:'jv_pt_norm_realistic',ep1:'jv_pt_atlas_ep1',ep2:'jv_pt_atlas_ep2',tk1:'jv_tk_atlas_ep1',tk2:'jv_tk_atlas_lg1',tk3:'jv_tk_atlas_ep2',tk4:'jv_tk_atlas_mt',tk5:'jv_tk_atlas_ec'},FSZ={east:[312,416,12],west:[312,416,12],n20:[480,640,32],tk6:[600,900,32],ep1:[480,640,5],ep2:[480,640,5],tk1:[600,900,5],tk2:[600,900,7],tk3:[600,900,5],tk4:[600,900,18],tk5:[600,900,9]},FDIR={tk6:'talk',tk1:'talk',tk2:'talk',tk3:'talk',tk4:'talk',tk5:'talk'},FOFF={west:12},FV={ep2:4,tk3:5,n20:6,tk6:6};
@@ -768,32 +779,32 @@ const CUTPORTRAIT=new Set(['am_guide','am_trader','am_boatwright','am_current_re
 async function tkSrcAsync(c){if(!Array.isArray(c?.tk))return null;await fload(c.tk[0]);return tkSrc(c);}
 async function portraitAsync(c,id){if(c?.fc)await fload(c.fc[0]);return srcOf(c,id);}
 function portraitAttrs(c,id){return (c?.fc?'data-fc="'+c.fc.join(':')+'" ':'')+(CUTPORTRAIT.has(id)?'data-cutportrait="'+id+'"':'');}
-function fallbackPortrait(c,id){const nation=(c?.who||'').split(' · ')[0],rg={gen_japan:'japan',gen_ming:'ming',gen_joseon:'joseon',gen_south:'south',gen_arab:'arab',gen_euro:'euro'};const cu=c?.nat&&NAT[c.nat]?c.nat:rg[duelSheetForNation(nation)]||'euro';
- if(personSex(id||c?.id,c)==='f'||id==='seondeok')return 'n_tavern_'+(cu==='euro'?'europe':cu);return 'n_'+cu+'_captain';}
+function fallbackPortrait(c,id){const nation=id?natW(id):(c?.who||'').split(' · ')[0],rg={gen_japan:'japan',gen_ming:'ming',gen_joseon:'joseon',gen_south:'south',gen_arab:'arab',gen_euro:'euro',gen_america:'america',gen_oceania:'oceania',gen_africa:'africa',gen_india:'india',gen_arctic:'arctic'};const cu=c?.nat&&NAT[c.nat]?c.nat:rg[duelSheetForNation(nation)]||'euro';
+ if(['america','oceania','africa','india','arctic'].includes(cu))return 'n_'+cu+'_'+(personSex(id||c?.id,c)==='f'?'f':'m');if(personSex(id||c?.id,c)==='f'||id==='seondeok')return 'n_tavern_'+(cu==='euro'?'europe':cu);return 'n_'+cu+'_captain';}
 function srcOf(c,id){if(CUTPORTRAIT.has(id))return A0+'portraits/jv_pt_'+id+'_card.webp';if(c?.fc){fload(c.fc[0]);const u=FURL[c.fc[0]+':'+c.fc[1]];if(u)return u;return A0+'portraits/jv_pt_'+fallbackPortrait(c,id)+'.webp';}
  return A0+'portraits/jv_pt_'+(c?.pt||id||fallbackPortrait(c,id))+'.webp';}
-const NAT={joseon:'조선',japan:'일본',ming:'명',south:'남양',arab:'아라비아',euro:'유럽'};
+const NAT={joseon:'조선',japan:'일본',ming:'명',south:'남양',arab:'아라비아',euro:'유럽',america:'아메리카',oceania:'오세아니아',africa:'아프리카',india:'인도',arctic:'북태평양'};
 const ROLES=[['선장',0],['항해사',2],['갑판장',1],['포수',2],['측량사',2],['기함 교역상',3],['기함 선의',2],['관측수',4]];
 const RSKN={'선장':['nav'],'항해사':['nav','sur'],'갑판장':['mel','rep'],'포수':['gun'],'측량사':['sur'],'기함 교역상':['trd','dip'],'기함 선의':['med'],'관측수':['sur']};
 function eyeTr(role){const x=Math.random();if(role==='관측수')return [x<.2?'eye2':'eye1'];if((role==='측량사'||role==='항해사')&&x<.15)return ['eye1'];return [];} // ★ J 12-19 노멀 관측 특기 확률
-function cul(region){return region===1?'joseon':region===2?'japan':region<=6?'ming':region<=10?'south':region<=12?'arab':'euro';}
+function cul(region){if([16,23,24,25,28,31].includes(region))return 'america';if([19,20,26,29,30,35].includes(region))return 'oceania';if([12,13].includes(region))return 'africa';if([2,27].includes(region))return 'japan';if([17,18,32,33,34].includes(region))return 'arctic';if(region===10)return 'india';if([11,21].includes(region))return 'arab';return region===1?'joseon':region<=6?'ming':region<=10?'south':'euro';}
 const OBSPT={joseon:'n_obs_joseon',japan:'n_obs_japan',euro:'n_obs_euro',ming:'n_obs_ming',south:'n_obs_south',arab:'n_obs_arab'}; // v4.9 관측수 반신 + 시온 12-19 명·남양·아랍
-function ptFor(cu,role){const E=['joseon','japan','ming'].includes(cu),side=E?'east':'west';
+function ptFor(cu,role,sex='m'){if(['america','oceania','africa','india','arctic'].includes(cu))return 'n_'+cu+'_'+sex;if(sex==='f')return 'n_tavern_'+(cu==='euro'?'europe':cu);const E=['joseon','japan','ming'].includes(cu),side=E?'east':'west';
  if(role==='갑판장')return `n_${side}_boatswain`;if(role==='포수')return `n_${side}_gunner`;if(role==='관측수'&&OBSPT[cu])return OBSPT[cu];if(role==='측량사'||role==='관측수')return `n_${side}_surveyor`;
  if(role==='항해사')return E?`n_${cu}_navigator`:'n_pirate_navigator';if(role==='기함 교역상')return E||cu==='euro'?`n_${cu}_merchant`:'n_guild_master';
  if(role==='기함 선의')return `n_tavern_${cu==='south'?'south':cu==='arab'?'arab':cu==='euro'?'europe':cu}`;
  return {joseon:'n_joseon_captain',japan:'n_japan_captain',ming:'n_ming_captain',south:'n_south_captain',arab:'n_arab_captain',euro:'n_euro_captain'}[cu];}
 function mkNorm(p){return obsFix(mkNorm0(p));}
-function mkNorm0(p){const r=R(),cu=cul(p.region);const [role,mi]=pick(ROLES);const T=rnd(150,250);let w=[1,1,1,1,1];w[mi]=1.8;if(role==='갑판장')w[4]=1.3;const ws=w.reduce((a,b)=>a+b,0);
+function mkNorm0(p){const r=R(),cu=nationCulture(J().natOf(p),p.region);const [role,mi]=pick(ROLES);const T=rnd(150,250);let w=[1,1,1,1,1];w[mi]=1.8;if(role==='갑판장')w[4]=1.3;const ws=w.reduce((a,b)=>a+b,0);
  let st=w.map(x=>Math.round(T*x/ws*(0.85+Math.random()*.3)));st=st.map(v=>Math.max(15,Math.min(75,v)));const d=T-st.reduce((a,b)=>a+b,0);st[mi]=Math.max(15,Math.min(75,st[mi]+d));
- const used=new Set(Object.values(C()).map(c=>c.ko));const [sh,ix]=FC[cu];const fi=pick(ix);const sex=FEM[sh].includes(fi)?'f':'m';let ko=pick(NM[cu][sex]);for(let i=0;i<5&&used.has(ko);i++)ko=pick(NM[cu][sex]);
- r.seq=(r.seq||0)+1;return {id:'nm_'+r.seq,ko,role,st,nat:cu,sex,age:rnd(20,50),pt:ptFor(cu,role),hue:rnd(0,330),fc:[sh,fi],tr:eyeTr(role)};}
-function obsFix(n){if(n.role==='관측수'&&OBSPT[n.nat]){n.fc=null;n.hue=0;if(n.sex!=='m'){n.sex='m';n.ko=pick(NM[n.nat].m);}}return n;}
+ const used=new Set(Object.values(C()).map(c=>c.ko));const fs=FC[cu],sh=fs?.[0],fi=fs?pick(fs[1]):null;const sex=fs?(FEM[sh].includes(fi)?'f':'m'):(Math.random()<.5?'f':'m');let ko=pick(NM[cu][sex]);for(let i=0;i<5&&used.has(ko);i++)ko=pick(NM[cu][sex]);
+ r.seq=(r.seq||0)+1;return {id:'nm_'+r.seq,ko,role,st,nat:cu,sex,age:rnd(20,50),pt:ptFor(cu,role,sex),hue:fs?rnd(0,330):0,fc:fs?[sh,fi]:null,tr:eyeTr(role)};}
+function obsFix(n){if(n.role==='관측수'&&OBSPT[n.nat]){n.fc=null;n.hue=0;if(n.sex!=='m'){n.sex='m';n.ko=pick(NM[n.nat].m);}n.pt=OBSPT[n.nat];}return n;}
 function cost(n){return Math.round(n.st.reduce((a,b)=>a+b,0)*HIRE_K*(J().fameHire?J().fameHire():1)/10)*10;}
 function pool(p){const r=R(),mo=Math.floor(S().day/30);let q=r.pool[p.i];if(!q||q[0]!==mo){const L=[];const n0=rnd(2,4);for(let t=0;L.length<n0&&t<40;t++){const n=mkNorm(p);if(L.some(x=>x.ko===n.ko||(x.fc&&n.fc&&x.fc[1]===n.fc[1])))continue;L.push(n);}q=[mo,L];r.pool[p.i]=q;}return q[1];}
 function hireHTML(p){const L=pool(p).filter(n=>!has(n.id));if(!L.length)return `<div class="pcard"><b>👥 일꾼 구하기</b> <small>이번 달엔 더 없어요</small></div>`;const s=S();
  return `<div class="pcard rcc"><b>👥 일꾼 구하기</b> <small>달마다 바뀌어요</small>`+L.map(n=>{const v=cost(n),t=n.st.reduce((a,b)=>a+b,0);return `<div class="rcr"><img class="gN" ${n.fc?`data-fc="${n.fc[0]}:${n.fc[1]}"`:""} style="${n.fc&&FURL[n.fc[0]+':'+n.fc[1]]?'':`filter:hue-rotate(${n.hue}deg)`}" src="${srcOf(n)}" alt=""><span><b>${n.ko}</b> <small>${n.role} · ${NAT[n.nat]} · ${n.age}세 · 능력 합 ${t}</small>${(n.tr||[]).length?` <span class="eyetg">👁 ${n.tr.map(k=>(window.JV_TRAITS[k]||[k])[0]).join(', ')}</span>`:''}<br><small>통솔 ${n.st[0]} · 무력 ${n.st[1]} · 지력 ${n.st[2]} · 매력 ${n.st[3]} · 체력 ${n.st[4]}</small><br><button class="btn sm ${s.gold<v?'dis':'main'}" data-rchire="${n.id}">고용 ${J().NY(v)} · 달마다 ${J().NY(Math.max(10,Math.round(t*.4/10)*10))}</button></span></div>`;}).join('')+`</div>`;}
-function regOne(n){const c=C();if(c[n.id])return;c[n.id]={ko:n.ko,role:n.role,st:n.st,who:`${NAT[n.nat]} · ${n.sex==='f'?'여':'남'} ${n.age}세`,skill:'',aff:80,gr:'N',pt:n.pt,nat:n.nat,sex:n.sex,hue:n.hue,fc:n.fc,tr:n.tr||[]};}
+function regOne(n){const c=C();if(c[n.id])return;c[n.id]={ko:n.ko,role:n.role,st:n.st,who:`${NAT[n.nat]} · ${n.sex==='f'?'여':'남'} ${n.age}세`,skill:'',aff:80,gr:'N',pt:n.pt||ptFor(n.nat,n.role,n.sex),nat:n.nat,sex:n.sex,hue:n.hue,fc:n.fc,tr:n.tr||[]};}
 let lastS=null;function reg(){const s=S();if(!s||!s.rc)return;for(const n of s.rc.norm)regOne(n);lastS=s;}
 setInterval(()=>{const s=S();if(s&&s!==lastS)reg();},400);
 function hire(id){const s=S(),r=R(),p=J().PORTS[s.inPort];const n=pool(p).find(x=>x.id===id);if(!n||has(id))return;const v=cost(n);if(s.gold<v)return J().toast('돈이 모자라요');s.gold-=v;
@@ -808,7 +819,7 @@ function streetCandidates(p){
  const heroes=new Set((J().HEROES||[]).map(h=>h.id));
  const named=list().filter(id=>!has(id)&&!heroes.has(id)&&!reserved.has(id)&&!tied.has(id)&&JVCOMP.grade(id)==='E'&&!JVCOMP.LEGEND?.has(id)&&LG[id].m.includes('duel')&&!LG[id].m.includes('tie')&&LG[id].rg.includes(p.region)&&r.at[id]===p.i&&!(MEET[id]?.find||MEET[id]?.court)&&cond(id).ok);
  const ordinary=pool(p).filter(n=>n.id&&!has(n.id)&&!(r.norm||[]).some(x=>x.id===n.id)&&['갑판장','포수','선장','항해사'].includes(n.role));
- return [...named.map(id=>({id,ko:C()[id].ko,st:C()[id].st,pt:ptOf(id),who:id,sheet:duelSheetForPerson(id),kind:'E'})),...ordinary.map(n=>({id:n.id,ko:n.ko,st:n.st,pt:n.pt,sheet:n.sex==='f'?womanSheetForNation(NAT[n.nat]):duelSheetForNation(NAT[n.nat]),kind:'N'}))];
+ return [...named.map(id=>({id,ko:C()[id].ko,st:C()[id].st,pt:ptOf(id),who:id,sheet:duelSheetForPerson(id),kind:'E'})),...ordinary.map(n=>({id:n.id,ko:n.ko,st:n.st,pt:n.pt,faceData:{...n,who:NAT[n.nat]+' · '+(n.sex==='f'?'여':'남')+' '+n.age},sheet:n.sex==='f'?womanSheetForNation(NAT[n.nat]):duelSheetForNation(NAT[n.nat]),kind:'N'}))];
 }
 function streetHire(id,p){
  const s=S(),r=R(),eligible=streetCandidates(p).find(c=>c.id===id);if(!eligible||has(id))return false;
@@ -820,7 +831,7 @@ function streetHire(id,p){
  return JVCOMP.joinSilent(id,80);
 }
 // ---------- 편대용 노멀 자동 고용 (12-18 J) ----------
-function mkRole(p,role){const ri=ROLES.findIndex(x=>x[0]===role);let b=null;for(let k=0;k<6;k++){const n=mkNorm(p);const R0=ROLES[ri];n.role=R0[0];n.pt=ptFor(n.nat,n.role);n.tr=eyeTr(n.role);obsFix(n);const mi=R0[1];const mx=Math.max(...n.st);const j=n.st.indexOf(mx);if(j!==mi){const t=n.st[mi];n.st[mi]=mx;n.st[j]=t;}if(!b||n.st[mi]>b.st[mi])b=n;else R().seq--;}return b;}
+function mkRole(p,role){const ri=ROLES.findIndex(x=>x[0]===role);let b=null;for(let k=0;k<6;k++){const n=mkNorm(p);const R0=ROLES[ri];n.role=R0[0];n.pt=ptFor(n.nat,n.role,n.sex);n.tr=eyeTr(n.role);obsFix(n);const mi=R0[1];const mx=Math.max(...n.st);const j=n.st.indexOf(mx);if(j!==mi){const t=n.st[mi];n.st[mi]=mx;n.st[j]=t;}if(!b||n.st[mi]>b.st[mi])b=n;else R().seq--;}return b;}
 function roleCost(role){const t=230;return Math.round(t*HIRE_K*(J().fameHire?J().fameHire():1)/10)*10;}
 function hireRole(p,role){const s=S(),r=R();const n=mkRole(p,role);const v=cost(n);if(s.gold<v)return null;s.gold-=v;r.norm.push(n);regOne(n);s.cskill=s.cskill||{};const sk={nav:60,sur:40,gun:40,mel:60,trd:40,dip:40,rep:40,med:20};for(const k of RSKN[n.role])sk[k]=rnd(250,400);s.cskill[n.id]=sk;s.party=s.party||[];s.party.push({id:n.id,aff:80});return n.id;}
 // ---------- 친분: 이야기·선물·호감 영입 (12-18 J) ----------
@@ -829,7 +840,7 @@ const LIKE={'조선':['비단','자기','책','약재','차'],'명':['은','후�
 function hsh(t){let h=7;for(const ch of String(t))h=(h*131+ch.charCodeAt(0))%1000003;return h;}
 function fa(id){const r=R();r.fa=r.fa||{};return r.fa[id]||0;}
 function addFa(id,v){const r=R();r.fa=r.fa||{};r.fa[id]=Math.max(0,Math.min(100,(r.fa[id]||0)+v));return r.fa[id];}
-function natW(id){const c=C()[id];return c?(c.who||'').split(' · ')[0]:'';}
+function natW(id){const c=C()[id],home={haeram:'조선',akane:'일본',lin:'명',gileanes:'유럽',niccolo:'유럽',graceomalley:'유럽'};if(/^am_/.test(id))return '아메리카';if(id==='wx_brazil')return '아메리카';if(id==='wx_australia')return '호주';if(id==='wx_japan')return '일본';if(!c)return home[id]||'';if(c.nat&&NAT[c.nat])return NAT[c.nat];const part=(c.who||'').split(' · ')[0];return /^(남|여)\s*\d/.test(part)?({hasan:'아라비아',zainab:'아라비아',yusuf:'아라비아',vijayan:'인도'}[id]||home[c.hero]||part):part;}
 function isLeg(id){return !!(window.JVCOMP&&JVCOMP.grade&&JVCOMP.grade(id)==='L');}
 function bondSet(){const s=S();if(!s)return new Set();return new Set(Object.keys(LG).filter(id=>!LG[id].hero&&id!==s.hero&&C()[id]&&!isLeg(id)&&JVCOMP.grade(id)==='E'));}
 // 전설은 돈(계약금)으로는 안 옴 — 이벤트·임무·이야기만
@@ -1005,7 +1016,7 @@ function payday(){const s=S();if(!s||!(s.party||[]).length)return;const r=R();r.
 function debtTotal(){const d=(S().rc||{}).debt||{};return Object.values(d).reduce((a,b)=>a+b,0);}
 function wageLine(){const s=S();if(!s||!(s.party||[]).length)return '';const d=debtTotal(),mx=Math.max(0,...Object.values((S().rc||{}).dm||{}));return `<p><small>💰 동료 봉급 매달 1일 ${J().NY(wageTotal())}${d?` · <b style="color:#9b2d20">밀린 봉급 ${J().NY(d)}${mx?` (연속 ${mx}달째 못 받은 사람 있음 · ${LEAVE}달이면 떠나요)`:''}</b>`:''}</small></p>`;}
 setTimeout(()=>{fload('ep1');fload('ep2');fload('tk1');fload('tk2');fload('tk3');fload('tk4');fload('tk5');fload('n20');fload('tk6');},500);
-window.JVRC={portraitAttrs,portraitAsync,tkSrcAsync,cutPortraitId:id=>CUTPORTRAIT.has(id),streetCandidates,streetHire,dsheet:duelSheetForPerson,duelSheetForNation,personSex,ptOf,hireRole,roleCost,isLeg,fa,addFa,isBond,bondSet,bAct,MEET,SEA,parts,adjC,ask,askList,seaBtn,seaGo,courtHTML,recommend,findCheck,one,ways,prisoners,srcOf,tkSrc,leave,wage,wageTotal,payday,wageLine,debtTotal,LG,innHTML,onPort,book,tick,cond,list,reg,payCost,pool,R};
+window.JVRC={portraitAttrs,portraitAsync,tkSrcAsync,cutPortraitId:id=>CUTPORTRAIT.has(id),nationOf:natW,regionCulture:cul,nationCulture,nationPortrait:(nat,region,sex='m')=>ptFor(nationCulture(nat,region),'선장',sex),womanSheetForNation,streetCandidates,streetHire,dsheet:duelSheetForPerson,duelSheetForNation,personSex,ptOf,hireRole,roleCost,isLeg,fa,addFa,isBond,bondSet,bAct,MEET,SEA,parts,adjC,ask,askList,seaBtn,seaGo,courtHTML,recommend,findCheck,one,ways,prisoners,srcOf,tkSrc,leave,wage,wageTotal,payday,wageLine,debtTotal,LG,innHTML,onPort,book,tick,cond,list,reg,payCost,pool,R};
 })();
 // 「세종의 야망」 조정 · 벼슬 · 왕명 v0.1 (12-17) — 설계 jv_sejong_court_v0.1.md (port v0.1 4장을 지금 시스템에 맞춤)
 // S.ct = {f:총애(쌓임), rk:벼슬 단계 0~7, act:진행 중 왕명|null, off:[제안 3], om:제안한 달, done:해낸 수, gift:{단계:1}}
@@ -1251,6 +1262,7 @@ function advance(id,p){const g=st()[id],L=SG[id]?.steps,stp=L?.[g?.k];if(!stp||g
  if(stp.end&&p)scene(p,lines(stp.end),fin);else fin();}
 function fight(id,p,stp,confirmed=false){const s=S();if(!confirmed&&SG[id]?.pre&&SG[id]?.join&&window.JVRECRUITPREP&&!window.SAGA_FAST){const at=s.sg?.[id]?.k;return JVRECRUITPREP.open({title:stp.t+' — 전투 준비',kind:'sea',html:JVRECRUITPREP.fleetHTML(stp.fight.n,stp.fight.tier),start:()=>{if(s.sg?.[id]?.k===at&&!s.sg?.[id]?.done)fight(id,p,stp,true);},retry:'지금 준비해도 이야기는 진행되지 않아요. 같은 항구에서 이야기 임무를 다시 누르거나 다음 입항 때 재도전할 수 있어요.'});}const f=[];while(f.length<stp.fight.n)f.push(...mkFoes(p.region,stp.fight.tier));let foes=f.slice(0,stp.fight.n);const who=stp.fight.captain,hero=who&&J().HEROES.find(x=>x.id===who),st=hero&&window.JVDUEL?.DH?.[who]?.st;
  if(hero){foes[0]={...foes[0],capt:hero.ko,pt:who,duelWho:who,duelSheet:JVRC.dsheet(who),flag:who,...(st?{cap:{st,tong:st[0],mu:st[1]}}:{})};}
+ else if(/검은 닻 두목/.test(stp.fight.title||'')){foes[0]={...foes[0],capt:'검은 닻 두목',pt:'ba_boss',duelSheet:'ba_boss',unit:'ba'};}
  if(J().softFoes)foes=J().softFoes(foes);/* J 12-18: 뉴비 보호 모드면 70% */
  JVNAV.start({foes,first:'p',title:stp.fight.title,bgm:'battle_boss',noSkip:'이야기 속 결전이라 직접 싸워야 해요',fast:!!window.SAGA_FAST,onDone:(res,r)=>{try{J().playBgm(s.sea);}catch(e){}if(res==='win'){if(window.JVRC&&JVRC.prisoners)setTimeout(()=>JVRC.prisoners(null,r),300);advance(id,p);}else{J().toast(`📖 ${stp.t} — 이번엔 물러났어요. 배를 고치고 다시 ${p.ko}에 들면 또 싸울 수 있어요`,4200);try{J().portUI('main');}catch(e){}}}});}
 let busy=0,busyT=0;

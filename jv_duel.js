@@ -53,7 +53,7 @@ function bonus(f){ // 게이지·피해 보너스 합 (특성·아이템) — �
   if(s.duelTest){Object.assign(g,s.duelTest);if(s.duelTest.ctr!=null){f.ctr=s.duelTest.ctr;f.ctrM=s.duelTest.ctrM||.6;f.ctrB=s.duelTest.ctrB||0;}}}
  g.gauge=Math.min(g.gauge,.6);return g;}
 function mk(src,me){const [tong,mu,ji,,che]=src.st;const f={id:src.id,ko:src.ko,me,tong,mu,ji,che,tr:src.tr||[],
- hp:Math.round(60+che*1.2),gauge:0,open:1,sheet:src.sheet,hue:src.hue||0,pt:src.pt,who:src.who||null};f.max=f.hp;f.sig=duelSig(src.signature);f.b=bonus(f);f.gauge=f.b.start;
+ hp:Math.round(60+che*1.2),gauge:0,open:1,sheet:src.sheet,hue:src.hue||0,pt:src.pt,who:src.who||null,faceData:src.faceData||null};f.max=f.hp;f.sig=duelSig(src.signature);f.b=bonus(f);f.gauge=f.b.start;
  f.rate=(0.6+(tong+che)/250)*(1+f.b.gauge);return f;}
 function duelSig(x){
  const m={riposte:[.55,.8],precision:[.18,.35],resolve:[.25,.45]};
@@ -196,10 +196,10 @@ scr.innerHTML=`<div class="dtop"><div class="dcard" id="dcL"></div><div class="d
 document.body.appendChild(scr);
 const A0='assets/';
 function duelFace(f){
- const c=f.who&&window.JVCOMP&&JVCOMP.C[f.who],fallback=`${A0}portraits/jv_pt_${f.pt||'n_euro_captain'}.webp`;
- if(!c?.fc||!window.JVRC)return `<div class="pt" style="background-image:url(${fallback})"></div>`;
- const url=JVRC.srcOf(c,f.who);
- return `<img class="pt" style="object-fit:cover" src="${url}" data-fc="${c.fc[0]}:${c.fc[1]}" alt="">`;
+ const c=(f.who&&window.JVCOMP&&JVCOMP.C[f.who])||f.faceData,fallback=`${A0}portraits/jv_pt_${f.pt||'n_euro_captain'}.webp`;
+ if(!c||!window.JVRC)return `<div class="pt" style="background-image:url(${fallback})"></div>`;
+ const url=JVRC.srcOf(c,f.who||c.id||f.pt);
+ return `<img class="pt" style="object-fit:cover" src="${url}" ${c.fc?`data-fc="${c.fc[0]}:${c.fc[1]}"`:""} alt="">`;
 }
 function card(f){return `${duelFace(f)}<div style="flex:1;min-width:0"><div class="nm">${f.ko}</div>
 <small class="ds">무력 ${f.mu} · 통솔 ${f.tong} · 체력 ${f.che}</small><small class="ds">${dTr(f)||'1대1 특성 없음'}</small>
@@ -282,7 +282,7 @@ function start(foeId,opt){if(!(opt&&opt.nav)&&window.sceneWait&&window.navOn&&na
  if(!s.traits)s.traits=src.tr.slice();
  const IB=window.JVITEM?JVITEM.stB('hero'):[0,0,0,0,0];const p=sw?mk({id:sw,ko:JVCOMP.C[sw].ko,st:JVSTAT.st(sw),tr:(JVCOMP.C[sw].dtr||[]),sheet:(window.JVRC&&JVRC.dsheet?JVRC.dsheet(sw):'gen_joseon'),pt:(window.JVRC&&JVRC.ptOf?JVRC.ptOf(sw):sw),who:sw,signature:window.JVSIG?.duelFor(sw,s,opt?.nav?opt.duelFi:null)},true):mk({id:hid,ko:(JV.HEROES.find(h=>h.id===hid)||{}).ko||hid,st:src.st.map((v,i)=>v+IB[i]),tr:s.traits,sheet:(window.JVRC?JVRC.dsheet(hid):({gileanes:'gen_euro',niccolo:'gen_euro'}[hid]||hid)),pt:hid},true);
  const other=['lin','haeram','akane'].find(x=>x!==hid);
- const e=mk({id:fo.id,ko:fo.ko,st:fo.st,tr:fo.tr,sheet:(fo.who&&window.JVRC?JVRC.dsheet(fo.who):fo.sheet)||other,hue:fo.hue,pt:fo.pt,who:fo.who},false);
+ const e=mk({id:fo.id,ko:fo.ko,st:fo.st,tr:fo.tr,sheet:(fo.who&&window.JVRC?JVRC.dsheet(fo.who):fo.sheet)||other,hue:fo.hue,pt:fo.pt,who:fo.who,faceData:fo.faceData},false);
  D={p,e,foeId:fo.id,turn:(p.mu>=e.mu)?'p':'e',rounds:0,stat:{spFinish:0,cancel:0},busy:false,result:null,...(opt||{})};
  // J 12-19 강제 튜토리얼: 내가 먼저, 반격·회피·버팀 없음, 필살기로 반드시 이김
  if(D.tut){D.turn='p';p.gauge=0;e.gauge=0;for(const f of [p,e]){f.ctr=0;f.evade=0;f.endure=0;f.sig=null;}e.guard=0;}
