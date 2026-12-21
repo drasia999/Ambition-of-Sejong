@@ -4,7 +4,8 @@
 const tileSel='.sg-slot', overlaySel='.sg-cover';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 let active=null,peek=null,held=null,skip=null,lastTouch=0,quick=null;
-const QUICK_MS=320;
+const QUICK_MS=320,TOUCH_QUICK_MS=440;
+let lastQuickTouch=0,lastQuickTile=null;
 let id=0;
 function render(list,opt={}){
  if(!list?.length)return '';
@@ -57,6 +58,11 @@ function showPeek(b){
  box.style.left=x+'px';box.style.top=y+'px';peek={box,tile:b};
 }
 function cancelQuick(){if(quick){clearTimeout(quick.timer);quick=null;}}
+function quickTap(b,ms,second=false){
+ if(quick?.tile===b&&(second||Date.now()-quick.at<=ms)){cancelQuick();clearPeek();b.dispatchEvent(new CustomEvent('jv-shop-quick-sell',{bubbles:true}));return;}
+ cancelQuick();
+ quick={tile:b,at:Date.now(),timer:setTimeout(()=>{cancelQuick();if(b.isConnected)open(b);},ms)};
+}
 function close(){
  cancelQuick();if(!active)return;
  const {box,tile,scrollers}=active;active=null;box.querySelector('.sg-content')?._artResize?.disconnect();box.remove();tile.setAttribute('aria-expanded','false');
@@ -128,7 +134,7 @@ function open(b){
  box.addEventListener('click',e=>{if(e.target===box){e.stopPropagation();close();}});
  back.focus({preventScroll:true});
 }
-function clearHold(){if(held){clearTimeout(held.timer);held=null;}}
+function clearHold(){if(held){if(held.second&&quick===held.second)cancelQuick();clearTimeout(held.timer);held=null;}}
 document.addEventListener('pointerover',e=>{const b=e.target.closest?.(tileSel);if(b&&e.pointerType==='mouse'&&Date.now()-lastTouch>700)showPeek(b);});
 document.addEventListener('pointerout',e=>{const b=e.target.closest?.(tileSel);if(b&&peek?.tile===b&&!b.contains(e.relatedTarget))clearPeek();});
 document.addEventListener('focusin',e=>{if(e.target.matches?.(tileSel)&&e.target.matches(':focus-visible')&&Date.now()-lastTouch>700)showPeek(e.target);else if(e.target!==peek?.tile)clearPeek();});
@@ -137,10 +143,21 @@ document.addEventListener('pointerdown',e=>{
  const b=e.target.closest?.(tileSel);skip=null;
  if(e.pointerType!=='touch'&&e.pointerType!=='pen')return;
  lastTouch=Date.now();const multi=held&&held.id!==e.pointerId;clearHold();if(!b||multi||!e.isPrimary)return;
- const s={tile:b,id:e.pointerId,x:e.clientX,y:e.clientY,timer:0};s.timer=setTimeout(()=>{if(held!==s||!b.isConnected)return;skip=true;held=null;open(b);},530);held=s;
+ const second=b.dataset.sgQuick==='sell'&&quick?.tile===b&&Date.now()-quick.at<=TOUCH_QUICK_MS?quick:null;
+ if(second)clearTimeout(second.timer); // a second finger-down already started
+ const s={tile:b,id:e.pointerId,x:e.clientX,y:e.clientY,timer:0,second};s.timer=setTimeout(()=>{if(held!==s||!b.isConnected)return;skip=true;held=null;if(second)cancelQuick();open(b);},530);held=s;
 },true);
 document.addEventListener('pointermove',e=>{if(held?.id===e.pointerId&&Math.hypot(e.clientX-held.x,e.clientY-held.y)>10)clearHold();},true);
-for(const type of ['pointerup','pointercancel'])document.addEventListener(type,e=>{if(held?.id===e.pointerId)clearHold();},true);
+document.addEventListener('pointercancel',e=>{if(held?.id===e.pointerId)clearHold();},true);
+document.addEventListener('pointerup',e=>{
+ const h=held;if(!h||h.id!==e.pointerId)return;
+ if(h.tile.dataset.sgQuick==='sell'&&h.tile.isConnected&&Math.hypot(e.clientX-h.x,e.clientY-h.y)<=10&&h.tile.contains(document.elementFromPoint(e.clientX,e.clientY))){
+  // Count physical taps, not delayed Safari synthesized clicks. The second
+  // finger-down pauses the pending detail so it cannot open under the finger.
+  clearTimeout(h.timer);held=null;lastQuickTouch=Date.now();lastQuickTile=h.tile;skip=true;e.preventDefault();quickTap(h.tile,TOUCH_QUICK_MS,!!h.second);return;
+ }
+ clearHold();
+},true);
 document.addEventListener('contextmenu',e=>{if(e.target.closest?.(tileSel)&&Date.now()-lastTouch<1000)e.preventDefault();},true);
 document.addEventListener('click',e=>{
  // Releasing the long press can generate a click on the newly mounted backdrop.
@@ -150,12 +167,8 @@ document.addEventListener('click',e=>{
  if(!b){cancelQuick();return;}
  e.preventDefault();e.stopPropagation();
  if(e.detail>0&&b.dataset.sgQuick==='sell'){
-  if(quick?.tile===b&&Date.now()-quick.at<=QUICK_MS){
-   cancelQuick();clearPeek();b.dispatchEvent(new CustomEvent('jv-shop-quick-sell',{bubbles:true}));return;
-  }
-  cancelQuick();
-  quick={tile:b,at:Date.now(),timer:setTimeout(()=>{cancelQuick();open(b);},QUICK_MS)};
-  return;
+  if(b===lastQuickTile&&Date.now()-lastQuickTouch<700)return; // synthesized duplicate
+  quickTap(b,QUICK_MS);return;
  }
  cancelQuick();open(b);
 },true);

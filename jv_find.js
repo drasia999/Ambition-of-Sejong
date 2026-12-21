@@ -432,7 +432,6 @@ document.addEventListener('jv-shop-quick-sell',e=>{
  const tile=e.target.closest?.('#panelIn .mgrid-split [data-sg-quick="sell"]');
  const n=tile?.dataset.sgName,j=J(),s=S(),p=s&&j.PORTS[s.inPort],g=n&&j.GOODS.find(x=>x.n===n);
  if(!p||j.curTab!=='market'||!s.cargo?.[n]?.n||!g)return;
- if(!j.maxSell(g,p)){j.toast('이 항구에서는 지금 더 팔 수 없어요.');return;}
  j.tradeQ('sell',n,'max');
 });
 document.addEventListener('click',e=>{

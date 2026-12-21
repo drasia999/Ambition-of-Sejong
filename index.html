@@ -462,7 +462,7 @@ body.sea-corners #jv-notice-fly .jv-notice-hide{flex:0 0 32px;min-height:44px}
 <button class="btn sm" id="aVoyageFree" aria-pressed="false">보급·피로 소모 없음: 끔</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.39.76 · 2026-12-21</div>
+<div id="ver">v0.39.77 · 2026-12-21</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -572,7 +572,7 @@ function hbTick(dt){if(!SFX.ctx)return;let v=0;
 function hbSet(v){if(v>0&&!HB.ld){HB.ld=1;fetch(A+'sfx/jv_sfx_harbor.mp3?v=1').then(r=>r.arrayBuffer()).then(b=>SFX.ctx.decodeAudioData(b)).then(buf=>{HB.buf=buf;const src=SFX.ctx.createBufferSource();src.buffer=buf;src.loop=true;const g=SFX.ctx.createGain();g.gain.value=0;src.connect(g).connect(SFX.ctx.destination);src.start();HB.src=src;HB.g=g;HB.v=-1;}).catch(()=>{});}
  if(HB.g)HB.g.gain.setTargetAtTime(v,SFX.ctx.currentTime,.9);}
 function sfxLoop(name,vol=1,fadeIn=0){try{const o=sfxFind(name);if(!o||AU.sfx<=0)return ()=>{};if(SFX.ctx.state==='suspended')SFX.ctx.resume();const [of,d,sl]=o.off[name];const src=SFX.ctx.createBufferSource();src.buffer=o.buf;src.loop=true;src.loopStart=of+(sl?0:.05);src.loopEnd=of+d-(sl?0:.1);const g=SFX.ctx.createGain();g.gain.value=fadeIn>0?0:AU.sfx*vol;if(fadeIn>0)g.gain.setTargetAtTime(AU.sfx*vol,SFX.ctx.currentTime,fadeIn);src.connect(g).connect(SFX.ctx.destination);src.start(0,of);let on=true;return ()=>{if(!on)return;on=false;try{g.gain.setTargetAtTime(0,SFX.ctx.currentTime,.15);src.stop(SFX.ctx.currentTime+.6);}catch(e){}};}catch(e){return ()=>{};}}
-const MAPF=r=>r.mapAsset?`${A}maps/${r.mapAsset}.webp`:`${A}maps/jv_map_sea${String(r.id).padStart(2,'0')}_${r.key}.webp${[17,18,19,20,21,22,23,24,25,26].includes(r.id)?'?v=2':''}`;
+const MAPF=r=>r.mapAsset?`${A}maps/${r.mapAsset}.webp`:`${A}maps/jv_map_sea${String(r.id).padStart(2,'0')}_${r.key}.webp${r.id>=27?'?v=4':[17,18,19,20,21,22,23,24,25,26].includes(r.id)?'?v=2':''}`;
 // ships: id, ko, year, future, role, speed, turn, upwind, hull, cargo, crew, guns, slots
 const SHIPS=[
 ['hyeopseon','협선','조선 초',0,'탐',6,8,4,2,1,1,0,3],['jounseon','조운선','조선 초',0,'상',4,5,4,4,9,2,1,4],['byeongseon','병선','조선 초',0,'군',5,7,4,5,2,3,2,4],
@@ -1935,10 +1935,10 @@ function marketBulkQuote(p){
  return {out,remain,total,count,risk};
 }
 function sellMarketGood(p,name){const g=GOODS.find(x=>x.n===name);if(!g)return;const x=marketSale(g,p,sellN(g,p));
-  if(!x.n){if(S.cargo[g.n]?.n&&!sellRoom(g,p))toast(`이 항구는 ${g.n}을 더 사지 않아요 (다음 주간 갱신까지 ${marketWeekDays()}일 · 상업 투자로 한도 ↑)`);return;}
+  if(!x.n){if(S.cargo[g.n]?.n&&!sellRoom(g,p)){toast(`이 항구는 ${g.n}을 더 사지 않아요 (다음 주간 갱신까지 ${marketWeekDays()}일 · 상업 투자로 한도 ↑)`);window.JVTRADETIP?.saleExhausted?.(g,p);}return;}
   const perk=sigMarketSale(x);settleMarketSale(p,x);if(perk)autosave();
   toast(`${g.n} ${x.n}개를 ${NY(x.gain)}에 팔았어요 (1개 ${NY(x.unit)} · ${x.profit>=0?'이익 +':'손해 '}${NY(x.profit)})${sigMarketLine(perk)}${x.f.src.length?`<br><small>적용: ${x.f.src.filter(v=>/팔 때/.test(v)).join(' · ')}${x.bonus?` (이익 보너스 +${NY(x.bonus)})`:''}</small>`:''}`);
-  sfx('port_coins');if(x.profit>0)setTimeout(()=>sfx('port_trade',.7),350);return portUI('market');}
+  sfx('port_coins');if(x.profit>0)setTimeout(()=>sfx('port_trade',.7),350);const result=portUI('market');window.JVTRADETIP?.saleExhausted?.(g,p);return result;}
 function marketSaleEscape(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);}
 function marketBulkOpen(p,origin){
  if(!p||curTab!=='market'||S.inPort!==p.i||$('bulkMarketSale'))return;
@@ -1946,6 +1946,7 @@ function marketBulkOpen(p,origin){
  const w=document.createElement('div');w.id='bulkMarketSale';w.className='calcw';document.body.appendChild(w);
  const esc=marketSaleEscape,signature=q=>JSON.stringify([q.out.map(x=>[x.g.n,x.n,x.unit,x.bonus,x.demand.used]),q.remain,q.risk]);
  let q=marketBulkQuote(p),busy=false;
+ const blocked=q=>q.remain.map(x=>({g:GOODS.find(g=>g.n===x.name),n:x.n})).filter(x=>x.g&&sellRoom(x.g,p)===0).sort((a,b)=>b.n*priceOf(b.g,p,S.day).sell-a.n*priceOf(a.g,p,S.day).sell)[0]?.g;
  const close=(focus=true)=>{w.remove();if(focus&&origin.isConnected)origin.focus({preventScroll:true});};
  const draw=(changed=false)=>{
   w.innerHTML=`<div class="pcard" role="dialog" aria-modal="true" aria-labelledby="bulkSaleTitle" style="width:min(530px,94vw);max-height:94vh;max-height:94dvh;display:flex;flex-direction:column;gap:8px;box-sizing:border-box;margin:0">
@@ -1957,13 +1958,14 @@ function marketBulkOpen(p,origin){
   ${q.risk.length?`<div class="warnT" style="margin-top:8px"><b>⚠ 의뢰에 쓸 물건도 팔려요</b>${q.risk.map(t=>`<div>${esc(t.title)}: 판매 후 ${esc(t.name)} ${t.short}개가 부족해요.</div>`).join('')}</div>`:''}
   ${window.JVAMTRADE?.cargoUnits()?'<p><small>카리브 원정 물자는 전용 교역에서만 거래해요.</small></p>':''}
   </div>
-  <div style="display:flex;justify-content:space-between;flex-wrap:wrap;align-items:center;gap:6px"><b>기본 수입 +${NY(q.total)}</b><div class="row"><button class="btn" data-bulk-action="cancel">${q.count?'취소':'닫기'}</button>${q.count?`<button class="btn main" data-bulk-action="confirm">${q.count}개 판매</button>`:''}</div></div></div>`;
+  <div style="display:flex;justify-content:space-between;flex-wrap:wrap;align-items:center;gap:6px"><b>기본 수입 +${NY(q.total)}</b><div class="row"><button class="btn" data-bulk-action="cancel">${q.count?'취소':'닫기'}</button>${q.count?`<button class="btn main" data-bulk-action="confirm">${q.count}개 판매</button>`:blocked(q)&&window.JVTRADETIP?.adviser?.()?`<button class="btn main" data-bulk-action="recommend">다른 판매처 찾기</button>`:''}</div></div></div>`;
   w.querySelector('[data-bulk-action=cancel]').focus({preventScroll:true});
  };
  draw();
  w.onclick=e=>{
   const key=e.target.closest('[data-bulk-action]')?.dataset.bulkAction;
   if(key==='cancel'||e.target===w)return close();
+  if(key==='recommend'){if(S!==state||S.inPort!==p.i||curTab!=='market')return close();const g=blocked(marketBulkQuote(p));close(false);if(g)window.JVTRADETIP?.saleExhausted?.(g,p,true);return;}
   if(key!=='confirm'||busy)return;
   if(S!==state||S.inPort!==p.i||curTab!=='market'||!origin.isConnected)return close();
   const now=marketBulkQuote(p);if(signature(now)!==signature(q)){q=now;draw(true);return;}
@@ -1971,7 +1973,7 @@ function marketBulkOpen(p,origin){
   toast(`적재품 ${now.count}개를 ${NY(now.total+(perk?.amount||0))}에 팔았어요.${sigMarketLine(perk)}${now.remain.length?` <br><small>짐칸에 남은 교역품 ${now.remain.reduce((a,x)=>a+x.n,0)}개</small>`:''}`,3000);
   sfx('port_coins');if(now.out.some(x=>x.profit>0))setTimeout(()=>sfx('port_trade',.7),350);
   portUI('market');const pane=document.querySelector('#panelIn .pbody');if(pane)pane.scrollTop=scroll;
-  document.querySelector('#panelIn [data-marketbulk]')?.focus({preventScroll:true});
+  document.querySelector('#panelIn [data-marketbulk]')?.focus({preventScroll:true});const g=blocked(now);if(g)window.JVTRADETIP?.saleExhausted?.(g,p);
  };
  w.onkeydown=e=>{
   if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}
@@ -3848,10 +3850,10 @@ setInterval(()=>{if(worldOn&&$('panel').classList.contains('on')&&$('wcv'))drawW
 window.SFX=SFX;window.JV={tradeReadyPlan,tradeReadyGo,shipMaxHP,canDockHere,drawSharedSeaFog,markVoyageFog,fogVisiblePort:fogPortVis,clearChartMovement,clearOceanPath,stopOceanOrder,finishOcean,enterOceanCoast,oceanDay,voyageUseDay,oceanLegName,knownP,openCoast,lockedCoast,lockedCoastRegion,projectedSeaGate,investmentSeaGate,warnSeaGate,get npcs(){return npcs},GUARD,get flXY(){return flXY},flVis,fleetMax:FLEET_MAX,crewMax,evWait:()=>evBusy()||!!portEvents.live,estWarn,estR,estTxt,estShort,estWho,portMusic,get AU(){return AU},voyEst,hereLL,supDays,marketGoods,marketQuota,marketWeekDays,awAsk,amRouteLeg,amChart,voyagePreview,voyageLabel,useDay,dateStr,dateOf,priceOf,capOf:()=>cap(FS()),FS,tradeQ,maxBuy,maxSell,calcUI,prot,protInfo,pirOn,softFoes,merchOnly,YARD_REG,route,regAdj,enterRegion,regUnlock,regNext,newDay,FAR,subCheck,autoGo,REG,GOODS,SPEC,specOf,portUI:(...a)=>portUI(...a),portByName,natOf,sfxLoop,sfxHas:n=>!!sfxFind(n),addFB,rkB,fameB,fameT,supCost,shipPrice,shipSell,marketGoods,marketExtra,supMul,hireMul,canBuyShip,PORTS,SHIP,portRevenue,monthIdx,npcList,invOf,invLv,yardBase,tradeFx,priceOf:(...a)=>priceOf(...a),yardGrade,portAff,natOf,goEdge,neighborOf,updEdges,goHunt,sailFree,knownQuestPort:knownP,questPortGate:q=>S.open.includes(q.region)||!!amRouteLeg(amRouteFrom(),q)&&!amGate(amRouteFrom(),q),questBuy:(id)=>buyMarketGood(PORTS[S.inPort],FS(),null,id,true),HEROES,portKey,playBgm,NY,sfx,toast,autosave,get curTab(){return curTab},cargoUsed,cap:()=>cap(FS()),useDayF:()=>useDay(),supMax:()=>supMax(FS()),get cam(){return cam},get keys(){return keys},get S(){return S},set S(v){S=v},PORTS,REG,newGame,stepSea,setTarget,enterPort,portUI,openWorld,windAt,speedFactor,astar,toGrid,fromGrid,isSea,tryLeave,toTitle,load,save,get path(){return path},get scene(){return scene},startSea};
 </script>
 <script src="jv_traits.js?v=3"></script>
-<link rel="stylesheet" href="jv_shopgrid.css?v=8"><link rel="stylesheet" href="jv_ui_shipyard_art.css?v=2"><link rel="stylesheet" href="jv_ui_equipment_art.css?v=2"><link rel="stylesheet" href="jv_ui_journal_art.css?v=2"><link rel="stylesheet" href="jv_ui_extra_art.css?v=2"><link rel="stylesheet" href="jv_ui_scenic_panel.css?v=2"><link rel="stylesheet" href="jv_ui_living_art.css?v=1"><link rel="stylesheet" href="jv_ui_supply_scene.css?v=2"><link rel="stylesheet" href="jv_ui_scene_motion.css?v=1"><link rel="stylesheet" href="jv_ui_market_merchant.css?v=2"><link rel="stylesheet" href="jv_ui_port_boats.css?v=1"><link rel="stylesheet" href="jv_ui_button_type.css?v=1"><link rel="stylesheet" href="jv_ui_save_art.css?v=1"><link rel="stylesheet" href="jv_ui_wood_buttons.css?v=3"><link rel="stylesheet" href="jv_ui_icon_polish.css?v=2"><script src="jv_ui_icon_polish.js?v=2" defer></script><link rel="stylesheet" href="jv_ui_compact_detail.css?v=1"><link rel="stylesheet" href="jv_ui_dock_swap.css?v=1"><link rel="stylesheet" href="jv_ui_indoor_actor.css?v=1"><link rel="stylesheet" href="jv_ui_ambient_life.css?v=1"><script src="jv_ui_ambient_life.js?v=3" defer></script><script src="jv_scene_motion.js?v=1"></script><script src="jv_ui_port_boats.js?v=2" defer></script><script src="jv_shopgrid.js?v=8"></script><script src="jv_signature.js?v=6"></script><script src="jv_duel.js?v=34"></script><script src="jv_naval.js?v=62"></script>
+<link rel="stylesheet" href="jv_shopgrid.css?v=8"><link rel="stylesheet" href="jv_ui_shipyard_art.css?v=2"><link rel="stylesheet" href="jv_ui_equipment_art.css?v=2"><link rel="stylesheet" href="jv_ui_journal_art.css?v=2"><link rel="stylesheet" href="jv_ui_extra_art.css?v=2"><link rel="stylesheet" href="jv_ui_scenic_panel.css?v=2"><link rel="stylesheet" href="jv_ui_living_art.css?v=1"><link rel="stylesheet" href="jv_ui_supply_scene.css?v=2"><link rel="stylesheet" href="jv_ui_scene_motion.css?v=1"><link rel="stylesheet" href="jv_ui_market_merchant.css?v=2"><link rel="stylesheet" href="jv_ui_port_boats.css?v=1"><link rel="stylesheet" href="jv_ui_button_type.css?v=1"><link rel="stylesheet" href="jv_ui_save_art.css?v=1"><link rel="stylesheet" href="jv_ui_wood_buttons.css?v=3"><link rel="stylesheet" href="jv_ui_icon_polish.css?v=2"><script src="jv_ui_icon_polish.js?v=2" defer></script><link rel="stylesheet" href="jv_ui_compact_detail.css?v=1"><link rel="stylesheet" href="jv_ui_dock_swap.css?v=1"><link rel="stylesheet" href="jv_ui_indoor_actor.css?v=1"><link rel="stylesheet" href="jv_ui_ambient_life.css?v=1"><script src="jv_ui_ambient_life.js?v=3" defer></script><script src="jv_scene_motion.js?v=1"></script><script src="jv_ui_port_boats.js?v=2" defer></script><script src="jv_shopgrid.js?v=9"></script><script src="jv_signature.js?v=6"></script><script src="jv_duel.js?v=34"></script><script src="jv_naval.js?v=62"></script>
 <script src="jv_bio_data.js?v=1"></script><script src="jv_bio.js?v=1"></script>
 <script src="jv_help.js?v=14"></script><script src="jv_char.js?v=26"></script><script src="jv_tgain.js?v=17"></script><script src="jv_notice.js?v=1"></script><script src="jv_skill.js?v=10"></script>
-<script src="jv_story.js?v=41"></script><script src="jv_quest.js?v=17"></script><script src="jv_items.js?v=21"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find.js?v=246"></script><script src="jv_supply.js?v=7"></script><script src="jv_supply_villages.js?v=9"></script><script src="jv_comp.js?v=32"></script><script src="jv_post.js?v=27"></script>
+<script src="jv_story.js?v=41"></script><script src="jv_quest.js?v=17"></script><script src="jv_items.js?v=21"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find.js?v=247"></script><script src="jv_supply.js?v=7"></script><script src="jv_supply_villages.js?v=9"></script><script src="jv_comp.js?v=32"></script><script src="jv_post.js?v=27"></script>
 <script src="jv_token_catalog.js?v=8"></script><script src="jv_quest_tokens.js?v=6"></script>
 <script src="jv_am_story.js?v=1"></script><script src="jv_am_trade.js?v=2"></script><script src="jv_am_recruits.js?v=4"></script>
 <script src="jv_cinematic_data.js?v=3"></script><script src="jv_cinematic.js?v=5"></script>
@@ -3992,7 +3994,7 @@ d.addEventListener('fullscreenchange',label);d.addEventListener('webkitfullscree
 new MutationObserver(()=>{if(isFS())label();}).observe(d.body,{childList:true,subtree:true});
 })();</script>
 <link rel="stylesheet" href="jv_fullscreen_global.css?v=2"><script src="jv_fullscreen_global.js?v=3"></script><link rel="stylesheet" href="jv_ui_life_reactions.css?v=1"><script src="jv_ui_life_reactions.js?v=1" defer></script>
-<link rel="stylesheet" href="jv_ui_trade_adviser.css?v=5"><script src="jv_ui_trade_adviser.js?v=6" defer></script>
+<link rel="stylesheet" href="jv_ui_trade_adviser.css?v=5"><script src="jv_ui_trade_adviser.js?v=7" defer></script>
 <script src="jv_life_achievements.js?v=1" defer></script>
 <link rel="stylesheet" href="jv_port_thugs.css?v=3"><script src="jv_port_thugs.js?v=4" defer></script>
 <link rel="stylesheet" href="jv_ui_gear_locks.css?v=1">
