@@ -161,7 +161,7 @@ function draw(ctx,IW,IH){const s=S();if(!s||!s.fd)return;const d=s.fd,g=G();cons
   ctx.font=`bold ${IH*.022}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=IH*.004;ctx.strokeStyle='#2b2118';ctx.strokeText('?',X+off,Y-off*.6);ctx.fillStyle=gold?'#ffd34d':'#fff';ctx.fillText('?',X+off,Y-off*.6);ctx.restore();}}
 // 측량사 85 이상: 날마다 가까우면 알려 줌
 function daily(){const s=S();if(!s||s.inPort!=null)return;if(hintDay())return;advise();}
-function hintDay(){const sv=surveyor();if(sv.v<85)return false;const n=nearest();if(!n)return false;const d=st();if(n.d<=range(sv.v)*1.6&&d.hint!==n.p.id){d.hint=n.p.id;d.lastTipDay=S().day;const [x,y]=here(),[px,py]=grid(n.p);J().toast(`🧭 ${nm(sv.w)}: 나침반 바늘이 떨려요. ${dirKo(px-x,py-y)}쪽 가까이에 뭔가 있어요!`,3200);J().sfx('ui2_clue',.6);return true;}return false;}
+function hintDay(){const sv=surveyor();if(sv.v<85)return false;const n=nearest();if(!n)return false;const d=st();if(n.d<=range(sv.v)*1.6&&d.hint!==n.p.id){d.hint=n.p.id;d.lastTipDay=S().day;const [x,y]=here(),[px,py]=grid(n.p);const t=`나침반 바늘이 떨려요. ${dirKo(px-x,py-y)}쪽 가까이에 뭔가 있어요!`;if(!window.JVVOYCHAT?.speak(sv.w,t))J().toast(`🧭 ${nm(sv.w)}: ${t}`,3200);J().sfx('ui2_clue',.6);return true;}return false;}
 // v0.35.18 J 12-20: 탐험 조언 — 직접 모는 함대에 탄 동료 중 탐험을 가장 잘하는 한 사람만, 항해한 날 하루 한 번 굴려 가끔 스스로 방향을 말함 ★
 // 실력 = 측량 판단 점수(지력+측량 숙련)/2 + 측량·관측·발견 특성. min 아래면 말 안 함. 확률 = base + (점수−min)×per, 최대 max. 한 번 말하면 cd일 쉼. 지금 바다의 아직 못 찾은 곳 중 바다 칸·같은 곳 다시 말 안 함
 // 정확한 좌표·보상 약속·항로 바꾸기·단서(정식 정보) 없음. 해전·대화·이야기 중엔 안 함
@@ -172,7 +172,7 @@ function advTerr(o){const s=S();let land=0;for(let dx=-3;dx<=3;dx++)for(let dy=-
 function advise(force){const s=S();if(!s||s.inPort!=null)return null;if(typeof evBusy==='function'&&evBusy())return null;const d=st();if(!force&&d.advT!=null&&s.day-d.advT<ADV.cd)return null;
  const w=advWho();if(!w)return null;const L=advCands();if(!L.length)return null;const ch=Math.min(ADV.max,ADV.base+(w.v-ADV.min)*ADV.per);if(!force&&Math.random()>=ch)return null;
  const o=L[Math.random()*Math.min(ADV.pick,L.length)|0];d.advT=s.day;d.lastTipDay=s.day;(d.advSaid=d.advSaid||{})[o.p.id]=s.day;const [x,y]=here();const far=o.d<8?'가까운 ':o.d>25?'먼 ':'';
- const t=`🧭 ${nm(w.w)}: 「선장님, ${dirKo(o.px-x,o.py-y)}쪽 ${far}${advTerr(o)} 살펴보면 뭔가 나올 듯합니다.」`;J().toast(t,3600);try{J().sfx('ui2_clue',.45);}catch(e){}return {w:w.w,p:o.p.id,t};}
+ const t=`🧭 ${nm(w.w)}: 「선장님, ${dirKo(o.px-x,o.py-y)}쪽 ${far}${advTerr(o)} 살펴보면 뭔가 나올 듯합니다.」`;if(!window.JVVOYCHAT?.speak(w.w,`선장님, ${dirKo(o.px-x,o.py-y)}쪽 ${far}${advTerr(o)} 살펴보면 뭔가 나올 듯합니다.`))J().toast(t,3600);try{J().sfx('ui2_clue',.45);}catch(e){}return {w:w.w,p:o.p.id,t};}
 // 발견록
 let bookR=1;function book(r){bookR=r||1;document.querySelector('.fdbk')?.remove();const s=S(),d=st();
  const tabs=Object.keys(J().REG).map(Number).map(i=>{const all=FP.filter(p=>p.r===i),n=all.filter(p=>d.got[p.id]!=null).length;return `<button class="btn sm ${i===bookR?'main':''}" data-fdbook="${i}">${String(i).padStart(2,'0')} ${n}/${all.length}${d.reg[i]!=null?' 🏆':''}</button>`;}).join('');
@@ -195,7 +195,7 @@ function departAdvice(){const s=S();if(!s||s.inPort!=null)return;const d=st();co
  else if(v>=70)dir=D8[Math.round(a/45)%8];
  else{if(v<55&&Math.random()<.25)a+=90*(Math.random()<.5?1:-1);dir=D4[Math.round(((a%360)+360)%360/90)%4];}
  const sure=v>=85?'틀림없이':v>=70?'아마':v>=55?'대충':'어쩌면';const what=o.done?'✕ 표시한 곳':`조각 지도 속 「${o.p.n}」`;
- const ch=(o.done?'곳':o.p.n.replace(/\(.*\)/,'').trim()).slice(-1).charCodeAt(0)-44032,eun=(ch>=0&&ch<11172&&ch%28)?'은':'는';J().toast(`🧭 ${nm(nv.w)}(항해 판단 ${v}): "${what}${eun} ${sure} ${dir}쪽${dist}에 있을 것 같습니다."${v<55?'<br><small>항해 판단이 낮아 틀릴 수도 있어요</small>':''}`,5200);J().sfx('ui2_clue',.5);}
+ const ch=(o.done?'곳':o.p.n.replace(/\(.*\)/,'').trim()).slice(-1).charCodeAt(0)-44032,eun=(ch>=0&&ch<11172&&ch%28)?'은':'는';const t=`${what}${eun} ${sure} ${dir}쪽${dist}에 있을 것 같습니다.`;if(!window.JVVOYCHAT?.speak(nv.w,t+` (항해 판단 ${v})`+(v<55?' 항해 판단이 낮아 틀릴 수도 있어요.':'')))J().toast(`🧭 ${nm(nv.w)}(항해 판단 ${v}): "${t}"${v<55?'<br><small>항해 판단이 낮아 틀릴 수도 있어요</small>':''}`,5200);J().sfx('ui2_clue',.5);}
 window.JVFIND={guideHTML,advise,advWho,advCands,ADV,departAdvice,navigator,frag,needOf,addPiece,showPiece,FP,KN,survey,found,passage,salvageCommand,rumorHTML,rumor,draw,daily,book,st,grid,surveyor,nearest,clueTo,scoreOf,nm};
 })();
 // jv_market.js — 시세 급등·급락 v0.1 (port v0.1 2장, 2026-12-17) ★수치 J 확인 전
@@ -5566,9 +5566,9 @@ const T={
  yisunsin:{k:'b',ic:'⚔',ko:'생즉사 사즉생',sl:'전 함대가 적선에 붙는다',vo:'vo_yisunsin',line:'살려고 하면 죽을 것이요, 죽자고 달려들면 살 것이다!',d:'우리 배 모두가 적 배를 1척씩 맡아 바로 옆에 붙고 백병전을 벌여요. 우리 백병전 힘 ×1.35, 우리 선원이 그 적보다 적으면 모자란 만큼 더 세져요(최대 ×1.875). 모든 백병전 결과는 한 화면에 한꺼번에 보여 줘요. 이 백병전에서 우리 선원 피해는 절반이고, 부상병(쓰러진 선원의 20%)은 항구에 가지 않고 그 자리에서 바로 회복해요'},
  choemuseon:{k:'b',ic:'🎇',ko:'화통 일제 사격',vo:'vo_choemuseon',line:'모든 화통, 저 배를 겨눠라. 한꺼번에 쏴라!',sl:'전 함대가 한꺼번에 불을 뿜는다',tg:'any',d:'아직 행동하지 않은 우리 배가 모두 제자리에서 돌아 고른 적 배를 옆구리에 두고, 사거리를 무시하고 한꺼번에 화포를 쏜 뒤 원래 자세로 돌아와요. 피해 2배, 모두 반드시 맞고, 쏜 배들은 이번 턴 행동이 끝나요'},
  cheokjungyeong:{k:'b',ic:'⚡',ko:'홀로 적진에',line:'물러서라. 저 배의 장수는 내가 맡는다!',d:'척준경의 배가 적 기함 가까이 다가가고, 척준경이 홀로 날아올라 기함 갑판에 내려서요. 적 선장을 무릎 꿇리면 그 기함은 싸움에서 빠져나가요. 그 뒤 2턴 동안 우리 공격 피해 ×1.5, 우리가 받는 피해 절반'},
- kanggamchan:{k:'b',vo:'vo_kanggamchan',ic:'🌊',ko:'흥화진 물막이',line:'막았던 물을 터뜨려라! 숨은 군사는 지금 나가라!',sl:'막았던 물이 한꺼번에 쏟아진다',d:'막아 둔 물을 터뜨려 적 모든 배의 내구 −12%, 선원 −8%. 2턴 동안 적 이동 −2'},
+ kanggamchan:{k:'b',vo:'sea_waves',ic:'🌊',ko:'흥화진 물 폭탄',line:'물 폭탄을 터뜨려라! 적의 진형을 흔들어라!',sl:'적 함대 주위에서 물 폭탄이 터져 거센 물보라가 일어난다',d:'물 폭탄을 적 함대에 퍼부어 갑판과 키를 뒤흔들어요. 모든 적 배 내구 −12%, 선원 −8%, 2턴 동안 이동 −2'},
  euljimundeok:{k:'b',vo:'vo_euljimundeok',ic:'📜',ko:'살수의 계략',line:'일부러 져 주며 끌어들였다. 반쯤 건넜으니 지금 뒤를 쳐라!',sl:'지친 적의 뒤를 친다',d:'2턴 동안 적 공격력(포격·백병전) ×0.6, 우리 공격력 ×1.3'},
- kimyusin:{k:'b',vo:'vo_kimyusin',ic:'🌠',ko:'다시 오른 별',line:'떨어진 별은 다시 올랐다! 길흉은 사람이 부르는 것이다!',sl:'불붙은 연이 밤하늘로 오른다',d:'우리 모든 배의 선원이 20% 늘어나요(정원까지). 2턴 동안 우리 백병전 힘 ×1.5'},
+ kimyusin:{k:'b',vo:'vo_kimyusin',ic:'🌠',ko:'다시 오른 별',line:'떨어진 별은 다시 올랐다! 길흉은 사람이 부르는 것이다!',sl:'불붙은 연이 밤하늘로 오른다',d:'화랑의 기세로 아군을 지휘해요. 2턴 동안 우리 함대 백병 전투력 +50%, 백병전 선원 피해 −20%. 잃은 선원은 늘어나지 않아요.'},
  yeongaesomun:{k:'b',vo:'vo_yeongaesomun',ic:'🗡',ko:'다섯 자루 칼',tg:'r3',line:'칼은 다섯 자루다. 하나씩 다 받아 봐라!',sl:'연개소문이 칼을 뽑아 든다',d:'연개소문이 탄 배가 3칸 안의 적 배 1척에 붙어 백병전을 벌여요(우리 힘 ×1.8). 이기면 3칸 안의 다른 적 배에 바로 한 번 더 붙어요(우리 힘 ×1.5)'},
  choeyeong:{k:'b',ic:'🗡',ko:'황금 보기를 돌같이',vo:'vo_choeyeong',line:'황금 보기를 돌같이 하라! 저 배로 건너간다!',sl:'최영이 적선으로 건너간다',tg:'r3',d:'최영이 탄 배가 3칸 안의 적 배 1척에 바로 붙어 백병전을 벌여요. 이번 백병전은 우리 힘 2배. 적 선원이 우리보다 많으면 그 차이만큼 적 선원이 먼저 쓰러져요'},
  qijiguang:{k:'b',ic:'🛡',ko:'원앙진',vo:'vo_qijiguang',line:'원앙진을 펼쳐라! 둘씩 짝지어 서로 지켜라!',sl:'원앙진으로 적선에 오른다',tg:'adj',d:'우리 배에 붙은 적 배 1척에 갈고리 없이 바로 백병전을 걸어요. 3턴 동안 우리 모든 배의 백병전 힘 +50%, 적 갈고리가 걸리지 않아요'},

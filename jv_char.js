@@ -140,7 +140,7 @@ function body(){const S=JV.S,c=hero(),T=window.JV_TRAITS||{},TR=window.JVTR;let 
   h+=`<div class="csec">숙련</div><div class="cgrid2">`;SK.forEach(([k,id],j)=>{const v=Math.floor(c.sk[id]||0),L=Math.min(9,Math.floor(v/100));h+=bar(k+` Lv${L}`,L>=9?(v>=1000?'최고 · 1000':`최고 레벨 · ${v}/1000`):`${v}/1000 · 다음 레벨까지 ${(L+1)*100-v}`,v/10,'sk',0,5+j,v);});h+='</div>';
   h+=`<div class="csec"><span>${ic(13)}말</span> ${window.XP?XP('함대에 그 항구 말을 아는 사람이 있으면 <b>🟢 통함</b>, 공통어(한문·아랍어·라틴어 등)만 통하면 <b>🟡 반쯤</b>(값 3% 불리 ★), 둘 다 없으면 <b>🔴 보급만</b>.<br>📖는 배우는 중인 말이에요(50이면 반쯤, 100이면 통함).'):''}</div><div class="cchips">${window.JVLANG?JVLANG.charHTML(c):c.lang.map(l=>`<span class="cchip">🗣 ${l}</span>`).join('')}</div>`;}
  if(tab==='trait'){if(TR)TR.init();const book=(S.tbook||[]);S.tnew=0;
-  h+=`<div class="csec"><span>${ic(15)}${c.ko}의 특성 ${c.tr.length}/15</span> <small>🔒 = ${c.isH?'고유 특성(뺄 수 없음)':'처음부터 가진 특성(뺄 수 없음)'} · 누르면 자세한 설명</small></div><div class="tgrid">`;
+  h+=`<div class="csec" data-detail-anchor="traits"><span>${ic(15)}${c.ko}의 특성 ${c.tr.length}/15</span> <small>🔒 = ${c.isH?'고유 특성(뺄 수 없음)':'처음부터 가진 특성(뺄 수 없음)'} · 누르면 자세한 설명</small></div><div class="tgrid">`;
   for(let k=0;k<15;k++)h+=k<c.tr.length?tslot(c.tr[k],c.fix[k],c.fix[k]?'':' mv',c.lr[k]):`<div class="tslot e">빈칸</div>`;h+='</div>';
   const scrolls=(S.tlearn||[]).filter(l=>!l.who);
   h+=`<div class="csec"><span>📜 특성첩 ${book.length+scrolls.length}</span> <small>얻었지만 아직 아무도 안 가진 특성 · 누르면 설명·「주기」</small></div>`;
@@ -180,9 +180,10 @@ function mates(){
  return rows.map(({row,detail})=>[...row,detail]);
 }
 function draw(){const c=hero();const S=JV.S;const nb=(S.tbook||[]).length;
- const sel=mates().map(([id,nm,,src,metric])=>`<button class="cpick${id===who?' on':''}" data-cw="${id}" title="${nm}${metric?' · '+metric:''}" aria-label="${nm}${metric?', '+metric:''}"><img src="${src}" alt=""><span>${nm.split(' ')[0]}</span>${metric?`<small class="cmetric">${metric}</small>`:''}</button>`).join('');
+ const roster=mates(),at=roster.findIndex(([id])=>id===who);
+ const sel=roster.map(([id,nm,,src,metric])=>`<button class="cpick${id===who?' on':''}" data-cw="${id}" title="${nm}${metric?' · '+metric:''}" aria-label="${nm}${metric?', '+metric:''}"><img src="${src}" alt=""><span>${nm.split(' ')[0]}</span>${metric?`<small class="cmetric">${metric}</small>`:''}</button>`).join('');
  scr.innerHTML=`<div class="cwrap"><div class="cbust"><img class="img ${c.isH||!window.JVCOMP||!JVCOMP.grade?'':'g'+JVCOMP.grade(c.id)}" src="${c.bust}" onerror="this.onerror=null;this.src='${c.alt}'"><img class="frm" src="${A0}ui/jv_ui_char_frame.webp" alt=""><div class="plate"><b>${c.ko}</b><small>${c.line1}</small><small>${c.line2}</small></div></div>
- <section class="cmain">${sortBar()}<div class="cpicks">${sel}</div><header class="chead"><button class="btn sm${tab==='stat'?' main':''}" data-ct="stat">능력·숙련</button><button class="btn sm${tab==='trait'?' main':''}" data-ct="trait">특성 ${c.tr.length}/15${nb?` <span class="tnew">📜${nb}</span>`:''}</button><button class="btn sm${tab==='rec'?' main':''}" data-ct="rec">직책·기록</button>${window.JVITEM?`<button class="btn sm${tab==='eq'?' main':''}" data-ct="eq">🎒 장비</button>`:''}<span class="sp"></span><button class="btn sm" data-ct="close">✕ 닫기</button></header>
+ <section class="cmain">${sortBar()}<div class="cpicknav"><button class="sg-step" data-cstep="-1" aria-label="이전 인물"${at<=0?' disabled':''}>‹</button><div class="cpicks">${sel}</div><button class="sg-step" data-cstep="1" aria-label="다음 인물"${at>=roster.length-1?' disabled':''}>›</button></div><header class="chead"><button class="btn sm${tab==='stat'?' main':''}" data-ct="stat">능력·숙련</button><button class="btn sm${tab==='trait'?' main':''}" data-ct="trait">특성 ${c.tr.length}/15${nb?` <span class="tnew">📜${nb}</span>`:''}</button><button class="btn sm${tab==='rec'?' main':''}" data-ct="rec">직책·기록</button>${window.JVITEM?`<button class="btn sm${tab==='eq'?' main':''}" data-ct="eq">🎒 장비</button>`:''}<span class="sp"></span><button class="btn sm" data-ct="close">✕ 닫기</button></header>
  ${postBar()}<div class="cbody">${body()}</div></section></div>`;}
 function scrollY(){return scr.querySelector('.cbody')?.scrollTop||0;}
 function restore(focus,top){const box=scr.querySelector('.cbody');if(box)box.scrollTop=top;scr.querySelector(focus)?.focus();}
@@ -211,7 +212,22 @@ scr.addEventListener('click',e=>{const TR=window.JVTR;
  }
  if(!e.target.closest('.csort details')){const menu=scr.querySelector('.csort details[open]');if(menu)menu.open=false;}
  if(e.target.closest('[data-cdir]')){if(cSort==='default')return;cDir=-cDir;const top=scrollY();draw();restore('[data-cdir]',top);return;}
- const w=e.target.closest('[data-cw]');if(w){who=w.dataset.cw;try{sfx('ui_page',.6);}catch(x){}const y=scr.querySelector('.cbody');draw();return;}
+ const step=e.target.closest('[data-cstep]'),w=e.target.closest('[data-cw]');
+ if(step||w){
+  const rows=mates(),at=rows.findIndex(([id])=>id===who),dir=Number(step?.dataset.cstep)||0;
+  const target=step?rows[at+dir]?.[0]:w.dataset.cw;if(!target||target===who)return;
+  const body=scr.querySelector('.cbody'),grid=scr.querySelector('.cpicks'),left=grid.scrollLeft;
+  const pos=window.JVSHOPGRID?.captureScroll(body)||{top:body.scrollTop,left:0};
+  who=target;try{sfx('ui_page',.6);}catch(x){}draw();
+  const newBody=scr.querySelector('.cbody'),newGrid=scr.querySelector('.cpicks');
+  if(window.JVSHOPGRID)JVSHOPGRID.restoreScroll(newBody,pos);else newBody.scrollTop=pos.top;
+  newGrid.scrollLeft=left;const selected=newGrid.querySelector('.cpick.on');if(selected){
+   const r=newGrid.getBoundingClientRect(),t=selected.getBoundingClientRect();
+   if(t.left<r.left)newGrid.scrollLeft+=t.left-r.left;else if(t.right>r.right)newGrid.scrollLeft+=t.right-r.right;
+  }
+  if(step)scr.querySelector('[data-cstep="'+dir+'"]:not(:disabled)')?.focus({preventScroll:true});
+  return;
+ }
  const ts=e.target.closest('[data-tsel]');if(ts&&TR&&tab==='trait'){tpop(ts.dataset.tsel,ts.classList.contains('gv')?'gv':ts.classList.contains('mv')?'mv':'');return;}
  const b=e.target.closest('[data-ct]');if(!b)return;try{sfx('ui_page',.6);}catch(x){}const k=b.dataset.ct;
  if(k==='close'){scr.classList.remove('on');if(back)back();return;}tab=k;draw();});

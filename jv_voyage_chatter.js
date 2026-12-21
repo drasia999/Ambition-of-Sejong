@@ -3,20 +3,20 @@
 'use strict';
 const W=window,D=document;
 const blocked='.awask,[aria-modal="true"],.encw,.smenu,.svw,.voy-ask,.goask,.jv-hamlet,#story.on,#duel.on,#navw.on,#jvsum,#jvItm[style*="flex"],#jvInv[style*="flex"],.hstart,#tutG[style*="flex"]';
-let observed=null,lastDay=null,wasActive=false,card=null,until=0;
+let observed=null,lastDay=null,wasActive=false,card=null,until=0,advice=false;
 const rnd=(n)=>Math.floor(Math.random()*n);
 const next=()=>5+rnd(5);
 const enabled=()=>W.JV?.S?.voyChat?.off!==true;
 const status=()=>W.JV?.S?(W.JV.S.voyChat??={}):null;
-function close(){card?.remove();card=null;until=0;}
+function close(){card?.remove();card=null;until=0;advice=false;}
 function getCrew(s){return (Array.isArray(s.party)?s.party:[]).filter(m=>m&&typeof m.id==='string'&&!m.home&&!m.fl);}
-function active(s){
- if(!s||s.inPort!=null||!enabled()||!getCrew(s).length||D.hidden||
+function active(s,official=false){
+ if(!s||s.inPort!=null||(!official&&!enabled())||(!official&&!getCrew(s).length)||D.hidden||
     W.JVTUT?.guiding?.()||W.JVNAV?.B||W.JVDUEL?.D||W.JVSTORY?.running||D.querySelector(blocked))return false;
  if(typeof scene==='string'&&scene!=='sea'||typeof paused!=='undefined'&&paused||typeof seaHold!=='undefined'&&seaHold||typeof battleVoyage!=='undefined'&&battleVoyage)return false;
  if(typeof amWaiting!=='undefined'&&amWaiting&&s.auto===amWaiting||typeof amInTransit!=='undefined'&&amInTransit)return false;
  const walking=typeof path!=='undefined'&&Array.isArray(path)&&path.length>0;
- return !!(s.spd>0||walking||s.out!=null||(s.auto&&typeof farWait!=='undefined'&&farWait));
+ return !!(official||s.spd>0||walking||s.out!=null||(s.auto&&typeof farWait!=='undefined'&&farWait));
 }
 function style(){
  if(D.getElementById('voyChatStyle'))return;
@@ -24,7 +24,7 @@ function style(){
 #voyChatCard{position:fixed;left:50%;transform:translateX(-50%);bottom:max(54px,calc(env(safe-area-inset-bottom) + 48px));z-index:28;width:min(438px,calc(100vw - 24px));box-sizing:border-box;background:#f7ecd7;color:#302316;border:1px solid #b89249;border-radius:9px;padding:7px 9px;box-shadow:0 4px 16px #160e0870;font-size:14px;line-height:1.3}
 #voyChatCard{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:9px;align-items:start}
 #voyChatCard .vc-portrait{width:50px;height:62px;margin-top:2px;flex:none;display:grid;place-items:center;overflow:hidden;box-sizing:border-box;border:1px solid #ae864e;border-radius:6px;background:#e4d0a8;font-size:22px;line-height:1;color:#645230}
-#voyChatCard .vc-portrait img{width:100%;height:100%;object-fit:cover;object-position:50% 23%;display:block}#voyChatCard .vc-content{min-width:0}
+#voyChatCard .vc-portrait img{width:100%;height:100%;object-fit:cover;object-position:50% 23%;display:block;position:absolute;inset:0}#voyChatCard .vc-portrait{position:relative}#voyChatCard .vc-portrait img:not([src]){display:none}#voyChatCard .vc-content{min-width:0}
 #voyChatCard b,#voyChatCard p{margin:0 0 4px;overflow-wrap:anywhere}#voyChatCard .vc-head,#voyChatCard .vc-options{display:flex;align-items:center;gap:5px;flex-wrap:wrap}#voyChatCard .vc-head b{margin-right:auto}#voyChatCard button{font:inherit;color:inherit;background:#fff9ec;border:1px solid #bc9d66;border-radius:5px;padding:3px 6px;min-height:29px}
 @media(max-height:460px),(max-width:380px){#voyChatCard{bottom:43px;font-size:13px;column-gap:7px}#voyChatCard .vc-portrait{width:41px;height:51px}}
 `;D.head.append(el);
@@ -38,15 +38,27 @@ function positionCard(){
 }
 W.addEventListener('resize',positionCard);
 function portrait(m,c){
- const tile=D.createElement('div');tile.className='vc-portrait';tile.setAttribute('aria-hidden','true');tile.textContent='⚓';
+ const tile=D.createElement('div');tile.className='vc-portrait';tile.setAttribute('aria-hidden','true');
+ const anchor=D.createElement('span');anchor.textContent='⚓';tile.append(anchor);
+ const img=D.createElement('img');img.alt='';img.decoding='async';tile.append(img);
+ // The registration atlas contains the actual speaker's picture. Register its
+ // exact cell on the visible img for JVRC's asynchronous atlas decoder.
+ if(c?.fc&&W.JVRC?.srcOf){
+  img.dataset.fc=c.fc.join(':');
+  const u=W.JVRC.srcOf(c,m.id);
+  if(u?.startsWith('data:'))img.src=u;
+  return tile;
+ }
+ // A missing picture must never show someone else's face. Load only the
+ // speaker's registered image or their own ID, leaving the neutral icon if absent.
  const ids=[...new Set([c?.pt,m.id])].filter(id=>typeof id==='string'&&/^[a-z0-9_-]+$/i.test(id));
- if(!ids.length)return tile;
- const img=D.createElement('img');img.alt='';img.decoding='async';let i=0;
- img.onerror=()=>{if(++i<ids.length)img.src='assets/portraits/jv_pt_'+ids[i]+'.webp';else{img.remove();tile.textContent='⚓';}};
- tile.replaceChildren(img);img.src='assets/portraits/jv_pt_'+ids[0]+'.webp';return tile;
+ const tryNext=()=>{const id=ids.shift();if(!id)return;const probe=new Image();
+  probe.onload=()=>{img.src=probe.src;};probe.onerror=tryNext;probe.src='assets/portraits/jv_pt_'+id+'.webp';};
+ tryNext();return tile;
 }
 function show(m,e){
- const c=W.JVCOMP?.C?.[m.id],name=c?.ko||m.ko||'갑판의 동료';
+ if(m.id==='hero')m={...m,id:W.JV?.S?.hero};
+ const c=W.JVCOMP?.C?.[m.id],hero=W.JV?.HEROES?.find(h=>h.id===m.id),name=c?.ko||hero?.ko||m.ko||'갑판의 동료';
  close();style();const box=D.createElement('aside');box.id='voyChatCard';box.setAttribute('aria-label','항해 중 동료 한마디');
  const content=D.createElement('div');content.className='vc-content';box.append(portrait(m,c),content);
  const hd=D.createElement('div');hd.className='vc-head';const title=D.createElement('b');title.textContent=name;hd.append(title);
@@ -54,7 +66,7 @@ function show(m,e){
  button('닫기',close);content.append(hd);
  const p=D.createElement('p');p.setAttribute('role','status');p.textContent=e.text;content.append(p);
  if(e.choices.length){const opts=D.createElement('div');opts.className='vc-options';for(const answer of e.choices)button(answer,()=>{opts.remove();p.textContent='동료가 가볍게 고개를 끄덕였어요.';until=Date.now()+3400;},opts);content.append(opts);}
- D.body.append(box);card=box;positionCard();until=Date.now()+(e.choices.length?14000:9200);
+ D.body.append(box);card=box;advice=!!e.official;positionCard();until=Date.now()+(e.choices.length?14000:9200);
 }
 function entries(s,m){
  const d=W.JVVOYCHAT_DATA||{}, rows=d.named?.[m.id];
@@ -80,7 +92,7 @@ function tick(){
  if(s!==observed){observed=s;lastDay=day;wasActive=false;close();}
  if(card&&Date.now()>until)close();else if(card)positionCard();
  const now=Number.isFinite(day)&&active(s);
- if(!now){if(card)close();wasActive=false;lastDay=day;return;}
+ if(!now){if(card&&(!advice||!active(s,true)))close();wasActive=false;lastDay=day;return;}
  const diff=day-lastDay;lastDay=day;
  if(!wasActive||diff<0||diff>1){wasActive=true;return;}
  if(diff<1||card)return;
@@ -96,6 +108,11 @@ function setEnabled(on){
 }
 function settingsHTML(){return `<label><input type="checkbox" data-voychat-toggle ${enabled()?'checked':''}> 항해 중 동료 한마디</label>`;}
 D.addEventListener('change',e=>{if(e.target.matches?.('[data-voychat-toggle]')){setEnabled(e.target.checked);W.JV?.autosave?.();}});
-W.JVVOYCHAT={tick,settingsHTML};
+function speak(id,text){
+ const s=W.JV?.S,m=id==='hero'?{id}:getCrew(s||{}).find(x=>x.id===id);
+ if(!m||!text||!active(s,true))return false;
+ observed=s;show(m,{text,choices:[],official:true});return true;
+}
+W.JVVOYCHAT={tick,settingsHTML,speak};
 W.setInterval(tick,800);
 })();

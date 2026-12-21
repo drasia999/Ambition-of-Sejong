@@ -12,6 +12,37 @@ function render(list,opt={}){
  return `<div class="sg-shelf">${opt.guide===false?'':`<small class="sg-instr sg-instr-pc">아이콘 위에 마우스를 올리면 정보를 보고, 누르면 자세히 볼 수 있어요.</small><small class="sg-instr sg-instr-touch">아이콘을 누르거나 길게 누르면 상품 정보가 떠요.</small>`}<div class="sg-grid" role="group" aria-label="${label}" data-sg-theme="${esc(opt.theme||'standard')}"${opt.theme==='yard'||opt.ship?' data-sg-ships':''}>${list.map((e,k)=>`<div class="sg-cell"><button type="button" class="sg-slot" data-sg-key="${esc(e.key??k)}" ${e.quickSell?'data-sg-quick="sell" ':''}${[1,2,3].includes(e.profit)?`data-sg-profit="${e.profit}" `: ''}aria-label="${esc(e.name)} 상세 정보${e.priceLabel?', '+esc(e.priceLabel):''}" aria-haspopup="dialog" aria-expanded="false" data-sg-name="${esc(e.name)}"><span class="sg-icon" aria-hidden="true">${e.icon||'<span class="sg-empty">◆</span>'}</span></button>${e.price?`<small class="sg-price" aria-hidden="true">${esc(e.price)}</small>`:''}<template data-sg-info>${e.detail||''}</template>${e.hover?`<template data-sg-peek>${e.hover}</template>`:''}</div>`).join('')}</div></div>`;
 }
 const cell=b=>b.closest('.sg-cell');
+// Keep the section at the top of the reader stable as descriptions change length.
+const anchorSel='[data-detail-anchor],.jvsig-profile,.cbio,.csec,.qtc-group>h4,.sg-content h4,.rc-profile-body h4';
+function anchorKey(el){
+ if(el.matches('.jvsig-profile'))return 'signature';
+ if(el.matches('.cbio'))return 'bio';
+ return el.dataset.detailAnchor||el.firstChild?.textContent?.trim()||el.textContent.trim();
+}
+function captureScroll(box){
+ const top=box.scrollTop,r=box.getBoundingClientRect();
+ const sections=[...box.querySelectorAll(anchorSel)].map(el=>({key:anchorKey(el),y:el.getBoundingClientRect().top-r.top+top}));
+ const a=sections.filter(x=>x.y<=top+16).at(-1);
+ return {top,left:box.scrollLeft,key:a?.key,offset:a?top-a.y:0};
+}
+function restoreScroll(box,s){
+ if(!box||!s)return;
+ const r=box.getBoundingClientRect(),el=s.key&&[...box.querySelectorAll(anchorSel)].find(e=>anchorKey(e)===s.key);
+ box.scrollTop=el&&s.top>0?box.scrollTop+el.getBoundingClientRect().top-r.top+s.offset:s.top;
+ box.scrollLeft=s.left;
+}
+const navStyle=document.createElement('style');navStyle.textContent=`
+:is(.sg-head,.cpicknav) .sg-step{box-sizing:border-box;flex:none;margin:0;width:38px;min-height:40px;padding:0;border:0;background:url('assets/ui/shop-grid/button.webp') center/100% 100% no-repeat;color:#493016;font:bold 24px/1 sans-serif;cursor:pointer}
+:is(.sg-head,.cpicknav) .sg-step:disabled{opacity:.38;cursor:default}
+body:has(#charw.on,.sg-cover,.rc-profile[open]) #jv-notice-fly{visibility:hidden}
+.sg-head{gap:4px}.sg-head strong{flex:1;text-align:center}.sg-head .sg-back{min-width:53px;padding:3px 8px 3px 14px}
+.cpicknav{display:flex;align-items:center;gap:4px;min-width:0}.cpicknav .cpicks{flex:1;min-width:0}.cpicknav .sg-step{width:30px;min-height:36px}
+`;document.head.append(navStyle);
+function navButton(dir,step){
+ const n=document.createElement('button');n.type='button';n.className='sg-step';n.textContent=dir<0?'‹':'›';n.setAttribute('aria-label',dir<0?'이전 상세 정보':'다음 상세 정보');
+ n.addEventListener('click',e=>{e.stopPropagation();step(dir);});return n;
+}
+
 function clearPeek(){peek?.box.remove();peek=null;}
 function showPeek(b){
  if(active?.box.isConnected||peek?.tile===b)return;
@@ -41,7 +72,16 @@ function open(b){
  const back=document.createElement('button');back.type='button';back.className='sg-back';back.textContent='닫기';back.setAttribute('aria-label','상품 정보 닫기');
  const name=document.createElement('strong');name.id=title;name.textContent=b.dataset.sgName;
  const c=document.createElement('div');c.className='sg-content';c.append(cell(b).querySelector('[data-sg-info]').content.cloneNode(true));
- head.append(name,back);paper.append(head,c);box.append(paper);
+ const tiles=[...b.closest('.sg-grid').querySelectorAll(tileSel)];
+ let at=tiles.indexOf(b);
+ function step(dir){
+  const next=tiles[at+dir];if(!next?.isConnected)return;
+  const pos=captureScroll(c);active.tile.setAttribute('aria-expanded','false');active.tile=next;next.setAttribute('aria-expanded','true');at+=dir;
+  name.textContent=next.dataset.sgName;c.replaceChildren(cell(next).querySelector('[data-sg-info]').content.cloneNode(true));restoreScroll(c,pos);update();
+ }
+ const prev=navButton(-1,step),next=navButton(1,step);
+ function update(){prev.disabled=at<=0;next.disabled=at>=tiles.length-1;}
+ update();head.append(prev,name,next,back);paper.append(head,c);box.append(paper);
  const scrollers=[];for(let e=b.parentElement;e;e=e.parentElement)if(e.scrollHeight>e.clientHeight||e.scrollWidth>e.clientWidth)scrollers.push([e,e.scrollTop,e.scrollLeft]);
  // Outside the grid so grid geometry never changes while the details are open.
  b.closest('.sg-shelf').append(box);active={box,tile:b,scrollers};b.setAttribute('aria-expanded','true');
@@ -88,5 +128,5 @@ document.addEventListener('keydown',e=>{
   if((e.shiftKey&&e.target===buttons[0])||(!e.shiftKey&&e.target===buttons.at(-1))){e.preventDefault();buttons[e.shiftKey?buttons.length-1:0].focus();}
  }
 },true);
-window.JVSHOPGRID={render,close};
+window.JVSHOPGRID={render,close,captureScroll,restoreScroll,navButton};
 })();

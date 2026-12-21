@@ -1,4 +1,4 @@
-// 인물 고유 기술: 실제 해전 직책과 결투 참가자에만 적용한다.
+// 인물 직책 특화기: 실제 해전 직책과 결투 참가자에만 적용한다.
 (function(){
 'use strict';
 const ROLES=Object.freeze({cap:'선장',nav:'항해사',bos:'갑판장',gun:'포수',sur:'측량사',obs:'관측수',trd:'기함 교역상',dip:'기함 외교관',med:'기함 선의',mil:'기함 군사'});
@@ -61,7 +61,7 @@ const rows={
  gyebaek:['bos','evade','황산의 방패',.25,'resolve','황산의 결의',.28],
  choiyeon:['gun','volley','손질한 예비 총통',.36],
  cailong:['bos','melee','보선 해병의 구령',.14,'precision','해병의 첫 칼',.16],
- // 직책 고유 기술 2차: 기존 동료 20명.
+ // 직책 특화기 2차: 기존 동료 20명.
  yijongmu:['cap','melee','아소만의 군령',.21],
  luqingying:['cap','armor','복건 수군의 진형',.23],
  vascodagama:['cap','aim','곶을 도는 일제 사격',.14],
@@ -99,7 +99,7 @@ const TRADE=Object.freeze({
  parameswara:Object.freeze({kind:'sell',name:'말라카의 큰손',label:'두 배 판매'}),
 });
 const TRADE_ODDS=.15, TRADE_CAP=20, TRADE_REST=10;
-function tradeDesc(x){return `시장 고유 커맨드로 흥정을 준비한 뒤 다음 ${x.kind==='buy'?'매입':'판매'} 시 하루 한 번 15% 확률로 최대 20개에 ${x.label}을 적용해요. 성공 후 10일 쉬어요.`;}
+function tradeDesc(x){return `시장 직책 특화기로 흥정을 준비한 뒤 다음 ${x.kind==='buy'?'매입':'판매'} 시 하루 한 번 15% 확률로 최대 20개에 ${x.label}을 적용해요. 성공 후 10일 쉬어요.`;}
 function tradeFor(state){
  const id=state?.fpost?.trd;if(!state?.fleet?.length||!Object.hasOwn(TRADE,id)||!state.party?.some(m=>m.id===id&&!m.home&&!m.fl))return null;
  return {...TRADE[id],id,who:window.JVCOMP?.C?.[id]?.ko||id};
@@ -148,7 +148,7 @@ function matching(id,role){
 function profile(id,state){
  const s=get(id);if(!s)return '';
  const sea=s.sea, match=(state?.fleet||[]).findIndex((f,i)=>forShip(state,i).some(x=>x.id===id));
- return '<section class="pcard jvsig-profile" aria-label="고유 기술"><b>'+icon('command')+'고유 기술</b><div style="margin-top:4px"><b>'+icon(sea.effect)+sea.name+'</b> · '+ROLES[sea.role]+'<br><small>'+sea.desc+'</small><br><small>'+ (match===0?'기함에서 사용 가능':match>0?(match+1)+'번 배에서 사용 가능':ROLES[sea.role]+'에 배치해야 사용할 수 있어요')+'</small></div>'+
+ return '<section class="pcard jvsig-profile" aria-label="직책 특화기"><b>'+icon('command')+'직책 특화기</b><div style="margin-top:4px"><b>'+icon(sea.effect)+sea.name+'</b> · '+ROLES[sea.role]+'<br><small>'+sea.desc+'</small><br><small>'+ (match===0?'기함에서 사용 가능':match>0?(match+1)+'번 배에서 사용 가능':ROLES[sea.role]+'에 배치해야 사용할 수 있어요')+'</small></div>'+
  (id===SALVAGE.id?'<div style="margin-top:6px"><b>'+icon('salvage')+SALVAGE.name+'</b> · 측량사 · 항해 전용<br><small>'+SALVAGE.desc+'</small></div>':'')+
  (Object.hasOwn(TRADE,id)?'<div style="margin-top:6px"><b>'+icon(TRADE[id].kind)+TRADE[id].name+'</b> · 기함 교역상 · 교역 전용<br><small>'+tradeDesc(TRADE[id])+'</small></div>':'')+
  (s.duel?'<div style="margin-top:6px"><b>'+icon(s.duel.effect)+s.duel.name+'</b> · 1대1 · 갑판장 전용<br><small>'+s.duel.desc+' 갑판장으로 배치되어 직접 결투에 나설 때만 발동해요.</small></div>':'')+'</section>';

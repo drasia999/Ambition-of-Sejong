@@ -159,15 +159,28 @@ document.addEventListener('error',e=>{
 },true);
 function showPerson(id,opener){
  const c=window.JVCOMP?.C?.[id];if(!valid(id)||!c||document.querySelector('.rc-profile'))return;
+ const people=[...(opener?.closest('.rcc')?.querySelectorAll('[data-rcprofile]')||[])].filter(b=>window.JVCOMP?.C?.[b.dataset.rcprofile]);
+ let at=people.findIndex(b=>b.dataset.rcprofile===id);
  const win=document.createElement('dialog');win.className='rc-profile';win.setAttribute('aria-labelledby','rc-profile-name');
  const header=document.createElement('header');header.className='sg-head';
  header.innerHTML='<strong id="rc-profile-name">'+E(c.ko)+'</strong><button type="button" class="sg-back" autofocus>닫기</button>';
  const list=document.createElement('div');list.className='qtc-detail rc-profile-body';
- list.innerHTML='<div class="rc-profile-intro">'+portrait(c,id)+'<p><b>'+E(c.role)+'</b><br>'+E(c.who)+'</p></div>'+crew(id);
+ function populate(pid){const person=window.JVCOMP.C[pid];header.querySelector('strong').textContent=person.ko;
+  list.innerHTML='<div class="rc-profile-intro">'+portrait(person,pid)+'<p><b>'+E(person.role)+'</b><br>'+E(person.who)+'</p></div>'+crew(pid);}
+ populate(id);
+ function cleanup(){if(!win.isConnected)return;win.remove();if(opener?.isConnected)opener.focus({preventScroll:true});}
+ function dismiss(){if(win.open)win.close();cleanup();}
+ const back=header.querySelector('button');back.onclick=dismiss;
+ if(window.JVSHOPGRID&&at>=0){
+  function step(dir){const next=people[at+dir];if(!next)return;const pos=JVSHOPGRID.captureScroll(list);opener=next;at+=dir;populate(next.dataset.rcprofile);JVSHOPGRID.restoreScroll(list,pos);update();}
+  const left=JVSHOPGRID.navButton(-1,step),right=JVSHOPGRID.navButton(1,step);
+  function update(){left.disabled=at<=0;right.disabled=at>=people.length-1;}
+  header.prepend(left);header.insertBefore(right,back);update();
+ }
  win.append(header,list);document.body.append(win);
- header.querySelector('button').onclick=()=>win.close();
- win.addEventListener('click',e=>{if(e.target!==win)return;const r=win.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)win.close();});
- win.addEventListener('close',()=>{win.remove();if(opener?.isConnected)opener.focus({preventScroll:true});},{once:true});
+ win.addEventListener('click',e=>{if(e.target!==win)return;const r=win.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dismiss();});
+ win.addEventListener('cancel',e=>{e.preventDefault();dismiss();});
+ win.addEventListener('close',cleanup,{once:true});
  win.showModal();
 }
 const style=document.createElement('style');style.textContent=`

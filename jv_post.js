@@ -226,7 +226,7 @@ function sigHint(w,k){const a=window.JVSIG?.get(w)?.sea;return a?.role===k?`<br>
 function sigDetail(w,k){
  const a=window.JVSIG?.get(w);if(a?.sea?.role!==k)return '';
  const x=a.sea,all=JVSIG.matching(w,k);
- return `<details class="pwskill"><summary title="고유 기술 정보">${JVSIG.icon(x.effect,20)}${x.name}${all.length>1?' 외 '+(all.length-1)+'개':''}</summary>${all.map(q=>`<small style="display:block"><b>${JVSIG.icon(q.effect||q.kind||'salvage',20)}${q.name}</b> · ${q.desc}</small>`).join('')}</details>`;
+ return `<details class="pwskill"><summary title="직책 특화기 정보">${JVSIG.icon(x.effect,20)}${x.name}${all.length>1?' 외 '+(all.length-1)+'개':''}</summary>${all.map(q=>`<small style="display:block"><b>${JVSIG.icon(q.effect||q.kind||'salvage',20)}${q.name}</b> · ${q.desc}</small>`).join('')}</details>`;
 }
 function showCandidates(i,k,focus,refocus=false){
  const ho=holder({i,k}),lk=combatLock();
