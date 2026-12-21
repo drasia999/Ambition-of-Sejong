@@ -443,7 +443,7 @@ body.sea-corners #jv-notice-fly .jv-notice-hide{flex:0 0 32px;min-height:44px}
 <button class="btn sm" id="aVoyageFree" aria-pressed="false">보급·피로 소모 없음: 끔</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.39.73 · 2026-12-21</div>
+<div id="ver">v0.39.74 · 2026-12-21</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -1835,18 +1835,26 @@ function tradeLim(p){return 999;}
 // v0.5.9 J: 조공 항구 제한 없앰 → 「명 대항」(큰 무역항, 시박사): 내놓는·받아 주는 양 ×1.5, 보선의 후예(린 웨이)가 타면 값 5% 유리 ★
 function isHub(p){return p&&p.kind==='tribute';}
 function hubFx(p){if(!isHub(p)||!window.JVTR)return 0;return crewOnBoard().some(c=>JVTR.list(c[0]).some(e=>e[0]==='u_lin'))?.05:0;}
-// 구매 한도 ★: 항구가 물건마다 내놓는 양 = 50 + 상업 투자 단계×25 (0단계 50 ~ 5단계 175), 하루에 한도의 1/5씩 다시 들어옴
+// 모든 항구는 출항 0일차부터 7일 단위로 품목별 구매·판매 한도를 전량 갱신해요.
+// 예전 저장({u,d})은 거래한 날이 이번 주면 남아 있던 사용량을 이어받고,
+// 지난 주 기록이면 갱신된 상태로 읽어요. 읽기만 해도 돈/물품이 변하지 않아요.
+function marketWeek(day=S.day){return Math.floor(Math.max(0,Math.floor(Number(day)||0))/7);}
+function marketWeekDays(day=S.day){return 7-Math.max(0,Math.floor(Number(day)||0))%7;}
+function weeklyUsed(o){if(!o||typeof o!=='object')return 0;
+ const day=Number(o.d),week=Number.isInteger(o.w)&&o.w>=0?o.w:Number.isFinite(day)?marketWeek(day):marketWeek();
+ const used=Number(o.u);return week===marketWeek()&&Number.isFinite(used)?Math.max(0,Math.ceil(used)):0;}
 function buyCap(p){return Math.round((50+25*ivl(p,'com'))*fameCap()*(isHub(p)?1.5:1));}
 function gCap(g,p){return Math.round(buyCap(p)*(specOf(p,g)==='spec'?1.5:1));}
-function buyRoom(g,p){if(!S.stk)S.stk={};const k=p.i+'|'+g.n,o=S.stk[k],C=Math.round(gCap(g,p)*(window.JVLSK?JVLSK.qty():1));if(!o)return C;const used=Math.max(0,o.u-(S.day-o.d)*C/5);return Math.max(0,Math.floor(C-used));}
-function buyUse(g,p,n){if(!S.stk)S.stk={};const k=p.i+'|'+g.n,c=Math.round(gCap(g,p)*(window.JVLSK?JVLSK.qty():1));const used=Math.max(0,c-buyRoom(g,p));S.stk[k]={u:used+n,d:S.day};}
+function marketBuyDemand(g,p){const key=p.i+'|'+g.n,cap=Math.round(gCap(g,p)*(window.JVLSK?JVLSK.qty():1)),used=weeklyUsed(S.stk?.[key]);return {key,used,cap,room:Math.max(0,cap-used)};}
+function buyRoom(g,p){return marketBuyDemand(g,p).room;}
+function buyUse(g,p,n){const d=marketBuyDemand(g,p);(S.stk||(S.stk={}))[d.key]={u:d.used+n,d:S.day,w:marketWeek()};}
 function buyN(g,p,pr){const q=S.qty||10;const room=cap(FS())-cargoUsed();const mx=Math.min(tradeLim(p),room,Math.floor(S.gold/pr.buy),buyRoom(g,p));return Math.max(0,q==='max'?mx:Math.min(q,mx));}
-// 판매 한도 ★: 항구마다 물건마다 받아 주는 양 = 60 + 상업 투자 단계×30 (0단계 60 ~ 5단계 210), 하루에 한도의 1/5씩 회복 (J: 넉넉하게)
+// 판매 한도: 60 + 상업 투자 단계×30, 품목별로 구매 재고와 독립하여 같은 주에 갱신.
 function sellCap(p){return Math.round((60+30*ivl(p,'com'))*fameCap()*(isHub(p)?1.5:1));}
-function sellDemand(g,p){const key=p.i+'|'+g.n,o=S.dem?.[key],cap=Math.round(sellCap(p)*(window.JVLSK?JVLSK.qty():1));
- const used=o?Math.max(0,o.u-(S.day-o.d)*cap/5):0;return {key,used,room:Math.max(0,Math.floor(cap-used))};}
+function sellDemand(g,p){const key=p.i+'|'+g.n,cap=Math.round(sellCap(p)*(window.JVLSK?JVLSK.qty():1)),used=weeklyUsed(S.dem?.[key]);return {key,used,cap,room:Math.max(0,cap-used)};}
 function sellRoom(g,p){return sellDemand(g,p).room;}
-function sellUse(g,p,n,demand=sellDemand(g,p)){(S.dem||(S.dem={}))[demand.key]={u:demand.used+n,d:S.day};}
+function sellUse(g,p,n,demand=sellDemand(g,p)){(S.dem||(S.dem={}))[demand.key]={u:demand.used+n,d:S.day,w:marketWeek()};}
+function marketQuota(g,p){const b=marketBuyDemand(g,p),s=sellDemand(g,p);return {week:marketWeek(),days:marketWeekDays(),buyRemaining:b.room,buyLimit:b.cap,sellRemaining:s.room,sellLimit:s.cap};}
 function maxBuy(g,p,pr){pr=pr||priceOf(g,p,S.day);if(!pr.buy)return 0;const q=S.qty;S.qty='max';const n=buyN(g,p,pr);S.qty=q;return n;}
 function maxSell(g,p){const q=S.qty;S.qty='max';const n=sellN(g,p);S.qty=q;return n;}
 function tradeQ(kind,name,q){const p=S&&PORTS[S.inPort];if(!p||curTab!=='market'||subT.market==='inv'||window.JVLANG?.locked(p)||(kind!=='buy'&&kind!=='sell')||q!=='max'&&(!Number.isSafeInteger(q)||q<1))return;const state=S,old=state.qty;state.qty=q;try{return kind==='buy'?buyMarketGood(p,FS(),name,null):sellMarketGood(p,name);}finally{state.qty=old;}}
@@ -1901,7 +1909,7 @@ function marketBulkQuote(p){
  return {out,remain,total,count,risk};
 }
 function sellMarketGood(p,name){const g=GOODS.find(x=>x.n===name);if(!g)return;const x=marketSale(g,p,sellN(g,p));
-  if(!x.n){if(S.cargo[g.n]?.n&&!sellRoom(g,p))toast(`이 항구는 ${g.n}을 더 사지 않아요 (하루에 ${Math.round(sellCap(p)/5)}개씩 회복 · 상업 투자로 한도 ↑)`);return;}
+  if(!x.n){if(S.cargo[g.n]?.n&&!sellRoom(g,p))toast(`이 항구는 ${g.n}을 더 사지 않아요 (다음 주간 갱신까지 ${marketWeekDays()}일 · 상업 투자로 한도 ↑)`);return;}
   const perk=sigMarketSale(x);settleMarketSale(p,x);if(perk)autosave();
   toast(`${g.n} ${x.n}개를 ${NY(x.gain)}에 팔았어요 (1개 ${NY(x.unit)} · ${x.profit>=0?'이익 +':'손해 '}${NY(x.profit)})${sigMarketLine(perk)}${x.f.src.length?`<br><small>적용: ${x.f.src.filter(v=>/팔 때/.test(v)).join(' · ')}${x.bonus?` (이익 보너스 +${NY(x.bonus)})`:''}</small>`:''}`);
   sfx('port_coins');if(x.profit>0)setTimeout(()=>sfx('port_trade',.7),350);return portUI('market');}
@@ -1996,7 +2004,7 @@ function buyMarketGood(p,ship,name,taskId,exact=false){
    if(room<left)return questBuyWarning('짐칸이 부족해 구매하지 않았어요',task.name+' '+left+'개가 더 필요하지만 빈 짐칸은 '+room+'칸이에요. '+(left-room)+'칸을 비운 뒤 의뢰를 다시 누르세요. 돈은 쓰지 않았어요.');
    if(!a)return questBuyWarning('이 시장에서 구매하지 못했어요',p.ko+'에서는 지금 '+task.name+'을(를) 팔지 않아요. 돈은 쓰지 않았어요.');
    if(a.n<left){const stock=buyRoom(a.g,p),cost=left*a.pr.buy;
-    return questBuyWarning('의뢰 물품을 구매하지 않았어요',task.name+' '+left+'개가 필요해요. '+(stock<left?'시장에 '+stock+'개만 남았어요. ':cost>S.gold?'필요한 돈은 '+NY(cost)+', 가진 돈은 '+NY(S.gold)+'예요. ':'한 번에 살 수 있는 양을 넘었어요. ')+'일부만 사거나 돈을 쓰지는 않았어요.');
+    return questBuyWarning('의뢰 물품을 구매하지 않았어요',task.name+' '+left+'개가 필요해요. '+(stock<left?'이번 주 시장 재고가 '+stock+'개만 남았어요. '+marketWeekDays()+'일 뒤 갱신돼요. ':cost>S.gold?'필요한 돈은 '+NY(cost)+', 가진 돈은 '+NY(S.gold)+'예요. ':'한 번에 살 수 있는 양을 넘었어요. ')+'일부만 사거나 돈을 쓰지는 않았어요.');
    }
   }
   if(!a)return;
@@ -2006,10 +2014,10 @@ function buyMarketGood(p,ship,name,taskId,exact=false){
   g=GOODS.find(x=>x.n===name);if(!g)return;
   pr=priceOf(g,p,S.day);if(!pr.buy)return;
   const room=cap(ship)-cargoUsed();n=buyN(g,p,pr);
-  if(n<=0)return toast(!buyRoom(g,p)?`${josa(g.n,'은','는')} 다 팔렸어요 · 하루 ${Math.round(buyCap(p)/5)}개씩 다시 들어와요`:room<=0?'짐칸이 가득 찼어요':'돈이 모자라요');
+  if(n<=0)return toast(!buyRoom(g,p)?`${josa(g.n,'은','는')} 이번 주 재고가 다 팔렸어요 · ${marketWeekDays()}일 뒤 갱신`:room<=0?'짐칸이 가득 찼어요':'돈이 모자라요');
  }
  buyUse(g,p,n);
-  const perk=!taskId&&window.JVSIG?.marketBonus(S,'buy',n,pr.buy),paid=n*pr.buy-(perk?.amount||0);S.gold-=paid;const c=S.cargo[g.n]||{n:0,avg:0};c.avg=Math.round((c.avg*c.n+paid)/(c.n+n));c.n+=n;S.cargo[g.n]=c;S.traded=(S.traded||0)+1;addAff(p,ivl(p,'com')>=2?1:.5);ptvAdd(p,paid);S.tradeVol=(S.tradeVol||0)+paid;{const f=tradeFx();toast(`${g.n} ${n}개를 ${NY(paid)}에 샀어요 (기본가 1개 ${NY(pr.buy)}) · 짐칸 ${cargoUsed()}/${cap(ship)}${sigMarketLine(perk)}${f.buy?`<br><small>적용: ${f.src.filter(x=>/살 때/.test(x)).join(' · ')}</small>`:''}`,f.buy?3200:2200);}sfx('port_sack');if(exact||perk)autosave();return portUI('market');}
+  const perk=!taskId&&window.JVSIG?.marketBonus(S,'buy',n,pr.buy),paid=n*pr.buy-(perk?.amount||0);S.gold-=paid;const c=S.cargo[g.n]||{n:0,avg:0};c.avg=Math.round((c.avg*c.n+paid)/(c.n+n));c.n+=n;S.cargo[g.n]=c;S.traded=(S.traded||0)+1;addAff(p,ivl(p,'com')>=2?1:.5);ptvAdd(p,paid);S.tradeVol=(S.tradeVol||0)+paid;{const f=tradeFx();toast(`${g.n} ${n}개를 ${NY(paid)}에 샀어요 (기본가 1개 ${NY(pr.buy)}) · 짐칸 ${cargoUsed()}/${cap(ship)}${sigMarketLine(perk)}${f.buy?`<br><small>적용: ${f.src.filter(x=>/살 때/.test(x)).join(' · ')}</small>`:''}`,f.buy?3200:2200);}sfx('port_sack');if(exact||perk)autosave();const result=portUI('market');if(!taskId)window.JVTRADETIP?.purchased?.(g,p,n,buyRoom);return result;}
 function missionMarketHTML(p){
  let h='';
  for(const task of localMissionBuys(p)){
@@ -2309,13 +2317,13 @@ function portUI(tab){tab=tab||'main';if(tab==='scenic'&&window.JVTUT?.guiding?.(
   else h+=`<div class="row" style="justify-content:space-between;align-items:center;gap:6px"><b>📦 내 적재품</b><button class="btn sm" data-marketbulk="1" ${Object.values(S.cargo).some(c=>c.n>0)?'':'disabled'}>적재품 전부 팔기</button></div><p>짐칸 <b>${cargoUsed()}/${cap(ship)}</b> ${bar(cargoUsed(),cap(ship))}</p>${window.JVWARE?.marketHTML(p,gs)||''}`;
   h+=(window.JVCOMP?.cards(p,tab)||'')+missionMarketHTML(p)+(window.JVAMTRADE?.card(p,tab)||'');
 
-  h+=`${isHub(p)?'<small>🏯 명 대항(시박사): 내놓는·받아 주는 양 ×1.5</small> ':''}${hubFx(p)?'<small>보선의 후예 사고팔 때 5% 유리</small> ':''}<small>🛒 ${buyCap(p)} · 📦 ${sellCap(p)}</small>${XP(`🛒 이 항구가 한 물건을 내놓는 양: <b>${buyCap(p)}개</b>까지<br>📦 받아 주는 양: <b>${sellCap(p)}개</b>까지<br>상업 투자 ${ivl(p,'com')}단계 · 하루 ${Math.round(sellCap(p)/5)}개씩 회복`)}${window.JVMKT?JVMKT.bannerHTML(p):''}${fxHTML(tradeFx(),p)}${advise(p)}${guildQuotes(p)}`;
+  h+=`${isHub(p)?'<small>🏯 명 대항(시박사): 내놓는·받아 주는 양 ×1.5</small> ':''}${hubFx(p)?'<small>보선의 후예 사고팔 때 5% 유리</small> ':''}<small>🛒 ${buyCap(p)} · 📦 ${sellCap(p)} · 다음 갱신 ${marketWeekDays()}일 뒤</small>${XP(`🛒 이 항구가 한 물건을 내놓는 양: <b>${buyCap(p)}개</b>까지<br>📦 받아 주는 양: <b>${sellCap(p)}개</b>까지<br>상업 투자 ${ivl(p,'com')}단계 · 7일마다 구매·판매 한도 전량 갱신 (${marketWeekDays()}일 뒤)`)}${window.JVMKT?JVMKT.bannerHTML(p):''}${fxHTML(tradeFx(),p)}${advise(p)}${guildQuotes(p)}`;
   if(!window.JVSHOPGRID||!window.JVWARE){h+=`<div class="mktold" style="display:${!window.JVWARE||S.mktList?'block':'none'}"><div class="qtyrow"><b>한 번에</b>${QTYS.map(q=>`<button class="btn sm${(S.qty||10)===q?' main':''}" data-qty="${q}">${q==='max'?'최대':q+'개'}</button>`).join('')}<small>· 값은 1개 값이에요. 단추에 사고팔 개수와 합계가 나와요.</small></div><div class="glist">`;
   const names=new Set(gs.map(g=>g.n).concat(Object.keys(S.cargo)));
   for(const n of names){const g=GOODS.find(x=>x.n===n);if(!g)continue;const pr=priceOf(g,p,S.day);const have=S.cargo[n]?S.cargo[n].n:0;const prof=have?pr.sell-S.cargo[n].avg:0;
    h+=`<div class="grow"><div class="gname"><b>${n}</b>${pr.spec==='spec'?' <span class="tag" style="background:#f3d9a0;border-color:#9b6a20">⭐ 명산</span>':pr.spec==='relay'?' <span class="tag" title="다른 바다 물건을 들여와 팔아요 — 조금 비싸요">중계</span>':pr.local?' <span class="tag">고장 물건</span>':''}${pr.extra?' <span class="tag">조합 물건</span>':''}${pr.ev>=2?' <span class="tag up2">▲▲ 급등</span>':pr.ev<=-2?' <span class="tag dn2">▼▼ 급락</span>':pr.ev>0?' <span class="tag">▲ 오름</span>':pr.ev<0?' <span class="tag">▼ 내림</span>':''}${have?`<small>가진 것 ${have}개 · 산 값 ${NY(S.cargo[n].avg)}</small>`:''}</div>
    <div class="gq"><small>가진 것</small><b>${have}</b>개</div><div class="gpr"><small>살 때 1개</small><b>${pr.buy?NY(pr.buy):'—'}</b></div><div class="gpr"><small>팔 때 1개</small><b class="${have?(prof>=0?'up':'down'):''}">${NY(pr.sell)}${have?(prof>=0?' ▲':' ▼'):''}</b></div>
-   <div class="gbtn">${(()=>{const bn=pr.buy?buyN(g,p,pr):0,sn=have?sellN(g,p):0;const bWhy=!pr.buy?'여기선 안 팖':(bn?'−'+NY(bn*pr.buy)+' · 남은 '+buyRoom(g,p):(!buyRoom(g,p)?'다 팔림 · 며칠 뒤 다시':cap(FS())-cargoUsed()<=0?'짐칸 가득':(S.gold<pr.buy?'돈 모자람':'더 못 삼')));return `<button class="btn sm gb${bn?'':' dis'}" data-buy="${n}">사기 ${bn}개<small>${bWhy}</small></button><button class="btn sm gs${sn?'':' dis'}" data-sell="${n}">팔기 ${sn}개<small>${sn?'+'+NY(sn*pr.sell):(have&&!sellRoom(g,p)?'더 안 삼 · 며칠 뒤 회복':'가진 것 없음')}</small></button><button class="btn sm gb ga${pr.buy&&maxBuy(g,p,pr)?'':' dis'}" data-buyall="${n}">전부<br>사기<small>${pr.buy?maxBuy(g,p,pr)+'개':'—'}</small></button><button class="btn sm gs ga${have&&maxSell(g,p)?'':' dis'}" data-sellall="${n}">전부<br>팔기<small>${have?maxSell(g,p)+'개':'—'}</small></button><button class="btn sm gc" data-calc="${n}" title="개수 직접 넣기">🧮</button>`;})()}</div></div>`;}
+   <div class="gbtn">${(()=>{const bn=pr.buy?buyN(g,p,pr):0,sn=have?sellN(g,p):0;const bWhy=!pr.buy?'여기선 안 팖':(bn?'−'+NY(bn*pr.buy)+' · 남은 '+buyRoom(g,p):(!buyRoom(g,p)?'다 팔림 · '+marketWeekDays()+'일 뒤 갱신':cap(FS())-cargoUsed()<=0?'짐칸 가득':(S.gold<pr.buy?'돈 모자람':'더 못 삼')));return `<button class="btn sm gb${bn?'':' dis'}" data-buy="${n}">사기 ${bn}개<small>${bWhy}</small></button><button class="btn sm gs${sn?'':' dis'}" data-sell="${n}">팔기 ${sn}개<small>${sn?'+'+NY(sn*pr.sell):(have&&!sellRoom(g,p)?'더 안 삼 · '+marketWeekDays()+'일 뒤 갱신':'가진 것 없음')}</small></button><button class="btn sm gb ga${pr.buy&&maxBuy(g,p,pr)?'':' dis'}" data-buyall="${n}">전부<br>사기<small>${pr.buy?maxBuy(g,p,pr)+'개':'—'}</small></button><button class="btn sm gs ga${have&&maxSell(g,p)?'':' dis'}" data-sellall="${n}">전부<br>팔기<small>${have?maxSell(g,p)+'개':'—'}</small></button><button class="btn sm gc" data-calc="${n}" title="개수 직접 넣기">🧮</button>`;})()}</div></div>`;}
   h+='</div></div>';}}
  if(tab==='supply'){const need=Math.max(0,supMax(ship)-S.food),needW=Math.max(0,supMax(ship)-S.water),hire=crewMax(ship)-S.crew;const sc=supCost(ship);
   h+=`<div class="pcard" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px"><button class="btn main ${sc.nf<1&&sc.nw<1&&!crewShort(ship)?'dis':''}" data-sup="auto">⚡ 자동 보급 (${crewShort(ship)?'선원 최소·':''}식량·물) ${sc.c+crewCost(crewShort(ship))?NY(sc.c+crewCost(crewShort(ship))):'공짜'}</button>${sc.k<1?`<small>⚒ 공업 투자로 ${sc.k?Math.round((1-sc.k)*100)+'% 싸게':'공짜'}</small>`:''}${(()=>{const m=mntPlan();return m.items.length?`<button class="btn sm main" data-mnt="open">🛠 일괄 정비 −${NY(m.total)}</button>`:'';})()}<button class="btn sm${S.autoSup?' main':''}" data-sup="autotog">${S.autoSup?'☑':'☐'} 항구에 들어오면 자동 보급</button></div><div class="glist">
@@ -3797,13 +3805,13 @@ function autoNext(){if(!autoOn||!S)return;if(S.inPort!=null){S.food=supMax(FS())
   }return r;};}
 // 세계지도가 열려 있는 동안 배 위치를 1초마다 다시 그림
 setInterval(()=>{if(worldOn&&$('panel').classList.contains('on')&&$('wcv'))drawWorld();},1000);
-window.SFX=SFX;window.JV={tradeReadyPlan,tradeReadyGo,shipMaxHP,canDockHere,drawSharedSeaFog,markVoyageFog,fogVisiblePort:fogPortVis,clearChartMovement,clearOceanPath,stopOceanOrder,finishOcean,enterOceanCoast,oceanDay,voyageUseDay,oceanLegName,knownP,openCoast,lockedCoast,lockedCoastRegion,projectedSeaGate,investmentSeaGate,warnSeaGate,get npcs(){return npcs},GUARD,get flXY(){return flXY},flVis,fleetMax:FLEET_MAX,crewMax,evWait:()=>evBusy()||!!portEvents.live,estWarn,estR,estTxt,estShort,estWho,portMusic,get AU(){return AU},voyEst,hereLL,supDays,marketGoods,awAsk,amRouteLeg,amChart,voyagePreview,voyageLabel,useDay,dateStr,dateOf,priceOf,capOf:()=>cap(FS()),FS,tradeQ,maxBuy,maxSell,calcUI,prot,protInfo,pirOn,softFoes,merchOnly,YARD_REG,route,regAdj,enterRegion,regUnlock,regNext,newDay,FAR,subCheck,autoGo,REG,GOODS,SPEC,specOf,portUI:(...a)=>portUI(...a),portByName,natOf,sfxLoop,sfxHas:n=>!!sfxFind(n),addFB,rkB,fameB,fameT,supCost,shipPrice,shipSell,marketGoods,marketExtra,supMul,hireMul,canBuyShip,PORTS,SHIP,portRevenue,monthIdx,npcList,invOf,invLv,yardBase,tradeFx,priceOf:(...a)=>priceOf(...a),yardGrade,portAff,natOf,goEdge,neighborOf,updEdges,goHunt,sailFree,knownQuestPort:knownP,questPortGate:q=>S.open.includes(q.region)||!!amRouteLeg(amRouteFrom(),q)&&!amGate(amRouteFrom(),q),questBuy:(id)=>buyMarketGood(PORTS[S.inPort],FS(),null,id,true),HEROES,portKey,playBgm,NY,sfx,toast,autosave,get curTab(){return curTab},cargoUsed,cap:()=>cap(FS()),useDayF:()=>useDay(),supMax:()=>supMax(FS()),get cam(){return cam},get keys(){return keys},get S(){return S},set S(v){S=v},PORTS,REG,newGame,stepSea,setTarget,enterPort,portUI,openWorld,windAt,speedFactor,astar,toGrid,fromGrid,isSea,tryLeave,toTitle,load,save,get path(){return path},get scene(){return scene},startSea};
+window.SFX=SFX;window.JV={tradeReadyPlan,tradeReadyGo,shipMaxHP,canDockHere,drawSharedSeaFog,markVoyageFog,fogVisiblePort:fogPortVis,clearChartMovement,clearOceanPath,stopOceanOrder,finishOcean,enterOceanCoast,oceanDay,voyageUseDay,oceanLegName,knownP,openCoast,lockedCoast,lockedCoastRegion,projectedSeaGate,investmentSeaGate,warnSeaGate,get npcs(){return npcs},GUARD,get flXY(){return flXY},flVis,fleetMax:FLEET_MAX,crewMax,evWait:()=>evBusy()||!!portEvents.live,estWarn,estR,estTxt,estShort,estWho,portMusic,get AU(){return AU},voyEst,hereLL,supDays,marketGoods,marketQuota,marketWeekDays,awAsk,amRouteLeg,amChart,voyagePreview,voyageLabel,useDay,dateStr,dateOf,priceOf,capOf:()=>cap(FS()),FS,tradeQ,maxBuy,maxSell,calcUI,prot,protInfo,pirOn,softFoes,merchOnly,YARD_REG,route,regAdj,enterRegion,regUnlock,regNext,newDay,FAR,subCheck,autoGo,REG,GOODS,SPEC,specOf,portUI:(...a)=>portUI(...a),portByName,natOf,sfxLoop,sfxHas:n=>!!sfxFind(n),addFB,rkB,fameB,fameT,supCost,shipPrice,shipSell,marketGoods,marketExtra,supMul,hireMul,canBuyShip,PORTS,SHIP,portRevenue,monthIdx,npcList,invOf,invLv,yardBase,tradeFx,priceOf:(...a)=>priceOf(...a),yardGrade,portAff,natOf,goEdge,neighborOf,updEdges,goHunt,sailFree,knownQuestPort:knownP,questPortGate:q=>S.open.includes(q.region)||!!amRouteLeg(amRouteFrom(),q)&&!amGate(amRouteFrom(),q),questBuy:(id)=>buyMarketGood(PORTS[S.inPort],FS(),null,id,true),HEROES,portKey,playBgm,NY,sfx,toast,autosave,get curTab(){return curTab},cargoUsed,cap:()=>cap(FS()),useDayF:()=>useDay(),supMax:()=>supMax(FS()),get cam(){return cam},get keys(){return keys},get S(){return S},set S(v){S=v},PORTS,REG,newGame,stepSea,setTarget,enterPort,portUI,openWorld,windAt,speedFactor,astar,toGrid,fromGrid,isSea,tryLeave,toTitle,load,save,get path(){return path},get scene(){return scene},startSea};
 </script>
 <script src="jv_traits.js?v=3"></script>
 <link rel="stylesheet" href="jv_shopgrid.css?v=8"><link rel="stylesheet" href="jv_ui_shipyard_art.css?v=2"><link rel="stylesheet" href="jv_ui_equipment_art.css?v=2"><link rel="stylesheet" href="jv_ui_journal_art.css?v=2"><link rel="stylesheet" href="jv_ui_extra_art.css?v=2"><link rel="stylesheet" href="jv_ui_scenic_panel.css?v=2"><link rel="stylesheet" href="jv_ui_living_art.css?v=1"><link rel="stylesheet" href="jv_ui_supply_scene.css?v=2"><link rel="stylesheet" href="jv_ui_scene_motion.css?v=1"><link rel="stylesheet" href="jv_ui_market_merchant.css?v=2"><link rel="stylesheet" href="jv_ui_port_boats.css?v=1"><link rel="stylesheet" href="jv_ui_button_type.css?v=1"><link rel="stylesheet" href="jv_ui_save_art.css?v=1"><link rel="stylesheet" href="jv_ui_wood_buttons.css?v=3"><link rel="stylesheet" href="jv_ui_icon_polish.css?v=2"><script src="jv_ui_icon_polish.js?v=2" defer></script><link rel="stylesheet" href="jv_ui_compact_detail.css?v=1"><link rel="stylesheet" href="jv_ui_dock_swap.css?v=1"><link rel="stylesheet" href="jv_ui_indoor_actor.css?v=1"><link rel="stylesheet" href="jv_ui_ambient_life.css?v=1"><script src="jv_ui_ambient_life.js?v=3" defer></script><script src="jv_scene_motion.js?v=1"></script><script src="jv_ui_port_boats.js?v=2" defer></script><script src="jv_shopgrid.js?v=8"></script><script src="jv_signature.js?v=5"></script><script src="jv_duel.js?v=33"></script><script src="jv_naval.js?v=62"></script>
 <script src="jv_bio_data.js?v=1"></script><script src="jv_bio.js?v=1"></script>
-<script src="jv_help.js?v=13"></script><script src="jv_char.js?v=26"></script><script src="jv_tgain.js?v=17"></script><script src="jv_notice.js?v=1"></script><script src="jv_skill.js?v=10"></script>
-<script src="jv_story.js?v=41"></script><script src="jv_quest.js?v=17"></script><script src="jv_items.js?v=21"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find.js?v=245"></script><script src="jv_supply.js?v=7"></script><script src="jv_supply_villages.js?v=9"></script><script src="jv_comp.js?v=32"></script><script src="jv_post.js?v=26"></script>
+<script src="jv_help.js?v=14"></script><script src="jv_char.js?v=26"></script><script src="jv_tgain.js?v=17"></script><script src="jv_notice.js?v=1"></script><script src="jv_skill.js?v=10"></script>
+<script src="jv_story.js?v=41"></script><script src="jv_quest.js?v=17"></script><script src="jv_items.js?v=21"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find.js?v=246"></script><script src="jv_supply.js?v=7"></script><script src="jv_supply_villages.js?v=9"></script><script src="jv_comp.js?v=32"></script><script src="jv_post.js?v=26"></script>
 <script src="jv_token_catalog.js?v=8"></script><script src="jv_quest_tokens.js?v=6"></script>
 <script src="jv_am_story.js?v=1"></script><script src="jv_am_trade.js?v=2"></script><script src="jv_am_recruits.js?v=4"></script>
 <script src="jv_cinematic_data.js?v=3"></script><script src="jv_cinematic.js?v=5"></script>
@@ -3944,7 +3952,7 @@ d.addEventListener('fullscreenchange',label);d.addEventListener('webkitfullscree
 new MutationObserver(()=>{if(isFS())label();}).observe(d.body,{childList:true,subtree:true});
 })();</script>
 <link rel="stylesheet" href="jv_fullscreen_global.css?v=2"><script src="jv_fullscreen_global.js?v=3"></script><link rel="stylesheet" href="jv_ui_life_reactions.css?v=1"><script src="jv_ui_life_reactions.js?v=1" defer></script>
-<link rel="stylesheet" href="jv_ui_trade_adviser.css?v=4"><script src="jv_ui_trade_adviser.js?v=4" defer></script>
+<link rel="stylesheet" href="jv_ui_trade_adviser.css?v=5"><script src="jv_ui_trade_adviser.js?v=5" defer></script>
 <script src="jv_life_achievements.js?v=1" defer></script>
 <link rel="stylesheet" href="jv_port_thugs.css?v=3"><script src="jv_port_thugs.js?v=4" defer></script>
 <link rel="stylesheet" href="jv_ui_gear_locks.css?v=1">

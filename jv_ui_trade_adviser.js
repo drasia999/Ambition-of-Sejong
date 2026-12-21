@@ -23,7 +23,7 @@ function adviser(){
 }
 function guideHTML(){
  const a=adviser();
- return '<div class="pcard jv-trade-advice-guide"><b>🧭 교역 조언</b> <small>'+ (a?escape(a.name)+'에게 물품 상세 보기에서 시세를 물어볼 수 있어요.':'기함 교역상을 배치하면 물품 상세 보기에서 좋은 판매 항구를 알려 줘요.')+'</small></div>';
+ return '<div class="pcard jv-trade-advice-guide"><b>🧭 교역 조언</b> <small>'+ (a?escape(a.name)+'에게 물품 상세 보기에서 시세를 물어볼 수 있어요.':'기함 교역상을 배치하면 물품 상세 보기에서 좋은 판매 항구를 알려 줘요. 교역 능력이 높아지면 구매한 물건을 파는 가까운 항구도 찾아줘요.')+'</small></div>';
 }
 function knownMarket(j,s,p,q,a){
  if(!q||!q.dock?.length||q.i===p.i||q.kind==='find'||!s.open?.includes(q.region))return false;
@@ -75,6 +75,22 @@ function candidates(g,p,a,mode){
  best.sort((a,b)=>b.expected-a.expected||a.days-b.days||a.voyageCost-b.voyageCost);
  return {choice:best[0]||null,cost,here,base,reason:shortlist.length?(!viable&&firstBlocked?firstBlocked:'이 항구보다 확실히 더 남는 곳은 지금 아는 항로에서 찾지 못했어요.'):'아직 시세를 비교할 수 있는 열린 항구가 없어요.'};
 }
+// Nearby sources are a separate post-purchase conversation. Inventory is
+// checked independently of the player's remaining cargo space or money.
+function purchaseSources(g,p,a,stock){
+ const j=J(),s=j.S;if(!a||a.score<65)return [];
+ const pool=j.PORTS.filter(q=>knownMarket(j,s,p,q,a)&&j.marketGoods(q).some(x=>x.n===g.n)&&j.priceOf(g,q,s.day).buy>0&&stock(g,q)>0)
+  .map(q=>({q,d:dist(p,q)})).sort((x,y)=>x.d-y.d).slice(0,12);
+ const out=[];
+ for(const {q} of pool){
+  const leg=preview(j,s,p,q);
+  if(!leg?.ok||!leg.quote?.routeOK||!Number.isFinite(leg.e?.days)||leg.have<leg.e.days)continue;
+  const days=Math.max(1,Math.ceil(leg.e.days)),price=j.priceOf(g,q,s.day+days).buy;
+  if(!(price>0))continue;
+  out.push({q,days,price,stock:stock(g,q),quote:leg.quote});
+ }
+ return out.sort((x,y)=>x.days-y.days||x.price-y.price||x.q.i-y.q.i).slice(0,a.score>=85?2:1);
+}
 const ny=v=>J().NY(v);
 function line(g,mode,a,p){
  const r=candidates(g,p,a,mode),v=r.choice;
@@ -88,7 +104,7 @@ function line(g,mode,a,p){
  let limit='';
  if(mode==='buy'&&v.qty===0){
   const j=J(),s=j.S;
-  limit=s.gold<r.cost?' 지금은 돈이 모자라요.':j.cargoUsed()>=j.capOf()?' 짐칸이 가득 찼어요.':!j.maxBuy(g,p,j.priceOf(g,p,s.day))?' 오늘은 더 살 수 없어요. 재입고 뒤에 사세요.':' 항해 후 보급 비용을 고려하면 예산이 부족해요.';
+  limit=s.gold<r.cost?' 지금은 돈이 모자라요.':j.cargoUsed()>=j.capOf()?' 짐칸이 가득 찼어요.':!j.maxBuy(g,p,j.priceOf(g,p,s.day))?(j.marketQuota?' 이번 주 재고가 없어요. '+j.marketQuota(g,p).days+'일 뒤 갱신됩니다.':' 오늘은 더 살 수 없어요. 재입고 뒤에 사세요.'):' 항해 후 보급 비용을 고려하면 예산이 부족해요.';
  }
  return {main,sub,route:'약 '+v.days+'일 항해 · 도착 시세는 달라질 수 있어요.'+limit,choice:v};
 }
@@ -119,7 +135,7 @@ function img(actor,{compact=false}={}){
  body.addEventListener('error',()=>{if(body.dataset.fallback)return;body.dataset.fallback='1';body.src=simplePortrait(id,c);parent.classList.remove('bust');parent.classList.add('portrait');},{once:true});
  parent.append(body);return parent;
 }
-function scene(info,a,mode,stage){
+function scene(info,a,mode,stage,onClose=null){
  const j=J(),s=j.S,h=j.HEROES.find(v=>v.id===s.hero);
  const region=REGIONS.has(stage.dataset.mgridRegion)?stage.dataset.mgridRegion:'east';
  const aside=document.createElement('aside');
@@ -140,7 +156,7 @@ function scene(info,a,mode,stage){
  box.append(name,main,sub,route);
  if(info.choice?.q&&info.choice.quote){
   const q=info.choice.q,owner=s,origin=s.inPort,ask=document.createElement('div');ask.className='jv-advice-offer';
-  const prompt=document.createElement('b');prompt.textContent='지금 바로 '+clean(q.ko)+'에 갈까요?';ask.append(prompt);
+  const prompt=document.createElement('b');prompt.textContent=(mode==='source'?'그쪽으로 바로 갈까요? · ':'지금 바로 ')+clean(q.ko)+(mode==='source'?'':'에 갈까요?');ask.append(prompt);
   const details=document.createElement('small');details.className='jv-advice-expense';ask.append(details);
   const note=document.createElement('small');note.className='jv-advice-cost-note';note.setAttribute('aria-live','polite');ask.append(note);
   const controls=document.createElement('div');controls.className='jv-advice-actions';
@@ -166,7 +182,7 @@ function scene(info,a,mode,stage){
    if(fresh.token!==quote.token){quote=fresh;quote.reason='준비 비용이나 항로가 바뀌었어요. 새 내용을 확인한 뒤 다시 승낙하세요.';update();return;}
    busy=true;yes.disabled=true;
    const result=j.tradeReadyGo(q,fresh.token);
-   if(result.ok){window.JVSHOPGRID?.close?.();return;}
+   if(result.ok){onClose?.();window.JVSHOPGRID?.close?.();return;}
    busy=false;quote=j.tradeReadyPlan(q);if(result.reason&&!quote.reason)quote.reason=result.reason;update();J().toast(result.reason||'출항 조건을 다시 확인하세요.');
   }
   // iOS touch can lose the synthesized click when the floating card animates.
@@ -178,11 +194,41 @@ function scene(info,a,mode,stage){
    btn.addEventListener('pointerup',e=>{const d=down;down=null;if(!d||d.id!==e.pointerId||Math.hypot(e.clientX-d.x,e.clientY-d.y)>12||!btn.contains(document.elementFromPoint(e.clientX,e.clientY)))return;lastTap=performance.now();e.preventDefault();e.stopPropagation();run();});
    btn.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(performance.now()-lastTap<700)return;run();});
   }
-  tapButton(yes,accept);tapButton(no,()=>ask.remove());
+  tapButton(yes,accept);tapButton(no,()=>onClose?onClose():ask.remove());
   update();box.append(ask);
  }
  speech.append(portrait,box);
  aside.append(actorRow,speech);return aside;
+}
+let purchaseSequence=0,purchaseClose=null;
+function purchased(g,p,n,stock){
+ const j=J(),owner=j?.S,a=adviser(),seq=++purchaseSequence;
+ if(!owner||!a||a.score<65||!n||typeof stock!=='function'||window.JVTUT?.guiding?.())return;
+ requestAnimationFrame(()=>{
+  if(seq!==purchaseSequence||J().S!==owner||owner.inPort!==p.i||J().curTab!=='market')return;
+  let choices;try{choices=purchaseSources(g,p,a,stock);}catch(_){return;}if(!choices.length)return;
+  window.JVSHOPGRID?.close?.();
+  purchaseClose?.();
+  const cover=document.createElement('div');cover.className='jv-advice-purchase-cover';
+  cover.setAttribute('role','dialog');cover.setAttribute('aria-modal','true');cover.setAttribute('aria-label','가까운 매입 항구 추천');
+  const close=()=>{cover.remove();document.removeEventListener('keydown',key,true);if(purchaseClose===close)purchaseClose=null;};purchaseClose=close;
+  const key=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}};
+  cover.addEventListener('click',e=>{if(e.target===cover)close();});document.addEventListener('keydown',key,true);
+  const stage=document.querySelector('#panel.port.on .pmain[data-facility=market] .mgrid-stage');
+  const fallback={dataset:{mgridRegion:'east'}};
+  function select(v){
+   const original=particle(g.n,'은','는')+' '+clean(v.q.ko)+'에서도 팔고 있어요.';let voiced=original;try{const t=window.JVVOICE?.trade?.(a.id,{goods:g.n,port:clean(v.q.ko),mode:'buyNearby',original});if(typeof t==='string'&&t.includes(g.n)&&t.includes(clean(v.q.ko)))voiced=t;}catch(_){}
+   const info={main:voiced,sub:'도착 예상 매입가 '+ny(v.price)+' · 현재 재고 '+v.stock+'개',route:'약 '+v.days+'일 항해 · 도착 시세와 재고는 달라질 수 있어요.',choice:v};
+   const next=scene(info,a,'source',stage||fallback,close);
+   if(choices.length>1){
+    const row=document.createElement('div');row.className='jv-advice-source-options';row.setAttribute('aria-label','가까운 매입 후보');
+    for(const x of choices){const b=document.createElement('button');b.type='button';b.className='btn sm';b.dataset.sourcePort=String(x.q.i);b.setAttribute('aria-pressed',String(x===v));b.textContent=clean(x.q.ko)+' · '+x.days+'일 · '+ny(x.price);b.onclick=()=>select(x);row.append(b);}
+    next.querySelector('.jv-advice-offer').before(row);
+   }
+   cover.replaceChildren(next);
+  }
+  select(choices[0]);document.body.append(cover);
+ });
 }
 let raf=0,shown=null,last=null;
 function paint(){
@@ -218,6 +264,6 @@ function install(){
  document.getElementById('panel')?.addEventListener('transitionend',schedule);
  schedule();
 }
-window.JVTRADETIP={guideHTML,adviser,candidates};
+window.JVTRADETIP={guideHTML,adviser,candidates,purchased,purchaseSources};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',install,{once:true});else install();
 })();
