@@ -12,7 +12,7 @@ const ROLE2KEY={'선장':'cap','항해사':'nav','갑판장':'bos','포수':'gun
 function party(){const s=S();return [...new Set(['hero',...(s.party||[]).filter(m=>!m.fl&&!m.home&&window.JVCOMP&&JVCOMP.C[m.id]).map(m=>m.id)])];}
 function nameOf(w){if(w==='hero'){const H=J().HEROES.find(h=>h.id===S().hero);return H?H.ko:'주인공';}const c=JVCOMP.C[w];return c?c.ko:w;}
 function face(w){const c=w==='hero'?null:window.JVCOMP?.C?.[w];return c&&window.JVRC?.srcOf?.(c,w)||`${A0}portraits/jv_pt_${w==='hero'?S().hero:(c?.pt||w)}.webp`;}
-function faceAttr(w){const c=w==='hero'?null:window.JVCOMP?.C?.[w];return c?.fc?`data-fc="${c.fc[0]}:${c.fc[1]}"`:'';}
+function faceAttr(w){const c=w==='hero'?null:window.JVCOMP?.C?.[w];return window.JVRC?.portraitAttrs?.(c,w)||'';}
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 function skillPts(w,k){const s=S();if(w==='hero')return (s.skill||(window.JVCHAR&&JVCHAR.HSK[s.hero])||{})[k]||0;const c=(s.cskill||{})[w]||(window.JVTR?JVTR.compSkill(w):{});return c[k]||0;}
 function skill(w,k){return Math.floor(skillPts(w,k)/10)+(window.JVITEM?(JVITEM.skB(w)[k]||0):0);} // 계산용 0~100

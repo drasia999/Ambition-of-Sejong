@@ -720,7 +720,7 @@ function parts(id){const c=adjC(id),s=S(),out=[];const P=(cur,need,t)=>out.push(
  return out;}
 function cond(id){const ps=parts(id),bad=ps.filter(x=>!x.ok);return {ok:!bad.length,txt:bad.map(x=>x.need!=null?`${x.t} ${x.need}${x.t==='배'?'척':x.t==='발견'||x.t==='가 본 바다'?'곳':''}`:x.t).join(' · ')};}
 function payCost(id){const m=(window.JVSTAT?JVSTAT.hireMul():1)*(1-((R().fa||{})[id]||0)/100*BOND_DISC);return Math.round(sum(id)*PAY_K*m/100)*100;}
-function fcAttr(c){return c?.fc?'data-fc="'+c.fc[0]+':'+c.fc[1]+'"':'';}
+function fcAttr(c,id){return portraitAttrs(c,id);}
 function face(id){const c=C()[id];return c?srcOf(c,id):A0+'portraits/jv_pt_'+id+'.webp';}
 function ptOf(id){const c=C()[id];return (c&&c.pt)||id;}
 function gtag(id){return window.JVCOMP&&JVCOMP.grTag?JVCOMP.grTag(id):'';}
@@ -737,7 +737,7 @@ function mBtn(id,m){const a=m.split(':'),s=S(),r=R();
 function innHTML(p){if(!S())return '';tick();const r=R(),s=S();let h='';
  const here=list().filter(id=>!has(id)&&r.at[id]===p.i);
  if(here.length){h+=`<div class="pcard rcc"><b>🧭 이 항구의 이름난 사람</b>`;for(const id of here){const c=C()[id],L=LG[id],k=cond(id);if(!r.met[id])r.met[id]=s.day;
-  h+=`<div class="rcr"><button type="button" class="rc-portrait-btn" data-rcprofile="${id}" aria-haspopup="dialog" aria-label="${c.ko} 인물 정보"><img class="${gcl(id)}" ${fcAttr(c)} src="${face(id)}" alt=""></button><span><b>${c.ko}</b>${gtag(id)} <small>${c.role} · ${c.who.split(' · ')[0]} · 봉급 달마다 ${J().NY(wage(id))}</small><br>`+(k.ok?`<small>「${L.l||'함께 가겠소.'}」</small><br>${L.m.map(m=>mBtn(id,m)).join(' ')}`:`<small>아직 당신을 잘 몰라요 — ${k.txt}</small>`)+`<div class="row rcbr">${bondHTML(id)}</div></span></div>`;}
+  h+=`<div class="rcr"><button type="button" class="rc-portrait-btn" data-rcprofile="${id}" aria-haspopup="dialog" aria-label="${c.ko} 인물 정보"><img class="${gcl(id)}" ${fcAttr(c,id)} src="${face(id)}" alt=""></button><span><b>${c.ko}</b>${gtag(id)} <small>${c.role} · ${c.who.split(' · ')[0]} · 봉급 달마다 ${J().NY(wage(id))}</small><br>`+(k.ok?`<small>「${L.l||'함께 가겠소.'}」</small><br>${L.m.map(m=>mBtn(id,m)).join(' ')}`:`<small>아직 당신을 잘 몰라요 — ${k.txt}</small>`)+`<div class="row rcbr">${bondHTML(id)}</div></span></div>`;}
   h+=`</div>`;}
  h+=hireHTML(p);
  const done=r.rum===s.day;h+=`<div class="pcard"><b>🍶 사람 소문</b> <small>술값 ${J().NY(RUMC)} · 하루 한 번</small><div class="row" style="margin-top:4px"><button class="btn sm ${done||s.gold<RUMC?'dis':'main'}" data-rcrum="1">🍶 이름난 사람 소문 듣기</button><button class="btn sm main" data-rcasklist="1">📍 이름 대고 묻기 ${J().NY(ASKC)}</button><button class="btn sm" data-rcbook="1">👥 명사록</button></div></div>`;
@@ -759,18 +759,18 @@ const NM={joseon:{m:['박돌쇠','김막동','이개똥','최억쇠','오만석'
 // 얼굴판 칸 (가로 4×세로 3): east = 조선 0~3 · 일본 4~7 · 명 8~11 / west = 남양·인도 0~3 · 아라비아·아프리카 4~7 · 유럽 8~11
 const FC={joseon:['east',[0,1,2,3]],japan:['east',[4,5,6,7]],ming:['east',[8,9,10,11]],south:['west',[0,1,2,3]],arab:['west',[4,5,6,7]],euro:['west',[8,9,10,11]]};
 const FEM={east:[2,3,6,7,10,11],west:[2,6,10,11]};
-const FSRC={n20:'jv_pt_atlas_n20',tk6:'jv_tk_atlas_n20',east:'jv_pt_norm_all',west:'jv_pt_norm_all',ep1:'jv_pt_atlas_ep1',ep2:'jv_pt_atlas_ep2',tk1:'jv_tk_atlas_ep1',tk2:'jv_tk_atlas_lg1',tk3:'jv_tk_atlas_ep2',tk4:'jv_tk_atlas_mt',tk5:'jv_tk_atlas_ec'},FSZ={n20:[480,640,32],tk6:[600,900,32],ep1:[480,640,5],ep2:[480,640,5],tk1:[600,900,5],tk2:[600,900,7],tk3:[600,900,5],tk4:[600,900,18],tk5:[600,900,9]},FDIR={tk6:'talk',tk1:'talk',tk2:'talk',tk3:'talk',tk4:'talk',tk5:'talk'},FOFF={west:12},FV={ep2:4,tk3:5,n20:6,tk6:6};
-const FIMG={},FURL={};function fload(k){if(FIMG[k])return;const im=new Image();FIMG[k]=im;im.onload=()=>{const [w,h,n]=FSZ[k]||[240,320,12];const per=Math.max(1,Math.floor(im.width/w));for(let i=0;i<n;i++){const c=document.createElement('canvas');c.width=w;c.height=h;const ctx=c.getContext('2d'),sx=((i+(FOFF[k]||0))%per)*w,sy=Math.floor((i+(FOFF[k]||0))/per)*h;
-if(k==='east'||k==='west'){
- // 원본 얼굴판은 보존하고, 모든 창에서 일반 인물 초상의 크기를 같은 기준으로 맞춘다.
- const scale=k==='east'?.72:.90,dw=Math.round(w*scale),dh=Math.round(h*scale),dx=Math.round((w-dw)/2),dy=Math.round((h-dh)/2);
- ctx.fillStyle='#e6d9bf';ctx.fillRect(0,0,w,h);ctx.strokeStyle='#ac9770';ctx.lineWidth=1;ctx.strokeRect(dx-1,dy-1,dw+2,dh+2);
- ctx.drawImage(im,sx,sy,w,h,dx,dy,dw,dh);
-}else ctx.drawImage(im,sx,sy,w,h,0,0,w,h);FURL[k+':'+i]=c.toDataURL('image/webp',.85);}document.querySelectorAll('img[data-fc]').forEach(x=>{const u=FURL[x.dataset.fc];if(u){x.src=u;x.style.filter='';}});};im.src=`${A0}${FDIR[k]||'portraits'}/${FSRC[k]}.webp?v=${FV[k]||3}`;}
+const FSRC={n20:'jv_pt_atlas_n20',tk6:'jv_tk_atlas_n20',east:'jv_pt_norm_realistic',west:'jv_pt_norm_realistic',ep1:'jv_pt_atlas_ep1',ep2:'jv_pt_atlas_ep2',tk1:'jv_tk_atlas_ep1',tk2:'jv_tk_atlas_lg1',tk3:'jv_tk_atlas_ep2',tk4:'jv_tk_atlas_mt',tk5:'jv_tk_atlas_ec'},FSZ={east:[312,416,12],west:[312,416,12],n20:[480,640,32],tk6:[600,900,32],ep1:[480,640,5],ep2:[480,640,5],tk1:[600,900,5],tk2:[600,900,7],tk3:[600,900,5],tk4:[600,900,18],tk5:[600,900,9]},FDIR={tk6:'talk',tk1:'talk',tk2:'talk',tk3:'talk',tk4:'talk',tk5:'talk'},FOFF={west:12},FV={ep2:4,tk3:5,n20:6,tk6:6};
+const FIMG={},FURL={},FWAIT={};function fload(k){if(FIMG[k])return FWAIT[k];const im=new Image();FIMG[k]=im;let done;FWAIT[k]=new Promise(r=>done=r);im.onerror=()=>done(false);im.onload=()=>{const [w,h,n]=FSZ[k]||[240,320,12];const per=Math.max(1,Math.floor(im.width/w));for(let i=0;i<n;i++){const c=document.createElement('canvas');c.width=w;c.height=h;const ctx=c.getContext('2d'),sx=((i+(FOFF[k]||0))%per)*w,sy=Math.floor((i+(FOFF[k]||0))/per)*h;
+ctx.drawImage(im,sx,sy,w,h,0,0,w,h);FURL[k+':'+i]=c.toDataURL('image/webp',.85);}document.querySelectorAll('img[data-fc]').forEach(x=>{const u=FURL[x.dataset.fc];if(u){x.src=u;x.style.filter='';}});done(true);};im.src=`${A0}${FDIR[k]||'portraits'}/${FSRC[k]}.webp?v=${FV[k]||3}`;return FWAIT[k];}
 function tkSrc(c){if(c&&c.tk){fload(c.tk[0]);return FURL[c.tk[0]+':'+c.tk[1]]||null;}return null;}
+// 대화 반신 원본과 인물 정보용 초상은 서로 다른 표시 방식으로 사용한다.
+const CUTPORTRAIT=new Set(['am_guide','am_trader','am_boatwright','am_current_reader','wx_brazil','wx_japan','wx_australia']);
+async function tkSrcAsync(c){if(!Array.isArray(c?.tk))return null;await fload(c.tk[0]);return tkSrc(c);}
+async function portraitAsync(c,id){if(c?.fc)await fload(c.fc[0]);return srcOf(c,id);}
+function portraitAttrs(c,id){return (c?.fc?'data-fc="'+c.fc.join(':')+'" ':'')+(CUTPORTRAIT.has(id)?'data-cutportrait="'+id+'"':'');}
 function fallbackPortrait(c,id){const nation=(c?.who||'').split(' · ')[0],rg={gen_japan:'japan',gen_ming:'ming',gen_joseon:'joseon',gen_south:'south',gen_arab:'arab',gen_euro:'euro'};const cu=c?.nat&&NAT[c.nat]?c.nat:rg[duelSheetForNation(nation)]||'euro';
  if(personSex(id||c?.id,c)==='f'||id==='seondeok')return 'n_tavern_'+(cu==='euro'?'europe':cu);return 'n_'+cu+'_captain';}
-function srcOf(c,id){if(c?.fc){fload(c.fc[0]);const u=FURL[c.fc[0]+':'+c.fc[1]];if(u)return u;return A0+'portraits/jv_pt_'+fallbackPortrait(c,id)+'.webp';}
+function srcOf(c,id){if(CUTPORTRAIT.has(id))return A0+'portraits/jv_pt_'+id+'_card.webp';if(c?.fc){fload(c.fc[0]);const u=FURL[c.fc[0]+':'+c.fc[1]];if(u)return u;return A0+'portraits/jv_pt_'+fallbackPortrait(c,id)+'.webp';}
  return A0+'portraits/jv_pt_'+(c?.pt||id||fallbackPortrait(c,id))+'.webp';}
 const NAT={joseon:'조선',japan:'일본',ming:'명',south:'남양',arab:'아라비아',euro:'유럽'};
 const ROLES=[['선장',0],['항해사',2],['갑판장',1],['포수',2],['측량사',2],['기함 교역상',3],['기함 선의',2],['관측수',4]];
@@ -885,9 +885,9 @@ function act(key,confirmed=false){const s=S(),r=R();const [id,m]=key.split('|');
 function wrapDuel(){if(!J()||!J().onDuelEnd||J().onDuelEnd._rc)return setTimeout(wrapDuel,300);const od=J().onDuelEnd;const f=function(foe,win){const s=S();if(s&&s.rcDuel){const id=s.rcDuel;s.rcDuel=null;if(win){if(!has(id))JVCOMP.join(id,((C()[id]||{}).aff||60)+5,'겨루기에서 이겼어요!');}else{holdRecruit(id);J().toast('이번엔 졌어요. 보름 동안 이 항구에서 기다릴 테니 장비·수련을 살피고 다시 겨뤄 보세요.',3500);}return;}if(od)return od(foe,win);};f._rc=1;J().onDuelEnd=f;}setTimeout(wrapDuel,0);
 // ④ 조건 사건: 조건을 채운 뒤 그 사람 바다의 항구에 처음 들면, 그 사람이 주막으로 찾아와 만남 장면
 function pIdx(n){const p=J().PORTS.find(x=>x.ko===n);return p?p.i:null;}
-function bust(id){const c=C()[id];return tkSrc(c)||face(id);}
+function bust(id){return face(id);} // 작은 만남·명사록 액자에는 초상만 사용
 function meetWin(id,head,lines,btns){const c=C()[id];document.querySelector('.rcw')?.remove();
- document.body.insertAdjacentHTML('beforeend',`<div class="awask rcw"><div class="pcard rcmeet" style="max-width:560px;max-height:92vh;overflow:auto"><div class="rcmh"><img class="${gcl(id)}" src="${bust(id)}" alt=""><div><b style="font-size:18px">${head}</b><br><b>${c.ko}</b>${gtag(id)} <small>${c.role} · ${c.who.split(' · ')[0]}</small>${lines.map(l=>`<p>${l}</p>`).join('')}</div></div>${btns||''}<div class="row" style="justify-content:center"><button class="btn${btns?'':' main'}" data-rcx="1">${btns?'나중에':'닫기'}</button></div></div></div>`);}
+ document.body.insertAdjacentHTML('beforeend',`<div class="awask rcw"><div class="pcard rcmeet" style="max-width:560px;max-height:92vh;overflow:auto"><div class="rcmh"><img class="${gcl(id)}" src="${bust(id)}" ${portraitAttrs(c,id)} alt=""><div><b style="font-size:18px">${head}</b><br><b>${c.ko}</b>${gtag(id)} <small>${c.role} · ${c.who.split(' · ')[0]}</small>${lines.map(l=>`<p>${l}</p>`).join('')}</div></div>${btns||''}<div class="row" style="justify-content:center"><button class="btn${btns?'':' main'}" data-rcx="1">${btns?'나중에':'닫기'}</button></div></div></div>`);}
 function onPort(p){const s=S();if(!s||!p)return;if(window.JVTUT&&JVTUT.guiding&&JVTUT.guiding())return; // 강제 튜토리얼 중엔 손님 안 옴
  tick();const r=R();for(const id of list()){if(has(id)||r.ev[id]!=null)continue;const L=LG[id];if(L.hero||!Object.keys(L.c||{}).length)continue;if(!L.rg.includes(p.region)||!cond(id).ok)continue;
  r.ev[id]=s.day;r.at[id]=p.i;r.met[id]=r.met[id]||s.day;r.mv[id]=s.day+rnd(MOVE[0],MOVE[1]);
@@ -902,7 +902,7 @@ function seaGo(id){const s=S(),r=R();const P=J().PORTS.filter(p=>p.region===s.se
 // ② 이름 대고 묻기
 function askList(){const s=S(),r=R();const L=list().filter(id=>!has(id)&&(r.met[id]!=null||r.heard[id]));
  let h=`<p><small>만난 적이 있거나 소문을 들은 사람만 물을 수 있어요. 한 번에 ${J().NY(ASKC)} · 정확한 항구를 알려 줘요.</small></p>`;
- h+=L.length?L.map(id=>`<div class="rcr"><img class="${gcl(id)}" ${fcAttr(C()[id])} src="${face(id)}" alt=""><span><b>${C()[id].ko}</b> <small>${C()[id].role}</small><br><button class="btn sm ${s.gold<ASKC?'dis':'main'}" data-rcask="${id}">📍 어디 있는지 묻기</button></span></div>`).join(''):'<p>아직 물어볼 사람이 없어요. 소문부터 들어 보세요.</p>';
+ h+=L.length?L.map(id=>`<div class="rcr"><img class="${gcl(id)}" ${fcAttr(C()[id],id)} src="${face(id)}" alt=""><span><b>${C()[id].ko}</b> <small>${C()[id].role}</small><br><button class="btn sm ${s.gold<ASKC?'dis':'main'}" data-rcask="${id}">📍 어디 있는지 묻기</button></span></div>`).join(''):'<p>아직 물어볼 사람이 없어요. 소문부터 들어 보세요.</p>';
  pop('📍 이름 대고 묻기',`<div class="rcbk">${h}</div>`);}
 function ask(id){const s=S(),r=R();if(s.gold<ASKC)return J().toast('돈이 모자라요');tick();s.gold-=ASKC;const pi=r.at[id];r.heard[id]=[pi,s.day];J().sfx('port_coins');
  const left=Math.max(1,(r.mv[id]||s.day)-s.day);pop('📍 이름 대고 묻기',`<p>「${C()[id].ko} 말이오? 지금 <b>${J().PORTS[pi].ko}</b>에 있소. ${left}일쯤 뒤에는 떠날 것 같소.」</p>${cond(id).ok?'':`<p><small>아직 당신을 잘 몰라요 — ${cond(id).txt}</small></p>`}`);}
@@ -910,7 +910,7 @@ function ask(id){const s=S(),r=R();if(s.gold<ASKC)return J().toast('돈이 모�
 function courtHTML(){const s=S(),nat=COURT_NAT[s&&s.hero];if(!nat||!s.ct)return '';const r=R();r.rec=r.rec||{};
  const L=list().filter(id=>MEET[id]&&MEET[id].court===nat&&!has(id));if(!L.length)return '';
  const can=s.ct.rk>=RECRK&&s.ct.f>=RECF;
- return `<h4>인재 천거 <small>벼슬 ${RECRK}단계 이상 · 총애 ${RECF}를 써요</small></h4><p><small>천거한 사람은 ${RECD}일 동안 자기 항구에서 기다리고, 명성 조건 하나가 빠져요.</small></p>`+L.map(id=>{const m=MEET[id],c=C()[id];return `<div class="rcr"><img class="${gcl(id)}" ${fcAttr(C()[id])} src="${face(id)}" alt=""><span><b>${c.ko}</b>${gtag(id)} <small>${c.role} · ${m.home}</small><br>${r.rec[id]!=null?'<small>✅ 천거함 — '+m.home+'에서 기다려요</small>':`<button class="btn sm ${can?'main':'dis'}" data-rcrec="${id}">🏯 천거 받기</button>`}</span></div>`;}).join('');}
+ return `<h4>인재 천거 <small>벼슬 ${RECRK}단계 이상 · 총애 ${RECF}를 써요</small></h4><p><small>천거한 사람은 ${RECD}일 동안 자기 항구에서 기다리고, 명성 조건 하나가 빠져요.</small></p>`+L.map(id=>{const m=MEET[id],c=C()[id];return `<div class="rcr"><img class="${gcl(id)}" ${fcAttr(C()[id],id)} src="${face(id)}" alt=""><span><b>${c.ko}</b>${gtag(id)} <small>${c.role} · ${m.home}</small><br>${r.rec[id]!=null?'<small>✅ 천거함 — '+m.home+'에서 기다려요</small>':`<button class="btn sm ${can?'main':'dis'}" data-rcrec="${id}">🏯 천거 받기</button>`}</span></div>`;}).join('');}
 function recommend(id){const s=S(),r=R();r.rec=r.rec||{};if(!s.ct||s.ct.rk<RECRK)return J().toast(`벼슬이 ${RECRK}단계 이상이어야 해요`);if(s.ct.f<RECF)return J().toast(`총애가 ${RECF} 있어야 해요`);
  const m=MEET[id];const pi=pIdx(m.home);if(pi==null)return;if(window.JVCOURT&&JVCOURT.addF)JVCOURT.addF(-RECF,`${C()[id].ko} 천거`);else s.ct.f-=RECF;
  r.rec[id]=s.day;r.at[id]=pi;r.mv[id]=s.day+RECD;r.met[id]=r.met[id]||s.day;J().toast(`🏯 ${C()[id].ko}: ${m.home}에서 ${RECD}일 동안 기다린대요`,3200);if(window.JVCOURT)JVCOURT.open();}
@@ -932,11 +932,11 @@ function book(){tick();const s=S(),r=R();const L=list().sort((x,y)=>stOf(y)-stOf
  let h=`<b style="font-size:18px">👥 명사록</b><p><small>이름난 사람 ${L.length}명 · 만남 ${n2} · 동료 ${n3} · 고용한 노멀 ${r.norm.filter(n=>has(n.id)).length}명 · 칸을 누르면 자세히 봐요</small></p>${recruitHelp}<div class="rcgrid">`;
  for(const id of L){const c=C()[id],k=stOf(id),m=MEET[id]||{};
   if(!k)h+=`<div class="rcg unk" data-rcone="${id}"><span class="sil">?</span><small>${m.hint||LG[id].rg.map(g=>J().REG[g].ko.split(' ')[0]).join('·')+' 바다 어딘가'}</small></div>`;
-  else h+=`<div class="rcg s${k}" data-rcone="${id}"><img class="${gcl(id)}" ${fcAttr(C()[id])} src="${face(id)}" alt=""><b>${c.ko}</b><small>${k===3?'✅ 동료':k===2?(cond(id).ok||(isBond(id)&&fa(id)>=BOND)?'🤝 영입할 수 있어요':'🤝 만남'):'🍶 소문'}${k<3&&isBond(id)?' 💞':''}</small></div>`;}
+  else h+=`<div class="rcg s${k}" data-rcone="${id}"><img class="${gcl(id)}" ${fcAttr(C()[id],id)} src="${face(id)}" alt=""><b>${c.ko}</b><small>${k===3?'✅ 동료':k===2?(cond(id).ok||(isBond(id)&&fa(id)>=BOND)?'🤝 영입할 수 있어요':'🤝 만남'):'🍶 소문'}${k<3&&isBond(id)?' 💞':''}</small></div>`;}
  pop('',h+'</div>');}
 function one(id){const s=S(),r=R(),c=C()[id],k=stOf(id),m=MEET[id]||{},L=LG[id];let h='';
  if(!k){h+=`<div class="rcmh"><span class="sil big">?</span><div><b>알 수 없는 인물</b><p>${m.hint||''}</p><p><small>주로 ${L.rg.map(g=>J().REG[g].ko.split(' ')[0]).join('·')} 바다</small></p></div></div>`;}
- else{h+=`<div class="rcmh"><img class="${gcl(id)}" src="${bust(id)}" alt=""><div><b style="font-size:17px">${c.ko}</b>${gtag(id)}<br><small>${c.role} · ${c.who}</small>`;
+ else{h+=`<div class="rcmh"><img class="${gcl(id)}" src="${bust(id)}" ${portraitAttrs(c,id)} alt=""><div><b style="font-size:17px">${c.ko}</b>${gtag(id)}<br><small>${c.role} · ${c.who}</small>`;
   if(k===3)h+='<p>✅ 함께하고 있어요</p>';
   else{const at=r.at[id]!=null&&(k===2||m.link&&has(m.link))?J().PORTS[r.at[id]].ko:null;h+=k===2?`<p><small>🤝 처음 만난 날 ${r.met[id]}일째${at?' · 지금 '+at:''}</small></p>`:`<p><small>🍶 소문 · ${J().PORTS[r.heard[id][0]].ko} (${s.day-r.heard[id][1]}일 전)</small></p>`;}
   h+='</div></div>';
@@ -974,7 +974,7 @@ function prisoners(npc,res){const s=S();if(!s)return;const L=[];const cp=npc&&np
  const caps=((res&&res.cap)||[]).slice(0,2).filter(()=>Math.random()<.10);for(const e of caps){let n=mkNorm({region:s.sea});for(let t=0;t<8&&L.some(x=>x.n&&(x.n.ko===n.ko||(x.n.fc&&n.fc&&x.n.fc[1]===n.fc[1])));t++)n=mkNorm({region:s.sea});n.role='선장';const base=e.cap&&e.cap.st?e.cap.st.reduce((a,b)=>a+b,0):rnd(150,230);const T=Math.max(150,Math.min(250,base));const sum=n.st.reduce((a,b)=>a+b,0);n.st=n.st.map(v=>Math.max(15,Math.min(75,Math.round(v*T/sum))));n.st[0]=Math.min(75,n.st[0]+8);n.from=e.capt||e.ko;L.push({n});}
  if(!L.length)return;PR=L;draw();}
 function draw(){if(!PR)return;const rows=PR.map((x,i)=>{if(x.done)return `<div class="rcr"><span>${x.done}</span></div>`;
-  if(x.leg){const c=C()[x.id];return `<div class="rcr"><img class="${gcl(x.id)}" ${fcAttr(c)} src="${face(x.id)}" alt=""><span><b>${c.ko}</b>${gtag(x.id)} <small>${c.role} · 능력 합 ${sum(x.id)}</small><br><small>「${(LG[x.id]&&LG[x.id].l)||'…졌군.'}」</small><br><button class="btn sm main" data-rcpr="join:${i}">🤝 동료로 받기</button> <button class="btn sm" data-rcpr="free:${i}">풀어 주기</button></span></div>`;}
+  if(x.leg){const c=C()[x.id];return `<div class="rcr"><img class="${gcl(x.id)}" ${fcAttr(c,x.id)} src="${face(x.id)}" alt=""><span><b>${c.ko}</b>${gtag(x.id)} <small>${c.role} · 능력 합 ${sum(x.id)}</small><br><small>「${(LG[x.id]&&LG[x.id].l)||'…졌군.'}」</small><br><button class="btn sm main" data-rcpr="join:${i}">🤝 동료로 받기</button> <button class="btn sm" data-rcpr="free:${i}">풀어 주기</button></span></div>`;}
   const n=x.n,t=n.st.reduce((a,b)=>a+b,0);return `<div class="rcr"><img class="gN" ${n.fc?`data-fc="${n.fc[0]}:${n.fc[1]}"`:''} style="${n.fc&&FURL[n.fc[0]+':'+n.fc[1]]?'':`filter:hue-rotate(${n.hue}deg)`}" src="${srcOf(n)}" alt=""><span><b>${n.ko}</b> <small>${n.from||''} · ${n.age}세 · 능력 합 ${t}</small><br><small>통솔 ${n.st[0]} · 무력 ${n.st[1]} · 지력 ${n.st[2]} · 매력 ${n.st[3]} · 체력 ${n.st[4]}</small><br><button class="btn sm main" data-rcpr="join:${i}">🤝 동료로 받기 · 봉급 ${J().NY(Math.max(10,Math.round(t*.4/10)*10))}</button> <button class="btn sm" data-rcpr="free:${i}">풀어 주기</button></span></div>`;}).join('');
  document.querySelector('.rcw')?.remove();document.body.insertAdjacentHTML('beforeend',`<div class="awask rcw"><div class="pcard rcc" style="max-width:560px;max-height:90vh;overflow:auto"><b style="font-size:18px">⛓ 포로</b><p><small>배에서 붙잡은 선장들이에요. 동료로 받거나 풀어 줄 수 있어요.</small></p>${rows}<div class="row" style="justify-content:center"><button class="btn main" data-rcpr="end">${PR.every(x=>x.done)?'닫기':'남은 포로는 풀어 주기'}</button></div></div></div>`);}
 function prAct(k){const s=S();if(!PR)return;if(k==='end'){PR.forEach((x,i)=>{if(!x.done)prAct('free:'+i,1);});PR=null;document.querySelector('.rcw')?.remove();try{J().autosave();}catch(e){}return;}
@@ -1005,7 +1005,7 @@ function payday(){const s=S();if(!s||!(s.party||[]).length)return;const r=R();r.
 function debtTotal(){const d=(S().rc||{}).debt||{};return Object.values(d).reduce((a,b)=>a+b,0);}
 function wageLine(){const s=S();if(!s||!(s.party||[]).length)return '';const d=debtTotal(),mx=Math.max(0,...Object.values((S().rc||{}).dm||{}));return `<p><small>💰 동료 봉급 매달 1일 ${J().NY(wageTotal())}${d?` · <b style="color:#9b2d20">밀린 봉급 ${J().NY(d)}${mx?` (연속 ${mx}달째 못 받은 사람 있음 · ${LEAVE}달이면 떠나요)`:''}</b>`:''}</small></p>`;}
 setTimeout(()=>{fload('ep1');fload('ep2');fload('tk1');fload('tk2');fload('tk3');fload('tk4');fload('tk5');fload('n20');fload('tk6');},500);
-window.JVRC={streetCandidates,streetHire,dsheet:duelSheetForPerson,duelSheetForNation,personSex,ptOf,hireRole,roleCost,isLeg,fa,addFa,isBond,bondSet,bAct,MEET,SEA,parts,adjC,ask,askList,seaBtn,seaGo,courtHTML,recommend,findCheck,one,ways,prisoners,srcOf,tkSrc,leave,wage,wageTotal,payday,wageLine,debtTotal,LG,innHTML,onPort,book,tick,cond,list,reg,payCost,pool,R};
+window.JVRC={portraitAttrs,portraitAsync,tkSrcAsync,cutPortraitId:id=>CUTPORTRAIT.has(id),streetCandidates,streetHire,dsheet:duelSheetForPerson,duelSheetForNation,personSex,ptOf,hireRole,roleCost,isLeg,fa,addFa,isBond,bondSet,bAct,MEET,SEA,parts,adjC,ask,askList,seaBtn,seaGo,courtHTML,recommend,findCheck,one,ways,prisoners,srcOf,tkSrc,leave,wage,wageTotal,payday,wageLine,debtTotal,LG,innHTML,onPort,book,tick,cond,list,reg,payCost,pool,R};
 })();
 // 「세종의 야망」 조정 · 벼슬 · 왕명 v0.1 (12-17) — 설계 jv_sejong_court_v0.1.md (port v0.1 4장을 지금 시스템에 맞춤)
 // S.ct = {f:총애(쌓임), rk:벼슬 단계 0~7, act:진행 중 왕명|null, off:[제안 3], om:제안한 달, done:해낸 수, gift:{단계:1}}
@@ -3650,7 +3650,7 @@ function atHome(){const s=S(),p=heroP();return p&&s.inPort===p.i;}
 function nat(){const p=heroP();const n=p?J().natOf(p):'';return /일본/.test(n)?'japan':/명/.test(n)?'ming':'joseon';}
 function pm(w){return (S().party||[]).find(m=>m.id===w);}
 function nm(w){if(w==='hero')return '주인공';const c=window.JVCOMP&&JVCOMP.C[w];return c?c.ko:w;}
-function face(w){const c=window.JVCOMP&&JVCOMP.C[w];return window.JVRC&&c&&c.fc?JVRC.srcOf(c):`${A0}portraits/jv_pt_${(c&&c.pt)||w}.webp`;}
+function face(w){const c=window.JVCOMP&&JVCOMP.C[w];return window.JVRC&&c?JVRC.srcOf(c,w):`${A0}portraits/jv_pt_${(c&&c.pt)||w}.webp`;}
 function home(){return (S().party||[]).filter(m=>m.home&&!m.fl&&window.JVCOMP&&JVCOMP.C[m.id]).map(m=>m.id);}
 function busyOf(w){return st().jobs.find(j=>j.ws.includes(w));}
 function injured(w){const d=st().inj[w];return d!=null&&d>S().day;}
@@ -4635,7 +4635,7 @@ function addFund(k,v){const s=S(),f=st()[k];if(!f)return;
  if(s.gold<v)return J().toast('돈이 모자라요');s.gold-=v;f.fund+=v;f.base+=v;if(f.broke){f.broke=0;newLeg(f);}log(f,`➕ 지원금 ${J().NY(v)}`);J().autosave();win();}
 // ----- 화면 -----
 function rn(r){return String(r).padStart(2,'0')+' '+J().REG[r].ko.replace(/\s*\(.*\)/,'');}
-function face(w){const c=C()[w];return window.JVRC&&c&&c.fc?JVRC.srcOf(c):`assets/portraits/jv_pt_${(c&&c.pt)||w}.webp`;}
+function face(w){const c=C()[w];return window.JVRC&&c?JVRC.srcOf(c,w):`assets/portraits/jv_pt_${(c&&c.pt)||w}.webp`;}
 // v0.35.14 J 12-20: 임명 전에 후보별 능력치와 지금 적용값을 보고 정렬. 자리마다 기본 정렬 = 그 자리 숙련(편대장 교역·항해 부장 항해·호위 부장 백병) 내림차순
 const FCOL=[['sc','적용값'],['trd','교역'],['cha','매력'],['nav','항해'],['int','지력'],['mel','백병'],['mu','무력'],['aff','호감']];const FDEF=['trd','nav','mel'];
 function fval(w,k,i){const t=stat(w);const v=k==='sc'?score(w,i):k==='cha'?t[3]:k==='int'?t[2]:k==='mu'?t[1]:k==='aff'?aff(w):sk(w,k);return (typeof v==='number'&&isFinite(v))?v:null;}

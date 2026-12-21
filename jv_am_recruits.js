@@ -31,7 +31,7 @@ function ready(id,progress={}){
 function html(portKey,progress){
  if(!register())return '';
  return Object.entries(DATA).filter(([id,c])=>c.port===portKey&&!P().has(id)).map(([id,c])=>{
-  return `<article class="pcard jv-am-recruit"><div class="cqh"><img src="assets/portraits/jv_pt_${id}.webp" alt="" onerror="this.hidden=true"><div><small>현지 동료 찾기 · ${c.grade==='L'?'전설':'에픽'}</small><b>${c.ko} · ${c.role}</b><p>${c.who}</p></div></div><p>${c.skill}</p>${ready(id,progress)?`<button class="btn sm main" data-am-recruit="${id}">동료로 맞이하기</button>`:`<small>${c.hint}</small>`}</article>`;
+  return `<article class="pcard jv-am-recruit"><div class="cqh"><img src="${window.JVRC?.srcOf?.(window.JVCOMP?.C?.[id],id)||'assets/portraits/jv_pt_'+id+'.webp'}" ${window.JVRC?.portraitAttrs?.(window.JVCOMP?.C?.[id],id)||''} alt="" onerror="this.hidden=true"><div><small>현지 동료 찾기 · ${c.grade==='L'?'전설':'에픽'}</small><b>${c.ko} · ${c.role}</b><p>${c.who}</p></div></div><p>${c.skill}</p>${ready(id,progress)?`<button class="btn sm main" data-am-recruit="${id}">동료로 맞이하기</button>`:`<small>${c.hint}</small>`}</article>`;
  }).join('');
 }
 function recruit(portKey,progress,id){

@@ -13,7 +13,7 @@ const FOES=[
  {id:'ronin',ko:'떠돌이 검객',lv:'보통',st:[55,76,52,40,64],pt:'n_japan_captain',sheet:'gen_japan',tr:['wall','sword1'],line:'칼끝으로 이야기하자.'},
  {id:'brawler',ko:'부두 건달',lv:'약',st:[50,58,32,28,60],tr:['fire'],pt:'n_west_boatswain',sheet:'gen_euro',line:'여기 부두는 내 구역이야!'},
  {id:'raider',ko:'해안 약탈꾼',lv:'약',st:[52,57,36,30,58],tr:['fire'],pt:'n_arab_captain',sheet:'gen_arab',line:'짐을 두고 가면 목숨은 살려 주지.'},
- {id:'wako',ko:'검은 닻 왜구 간부',lv:'강',st:[70,86,58,30,80],pt:'ba_wako',sheet:'gen_pirate',hue:3,tr:['fire','sword1','braveman'],line:'검은 닻 앞을 막는 놈은 바다에 던진다.'}];
+ {id:'wako',ko:'검은 닻 왜구 간부',lv:'강',st:[70,86,58,30,80],pt:'ba_wako',sheet:'ba_wako',hue:0,tr:['fire','sword1','braveman'],line:'검은 닻 앞을 막는 놈은 바다에 던진다.'}];
 // Generic local brawlers share one painted identity in market, dialogue
 // portrait and all nine duel poses. Explicit named/custom foes keep theirs.
 function localThugCulture(port){
@@ -208,7 +208,7 @@ ${f.sig?`<small class="dsig" title="${sigText(f.sig.desc)}"> ${window.JVSIG?.ico
 <div class="dbar g${f.gauge>=100?' full':''}" title="필살기 게이지"><i style="width:${f.gauge}%"></i></div><small>${f.gauge>=100?'💥 필살 준비!':`필살기 ${Math.floor(f.gauge)}% · 차는 속도 ×${f.rate.toFixed(2)}`}</small></div>`;}
 function dTr(f){return f.tr.filter(k=>TR[k]&&TR[k][1]!=='—').map(k=>TR[k][0]).join(' · ');}
 function draw(){$('dcL').innerHTML=card(D.p);$('dcR').innerHTML=card(D.e);}
-function frame(el,f,i){el.style.backgroundImage=`url(${A0}duel/jv_duel_${f.sheet}.webp?v=3)`;el.style.backgroundPosition=`${i*12.5}% 0`;
+function frame(el,f,i){el.style.backgroundImage=`url(${A0}duel/jv_duel_${f.sheet}.webp?v=4)`;el.style.backgroundPosition=`${i*12.5}% 0`;
  el.style.filter=['','grayscale(.3) brightness(.9) contrast(1.05)','sepia(.35) brightness(.85)','grayscale(.55) brightness(.7) contrast(1.2)'][f.hue||0];}
 const wait=ms=>new Promise(r=>setTimeout(r,D&&D.fast?1:ms));
 function snd(n,v){try{window.sfx&&sfx(n,v);}catch(e){}}

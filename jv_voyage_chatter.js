@@ -51,6 +51,7 @@ function portrait(m,c){
  }
  // A missing picture must never show someone else's face. Load only the
  // speaker's registered image or their own ID, leaving the neutral icon if absent.
+ if(W.JVRC?.cutPortraitId?.(m.id)){img.dataset.cutportrait=m.id;img.src=W.JVRC.srcOf(c,m.id);return tile;}
  const ids=[...new Set([c?.pt,m.id])].filter(id=>typeof id==='string'&&/^[a-z0-9_-]+$/i.test(id));
  const tryNext=()=>{const id=ids.shift();if(!id)return;const probe=new Image();
   probe.onload=()=>{img.src=probe.src;};probe.onerror=tryNext;probe.src='assets/portraits/jv_pt_'+id+'.webp';};

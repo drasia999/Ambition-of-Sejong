@@ -212,7 +212,7 @@ function needOk(q){const s=S();return !q.need||!!((s.story||{}).f||{})[q.need];}
 function curPort(){const s=S();return s.inPort!=null?JV.PORTS[s.inPort]:null;}
 function ok(q){const s=S();if(q.acts[0][0]==='trade')return (s.traded||0)>0&&(s.tradedAt===q.port);return true;}
 function card(q,full){const s=S();const c=C[q.id];
- let h=`<div class="pcard cq"><div class="cqh"><img class="g${grade(q.id)}" src="${A0}portraits/jv_pt_${C[q.id].pt||q.id}.webp" alt=""><div><b>📜 동료 의뢰 — ${q.t}</b><small>${c.ko} · ${c.role} · ${c.who}</small></div></div><p>${q.d}</p><p class="cqhow">👉 ${q.how}</p><div class="cqb">`;
+ let h=`<div class="pcard cq"><div class="cqh"><img class="g${grade(q.id)}" src="${portraitCard(q.id)}" ${portraitAttr(q.id)} alt=""><div><b>📜 동료 의뢰 — ${q.t}</b><small>${c.ko} · ${c.role} · ${c.who}</small></div></div><p>${q.d}</p><p class="cqhow">👉 ${q.how}</p><div class="cqb">`;
  for(const [k,lab] of q.acts){let dis='';const a=k.split(':');
   if(a[0]==='pay'||a[0]==='talkpay'){if(s.gold<+a[1])dis=' dis';}
   if(a[0]==='give'){const hv=s.cargo[a[1]]?s.cargo[a[1]].n:0;if(hv<+a[2])dis=' dis';}
@@ -234,7 +234,7 @@ function cards(p,tab){const s=S();if(!s||!JV.HEROES)return '';let h='';const lis
  if(tab==='main'&&list.length){const done=list.filter(q=>has(q.id)).length;
   if(done<list.length){h+=`<div class="pcard cqsum"><b>👥 처음 동료 ${done}/3</b>`+list.map(q=>{const c=C[q.id];const d=has(q.id);const here=q.port===p.ko;
    const where=!needOk(q)?'이야기를 따라가면 만나요':here?(q.tab==='main'?'이 화면':`「${{inn:'주막',train:'수련소',save:'저장',market:'시장',supply:'보급'}[q.tab]}」 탭`):`「${q.port}」 항구${q.near?' (가까움)':''}`;
-   return `<div class="cqs${d?' ok':''}"><img class="g${grade(q.id)}" src="${A0}portraits/jv_pt_${C[q.id].pt||q.id}.webp" alt=""><span><b>${c.ko}</b>${grTag(q.id)} <small>${c.role}</small><br><small>${d?'✅ 합류':`📍 ${where} — ${q.t}`}</small></span>${!d&&here&&q.tab!=='main'?`<button class="btn sm" data-tab="${q.tab}">가기</button>`:''}</div>`;}).join('')+'</div>';}}
+   return `<div class="cqs${d?' ok':''}"><img class="g${grade(q.id)}" src="${portraitCard(q.id)}" ${portraitAttr(q.id)} alt=""><span><b>${c.ko}</b>${grTag(q.id)} <small>${c.role}</small><br><small>${d?'✅ 합류':`📍 ${where} — ${q.t}`}</small></span>${!d&&here&&q.tab!=='main'?`<button class="btn sm" data-tab="${q.tab}">가기</button>`:''}</div>`;}).join('')+'</div>';}}
  return h;}
 // J 12-19: 합류할 때 장비를 들고 옴 — 에픽 1개(앞의 것), 전설 2개 (인물·시대·직책에 맞춰 고름, 망원경은 주지 않음)
 const JGEAR={harada_sakichi:['sounding'],madoseok:['dujeong','hwando'],choiyeon:['pyeonjeon'],hyeonildo:['abacus'],goeunhae:['eomsim'],hansodam:['medbook'],yunharin:['sogan'],parkmujin:['hwando'],danbi:['pyeonjeon'],hanseol:['ssanggeom'],yeomunhui:['norigae'],
@@ -255,8 +255,10 @@ function joinGear(id){try{const c=C[id];if(!c||c.gr==='N'||!window.JVITEM)return
  const L=(JGEAR[id]||[]).slice(0,grade(id)==='L'?2:1);const got=[];for(const it of L){const x=JVITEM.give(it,0,1);if(!x)continue;JVITEM.equip(x.u,id);got.push((JVITEM.IT[it]||{}).ko||it);}
  return got.length?`🎒 들고 온 장비: ${got.join(', ')} (이미 끼고 있어요)`:'';}catch(e){return '';}}
 function join(id,aff,extra,rewardKey){try{window.JV&&JV.sfx&&JV.sfx('join_party',.8);}catch(e){}if(has(id))return;const state=S(),go=()=>S()===state&&join0(id,aff,extra,rewardKey);if(window.JVSTORY&&!/관리자/.test(extra||''))JVSTORY.joinScene(id,go);else go();}
+function portraitCard(id){const c=C[id];return window.JVRC?.srcOf?.(c,id)||A0+'portraits/jv_pt_'+(c?.pt||id)+'.webp';}
+function portraitAttr(id){return window.JVRC?.portraitAttrs?.(C[id],id)||'';}
 function join0(id,aff,extra,rewardKey,save=true,quiet=false){const c=C[id];if(!c||has(id)||id===S().hero)return false;if(window.JVSTORY)aff=Math.max(20,Math.min(100,aff+JVSTORY.preAff(id)));party().push({id,aff});{const s=S(),sk=window.JVAMRECRUITS?.initialSkills?.(id);if(sk&&s.cskill?.[id]==null)(s.cskill??={})[id]=sk;}{const g=joinGear(id);if(g)extra=(extra?extra+'<br>':'')+g;}if(rewardKey){const rw=window.JVQTOKEN?.grant(rewardKey,id);if(rw)extra=(extra?extra+'<br>':'')+rw;}if(!quiet)JV.sfx('ui_levelup',.8);if(save)JV.autosave();if(quiet)return true;
- const o=document.getElementById('cjoin');o.innerHTML=`<div class="cjbox"><img class="g${grade(id)}" src="${A0}portraits/jv_pt_${C[id].pt||id}.webp" alt=""><div><small>동료 합류</small><h3>${c.ko}</h3><p class="cjr">${c.role} · ${c.who}</p><p class="cjl">「${C[id].line||Qline(id)||'잘 부탁하오. 함께 바다로 나가 봅시다.'}」</p>${extra?`<p class="cjx">${extra}</p>`:''}<p class="cjs">통솔 ${c.st[0]} · 무력 ${c.st[1]} · 지력 ${c.st[2]} · 매력 ${c.st[3]} · 체력 ${c.st[4]} (합 ${c.st.reduce((a,b)=>a+b,0)})<br>${c.skill}<br>호감도 ${aff}</p><button class="btn main" data-cjok="1">좋아요</button></div></div>`;o.style.display='flex';return true;}
+ const o=document.getElementById('cjoin');o.innerHTML=`<div class="cjbox"><img class="g${grade(id)}" src="${portraitCard(id)}" ${portraitAttr(id)} alt=""><div><small>동료 합류</small><h3>${c.ko}</h3><p class="cjr">${c.role} · ${c.who}</p><p class="cjl">「${C[id].line||Qline(id)||'잘 부탁하오. 함께 바다로 나가 봅시다.'}」</p>${extra?`<p class="cjx">${extra}</p>`:''}<p class="cjs">통솔 ${c.st[0]} · 무력 ${c.st[1]} · 지력 ${c.st[2]} · 매력 ${c.st[3]} · 체력 ${c.st[4]} (합 ${c.st.reduce((a,b)=>a+b,0)})<br>${c.skill}<br>호감도 ${aff}</p><button class="btn main" data-cjok="1">좋아요</button></div></div>`;o.style.display='flex';return true;}
 function Qline(id){for(const h in Q)for(const q of Q[h])if(q.id===id)return q.line;return '';}
 function act(key){const s=S();const [id,k]=key.split('|');const extra=id===EAST_RECRUIT.id;const q=extra?EAST_RECRUIT:qs().find(x=>x.id===id);if(!q||has(id)||extra&&(!eastHere(curPort())||JV.curTab!==q.tab||!q.acts.some(a=>a[0]===k)))return;const a=k.split(':');const c=C[id],rewardKey='recruit:'+id;if(!needOk(q)||!q.acts.some(z=>z[0]===k)||!extra&&q.port!==curPort()?.ko)return;
  if(a[0]==='duel'){s.cqDuel=id;JVDUEL.start(a[1],window.JVTUT&&JVTUT.guiding&&JVTUT.guiding()?{tut:1}:undefined);return;}

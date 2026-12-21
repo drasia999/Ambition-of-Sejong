@@ -28,17 +28,17 @@ function guideHTML(){
 function knownMarket(j,s,p,q,a){
  if(!q||!q.dock?.length||q.i===p.i||q.kind==='find'||!s.open?.includes(q.region))return false;
  if(!(j.knownQuestPort?.(q)||s.seenPorts?.includes(q.i)||a.score>=90&&s.visited?.includes(q.region)))return false;
- if(window.JVHAMLET?.listed?.(q)||window.JVLANG?.locked?.(q))return false;
+ if(window.JVHAMLET?.listed?.(q)||window.JVLANG?.locked?.(q)||!j.marketGoods(q).length)return false;
  return true;
 }
 const dist=(p,q)=>Math.hypot(Math.min(Math.abs(p.lon-q.lon),360-Math.abs(p.lon-q.lon))*Math.cos((p.lat+q.lat)/360*Math.PI),p.lat-q.lat);
 let routeState=null,routeKey='',routeCache=new Map();
 function preview(j,s,p,q){
- const k=[p.i,s.day,s.gold,s.food,s.water,s.crew,j.cargoUsed(),(s.fleet||[]).map(f=>[f.id,f.hp,f.sailRig].join(':')).join(','),(s.open||[]).join(',')].join('|');
+ const k=[p.i,s.day,s.gold,s.food,s.water,s.crew,s.wnd,j.cargoUsed(),(s.fleet||[]).map(f=>[f.id,f.hp,f.crewCount,f.sailRig].join(':')).join(','),(s.open||[]).join(',')].join('|');
  if(routeState!==s||routeKey!==k){routeState=s;routeKey=k;routeCache=new Map();}
  if(routeCache.has(q.i))return routeCache.get(q.i);
  let r=null;
- try{const v=j.voyagePreview(q,{mode:'auto',skipChain:true});if(v)r={ok:v.ok,low:v.low,have:v.have,e:v.e&&{days:v.e.days},plan:v.plan&&{limited:v.plan.limited,total:v.plan.total},reserve:v.reserve&&{cost:v.reserve.cost}};}catch(_){}
+ try{const v=j.tradeReadyPlan(q);if(v?.routeOK)r={ok:true,low:false,have:v.have,e:{days:v.days},plan:{limited:false,total:v.total},quote:v};}catch(_){}
  routeCache.set(q.i,r);return r;
 }
 function candidates(g,p,a,mode){
@@ -70,7 +70,7 @@ function candidates(g,p,a,mode){
   const voyageCost=(leg.plan?.total||0)+(leg.reserve?.cost||0);
   const supply=mode==='buy'?Math.max(0,Math.min(available,Math.floor(Math.max(0,s.gold-voyageCost)/cost))):j.maxSell(g,q);
   if(mode==='sell'&&supply<=0)continue;
-  best.push({q,expected:quoted,actualExpected:expected,days,margin:quoted-base,qty:supply,voyageCost});
+  best.push({q,expected:quoted,actualExpected:expected,days,margin:quoted-base,qty:supply,voyageCost,quote:leg.quote});
  }
  best.sort((a,b)=>b.expected-a.expected||a.days-b.days||a.voyageCost-b.voyageCost);
  return {choice:best[0]||null,cost,here,base,reason:shortlist.length?'이 항구보다 확실히 더 남는 곳은 지금 아는 항로에서 찾지 못했어요.':'아직 시세를 비교할 수 있는 열린 항구가 없어요.'};
@@ -90,7 +90,7 @@ function line(g,mode,a,p){
   const j=J(),s=j.S;
   limit=s.gold<r.cost?' 지금은 돈이 모자라요.':j.cargoUsed()>=j.capOf()?' 짐칸이 가득 찼어요.':!j.maxBuy(g,p,j.priceOf(g,p,s.day))?' 오늘은 더 살 수 없어요. 재입고 뒤에 사세요.':' 항해 후 보급 비용을 고려하면 예산이 부족해요.';
  }
- return {main,sub,route:'약 '+v.days+'일 항해 · 도착 시세는 달라질 수 있어요.'+limit};
+ return {main,sub,route:'약 '+v.days+'일 항해 · 도착 시세는 달라질 수 있어요.'+limit,choice:v};
 }
 function simplePortrait(id,c){
  if(c){
@@ -130,14 +130,33 @@ function scene(info,a,mode,stage){
  actorRow.append(img(hero));
  if(!a.self)actorRow.append(img(a));
  const speech=document.createElement('div');speech.className='jv-market-advice-speech';
- speech.setAttribute('role','status');speech.setAttribute('aria-live','polite');
+ speech.setAttribute('role','group');speech.setAttribute('aria-label','교역 조언');
  const portrait=img(a,{compact:true});portrait.setAttribute('aria-hidden','true');portrait.classList.add('jv-advice-mobile-portrait');
  const box=document.createElement('div');box.className='jv-market-advice-words';
  const name=document.createElement('b');name.className='jv-market-advice-name';name.textContent=a.name+' · '+a.role;
  const main=document.createElement('p');main.className='jv-market-advice-line';main.textContent=info.main;
  const sub=document.createElement('p');sub.className='jv-market-advice-price';sub.textContent=info.sub;
  const route=document.createElement('small');route.textContent=info.route;
- box.append(name,main,sub,route);speech.append(portrait,box);
+ box.append(name,main,sub,route);
+ if(info.choice?.q&&info.choice.quote){
+  const q=info.choice.q,owner=s,origin=s.inPort,ask=document.createElement('div');ask.className='jv-advice-offer';
+  const prompt=document.createElement('b');prompt.textContent='지금 바로 '+clean(q.ko)+'에 갈까요?';ask.append(prompt);
+  const details=document.createElement('small');details.className='jv-advice-expense';ask.append(details);
+  const note=document.createElement('small');note.className='jv-advice-cost-note';note.setAttribute('aria-live','polite');ask.append(note);
+  const controls=document.createElement('div');controls.className='jv-advice-actions';
+  const yes=document.createElement('button');yes.type='button';yes.className='btn sm main';yes.dataset.tradeReady='yes';yes.textContent='승낙 · 출항';
+  const no=document.createElement('button');no.type='button';no.className='btn sm';no.dataset.tradeReady='no';no.textContent='나중에';controls.append(yes,no);ask.append(controls);
+  let quote=info.choice.quote;
+  const fmt=n=>new Intl.NumberFormat('ko-KR',{maximumFractionDigits:1}).format(n);
+  function update(){details.textContent='보급 '+ny(quote.supply||0)+' · 수리 '+ny(quote.repair||0)+' · 선원 '+ny((quote.hire||0)+(quote.heal||0))+(quote.extra?' · 추가 보급 '+ny(quote.extra):'')+' · 합계 '+ny(quote.total||0);
+   note.textContent=quote.reason||('배마다 선원 80% 이상'+(quote.hired?' · '+quote.hired+'명 고용':'')+(quote.healed?' · '+quote.healed+'명 치료':'')+' · 식량·물 가득, 선체 수리. 교역품은 자동으로 사지 않아요.');
+   yes.disabled=!quote.ok;
+  }
+  yes.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(J().S!==owner||owner.inPort!==origin||J().curTab!=='market')return;yes.disabled=true;const result=j.tradeReadyGo(q,quote.token);if(result.ok){window.JVSHOPGRID?.close?.();return;}quote=j.tradeReadyPlan(q);if(result.reason&&!quote.reason)quote.reason=result.reason;update();});
+  no.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();ask.remove();});
+  update();box.append(ask);
+ }
+ speech.append(portrait,box);
  aside.append(actorRow,speech);return aside;
 }
 let raf=0,shown=null,last=null;

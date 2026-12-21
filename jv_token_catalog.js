@@ -38,7 +38,7 @@ function fallback(c,id){
 function portrait(c,id){
  const primary=window.JVRC?.srcOf?.(c,id)||imgPath('portraits','jv_pt_',valid(c.pt)?c.pt:id);
  const set=c.fc,atlas=set?set.join(':'):'';
- return '<div class="qtc-art qtc-portrait"><img loading="lazy" decoding="async" alt="'+E(c.ko)+' 초상" src="'+E(primary)+'" data-qtc-fallback="'+E(fallback(c,id))+'"'+(atlas?' data-fc="'+E(atlas)+'"':'')+'><small class="qtc-shared" hidden>공용 초상</small></div>';
+ return '<div class="qtc-art qtc-portrait"><img loading="lazy" decoding="async" alt="'+E(c.ko)+' 초상" src="'+E(primary)+'" data-qtc-fallback="'+E(fallback(c,id))+'"'+(window.JVRC?.portraitAttrs?.(c,id)?' '+JVRC.portraitAttrs(c,id):atlas?' data-fc="'+E(atlas)+'"':'')+'><small class="qtc-shared" hidden>공용 초상</small></div>';
 }
 function itemIcon(id){
  const t=window.JVITEM?.IT?.[id],p=window.JVITEM?.shopPreview?.(id,2);

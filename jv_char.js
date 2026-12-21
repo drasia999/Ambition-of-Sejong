@@ -159,7 +159,7 @@ function body(){const S=JV.S,c=hero(),T=window.JV_TRAITS||{},TR=window.JVTR;let 
   h+=`<div class="csec">고유 능력</div><p style="font-size:14px">${c.skill}</p>`;
   h+=`<div class="csec">함께하는 사람 <small>${(S.party||[]).length+1}명 · 누르면 그 사람 창으로</small></div><div class="tgrid cmates" tabindex="0" aria-label="함께하는 사람 목록">${mates().map(([id,nm,sub,src,metric])=>`<button class="cmate${id===who?' on':''}" data-cw="${id}"><img src="${src}" ${faceAttrs(id)} alt=""><div><b>${nm}</b><small>${sub}</small>${metric?`<small class="cmetric">${metric}</small>`:''}</div></button>`).join('')}</div>`;}
  return h;}
-function faceAttrs(id){const c=id==='hero'?null:window.JVCOMP?.C?.[id];return c?.fc?`data-fc="${c.fc[0]}:${c.fc[1]}"`:"";}
+function faceAttrs(id){const c=id==='hero'?null:window.JVCOMP?.C?.[id];return window.JVRC?.portraitAttrs?.(c,id)||"";}
 function mates(){
  const S=JV.S,H=JV.HEROES.find(h=>h.id===S.hero)||JV.HEROES[0];
  const r=[['hero',H.ko,'주인공 · '+(window.JVPOST?JVPOST.roleOf('hero'):'기함 선장'),`${A0}portraits/jv_pt_${H.id}.webp`]];

@@ -135,8 +135,8 @@ function onPort(pi,only=null){if(!S())return;if(window.JVSTORY&&JVSTORY.running)
 function bountyStep(q,p){const hero=S().hero,last=q.k>=q.route.length-1,chars=twChar(p),id='tw_'+twOf(p)[0];
  if(!last){const nx=q.route[q.k+1],tell=Math.random()<.6;q.k++;if(tell)q.known[nx]='t';
   scene(p,[`${p.ko}. ${q.who}가 머물렀다는 여관을 찾았다.`,[id,`${q.look}인 손님이요? 사흘 전에 떠났어요.`],[hero,'어디로 갔소?'],[id,tell?`배 삯을 물어보던데…… ${pname(nx)}로 간다고 했어요.`:'그건 모르겠어요. 다른 주막에서 물어보세요.']],chars,()=>{toast(tell?`🔎 ${q.who}는 ${pname(nx)}로 갔어요`:`🔎 ${q.who}는 이미 떠났어요. 다시 수소문하세요`,3000);J().autosave();});return;}
- const foe={id:'bounty_'+q.id,ko:q.who,st:q.st,tr:['fire'],sheet:'gen_pirate',pt:'ba_wako',line:'날 잡으러 왔다고? 해 봐라!'};
- scene(p,[`${p.ko} 뒷골목. ${q.look}인 사내가 보인다.`,[hero+':a',`${q.who}! ${pname(q.from)} 조합에서 왔다. 순순히 따라와라.`],'사내가 칼을 뽑는다. 겨루기다!'],{},()=>{
+ const origin=port(q.from)||port(q.route?.[0])||p,art=window.JVDUEL?.localThugArt?.(origin);const foe={id:'bounty_'+q.id,ko:q.who,st:q.st,tr:['fire'],sheet:art?.sheet||'gen_pirate',pt:art?.pt||'n_pirate_captain',line:'날 잡으러 왔다고? 해 봐라!'};
+ scene(p,[`${p.ko} 뒷골목. ${q.look}인 사내가 보인다.`,[hero+':a',`${q.who}! ${pname(q.from)} 조합에서 왔다. 순순히 따라와라.`],'사내가 싸울 자세를 잡는다. 겨루기다!'],{},()=>{
   if(!window.JVDUEL){q.state='ret';return;}JVDUEL.start(null,{foe,onBack:w=>{if(w){q.state='ret';sfx('jingle_title',.6);toast(`⛓ ${q.who}를 묶어 배에 태웠어요. ${pname(q.from)} 조합으로 데려가세요`,3600);}
    else{const fresh=openPorts().filter(o=>o.i!==p.i&&!q.route.includes(o.i)&&Math.abs(rpos(o.region)-rpos(p.region))<=1.5);const nx=fresh.length?pick(fresh):p;q.route.push(nx.i);q.k++;toast(`💨 ${q.who}가 도망쳤어요! 다시 수소문해서 찾으세요`,3200);}
    J().autosave();try{J().portUI&&J().portUI('main');}catch(e){}}});});}
