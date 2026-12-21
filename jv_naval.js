@@ -103,6 +103,16 @@ function hexPath(x,y,s){cx.beginPath();for(let i=0;i<6;i++){const a=(60*i-30)*Ma
 const WFX=()=>window.JVFXW?img(JVFXW):{ok:0};const WIC=k=>window.JVWIMG&&JVWIMG[k]?`<img src="${JVWIMG[k]}" style="width:1.5em;height:1.5em;vertical-align:-.45em;margin:-.2em .15em -.2em 0">`:null;
 function wfxDraw(w,x,y,sz,rot,alpha){const im=WFX();if(!im.ok)return false;cx.save();cx.globalAlpha=alpha;cx.translate(x,y);cx.rotate(rot||0);cx.drawImage(im,w*128,0,128,128,-sz/2,-sz/2,sz,sz);cx.restore();return true;}
 function fxDraw(i,x,y,sz,rot,alpha,add){const im=FX();if(!im.ok)return;cx.save();cx.globalAlpha=alpha;if(add)cx.globalCompositeOperation='lighter';cx.translate(x,y);cx.rotate(rot||0);cx.drawImage(im,i*256,0,256,256,-sz/2,-sz/2,sz,sz);cx.restore();}
+// 사기는 교전 중인 배만 실제 백병전 사기를, 그 외에는 기존 전투력 계산의 기본값 60을 보여 준다.
+function navalMorale(sh){const bd=B?.board;if(bd?.mor&&(bd.p===sh||bd.e===sh)&&Number.isFinite(bd.mor[sh.side]))return Math.max(0,Math.min(100,bd.mor[sh.side]));return 60;}
+function navalRatio(n,max){const v=Number(n)/Math.max(1,Number(max)||1);return Number.isFinite(v)?Math.max(0,Math.min(1,v)):0;}
+function navalLabel(x,y,fs,text,side){cx.save();cx.font=`900 ${fs}px "Harbor Ledger Serif","Noto Serif KR","Batang",serif`;cx.textAlign='center';cx.textBaseline='middle';cx.lineJoin='round';cx.lineWidth=Math.max(1.2,fs*.17);cx.strokeStyle='#261a12';cx.strokeText(text,x,y);cx.fillStyle=side==='p'?'#ffe0a0':'#ffe2ce';cx.fillText(text,x,y);cx.restore();}
+function navalShipBars(sh,x,y){
+ const fs=Math.min(hs*.58,Math.max(hs*.29,8.5*devicePixelRatio/mapZ)),lw=fs*1.05,step=Math.max(fs*.97,hs*.20),h=Math.max(hs*.12,step*.52);
+ const bw=Math.min(hs*1.25,hs*1.66-lw),left=x-(bw+lw)/2,by=y+hs*.57;
+ const rows=[['체',navalRatio(sh.hp,sh.hpMax),'hp'],['병',navalRatio(sh.crew,sh.crewMax),'crew'],['사',navalMorale(sh)/100,'mor']];
+ for(let i=0;i<rows.length;i++){const [lab,v,kind]=rows[i],yy=by+i*step;navalLabel(left+lw*.47,yy+h/2,fs,lab,sh.side);navBar(left+lw,yy,bw,h,v,kind,sh.side);}
+}
 function draw(t){if(!B)return;cx.setTransform(1,0,0,1,0,0);
  const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#2c5a78');g.addColorStop(1,'#163a52');cx.fillStyle=g;cx.fillRect(0,0,W,H);
  // 물결
@@ -127,7 +137,7 @@ function draw(t){if(!B)return;cx.setTransform(1,0,0,1,0,0);
   cx.restore();{const fk=sh.side==='p'?((h,M)=>h in M?M[h]:h)(J().S&&J().S.hero,{gileanes:'portugal',niccolo:'venice',graceomalley:'graceomalley'}):(sh.flag||'blackanchor');const fi=fk&&img((window.JV_FLAGS&&JV_FLAGS[fk])||`${A0}flags/jv_flag_${fk}.webp`);if(fi&&fi.ok&&!sh.gone){const fw=hs*.55,fh=fw*fi.height/fi.width;cx.save();cx.globalAlpha=al;cx.drawImage(fi,x+hs*.32,y-hs*.78,fw,fh);cx.restore();}}
   if(sh.fire){fxDraw(7,x+hs*.15,y-hs*.1,hs*.8,0,.85,true);}
   // 막대
-  if(!sh.gone){const bw=hs*1.3,bx=x-bw/2,by=y+hs*.62;navBar(bx,by,bw,hs*.17,Math.max(0,sh.hp/sh.hpMax),'hp',sh.side);navBar(bx,by+hs*.21,bw,hs*.12,Math.max(0,Math.min(1,sh.crew/sh.crewMax)),'crew',sh.side);
+  if(!sh.gone){navalShipBars(sh,x,y);
    if(sh.acted&&sh.side==='p'){cx.fillStyle='rgba(0,0,0,.55)';cx.font=`bold ${Math.round(hs*.36)}px sans-serif`;cx.textAlign='center';cx.fillStyle='#ddd';cx.fillText('✓',x+hs*.6,y-hs*.5);}}}
  // 효과
  const now=t;fxs=fxs.filter(f=>now-f.t0<f.dur);for(const f of fxs){const k=(now-f.t0)/f.dur;const x=f.x+(f.x2!=null?(f.x2-f.x)*k:0),y=f.y+(f.y2!=null?(f.y2-f.y)*k:0)-(f.arc?Math.sin(k*Math.PI)*f.arc:0);
@@ -137,7 +147,7 @@ function draw(t){if(!B)return;cx.setTransform(1,0,0,1,0,0);
  // 바람
  const wx=W-hs*1.6,wy=H*.09+hs*.4;cx.save();cx.translate(wx,wy);cx.fillStyle='rgba(0,0,0,.35)';cx.beginPath();cx.arc(0,0,hs*.75,0,7);cx.fill();cx.rotate(B.wind*60*Math.PI/180);cx.strokeStyle='#e8f4ff';cx.lineWidth=3;cx.beginPath();cx.moveTo(-hs*.5,0);cx.lineTo(hs*.5,0);cx.lineTo(hs*.25,-hs*.22);cx.moveTo(hs*.5,0);cx.lineTo(hs*.25,hs*.22);cx.stroke();cx.restore();
  cx.font=`bold ${Math.round(hs*.32)}px sans-serif`;cx.textAlign='center';cx.fillStyle='#e8f4ff';cx.fillText('바람',wx,wy+hs*1.05);
- if(B.board)drawBoard(t);}
+ if(B.board)drawBoard(t);const moraleMeter=document.querySelector('#nInfo .ns-gauge[data-kind=mor]');if(moraleMeter&&B.sel){const m=navalMorale(B.sel),v=Math.round(m)+'%';if(moraleMeter.querySelector('meter').value!==m/100){moraleMeter.querySelector('meter').value=m/100;moraleMeter.querySelector('b').textContent=v;moraleMeter.title='사기 '+v;}}}
 function loop(t){draw(t||performance.now());raf=requestAnimationFrame(loop);}
 function addFx(o){fxs.push(Object.assign({t0:performance.now(),dur:500,sz:hs,fade:true},o));}
 function addFloat(x,y,s,c){floats.push({x,y,s,c:c||'#fff',t0:performance.now()});}
@@ -215,6 +225,18 @@ body:has(#navw.quick-sea.on) #toast{z-index:39!important;pointer-events:none!imp
 #navw .ninfo .ns-head small{font-size:11px;color:#dbc7a0;overflow-wrap:anywhere;min-width:0}
 #navw .ninfo .ns-side{white-space:nowrap;font-size:10px;font-weight:800;border:1px solid #d4ad65;border-radius:3px;padding:2px 3px;background:#234559;color:#e3f1ff;flex:none}
 #navw .ninfo[data-side="e"] .ns-side{background:#6f3028;color:#ffe6d9}
+#navw .ninfo[data-side=p] .ns-readouts{grid-template-columns:repeat(4,minmax(0,1fr))}
+#navw .ninfo .ns-gauges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#navw .ninfo .ns-gauge{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:3px;align-items:center;min-width:0}
+#navw .ninfo .ns-gauge strong{grid-row:span 2;color:#ffe0a0;font:900 13px/1 "Harbor Ledger Serif","Batang",serif;text-shadow:0 1px 2px #21160e}
+#navw .ninfo[data-side=e] .ns-gauge strong{color:#ffe2ce}
+#navw .ninfo .ns-gauge b{font-size:11px;line-height:1.12;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#navw .ninfo .ns-gauge meter{display:block;width:100%;height:7px;border:0;background:#261b14;appearance:none;-webkit-appearance:none}
+#navw .ninfo .ns-gauge meter::-webkit-meter-bar{background:#261b14;border:1px solid #ac813f;border-radius:2px}
+#navw .ninfo .ns-gauge meter::-webkit-meter-optimum-value{background:linear-gradient(#e7c873,#9b6d29);border-radius:1px}
+#navw .ninfo .ns-gauge[data-kind=hp] meter::-webkit-meter-optimum-value{background:linear-gradient(#98d978,#398e51)}
+#navw .ninfo .ns-gauge[data-kind=crew] meter::-webkit-meter-optimum-value{background:linear-gradient(#a8daff,#427ab4)}
+#navw .ninfo .ns-gauge meter::-moz-meter-bar{background:#d0a250}
 #navw .ninfo .ns-readouts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px 6px;align-items:start}
 #navw .ninfo .ns-metric{min-width:0;display:flex;gap:3px;align-items:center;color:#d8c49f}
 #navw .ninfo .ns-metric>span{display:block;min-width:0;overflow-wrap:anywhere}
@@ -314,9 +336,11 @@ function info(){const sh=B.sel;const e=document.getElementById('nInfo');if(!e)re
  const arcTxt=allArc(sh)?'사방':'옆구리(이물 조금)';
  const stat=(lab,value,idx,extra='')=>`<div class="ns-metric"><i aria-hidden="true" class="ns-icon ${extra}" style="--pos:${idx}%"></i><span><small>${lab}</small><b>${value}</b></span></div>`;
  e.dataset.side=sh.side;
+ const gauge=(kind,label,full,value,ratio)=>`<div class="ns-gauge" data-kind="${kind}" title="${full} ${value}"><strong aria-hidden="true">${label}</strong><b>${value}</b><meter aria-label="${full}" min="0" max="1" value="${ratio}"></meter></div>`;
  const effects=[PATK[wpOf(sh).p]||'',trOf(sh).ko?`✦ ${trOf(sh).ko}(${trOf(sh).d})`:'',sh.smokeT>=B.turn?'연막':'',sh.shieldT>=B.turn?'방패':'',sh.fire?'불':''].filter(Boolean);
  e.innerHTML=`<div class="ns-head"><span class="ns-side">${sh.side==='p'?'아군':'적군'}</span><b>${sh.ko}</b>${sh.capt?`<small title="${sh.capt}">· ${sh.capt}</small>`:''}</div>
- <div class="ns-readouts">${stat('내구',Math.ceil(sh.hp)+'/'+sh.hpMax,73.3333)}${stat('선원',sh.crew+'/'+sh.crewMax+'명',81.8182,'crew')}${stat('부상병',wndOf(sh)+'명',100,'heal')}${stat('화포',sh.guns,46.6667)}${stat('사거리',rangeOf(sh)+'칸 ('+arcTxt+')',40)}${sh.side==='p'?stat('이동',sh.mp+'칸 남음',33.3333):''}</div>
+ <div class="ns-gauges">${gauge('hp','체','내구',Math.ceil(sh.hp)+'/'+sh.hpMax,navalRatio(sh.hp,sh.hpMax))}${gauge('crew','병','선원',sh.crew+'/'+sh.crewMax+'명',navalRatio(sh.crew,sh.crewMax))}${gauge('mor','사','사기',Math.round(navalMorale(sh))+'%',navalMorale(sh)/100)}</div>
+ <div class="ns-readouts">${stat('부상병',wndOf(sh)+'명',100,'heal')}${stat('화포',sh.guns,46.6667)}${stat('사거리',rangeOf(sh)+'칸 ('+arcTxt+')',40)}${sh.side==='p'?stat('이동',sh.mp+'칸 남음',33.3333):''}</div>
  <div class="ns-effects">${sh.side==='p'&&AMK[sh.ammo]?AMK[sh.ammo]+(effects.length?' · ':''):''}${effects.join(' · ')}</div>`;btns();}
 function blocked(why,help){return why?` aria-disabled="true" data-why="${why}" title="${why}"`:help?` title="${help}"`:'';}
 function weaponWhy(sh,k){const w=WD[k],l=wLeft(sh,k);if(!wReady(sh,k))return l==='✕'?'이번 해전에서 이미 썼어요':`${l}턴 뒤에 다시 쓸 수 있어요`;
@@ -702,8 +726,9 @@ function drawBoard(t){const bd=B.board;if(!bd.off||!bd.units)return;const G=bdGe
  const side=(sd,ax)=>{const sh=sd==='p'?bd.p:bd.e,o=bd.off[sd],m=Math.max(0,Math.round(bd.mor[sd]));const L=sd==='p';cx.textAlign=L?'left':'right';const X=L?x0+10:x0+w-10;
   cx.fillStyle='#fff4dc';cx.fillText(`${L?'🔵 ':''}${sh.ko} · 선원 ${sh.crew}${L?'':' 🔴'}`,X,y0+h*.075,w*.3);
   cx.font=`${Math.round(fs0*.78)}px sans-serif`;cx.fillStyle='#f0dcb0';cx.fillText(`선장 ${o.cap.ko}(무${o.cap.mu}) · 갑판장 ${o.bos.ko}(무${o.bos.mu}) · 지휘 ×${offMul(o).toFixed(2)}`,X,y0+h*.135,w*.47);
-  const bw=w*.26,bx=L?x0+10:x0+w-10-bw,by=y0+h*.16;cx.fillStyle='#0006';cx.fillRect(bx,by,bw,h*.03);cx.fillStyle=m>=50?'#5fae5a':m>=25?'#d7a336':'#c9473a';cx.fillRect(L?bx:bx+bw*(1-m/100),by,bw*m/100,h*.03);
-  cx.fillStyle='#fff';cx.font=`bold ${Math.round(fs0*.62)}px sans-serif`;cx.fillText(`사기 ${m}`,L?bx+bw+6:bx-6,by+h*.027);cx.font=`bold ${fs0}px sans-serif`;};
+  const bw=w*.22,lf=Math.max(fs0*.72,8*devicePixelRatio),bx=L?x0+10+lf:x0+w-10-bw,by=y0+h*.16;
+  navalLabel(bx-lf*.55,by+h*.015,lf,'사',sd);navBar(bx,by,bw,h*.03,m/100,'mor',sd);
+  cx.fillStyle='#ffe7b5';cx.font=`bold ${Math.round(fs0*.62)}px sans-serif`;cx.textAlign=L?'left':'right';cx.fillText(`${m}%`,L?bx+bw+6:bx-lf-5,by+h*.027);cx.font=`bold ${fs0}px sans-serif`;};
  side('p');side('e');
  cx.textAlign='center';cx.fillStyle='#fff4dc';cx.font=`bold ${Math.round(h*.07)}px sans-serif`;const ph=bd.phase;
  cx.fillText(ph==='p'?'🏴 나포!':ph==='e'?'💀 빼앗김…':ph==='repel'||ph==='erepel'?'배를 떼어 냄':ph==='rout_e'?'🏳 적이 항복!':ph==='rout_p'?'💨 우리 선원이 무너짐…':`⚔ 백병전 ${bd.round||1}합`,x0+w/2,y0+h*.085);
@@ -927,7 +952,7 @@ const NBI={};function navBar(x,y,w,h,f,kind,side){if(!(w>2&&h>1))return;const r=
  const NB=window.JVNBAR&&JVNBAR[(kind==='hp'?'hp_':'cr_')+(side==='p'?'p':'e')];let fim=null;if(NB){fim=NBI[NB.u];if(!fim){fim=NBI[NB.u]=new Image();fim.src=NB.u;}if(!(fim.complete&&fim.naturalWidth))fim=null;}
  if(fim){const [s0,s1,s2,s3]=NB.s,FW=w/(s2-s0),FH=h/(s3-s1);cx.drawImage(fim,x-s0*FW,y-s1*FH,FW,FH);}
  else{rr(x-pad,y-pad,w+pad*2,h+pad*2,r+pad);cx.fillStyle=fg;cx.fill();rr(x,y,w,h,r);cx.fillStyle='#120d0a';cx.fill();}
- if(f>0){const c=kind==='hp'?hpCol(f):[86,160,240],lt=c.map(v=>Math.min(255,v+70)),dk=c.map(v=>Math.round(v*.55));const g=cx.createLinearGradient(0,y,0,y+h);g.addColorStop(0,`rgb(${lt})`);g.addColorStop(.45,`rgb(${c})`);g.addColorStop(1,`rgb(${dk})`);
+ if(f>0){const c=kind==='hp'?hpCol(f):kind==='mor'?[219,163,67]:[86,160,240],lt=c.map(v=>Math.min(255,v+70)),dk=c.map(v=>Math.round(v*.55));const g=cx.createLinearGradient(0,y,0,y+h);g.addColorStop(0,`rgb(${lt})`);g.addColorStop(.45,`rgb(${c})`);g.addColorStop(1,`rgb(${dk})`);
   cx.save();rr(x,y,w,h,r);cx.clip();cx.fillStyle=g;cx.fillRect(x,y,w*f,h);
   // 광택 + 끝선
   const gl=cx.createLinearGradient(0,y,0,y+h*.5);gl.addColorStop(0,'rgba(255,255,255,.55)');gl.addColorStop(1,'rgba(255,255,255,0)');cx.fillStyle=gl;cx.fillRect(x,y,w*f,h*.5);
