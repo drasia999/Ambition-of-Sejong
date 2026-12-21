@@ -10,26 +10,28 @@
    const on=!!window.JVFS?.isFS(),label=on?'전체화면 끄기':'전체화면 켜기';
    d.querySelectorAll(own).forEach(b=>{if(b.getAttribute('aria-label')!==label)b.setAttribute('aria-label',label);if(b.title!==label)b.title=label;if(b.textContent!==(on?'🗗':'⛶'))b.textContent=on?'🗗':'⛶';});
  }
+ // Anchor to a real layout slot, never to the transient contents below it.
+ // Facility headers are re-rendered on transactions; the same button is
+ // reinserted in the same slot rather than choosing a new screen coordinate.
+ function shown(e){return !!e&&e.isConnected&&e.getClientRects().length>0;}
+ function slot(){
+   const role=d.querySelector('#postw.on .pw-profile-overlay .pw-profile-card>header')||d.querySelector('#postw.on .pwmodal .pwfoot')||d.querySelector('#postw.on .pwh');if(shown(role))return role;
+   const overlays=[...d.querySelectorAll('.sg-cover,.shipv')].filter(shown);
+   const top=overlays.sort((a,b)=>(parseInt(getComputedStyle(a).zIndex)||0)-(parseInt(getComputedStyle(b).zIndex)||0)).pop();
+   const head=top?.querySelector('.sg-head,.svhd');if(shown(head))return head;
+   const battle=d.querySelector('#navw.on:not(.quick-sea) .ntop');if(shown(battle))return battle;
+   const harbor=d.querySelector('#panel.port.on:not(.pscenic) .port-quick');if(shown(harbor))return harbor;
+   const sea=d.querySelector('#hud.on #hudTL');if(shown(sea)){let cell=sea.querySelector('.jv-fs-sea-slot');if(!cell){cell=d.createElement('span');cell.className='jv-fs-sea-slot';sea.append(cell);}return cell;}
+   return d.body;
+ }
  function position(){
-   const v=window.visualViewport,w=fixed.offsetWidth||38,h=fixed.offsetHeight||38,W=v?.width||innerWidth,H=v?.height||innerHeight,ox=v?.offsetLeft||0,oy=v?.offsetTop||0;
-   const safe=getComputedStyle(fixed),s=k=>Math.max(8,parseFloat(safe.getPropertyValue('--fs-safe-'+k))||0);
-   const l=ox+s('left'),r=ox+W-s('right')-w,t=oy+s('top'),b=oy+H-s('bottom')-h;
-   const port=!!d.querySelector('#panel.port.on'),nav=!!d.querySelector('#navw.on');
-   const first=port&&W/H>1.2?[[l,b],[r,t],[l,t],[r,b]]:nav?[[r,oy+H*.23],[l,t],[r,t],[l,b],[r,b]]:[[r,t],[l,t],[l,b],[r,b]];
-   const choices=[...first,[r,oy+H*.26],[l,oy+H*.26],[r,oy+H*.52],[l,oy+H*.52],[r,oy+H*.72],[l,oy+H*.72]];
-   let best=null;
-   for(const [i,[x,y]] of choices.entries()){
-     if(x<ox||y<oy||x+w>ox+W||y+h>oy+H)continue;
-     let score=i*3;
-     for(const dx of [4,w/2,w-4])for(const dy of [4,h/2,h-4]){
-       const e=d.elementsFromPoint(x+dx,y+dy).find(n=>!n.closest(own));if(!e)continue;
-       if(e.closest(ui))score+=100;
-       if(e.closest('header,.phead,.pfoot,.pstat,.nbar,.ntop,.port-quick,.prail,#hudL,#hudR,.sg-head,.svhd,.nlegend'))score+=24;
-       if(e.closest('dialog,.pcard,.pbody,.svin,p,h1,h2,h3,.nlog'))score+=7;
-     }
-     if(!best||best.score>score)best={x,y,score};
-   }
-   if(best){fixed.style.left=best.x+'px';fixed.style.top=best.y+'px';fixed.style.right='auto';fixed.style.bottom='auto';}
+   const host=slot(),docked=host!==d.body;
+   if(fixed.parentElement!==host)host.append(fixed);
+   fixed.classList.toggle('jv-fs-docked',docked);
+   if(!docked){
+     const scenic=!!d.querySelector('#panel.pscenic.on');
+     fixed.classList.toggle('jv-fs-scenic',scenic);
+   }else fixed.classList.remove('jv-fs-scenic');
  }
  let timer=0;
  function sync(){
@@ -42,10 +44,9 @@
    if(!fixed.hidden)position();labels();
  }
  function schedule(){if(!timer)timer=setTimeout(sync,100);}
- new MutationObserver(records=>{if(records.some(r=>!(r.target instanceof Element)||!r.target.closest(own)))schedule();}).observe(d.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden','open']});
+ new MutationObserver(records=>{if(!fixed.isConnected&&!d.querySelector('dialog[open]')){if(timer)clearTimeout(timer);sync();return;}if(records.some(r=>!(r.target instanceof Element)||!r.target.closest(own)))schedule();}).observe(d.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden','open']});
  window.addEventListener('resize',schedule);window.visualViewport?.addEventListener('resize',schedule);
  d.addEventListener('fullscreenchange',schedule);d.addEventListener('webkitfullscreenchange',schedule);
- d.addEventListener('scroll',schedule,{capture:true,passive:true});
  // Count only nearby, short, single-finger taps on non-control surfaces.
  // Existing sea and naval canvases are excluded: they use the delayed JVTOUCH
  // gesture, which avoids issuing a move or attack when entering fullscreen.

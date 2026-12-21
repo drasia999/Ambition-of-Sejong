@@ -122,6 +122,8 @@ const pvstyle=document.createElement('style');pvstyle.textContent=`/* Auto assig
 #postw .pw-preview-pin.changed{border:1px solid #2f7839;box-shadow:0 0 0 1px #64af7280,0 1px 3px #1c291b70;background:#f2f6da}
 #postw .pw-preview-pin.locked{border:2px solid #be8b38;background:#fff2bd}
 #postw .pw-preview-pin.vacant{opacity:.8;cursor:default;background:#f2e3c7c7;color:#63563d}
+#postw .pw-preview-pin.released{opacity:1;border:1px dashed #9a6d39;background:#f5e4c5eb;color:#644b32;box-shadow:0 1px 3px #452b1238;cursor:default}
+#postw .pw-preview-pin.released .pw-preview-empty{font-size:11px;font-weight:800;line-height:1.2;color:#8a572a;margin:2px 0}
 #postw .pw-preview-empty{font-size:16px;color:#906f3e;margin:3px}
 #postw .pw-preview-pin:focus-visible{outline:2px solid #1a5fa8;outline-offset:2px}
 #postw .pw-preview-flag{grid-column:1/-1;padding:3px 6px 6px;background:#eddbb5;border:1px solid #a18048;border-radius:6px}
@@ -281,6 +283,7 @@ function previewPin(j,coords=false){
  const w=planned(j),changed=j.was!==w,tag=j.locked?'🔒 고정':changed?'새 배정':'유지',loc=coords?({cap:[35,70],nav:[13,62],bos:[65,48],gun:[85,75],sur:[14,23],obs:[50,19]})[j.k]:null;
  const style=loc?`style="--px:${loc[0]}%;--py:${loc[1]}%"`:'';
  const key=j.i+':'+j.k;
+ if(j.was&&!w)return `<div class="pw-preview-pin vacant released" ${style} role="group" title="${esc(j.n)} · ${esc(nameOf(j.was))} · 해제 예정" aria-label="${esc(j.n)} ${esc(nameOf(j.was))} 해제 예정"><span class="pw-preview-empty">해제 예정</span><span class="pw-preview-role">${j.n.replace('기함 ','')}</span><b>${esc(nameOf(j.was))}</b></div>`;
  return w?`<button class="pw-preview-pin${changed?' changed':''}${j.locked?' locked':''}" data-pperson="${key}" ${style} title="${esc(j.n)} · ${esc(nameOf(w))} · ${tag}" aria-label="${esc(j.n)} ${esc(nameOf(w))} 상세정보"><img src="${face(w)}" ${faceAttr(w)} draggable="false" alt=""><span class="pw-preview-role">${j.n.replace('기함 ','')}${j.locked?' 🔒':''}</span><b>${esc(nameOf(w))}</b>${changed?'<small>새로 배정</small>':''}</button>`:`<div class="pw-preview-pin vacant" ${style}><span class="pw-preview-empty">—</span><span class="pw-preview-role">${j.n.replace('기함 ','')}</span><b>빈칸</b></div>`;
 }
 function previewShips(plan,scope){
@@ -295,7 +298,7 @@ function showAuto(focus,msg='',scope=null,reshuffle=false){
  if(blocked())return;
  const plan=planAuto(scope,reshuffle),changes=planChanges(plan),locked=plan.filter(j=>j.selected&&j.locked).length;
  const name=scope==null?'함대 전체 자동 분배':(scope===0?'기함':(scope+1)+'번 배')+' 자동 분배';
- const note=msg||(changes.length?`${changes.length}개 직책이 바뀌어요. ${locked?'잠근 '+locked+'개 직책은 그대로 둬요. ':''}녹색 테두리는 바뀐 직책이에요. 초상화를 누르면 인물 정보를 봐요.`:'바뀌는 직책이 없어요. 초상화를 눌러 현재 인물을 확인할 수 있어요.');
+ const note=msg||(changes.length?`${changes.length}개 직책이 바뀌어요. ${locked?'잠근 '+locked+'개 직책은 그대로 둬요. ':''}녹색 테두리는 새 배정, 점선 테두리는 해제 예정이에요. 초상화를 누르면 인물 정보를 봐요.`:'바뀌는 직책이 없어요. 초상화를 눌러 현재 인물을 확인할 수 있어요.');
  mountModal(`<h3 id="pwtitle">${name} 미리 보기</h3><div class="pw-preview-mode" role="group" aria-label="자동 분배 방식"><button class="btn sm${!reshuffle?' main':''}" data-pmode="fill" aria-pressed="${!reshuffle}">빈 자리만 채우기</button><button class="btn sm${reshuffle?' main':''}" data-pmode="reorder" aria-pressed="${reshuffle}">잠금 외 다시 배치</button></div><p>${note}</p><div class="pwscroll pw-preview-scroll"><div class="pw-preview-grid" data-scope="${scope==null?'all':'one'}">${previewShips(plan,scope)}</div></div><div class="pwfoot"><button class="btn sm" data-pcancel>${changes.length?'취소':'닫기'}</button>${!directPreview&&changes.length?'<button class="btn sm" data-pconfirm="stay">적용 후 계속 배치</button>':''}${changes.length?'<button class="btn sm main" data-pconfirm="leave">확인하고 돌아가기</button>':''}</div>`,{plan,scope,reshuffle,empty:!changes.length},focus);
  modal.el.querySelector('.pwbox').classList.add('pw-preview-box');
 }

@@ -3,7 +3,7 @@ body .btn.jv-fs-global,body .btn.jv-fs-modal {
  display:inline-grid!important;place-items:center;box-sizing:border-box;
  width:38px;height:38px;min-width:38px;min-height:38px;flex:0 0 38px;
  padding:0!important;margin:0!important;line-height:1;font-size:20px!important;
- font-weight:700;color:#fff3d2;background:#473221ed;
+ font-weight:700;color:#fff3d2!important;background:#473221ed!important;
  border:5px solid transparent!important;
  border-image:url("assets/ui/jv_ui_sea_button_frame.webp") 16% / 5px stretch!important;
  box-shadow:0 2px 5px #1a130c65;touch-action:manipulation;
@@ -11,11 +11,26 @@ body .btn.jv-fs-global,body .btn.jv-fs-modal {
 body .btn.jv-fs-global {
  --fs-safe-top:env(safe-area-inset-top);--fs-safe-right:env(safe-area-inset-right);
  --fs-safe-bottom:env(safe-area-inset-bottom);--fs-safe-left:env(safe-area-inset-left);
- position:fixed!important;z-index:2147483000;left:auto;top:8px;right:8px;bottom:auto;
+ position:fixed!important;z-index:2147483000;left:auto;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));bottom:auto;
 }
 body .btn.jv-fs-global[hidden]{display:none!important}
 body .btn:is(.jv-fs-global,.jv-fs-modal):focus-visible{outline:2px solid #ffe3a2;outline-offset:2px}
-body .btn:is(.jv-fs-global,.jv-fs-modal):active{background:#87623a}
-.jv-fs-modal-row {display:flex;justify-content:flex-end;align-items:center;position:sticky;top:0;z-index:3;margin:0 0 3px;pointer-events:none}
+body .btn:is(.jv-fs-global,.jv-fs-modal):active{background:#87623a!important}
+.jv-fs-modal-row {display:flex;justify-content:flex-end;align-items:center;position:relative;flex:none;margin:0 0 3px;pointer-events:none}
 .jv-fs-modal-row>.btn{pointer-events:auto}
 @media(pointer:coarse) {body .btn.jv-fs-global,body .btn.jv-fs-modal {width:44px;height:44px;min-width:44px;min-height:44px;flex-basis:44px}}
+
+/* Real header slots reserve space; the button cannot cover an illustration,
+   appointment, price or scrolling content. Only scenic/title fallback is fixed. */
+body .btn.jv-fs-global.jv-fs-docked{
+  position:static!important;z-index:auto;flex-shrink:0;align-self:center;
+  pointer-events:auto;order:100;
+}
+.jv-fs-sea-slot{display:inline-flex;align-items:center;flex:none;pointer-events:none;order:100}
+.jv-fs-sea-slot:empty{display:none}
+#hudTL:has(.jv-fs-global)>.btn[data-fs]:not(.jv-fs-global){display:none!important}
+#panel.port .port-quick>.btn.jv-fs-docked{padding:0!important;min-width:38px}
+.sg-head>.jv-fs-docked,.svhd>.jv-fs-docked{order:100}
+@media(pointer:coarse){
+  #panel.port .port-quick>.btn.jv-fs-docked{min-width:44px}
+}

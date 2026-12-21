@@ -52,3 +52,44 @@ button.btn:has(>.jv-cmd-pic){gap:3px}
 /* Facility headings share the same painted symbols and keep their prose. */
 #panel.port :is(.pcard>b:first-child,.jsbox>h4)>.jv-cmd-pic,
 #panelIn .fp-manage-head>h2>.jv-cmd-pic{margin-inline-end:3px}
+/* Six matching nautical medallions: locked/unlocked, flagship, industry,
+   present and automatic fencing. Lock controls keep their real text and
+   aria-pressed state while the visual is a decorative bitmap. */
+.jv-cmd-pic[data-wood-atlas="nautical"]{
+  background-image:url("assets/ui/jv_ui_accessory_icons_wood.webp");
+  background-size:600% 100%;
+}
+button[data-gearlock], #postw button[data-plock]{
+  font-size:0!important;
+  background:transparent!important;
+  border:0!important;
+  padding:0!important;
+  box-shadow:none!important;
+  display:flex!important;
+  align-items:center;
+  justify-content:center;
+}
+button[data-gearlock]::before,#postw button[data-plock]::before{
+  content:"";
+  display:block;
+  flex:none;
+  width:100%;
+  height:auto;
+  aspect-ratio:1;
+  background:url("assets/ui/jv_ui_accessory_icons_wood.webp") 20% 0/600% 100% no-repeat;
+  pointer-events:none;
+}
+button[data-gearlock][aria-pressed="true"]::before,
+#postw button[data-plock][aria-pressed="true"]::before{
+  background-position-x:0;
+  filter:drop-shadow(0 0 2px #ecbc63);
+}
+#navw button[data-n="melAuto"]::before{
+  content:"";
+  display:inline-block;
+  flex:none;
+  width:1.2em;
+  height:1.2em;
+  background:url("assets/ui/jv_ui_accessory_icons_wood.webp") 100% 0/600% 100% no-repeat;
+  pointer-events:none;
+}
