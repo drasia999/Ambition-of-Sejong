@@ -59,12 +59,12 @@ function install(){
    list.push({kind:'gull',file:GULL,x0:.17,x1:.82,y0:.15,y1:.105,scale:.055,delay:-5,duration:20,mirror:false});
    if(!wet&&!mobile)list.push({kind:'gull',file:GULL,x0:.81,x1:.20,y0:.205,y1:.17,scale:.037,delay:-8,duration:25,mirror:true});
   }
-  const dock=docks.get(key);
-  if(dock&&!night&&!severe){
+  const dock=docks.get(key),local=window.JVLOCALACTOR?.region(p),localWalk=window.JVLOCALACTOR?.src(local);
+  if(dock&&!night&&!severe&&(!local||localWalk)){
    const [a,b,y,sc]=dock.vals;
-   list.push({kind:'porter',file:WALK[dock.kind],x0:a,x1:b,y0:y,y1:y,scale:sc,delay:-4,duration:22,mirror:false});
+   list.push({kind:'porter',file:local&&local!=='joseon'&&localWalk?localWalk:WALK[dock.kind],x0:a,x1:b,y0:y,y1:y,scale:sc,delay:-4,duration:22,mirror:false});
    if(!wet&&!mobile&&b-a>.17){
-    const file=dock.kind==='e'?'jv_living_merchant_east.webp':WALK[dock.kind];
+    const file=localWalk||(dock.kind==='e'?'jv_living_merchant_east.webp':WALK[dock.kind]);
     list.push({kind:'porter',file,x0:b,x1:a,y0:y+.003,y1:y+.003,scale:sc*.82,delay:-13,duration:29,mirror:true});
    }
   }

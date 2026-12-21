@@ -14,7 +14,25 @@ const refuse=['지금은 싸울 생각이 없소.','알았소. 서로 갈 길 �
 function safe(state,p){return !!(state&&state===s()&&p&&p.i===state.inPort&&['port','tribute','village'].includes(p.kind||'port')&&!window.JVTUT?.guiding?.()&&!window.JVCINE?.isPlaying?.()&&!window.JVSTORY?.running&&!jq().evWait?.()&&!window.JVDUEL?.D&&!window.JVNAV?.B&&!state.cqDuel&&!state.rcDuel&&!state.tieDuel);}
 function ledger(state){const x=state.streetThug??={};x.ports??={};return x;}
 function legal(state,p){const x=state.streetThug||{},day=dayOf(state),prev=x.ports?.[p.i];return (x.last==null||day>=x.last+3)&&(prev==null||day>=prev+7);}
-function portraitFoe(p,amount,roll){const nat=jq().natOf(p)||'',kind=window.JVRC?.duelSheetForNation?.(nat)||'gen_euro';const side=kind==='gen_joseon'?'joseon':kind==='gen_japan'?'japan':kind==='gen_ming'?'ming':kind==='gen_south'?'south':kind==='gen_arab'?'arab':'euro';return {id:'street_thug',ko:'거친 뱃사람',lv:'보통',st:[45,Math.round(42+roll*20),42,35,52],pt:'n_'+side+'_captain',sheet:kind,tr:[],line:'좋소. 제대로 한 번 겨뤄 봅시다!'};}
+function localArt(p){return window.JVDUEL?.localThugArt?.(p)||{actor:'assets/ui/jv_life_thug.webp',pt:'n_east_boatswain',sheet:'gen_joseon',culture:'joseon'};}
+function portraitFoe(p,amount,roll){const a=localArt(p);return {id:'street_thug',ko:'거친 뱃사람',lv:'보통',st:[45,Math.round(42+roll*20),42,35,52],pt:a.pt,sheet:a.sheet,tr:[],line:'좋소. 제대로 한 번 겨뤄 봅시다!'};}
+function actorArt(a,p,event){
+ const v=localArt(p);a.dataset.thugCulture=v.culture;
+ if(event?.kind==='recruit'&&event.ally?.sheet){
+  const sheet=event.ally.sheet;
+  if(/^[a-z0-9_]+$/.test(sheet)){a.style.setProperty('--thug-art','url("assets/duel/jv_duel_'+sheet+'.webp?v=3")');a.dataset.thugIdentity='recruit';return;}
+ }
+ a.style.setProperty('--thug-art','url("'+v.actor+'")');
+}
+function dialogArt(p,event){
+ const a=localArt(p);
+ if(event.kind!=='recruit')return '<div class="jv-thug-art" style="--thug-art:url('+esc(a.actor)+')" aria-hidden="true"></div>';
+ const w=event.ally,source=w.who?window.JVCOMP?.C?.[w.who]:w.faceData;
+ const url=(source&&window.JVRC?.srcOf?.(source,w.who||w.id))||('assets/portraits/jv_pt_'+(w.pt||a.pt)+'.webp');
+ const fc=source?.fc?' data-fc="'+esc(source.fc[0]+':'+source.fc[1])+'"':'';
+ return '<img class="jv-thug-portrait" src="'+esc(url)+'"'+fc+' alt="">';
+}
+
 function plan(state,p){const day=dayOf(state),key=state.hero+'|'+p.i+'|'+day;
  const r=random(key,'encounter');
  if(r<.70)return {kind:'talk',line:pick(DIALOGUES,random(key,'line'))};
@@ -62,7 +80,7 @@ function challenge(state,p,event){
  const title=event.kind==='talk'?'부둣가의 뱃사람':event.kind==='recruit'?esc(event.ally.ko)+' — 뜻밖의 만남':'부둣가에서 시비';
  const text=event.kind==='talk'?event.line:event.kind==='recruit'?'「나도 바다를 오래 떠돌았소. 당신이 이기면 함께 항해하겠소.」':'「이 항구에서 큰소리칠 정도로 자신 있소? 실력을 겨뤄 봅시다.」';
  const prize=event.kind==='crew'?'승리: 선원 최대 '+event.crew+'명 (정원까지, 가득 차면 '+jq().NY(event.amount)+')':event.kind==='recruit'?'승리: 자격을 갖춘 상대가 동료로 합류':'승리: '+jq().NY(event.amount);
- box.innerHTML='<section class="pcard jv-thug-card" role="dialog" aria-modal="true" aria-label="'+title+'"><div class="jv-thug-art" aria-hidden="true"></div><div><h3>'+title+'</h3><p>'+esc(text)+'</p>'+(event.kind==='talk'?'':'<small>'+esc(prize)+'<br>패배: 최대 '+esc(jq().NY(event.amount))+'</small>')+'<div class="row">'+(event.kind==='talk'?'<button class="btn main" data-thug-act="leave">인사하기</button>':'<button class="btn main" data-thug-act="fight">결투한다</button><button class="btn" data-thug-act="leave">물러난다</button>')+'</div></div></section>';
+ box.innerHTML='<section class="pcard jv-thug-card" role="dialog" aria-modal="true" aria-label="'+title+'">'+dialogArt(p,event)+'<div><h3>'+title+'</h3><p>'+esc(text)+'</p>'+(event.kind==='talk'?'':'<small>'+esc(prize)+'<br>패배: 최대 '+esc(jq().NY(event.amount))+'</small>')+'<div class="row">'+(event.kind==='talk'?'<button class="btn main" data-thug-act="leave">인사하기</button>':'<button class="btn main" data-thug-act="fight">결투한다</button><button class="btn" data-thug-act="leave">물러난다</button>')+'</div></div></section>';
  const close=()=>{box.remove();document.querySelector('[data-jv-thug]')?.focus({preventScroll:true});};
  box.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();close();}});
  box.addEventListener('click',e=>{const b=e.target.closest('[data-thug-act]');if(e.target===box||b?.dataset.thugAct==='leave'){close();return;}if(b?.dataset.thugAct!=='fight')return;close();if(!safe(state,p)||pending)return;pending=event;document.documentElement.dataset.thugDuel='1';
@@ -127,7 +145,7 @@ function install(){
   if(!host||!panel.matches('.port.on')||!safe(state,p)||random(state.hero+'|'+p.i+'|'+Math.floor(dayOf(state)/2),'show')>.75){clearActor(prev);return;}
   if(prev){size(prev,prev.parentElement);if(otherOverlay())closeOffer();if(!waitTimer&&!offer&&offerAllowed(prev,state,p,true)&&visible(prev))approach(prev,state,p);return;}
   if(actor&&!actor.isConnected){cancelWait();if(actorState!==state||actorPort!==p.i)closeOffer();}
-  const a=document.createElement('button');a.type='button';a.className='jv-thug-actor';a.dataset.jvThug='1';a.setAttribute('aria-label','거친 뱃사람에게 말을 걸기');a.title='거친 뱃사람에게 말을 걸기';
+  const a=document.createElement('button');a.type='button';a.className='jv-thug-actor';a.dataset.jvThug='1';a.setAttribute('aria-label','거친 뱃사람에게 말을 걸기');a.title='거친 뱃사람에게 말을 걸기';actorArt(a,p,plan(state,p));
   if(innerWidth<680){
    const lane=document.createElement('div');lane.className='jv-thug-walkway';
    const art=getComputedStyle(host).getPropertyValue('--mgrid-stage-art').trim();if(art)lane.style.setProperty('--jv-thug-stage-art',art);

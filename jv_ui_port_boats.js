@@ -49,8 +49,10 @@ const groups=[
  }]
 ];
 const tracks=new Map();
+const painted={jounseon:'joseon',kobaya:'japan',fuchuan:'ming',prau:'malay',dhow:'dhow',caravel:'europe',cog:'europe'};
+const LARGE={jounseon:2.25,kobaya:2.05,fuchuan:2.7,prau:2.15,dhow:2.48,caravel:2.4,cog:2.4};
 for(const [ship,rows] of groups)for(const [key,coords] of Object.entries(rows)){
-  tracks.set(key,{src:`assets/ships/jv_ship_${ship}_side.webp`,coords,art:'atlas'});
+  tracks.set(key,{src:`assets/ui/jv_harbor_ship_${painted[ship]}.webp`,coords,art:'atlas',large:LARGE[ship]});
 }
 // 카리브의 수상 교통은 현지 통나무배만 보이도록 한다.
 for(const [key,art,coords] of [
@@ -84,11 +86,16 @@ function boot(){
   // Port background is centered / cover, exactly matching the original art.
   const w=Math.max(rect.width,rect.height*16/9),h=w*9/16;
   const cropX=(rect.width-w)/2,cropY=(rect.height-h)/2;
-  const [a,b,y,s]=track.coords,width=w*s;
+  const [a,b,y,s]=track.coords;
+  // Foreground merchant ships deserve a substantial waterline, not the
+  // little shipyard comparison icon. Keep the known lane and cap portrait
+  // widths so the vessel can still travel rather than fill the whole view.
+  const big=!!track.large&&full;
+  const width=big?Math.min(w*s*track.large,rect.width*.43,w*(b-a)*.80):w*s;
   const first=cropX+w*a, last=cropX+w*b, bottom=cropY+h*y;
   // On portrait keep a short, visible, still-safe subset of the original path.
   // Cropping is not a reason to move a vessel outside its safe route.
-  let start=Math.max(first,width*.42),end=Math.min(last,rect.width-width*.42);
+  let start=Math.max(first,width*(big?.5:.42)),end=Math.min(last,rect.width-width*(big?.5:.42));
   let clip='none';
   if(!full) {
    const v=mainView.getBoundingClientRect(),pbody=mainView.closest('.pbody').getBoundingClientRect();
@@ -99,13 +106,20 @@ function boot(){
    if(bottom<top+width*.85||bottom>low-4){clear();return;}
    clip=`inset(${top}px ${rect.width-right}px ${rect.height-low}px ${left}px)`;
   }
-  if(end-start<width*.65||bottom<width*.85||bottom>rect.height-4){clear();return;}
+  if(bottom<width*.85||bottom>rect.height-4){clear();return;}
+  let moored=false;
+  if(end-start<width*(big?.42:.65)){
+   // Portrait can crop out the ends of a safe lane. If a full hull can still
+   // sit in the verified water corridor, let it gently bob at anchor.
+   if(!big||end<start){clear();return;}
+   start=end=(start+end)/2;moored=true;
+  }
   const tag=key+'|'+(full?'full':'main');
   if(!layer?.isConnected||sceneTag!==tag){
    clear();
    layer=document.createElement('div');layer.className='jv-port-boat-layer';layer.setAttribute('aria-hidden','true');
    layer.dataset.port=key;layer.dataset.scene=full?'full':'main';
-   boat=document.createElement('div');boat.className='jv-port-boat';
+   boat=document.createElement('div');boat.className='jv-port-boat';boat.dataset.scale=big?'merchant':'small';
    const img=document.createElement('img');img.alt='';img.draggable=false;img.src=track.src;
    img.addEventListener('error',()=>{if(img.parentNode===boat&&layer?.dataset.port===key)clear();},{once:true});
    boat.append(img);layer.append(boat);
@@ -113,6 +127,7 @@ function boot(){
    sceneTag=tag;
   }
   layer.style.clipPath=clip;
+  boat.dataset.scale=big?'merchant':'small';boat.dataset.motion=moored?'moored':'sail';
   boat.style.setProperty('--jv-boat-art',`url("${track.src}")`);
   boat.style.setProperty('--jv-boat-x',`${start-width/2}px`);
   boat.style.setProperty('--jv-boat-bottom',`${rect.height-bottom}px`);

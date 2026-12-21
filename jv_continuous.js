@@ -174,7 +174,7 @@
     // 20% smaller hull art this makes land 40% larger relative to a ship,
     // but leaves the full-globe limit and overview handoff completely intact.
     const f=clamp((rawK-16)/16,0,1), k=rawK*(1+.12*f*f*(3-2*f)), overview=!portScene&&k<16;
-    const ownHull=window.chartHullSize?.(s.ship,1,true)??38.4;
+    const ownHull=window.chartHullSize?.(s.ship,1,true,zoom)??38.4;
     document.body.classList.toggle('chart-overview',overview);
     const blend=portScene?0:clamp((16-k)/Math.max(1,16-minK),0,1);
     const centerLat=pos[1]+(9-pos[1])*blend, detail=1-clamp((23-k)/15,0,1);
@@ -253,7 +253,7 @@
       if(cross)ribbon(transit.pts,'#a0653e');else if(s.oceanRun)ribbon(s.oceanRun.points,'#a0653e');
       ctx.save();for(const {p,x,y} of lastMarks){if(p.i===s.inPort)continue;ctx.fillStyle='#954733';ctx.strokeStyle='#fff0cb';ctx.lineWidth=1.25;ctx.beginPath();ctx.arc(x,y,3.1,0,Math.PI*2);ctx.fill();ctx.stroke();}ctx.restore();
       ctx.save();ctx.translate(...point);ctx.rotate(pos[2]);
-      const sh=img('assets/ships/jv_ship_'+s.ship+'_top.webp'),sz=ownHull*(1-.625*blend);
+      const sh=img('assets/ships/jv_ship_'+s.ship+'_top.webp'),sz=Math.max(14.4,ownHull*(1-.625*blend));
       if(sh.ok){const sw=sz*sh.width/sh.height;ctx.drawImage(sh,-sw/2,-sz/2,sw,sz);}
       else{ctx.fillStyle='#f4d481';ctx.strokeStyle='#3f2b1f';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-sz*.5);ctx.lineTo(sz*.31,sz*.38);ctx.lineTo(-sz*.31,sz*.38);ctx.closePath();ctx.fill();ctx.stroke();}
       ctx.restore();

@@ -1,0 +1,47 @@
+/* Large, separately painted vessels follow the waterline of their own port
+   illustration. Keep them calm and behind the small foreground rowboats. */
+#panel.port>.jv-port-boat-layer .jv-port-boat[data-scale="merchant"]{
+ animation-duration:46s!important;animation-delay:-10s
+}
+#panel.port>.jv-port-boat-layer .jv-port-boat[data-scale="merchant"] img{
+ filter:saturate(.79) sepia(.055);transform-origin:50% 98%;
+ animation:jv-harbor-merchant-bob 6.8s ease-in-out infinite alternate!important
+}
+@keyframes jv-harbor-merchant-bob{
+ from{transform:translateY(-1.2px) rotate(-.35deg)}
+ to{transform:translateY(1.1px) rotate(.35deg)}
+}
+#panel.port>.jv-port-boat-layer .jv-port-boat[data-scale="merchant"]::before{
+ top:99%;height:22%;opacity:.22;filter:blur(1.25px) saturate(.72);
+ mask-image:linear-gradient(to bottom,transparent,#000 90%);
+ -webkit-mask-image:linear-gradient(to bottom,transparent,#000 90%)
+}
+#panel.port>.jv-port-boat-layer .jv-port-boat[data-scale="merchant"]::after{
+ left:-22%;right:-3%;bottom:-3px;height:7px;
+ background:radial-gradient(ellipse at 70% 48%,#f8e7caa0 0%,transparent 56%),radial-gradient(ellipse at 20% 56%,#b8d3d96b 0%,transparent 58%);
+ opacity:.38;filter:blur(.55px)
+}
+#panel.port[data-jv-phase="night"]>.jv-port-boat-layer .jv-port-boat[data-scale="merchant"] img{filter:brightness(.49) saturate(.55) hue-rotate(10deg)}
+#panel.port[data-jv-phase="dusk"]>.jv-port-boat-layer .jv-port-boat[data-scale="merchant"] img{filter:brightness(.76) saturate(.7) sepia(.12)}
+#panel.port[data-jv-weather="fog"]>.jv-port-boat-layer .jv-port-boat[data-scale="merchant"] img{filter:brightness(.80) saturate(.42) contrast(.78)}
+html.jv-scene-motion-hidden #panel.port>.jv-port-boat-layer .jv-port-boat[data-scale="merchant"] img{animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){#panel.port>.jv-port-boat-layer{display:none!important}}
+#panel.port>.jv-port-boat-layer .jv-port-boat[data-scale="merchant"]{
+ animation-name:jv-harbor-merchant-sail!important;
+}
+@keyframes jv-harbor-merchant-sail{
+ 0%{transform:translate3d(0,0,0);opacity:0}
+ 7%,88%{opacity:1}
+ 96%,100%{transform:translate3d(var(--jv-boat-dx),0,0);opacity:0}
+}
+/* Paper-watercolor originals use pale line and wash; keep the new painted
+   hulls close to their light, low-contrast palette, not a saturated icon. */
+#panel.port>.jv-port-boat-layer:is([data-port="hakata"],[data-port="malacca"]) .jv-port-boat[data-scale="merchant"] img{
+ filter:saturate(.65) contrast(.92) brightness(1.04)
+}
+#panel.port[data-jv-phase="night"]>.jv-port-boat-layer:is([data-port="hakata"],[data-port="malacca"]) .jv-port-boat[data-scale="merchant"] img{filter:brightness(.49) saturate(.55)}
+#panel.port[data-jv-phase="dusk"]>.jv-port-boat-layer:is([data-port="hakata"],[data-port="malacca"]) .jv-port-boat[data-scale="merchant"] img{filter:brightness(.76) saturate(.7) sepia(.12)}
+#panel.port>.jv-port-boat-layer .jv-port-boat[data-motion="moored"]{
+ animation:none!important;opacity:1;transform:none
+}
+#panel.port>.jv-port-boat-layer .jv-port-boat[data-motion="moored"]::after{left:0;right:0;opacity:.22}

@@ -1,0 +1,26 @@
+/* Full-body local actors for scenes (even in the narrow mobile market).
+   Their foot position, pose timing and hit area stay in the existing layout. */
+#panel.port .pmain[data-jv-actor-region] .mgrid-actor-seller{
+ background-image:var(--local-seller)!important;
+ background-size:400% 100%!important;aspect-ratio:3/5;max-width:100%;
+}
+#panel.port .pmain[data-jv-actor-region]:is([data-jv-actor-region="japan"],[data-jv-actor-region="ming"],[data-jv-actor-region="south"],[data-jv-actor-region="india"],[data-jv-actor-region="swahili"],[data-jv-actor-region="ryukyu"],[data-jv-actor-region="america"],[data-jv-actor-region="africa"],[data-jv-actor-region="ocean"],[data-jv-actor-region="australia"],[data-jv-actor-region="north"],[data-jv-actor-region="andes"]) .mgrid-actor-seller{aspect-ratio:160/256}
+#panel.port .pmain[data-jv-actor-region] .mgrid-stage{--mgrid-walker:var(--local-walker)!important}
+#panel.port .pmain[data-jv-actor-region][data-facility="inn"] .jv-scenic-view{--inn-room-actor:var(--local-walker)!important;--jv-inn-walker:var(--local-walker)!important}
+#panel.port .pmain[data-jv-actor-region][data-facility="guild"] .jv-scenic-view{--guild-actor:var(--local-seller)!important;--jv-merchant:var(--local-walker)!important}
+#panel.port .pmain[data-jv-actor-region][data-facility="guild"] .jv-scenic-view::after{aspect-ratio:160/256}
+#panel.port .pmain[data-jv-actor-region] .jv-supply-scene{--supply-worker:var(--local-walker)!important}
+#panel.port .pmain[data-jv-actor-region] .jv-scenic-layout[data-scenic-kind="investment"]{--jv-invest-walker:var(--local-walker)!important}
+#panel.port .pmain[data-jv-actor-region][data-facility="save"] .jv-scenic-view{--save-traveler:var(--local-walker)!important}
+#panel.port .pmain[data-jv-actor-region] .jv-local-instructor{background-image:var(--local-seller)!important;background-size:400% 100%!important;aspect-ratio:160/256;width:auto;margin-inline:auto;height:100%;animation:jv-local-instructor 9s step-end infinite}
+@keyframes jv-local-instructor{0%,100%{background-position:0 0}35%,62%{background-position:100% 0}}
+@media(max-width:679px){
+ #panel.port .pmain[data-jv-actor-region] .mgrid-actor-seller{height:100%;width:auto;max-height:100%;max-width:100%;min-height:0}
+}
+@media(prefers-reduced-motion:reduce){#panel.port .pmain[data-jv-actor-region] .jv-local-instructor{animation:none!important;background-position:0 0}}
+/* Ports with no defensible local costume art do not show an unrelated
+   European or Polynesian civilian. Keep their scenery and all controls. */
+#panel.port .pmain[data-jv-actor-region="america_mainland"] :is(.jv-supply-worker){visibility:hidden}
+#panel.port .pmain[data-jv-actor-region] .jv-local-footwork{background-image:var(--local-walker)!important;background-size:400% 100%!important;aspect-ratio:160/256;width:auto;height:100%;margin-inline:auto;animation:jv-local-footwork .85s step-end infinite}
+@keyframes jv-local-footwork{0%,100%{background-position:0 0}50%{background-position:33.333% 0}}
+@media(prefers-reduced-motion:reduce){#panel.port .pmain[data-jv-actor-region] .jv-local-footwork{animation:none!important;background-position:0 0}}

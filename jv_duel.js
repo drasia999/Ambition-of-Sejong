@@ -10,10 +10,35 @@ const TR={fire:['불같은 기세','게이지 +15%',{gauge:.15}],chil:['칠전�
 const has=(f,k)=>f.tr.includes(k);
 const FOES=[
  {id:'thug',ko:'주막 왈패',lv:'약',st:[48,56,34,29,58],tr:['fire'],pt:'n_east_boatswain',sheet:'gen_joseon',line:'술값은 네가 내는 거다!'},
- {id:'ronin',ko:'떠돌이 검객',lv:'보통',st:[55,76,52,40,64],pt:'n_east_gunner',sheet:'gen_japan',tr:['wall','sword1'],line:'칼끝으로 이야기하자.'},
+ {id:'ronin',ko:'떠돌이 검객',lv:'보통',st:[55,76,52,40,64],pt:'n_japan_captain',sheet:'gen_japan',tr:['wall','sword1'],line:'칼끝으로 이야기하자.'},
  {id:'brawler',ko:'부두 건달',lv:'약',st:[50,58,32,28,60],tr:['fire'],pt:'n_west_boatswain',sheet:'gen_euro',line:'여기 부두는 내 구역이야!'},
  {id:'raider',ko:'해안 약탈꾼',lv:'약',st:[52,57,36,30,58],tr:['fire'],pt:'n_arab_captain',sheet:'gen_arab',line:'짐을 두고 가면 목숨은 살려 주지.'},
  {id:'wako',ko:'검은 닻 왜구 간부',lv:'강',st:[70,86,58,30,80],pt:'ba_wako',sheet:'gen_pirate',hue:3,tr:['fire','sword1','braveman'],line:'검은 닻 앞을 막는 놈은 바다에 던진다.'}];
+// Generic local brawlers share one painted identity in market, dialogue
+// portrait and all nine duel poses. Explicit named/custom foes keep theirs.
+function localThugCulture(port){
+ const n=String(port?.nat||window.JV?.natOf?.(port||{})||''),r=+port?.region;
+ if(/조선|고구려|신라|백제|고려/.test(n))return 'joseon';
+ if(/일본|^왜$/.test(n)||r===27)return 'japan';
+ if(/^(명|중국)/.test(n))return 'ming';
+ if(/남인도|구자라트|벵골|실론|인도/.test(n))return 'india';
+ if(/스와힐리|에티오피아|서아프리카|남서아프리카/.test(n)||[12,13].includes(r))return 'africa';
+ if(/호르무즈|아덴|맘루크|수아킨|흑해 남안|오스만|아라비아|아랍|페르시아/.test(n))return 'arab';
+ if(/류큐|대월|참파|아유타야|루손|브루나이|믈라카|자바|향료|남양/.test(n))return 'south';
+ if([29,30,35].includes(r))return 'australia';
+ if([25,28].includes(r))return 'andes';
+ if([16,23,24,31].includes(r))return 'america';
+ if([17,18,32,33,34].includes(r))return 'arctic';
+ if(r===20)return Number(port?.lat??port?.latitude??-12)<-10?'australia':'south';
+ if([19,26].includes(r))return 'ocean';
+ if([3,4,5,6].includes(r))return 'ming';
+ if([7,8,9].includes(r))return 'south';
+ if([10,11].includes(r))return 'india';
+ if(r===21)return 'arab';
+ if(r===1)return 'joseon';if(r===2)return 'japan';return 'euro';
+}
+function localThugArt(port){const culture=localThugCulture(port);return {culture,sheet:'thug_'+culture,pt:'thug_'+culture,actor:'assets/ui/jv_life_thug_'+culture+'.webp'};}
+function localGenericFoe(f,port){if(!f||!['thug','brawler','raider'].includes(f.id)||!port)return f;const a=localThugArt(port);return {...f,sheet:a.sheet,pt:a.pt};}
 const H={hi:['상단','⬆'],mid:['중단','➡'],lo:['하단','⬇']};
 const HM={hi:1.3,mid:1.0,lo:0.8},HY={hi:'28%',mid:'48%',lo:'70%'};
 const $=id=>document.getElementById(id);
@@ -106,12 +131,68 @@ const css=`#duel{background:#14202c center/cover no-repeat;flex-direction:column
 .dbtns .btn{flex-direction:column;gap:0;line-height:1.15}
 .dslash,.dnum{z-index:2}
 #duel .dsig{display:block;color:#5b3e19;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin:2px 0}
-@media (max-height:460px){.dcard{padding:3px 6px}.dcard .pt{width:38px;height:48px}.dcard .nm{font-size:14px}.dcard small.ds{display:none}.dbar{height:9px;margin-top:2px}.dcard small{font-size:11px}.dbtns .btn{min-height:40px;padding:3px 10px;font-size:15px}.dbtns .btn small{display:none}.dmsg{font-size:14px;min-height:18px}.dhint{min-height:14px;font-size:12px}}`;
+@media (max-height:460px){.dcard{padding:3px 6px}.dcard .pt{width:38px;height:48px}.dcard .nm{font-size:14px}.dcard small.ds{display:none}.dbar{height:9px;margin-top:2px}.dcard small{font-size:11px}.dbtns .btn{min-height:40px;padding:3px 10px;font-size:15px}.dbtns .btn small{display:none}.dmsg{font-size:14px;min-height:18px}.dhint{min-height:14px;font-size:12px}}
+/* Match the naval captain's instrument panel: actual wood and brass art,
+   compact paired readouts, and no full-width pale footer. */
+#duel .dtop{box-sizing:border-box;align-items:flex-start;padding-inline-end:max(54px,env(safe-area-inset-right))}
+body:has(#duel.on) #seaBadge{display:none!important}
+body:has(#duel.on) #jv-notice-fly{visibility:hidden}
+#duel .dcard{
+ box-sizing:border-box;min-width:0;width:min(45%,340px);gap:8px;
+ background:transparent;border:0;border-image:url('assets/ui/jv_ui_sea_plaque.webp') 42 48 42 48 fill / 11px stretch;
+ border-radius:0;color:#ffeac0;padding:12px 15px;text-shadow:0 1px 2px #0b1f22;
+}
+#duel .dcard .pt{border:1px solid #c89f61}
+#duel .dcard .nm{color:#fff1d4;font-family:"Harbor Ledger Serif","Noto Serif KR","Batang",serif;line-height:1.15;overflow-wrap:anywhere}
+#duel .dcard small{color:#e7d4b0;line-height:1.2;overflow-wrap:anywhere}
+#duel .dcard .dsig{color:#e9bd69;white-space:normal;overflow-wrap:anywhere}
+#duel .dbar{border:1px solid #b78c4b;background:#0b2329;border-radius:3px}
+#duel .dbot{box-sizing:border-box;background:none;border:0;width:min(100%,980px);gap:3px;align-self:center;padding:2px max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+#duel .dreport{
+ box-sizing:border-box;width:fit-content;min-width:min(230px,100%);max-width:100%;
+ color:#fff0c7;border:0;border-image:url('assets/ui/jv_ui_sea_plaque.webp') 42 48 42 48 fill / 10px stretch;
+ padding:10px 14px;text-shadow:0 1px 2px #14202c;text-align:center;
+}
+#duel .dmsg{font-size:14px;min-height:0;line-height:1.3;overflow-wrap:anywhere}
+#duel .dhint{font-size:12px;color:#ebd4a3;min-height:0;line-height:1.22;overflow-wrap:anywhere}
+#duel .dmsg:empty,#duel .dhint:empty{display:none}
+#duel .dreport:has(.dmsg:empty):has(.dhint:empty){display:none}
+#duel .dactions{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 7px;width:100%;min-width:0}
+#duel .dauto{margin:0}
+#duel .dbtns{gap:3px;min-width:0}
+#duel .dbtns .btn,#duel .dauto .btn{margin:0;min-height:44px}
+#duel .dbtns .btn:not(.main,.sp,[aria-disabled=true]),#duel .dauto .btn:not(.on){
+ background:transparent url('assets/ui/jv_ui_wood_button_surface.webp') center/100% 100% no-repeat;
+ color:#30251b;border:0;border-image:none;
+}
+#duel .dauto .btn.on{border-image:url('assets/ui/jv_ui_sea_button_frame.webp') 16% / 5px stretch;border-color:transparent}
+#duel.d-sea-deck .dstage::after{display:none}
+@media (max-height:460px){
+ #duel .dcard{padding:9px 12px;gap:5px}
+ #duel .dcard .nm{font-size:13px}
+ #duel .dcard small.ds{display:block;font-size:9px;line-height:1.14}
+ #duel .dcard small{font-size:10px}
+ #duel .dreport{padding:8px 13px}
+ #duel .dmsg{font-size:12px}
+ #duel .dhint{font-size:11px}
+ #duel .dbtns .btn,#duel .dauto .btn{min-height:36px;font-size:12px;min-width:0;padding:3px 9px}
+}
+@media (orientation:portrait) and (max-width:560px){
+ #duel .dtop{padding-inline-start:5px;padding-inline-end:max(51px,env(safe-area-inset-right));gap:4px}
+ #duel .dfig{height:min(40vw,54%,210px)}
+ #duel .dcard{width:50%;min-width:0;padding:9px 10px;gap:4px}
+ #duel .dcard .pt{width:30px;height:42px}
+ #duel .dcard .nm{font-size:13px}
+ #duel .dcard small{font-size:10px;line-height:1.16}
+ #duel .dbtns .btn{min-width:0;padding:4px 9px;min-height:40px;font-size:13px}
+ #duel .dbtns .btn small{font-size:10px}
+}
+`;
 const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 const scr=document.createElement('div');scr.id='duel';scr.className='scr';
 scr.innerHTML=`<div class="dtop"><div class="dcard" id="dcL"></div><div class="dcard r" id="dcR"></div></div>
 <div class="dstage" id="dStage"><div class="dfig l" id="dfL"></div><div class="dfig r" id="dfR"></div><div class="dslash" id="dSl"></div><div class="dflash" id="dFl"></div></div>
-<div class="dbot"><div class="dmsg" id="dMsg"></div><div class="dhint" id="dHint"></div><div class="dbtns" id="dBtns"></div><div class="dauto"><button class="btn sm" id="dAuto" type="button"></button></div></div>`;
+<div class="dbot"><section class="dreport"><div class="dmsg" id="dMsg"></div><div class="dhint" id="dHint"></div></section><div class="dactions"><div class="dbtns" id="dBtns"></div><div class="dauto"><button class="btn sm" id="dAuto" type="button"></button></div></div></div>`;
 document.body.appendChild(scr);
 const A0='assets/';
 function duelFace(f){
@@ -195,7 +276,7 @@ function subAsk(foeId,opt,fo,options,b){
  const d=document.createElement('div');d.className='awask dsub';
  d.innerHTML=`<div class="pcard" role="dialog" aria-modal="true" aria-label="1대1 참가 인물" style="width:min(94vw,440px);max-height:85dvh;overflow:auto"><b style="font-size:18px">⚔ 1대1 — 누가 나설까요?</b><p>상대: <b>${sigText(fo.ko)}</b></p><button class="btn main" data-dsub="hero">내가 나서기</button>${options.map(x=>`<div style="border-top:1px solid #c9a86a;margin-top:6px;padding-top:6px"><button class="btn sm" data-dsub="${sigText(x.w)}">${sigText(JVCOMP.C[x.w].ko)} · 무력 ${x.v}${x===b?' · 추천':''}</button>${x.sig?`<div><small><b>${sigText(x.sig.name)}</b> · ${sigText(x.sig.desc)}</small></div>`:''}</div>`).join('')}</div>`;
  document.body.appendChild(d);d.querySelector('[data-dsub]')?.focus();d.addEventListener('click',e=>{const t=e.target.closest('[data-dsub]');if(!t)return;d.remove();start(foeId,{...(opt||{}),sub:t.dataset.dsub});});}
-function start(foeId,opt){if(!(opt&&opt.nav)&&window.sceneWait&&window.navOn&&navOn())return sceneWait(navOn,()=>start(foeId,opt));const s=JV.S;try{window.closePops&&closePops();}catch(e){}const fo=(opt&&opt.foe)||FOES.find(f=>f.id===foeId)||FOES[0];
+function start(foeId,opt){if(!(opt&&opt.nav)&&window.sceneWait&&window.navOn&&navOn())return sceneWait(navOn,()=>start(foeId,opt));const s=JV.S;try{window.closePops&&closePops();}catch(e){}const fo=(opt&&opt.foe)||localGenericFoe(FOES.find(f=>f.id===foeId)||FOES[0],JV.PORTS[s.inPort]);
  if(!(opt&&(opt.sub||opt.fast||opt.auto||opt.tut))){const L=subChoices(fo,opt),hv=window.JVSTAT?.st('hero')?.[1]||0,b=L.find(x=>x.v>hv);if(opt&&opt.autoOn){const pick=L.find(x=>x.sig)||b;if(pick)opt={...opt,sub:pick.w};}else{const show=L.filter(x=>x===b||x.sig);if(show.length){subAsk(foeId,opt,fo,show,b);return;}}}
  try{JV.sfx('duel_start',.8);}catch(e){}const hid=s.hero;const src=DH[hid]||DH.haeram;const sw=opt&&opt.sub&&opt.sub!=='hero'&&window.JVCOMP&&JVCOMP.C[opt.sub]?opt.sub:null;
  if(!s.traits)s.traits=src.tr.slice();
@@ -205,7 +286,7 @@ function start(foeId,opt){if(!(opt&&opt.nav)&&window.sceneWait&&window.navOn&&na
  D={p,e,foeId:fo.id,turn:(p.mu>=e.mu)?'p':'e',rounds:0,stat:{spFinish:0,cancel:0},busy:false,result:null,...(opt||{})};
  // J 12-19 강제 튜토리얼: 내가 먼저, 반격·회피·버팀 없음, 필살기로 반드시 이김
  if(D.tut){D.turn='p';p.gauge=0;e.gauge=0;for(const f of [p,e]){f.ctr=0;f.evade=0;f.endure=0;f.sig=null;}e.guard=0;}
- const port=JV.PORTS[s.inPort];scr.style.backgroundImage='';if(port&&window.PBG)PBG.url(JV.portKey(port)).then(u=>{if(u)scr.style.backgroundImage=`url(${u})`;});
+ const port=JV.PORTS[s.inPort],battle=D;scr.classList.toggle('d-sea-deck',!port);scr.style.backgroundImage=`url(${A0}scene/jv_bg_deck_day.webp)`;if(port&&window.PBG)PBG.url(JV.portKey(port)).then(u=>{if(u&&D===battle)scr.style.backgroundImage=`url(${u})`;}).catch(()=>{});
  frame($('dfL'),p,0);frame($('dfR'),e,0);$('dfL').style.left='12%';$('dfR').style.right='12%';
  document.querySelectorAll('.scr').forEach(x=>x.classList.toggle('on',x===scr));try{JV.playBgm('duel');}catch(err){}
  draw();$('dMsg').textContent=`${fo.ko}: 「${fo.line}」`;$('dHint').textContent='';$('dBtns').innerHTML='';autoBtn();
@@ -214,5 +295,5 @@ function listHTML(){const s=JV.S;const d=s.duel||{win:0,lose:0};const src=DH[s.h
  return `<div class="pcard"><b>⚔ 겨루기 — 1대1 연습</b><small> 기록 ${d.win}승 ${d.lose}패</small>${window.XP?XP('공격은 상·중·하단이에요.<br>막을 땐 같은 높이로 막으면 피해 0.<br>게이지가 차면 막을 수 없는 필살기!'):''}<div style="height:4px"></div><small style="display:block;margin:-2px 0 6px">내 1대1 특성: ${(s.traits||src.tr).filter(k=>TR[k]&&TR[k][1]!=='—').map(k=>`「${TR[k][0]}」 ${TR[k][1]}`).join(' · ')||'없음'}</small><div class="glist">${FOES.map(f=>`<div class="grow"><div class="gname"><b>${f.ko}</b><small>${f.lv} · 무력 ${f.st[1]} · 체력 ${f.st[4]}${f.tr.length?' · '+f.tr.filter(k=>TR[k]&&TR[k][1]!=='—').map(k=>TR[k][0]).join('·'):''}</small></div><div class="gbtn"><button class="btn sm" data-duel="${f.id}">겨루기</button></div></div>`).join('')}</div></div>`;}
 function tutWant(){if(!D||!D.tut||D.busy)return null;if(D.result)return 'back';if(D.turn==='p')return D.p.gauge>=100?'sp':(D.rounds===0?'hi':D.rounds===2?'lo':'mid');return D.pick;}
 function abort(){if(!D)return false;const cb=D.onBack;D=null;scr.classList.remove('on');try{if(cb)cb(false);}catch(e){console.error(e);}return true;}
-window.JVDUEL={abort,tutWant,subBest,start,listHTML,resolve,mk,aiPick,FOES,DH,TR,bonus,get D(){return D}};
+window.JVDUEL={localThugArt,localThugCulture,abort,tutWant,subBest,start,listHTML,resolve,mk,aiPick,FOES,DH,TR,bonus,get D(){return D}};
 })();

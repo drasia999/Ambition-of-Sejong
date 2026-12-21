@@ -6,7 +6,7 @@
  appearance:none;display:block;position:absolute;z-index:2;left:60.4%;bottom:5%;
  --thug-h:160px;width:calc(var(--thug-h)*.54);height:var(--thug-h);max-width:none;min-height:44px;
  transform:translateX(-50%);padding:0;margin:0;border:0!important;background-color:transparent!important;
- background-image:url('assets/ui/jv_life_thug.webp')!important;
+ background-image:var(--thug-art,url('assets/ui/jv_life_thug.webp'))!important;
  background-size:calc(var(--thug-h)*4) var(--thug-h)!important;background-repeat:no-repeat!important;
  background-position:calc(var(--thug-h)*-.23) 0;box-shadow:none!important;cursor:pointer;pointer-events:auto;touch-action:manipulation;
  animation:jv-thug-poses 7s steps(1,end) infinite;filter:drop-shadow(1px 3px 2px #2a1b1690)
@@ -41,4 +41,6 @@ html[data-thug-duel] #duel [data-d="again"]{display:none!important}
 .jv-thug-card p{margin:5px 0 8px;line-height:1.45}
 .jv-thug-card .row{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px}
 .jv-thug-card .btn{min-height:42px}
-.jv-thug-art{width:100%;aspect-ratio:1;background:url('assets/ui/jv_life_thug.webp') 33.3333% 0/400% 100% no-repeat;pointer-events:none}
+.jv-thug-art{width:100%;aspect-ratio:1;background:var(--thug-art,url('assets/ui/jv_life_thug.webp')) 33.3333% 0/400% 100% no-repeat;pointer-events:none}
+.jv-thug-portrait{width:100%;height:auto;aspect-ratio:3/4;object-fit:contain;border-radius:4px;pointer-events:none}
+.jv-thug-actor[data-thug-identity='recruit']{background-size:calc(var(--thug-h)*9) var(--thug-h)!important;background-position:calc(var(--thug-h)*-.23) 0;animation:none}
