@@ -1,4 +1,4 @@
-#jv-layout-open{border:0;background:url(assets/ui/jv_ui_sea_button_frame.webp) center/100% 100% no-repeat;color:#fff3d4;border-radius:5px;font:700 11px/1.2 system-ui,sans-serif;padding:3px 8px;min-height:38px;white-space:nowrap;pointer-events:auto;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:3px;text-shadow:0 1px 3px #000;flex-shrink:0}
+#jv-layout-open{border:0;background:#243540 url(assets/ui/jv_ui_sea_button_frame.webp) center/100% 100% no-repeat;color:#fff3d4;border-radius:5px;font:700 11px/1.2 system-ui,sans-serif;padding:3px 8px;min-height:38px;white-space:nowrap;pointer-events:auto;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:3px;text-shadow:0 1px 3px #000;flex-shrink:0}
 #jv-layout-open img{width:26px;height:26px;object-fit:contain;pointer-events:none}
 #jv-layout-open span{max-width:70px;white-space:normal;text-align:center;pointer-events:none}
 #jv-layout-open:focus-visible{outline:2px solid #ffda8b;outline-offset:2px}

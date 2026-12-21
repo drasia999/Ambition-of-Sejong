@@ -269,9 +269,13 @@ function skyColor(c){
 function skyArc(el,name,t,visibility=1){
  // Bodies travel westward along the arc. Near the rim they fade beneath it.
  const q=clamp(t,-.12,1.12),opacity=smooth((q+.10)/.13)*smooth((1.10-q)/.13)*visibility;
- vari(el,'--'+name+'-x',(9+82*q).toFixed(2)+'%');
- const tall=innerWidth<=620&&innerHeight>innerWidth;
- vari(el,'--'+name+'-y',((tall?88:83)-(tall?31:57)*Math.sin(Math.PI*q)).toFixed(2)+'%');
+ const x=9+82*q,xx=clamp(x/100),rim=100*(1-1.32*xx*(1-xx));
+ vari(el,'--'+name+'-x',x.toFixed(2)+'%');
+ // Follow the actual convex rim, with room for the larger painted disks.
+ // On portrait the crest stays just beneath the two fixed HUD rows.
+ const tall=innerWidth<=620&&innerHeight>innerWidth,crest=tall?55:34;
+ const lift=Math.pow(Math.max(0,Math.sin(Math.PI*q)),.70);
+ vari(el,'--'+name+'-y',(rim-(rim-crest)*lift).toFixed(2)+'%');
  vari(el,'--'+name+'-opacity',opacity.toFixed(3));
 }
 function paintSky(c){
