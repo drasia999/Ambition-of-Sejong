@@ -357,19 +357,24 @@ function marketEntry(n,p,mode){
  const j=J(),s=S(),store=mode==='market',sell=mode==='sell',c=s.cargo?.[n],g=j.GOODS.find(x=>x.n===n);
  const pr=p&&g?j.priceOf(g,p,s.day):null, mb=store&&pr?.buy?j.maxBuy(g,p,pr):0, ms=sell&&pr?.sell&&c?.n?j.maxSell(g,p):0;
  const actualSell=c?.n&&pr?.sell?j.NY(pr.sell):'—',fees=store?`살 값 ${pr?.buy?j.NY(pr.buy):'—'}`:`팔 값 ${actualSell}`;
- const head=`<p><b>${mEsc(n)}</b>${pr?.spec==='spec'?' · 명산품':pr?.spec==='relay'?' · 중계품':pr?.extra?' · 조합 물건':pr?.local?' · 고장 물건':''} ${pr?tagOf(pr):''}</p><p>내 짐칸 ${c?.n||0}개${c?.n?` · 산 값 ${j.NY(c.avg)}`:''}</p>`;
- const act=(type,k,n0,unit,txt)=>`<button type="button" class="btn sm${k==='max'?' main':''}" data-mgrid-act="${type}" data-mgrid-name="${mEsc(n)}" data-mgrid-n="${k}" ${n0?'':'disabled'}>${txt} ${n0}개 · ${type==='buy'?'−':'+'}${j.NY(unit*n0)}</button>`;
+ const avg=Number(c?.avg)||0;
+ // The saved average already includes zero-cost loot. Never divide by zero.
+ const delta=sell&&pr?.sell>0&&avg>0?(pr.sell-avg)*100/avg:null;
+ const pct=delta==null?null:Math.round(delta*10)/10;
+ const profit=ms<=0||delta==null||delta<=0?0:delta>=45?3:delta>=10?2:1;
+ const pctText=pct==null?'':(pct>0?'+':'')+pct+'%';
+ const percentLine=pctText?`<p class="mgrid-return">이익률 <b>${pctText}</b></p>`:'';
+ const head=`<p><b>${mEsc(n)}</b>${pr?.spec==='spec'?' · 명산품':pr?.spec==='relay'?' · 중계품':pr?.extra?' · 조합 물건':pr?.local?' · 고장 물건':''} ${pr?tagOf(pr):''}</p><p>보유 ${c?.n||0}개${c?.n?` · 평균 매입가 ${j.NY(avg)}`:''}</p>${percentLine}`;
+ const act=(type,k,n0,unit,txt)=>`<button type="button" class="btn sm${k==='max'?' main':''}" data-mgrid-act="${type}" data-mgrid-name="${mEsc(n)}" data-mgrid-n="${k}" ${n0?'':'disabled'}>${txt}${k==='max'?' '+n0+'개':''} · ${type==='buy'?'−':'+'}${j.NY(unit*n0)}</button>`;
  const calc=(store||sell)&&g?`<button type="button" class="btn sm" data-mgrid-act="calc" data-mgrid-mode="${store?'buy':'sell'}" data-mgrid-name="${mEsc(n)}">🧮 계산기</button>`:'';
- const buy=store?`<section><h4>매입</h4><p>${pr?.buy?`개당 ${j.NY(pr.buy)} · 지금 살 수 있는 수량 ${mb}개`:'이 항구에서는 팔지 않아요.'}</p>${mb?`<div class="mgrid-actions">${act('buy',1,1,pr.buy,'사기')}${mb>1?act('buy',10,Math.min(mb,10),pr.buy,'사기'):''}${act('buy','max',mb,pr.buy,'최대')}</div>`:pr?.buy?`<small>${s.gold<pr.buy?'돈이 모자라요.':j.cargoUsed()>=j.capOf()?'짐칸이 가득 찼어요.':'오늘은 더 살 수 없어요.'}</small>`:''}</section>`:'';
- const sales=sell?`<section><h4>판매</h4><p>개당 ${actualSell} · 팔 수 있는 수량 ${ms}개</p>${ms?`<div class="mgrid-actions">${act('sell',1,1,pr.sell,'팔기')}${ms>1?act('sell',10,Math.min(ms,10),pr.sell,'팔기'):''}${act('sell','max',ms,pr.sell,'최대')}</div>`:`<small>${c?.n?'이 항구는 지금 더 사지 않아요.':'가진 물건이 없어요.'}</small>`}</section>`:'';
- const detail=`<div class="shop-market-detail mgrid-oneway">${head}${mode==='open'&&pr?`<p>이 항구 판매가 ${actualSell}</p>`:''}${buy}${sales}<div class="mgrid-actions">${calc}</div></div>`;
- // 거래 순간 발동하는 보너스를 빼고, 실제로 팔 수 있는 물건의 개당 시세를 평균 매입가와 비교한다.
- const avg=Number(c?.avg)||0, gain=ms>0&&avg>0?pr.sell-avg:0;
- const profit=gain<=0?0:gain*20>=avg*9?3:gain*10>=avg?2:1;
- const pct=profit?Math.round(gain*1000/avg)/10:0;
- const hover=`${head}${pr?`<p>${fees}</p>`:''}${profit?`<p>매입가보다 ${pct}% 이익</p>`:''}`;
+ const buy=store?`<section><h4>매입</h4><p>${pr?.buy?`개당 ${j.NY(pr.buy)} · 지금 살 수 있는 수량 ${mb}개`:'이 항구에서는 팔지 않아요.'}</p>${mb?`<div class="mgrid-actions">${act('buy',1,1,pr.buy,'1개')}${act('buy',10,mb>=10?10:0,pr.buy,'10개')}${act('buy','max',mb,pr.buy,'전체')}${calc}</div>`:pr?.buy?`<small>${s.gold<pr.buy?'돈이 모자라요.':j.cargoUsed()>=j.capOf()?'짐칸이 가득 찼어요.':'오늘은 더 살 수 없어요.'}</small>`:''}</section>`:'';
+ const sales=sell?`<section><h4>판매</h4><p>개당 ${actualSell} · 팔 수 있는 수량 ${ms}개</p>${ms?`<div class="mgrid-actions">${act('sell',1,1,pr.sell,'1개')}${act('sell',10,ms>=10?10:0,pr.sell,'10개')}${calc}</div>`:`<small>${c?.n?'이 항구는 지금 더 사지 않아요.':'가진 물건이 없어요.'}</small>`}</section>`:'';
+ const detail=`<div class="shop-market-detail mgrid-oneway">${head}${mode==='open'&&pr?`<p>이 항구 판매가 ${actualSell}</p>`:''}${buy}${sales}</div>`;
+ const hover=`${head}${pr?`<p>${fees}</p>`:''}`;
  const price=store?(pr?.buy?j.NY(pr.buy):'구매 불가'):sell?(pr?.sell?actualSell:'판매 불가'):undefined;
- return {key:mode+':'+n,name:n,icon:icon(n,sell?34:36)+(sell?`<b class="mgrid-qty">${Number(c?.n)||0}</b>`:''),detail,hover,price,profit,priceLabel:price?(store?'개당 구매가 ':'개당 판매가 ')+price+(profit?', 매입가보다 '+pct+'% 이익':''):''};
+ const meta=sell&&pctText?`<span class="mgrid-meta"><b class="mgrid-pct ${pct<0?'mgrid-loss':profit?'mgrid-gain':''}">${pctText}</b></span>`:'';
+ const priceLabel=price?(store?'개당 구매가 ':'개당 판매가 ')+price+(sell?', 보유 '+(c?.n||0)+'개'+(pctText?', 이익률 '+pctText:''):''):'';
+ return {key:mode+':'+n,name:n,icon:icon(n,sell?34:36)+(sell?`<b class="mgrid-qty">${Number(c?.n)||0}</b>`:''),detail,hover,price,profit,priceLabel,meta};
 }
 function marketHTML(p,gs){
  if(!window.JVSHOPGRID)return legacyMarketHTML(p,gs);
@@ -434,11 +439,11 @@ function legacyWareWin(mode){const s=S();const p=s.inPort!=null?P():null;const n
  win(sell?'wsell':'wopen',h,(e,w)=>{const c=e.target.closest('[data-wsel]');if(!c)return;sellPick(c.dataset.wsel);});}
 function sellPick(n){const p=P();if(!p)return;const s=S();const g=J().GOODS.find(x=>x.n===n);const pr=J().priceOf(g,p,s.day);const have=s.cargo[n]?s.cargo[n].n:0;const ms=J().maxSell(g,p);const avg=s.cargo[n]?s.cargo[n].avg:0;
  win('wsell',`<div class="pcard wbox">${icon(n,72)}<div class="wbt"><b>${n}</b><br><small>가진 것 ${have}개 · 1개 팔 값 ${J().NY(pr.sell)} (산 값 ${J().NY(avg)}) · 이 항구가 받아 주는 만큼 <b>${ms}개</b></small></div>
-  <div class="wbtns"><button class="btn main ${ms?'':'dis'}" data-wq="max">전체 팔기 ${ms}개<small>+${J().NY(ms*pr.sell)}</small></button><button class="btn ${ms?'':'dis'}" data-wq="10">10개씩 팔기<small>+${J().NY(Math.min(10,ms)*pr.sell)}</small></button><button class="btn" data-wq="calc">🧮 계산기</button></div>
+  <div class="wbtns"><button class="btn ${ms?'':'dis'}" data-wq="1">1개<small>+${J().NY(pr.sell)}</small></button><button class="btn ${ms>=10?'':'dis'}" data-wq="10">10개<small>+${J().NY(10*pr.sell)}</small></button><button class="btn" data-wq="calc">🧮 계산기</button></div>
   ${ms?'':'<p><small>이 항구는 지금 이 물건을 더 사지 않아요 · 며칠 뒤 회복</small></p>'}<div class="row" style="gap:6px"><button class="btn sm" data-wback="1">◀ 다른 물건</button><button class="btn sm" data-wx="1">닫기</button></div></div>`,(e,w)=>{
   if(e.target.closest('[data-wback]'))return wareWin('sell');const b=e.target.closest('[data-wq]');if(!b||b.classList.contains('dis'))return;const k=b.dataset.wq;
   if(k==='calc'){w.remove();return J().calcUI(n,'sell');}
-  J().tradeQ('sell',n,k==='max'?'max':Math.min(10,ms));setTimeout(()=>{const left=S().cargo[n]&&S().cargo[n].n;if(k==='10'&&left)sellPick(n);else wareWin('sell');},120);});}
+  J().tradeQ('sell',n,Math.min(+k,ms));setTimeout(()=>{const left=S().cargo[n]&&S().cargo[n].n;if(k==='10'&&left)sellPick(n);else wareWin('sell');},120);});}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-wbuy],[data-ware],[data-mktlist]');if(!t||!S())return;
  if(t.dataset.wbuy){J().sfx('ui_click',.5);return buyWin(t.dataset.wbuy);}
  if(t.dataset.ware){J().sfx('ui_page',.6);if(t.dataset.ware==='find')return findWin();return wareWin(t.dataset.ware);}
@@ -466,7 +471,7 @@ function findRes(q){const s=S(),j=J(),m=sellIdx(),all=j.GOODS.map(g=>g.n).filter
   const L=(m[n]||[]).sort((a,b)=>a.b-b.b),count=s.cargo[n]?.n||0;
   const ports=L.slice(0,8).map(o=>{const here=s.inPort===o.p.i;let d='';if(!here){try{const e=j.voyEst(lo,la,rid,o.p);d=e?(j.estShort?j.estShort(j.estR(e.days,o.p.i)):e.days+'일'):'길 없음';}catch(e){}}
    return `<button class="btn sm${here?' main':''}" data-gfgo="${o.p.i}|${mEsc(n)}">${here?'📍 ':''}${mEsc(o.p.ko)} <small>${j.NY(o.b)}${here?' · 여기':' · '+mEsc(d)}</small></button>`;}).join('');
-  const summary=`<p><b>${mEsc(n)}</b> · 내 짐칸 ${count}개</p>`;
+  const summary=`<p><b>${mEsc(n)}</b> · 보유 ${count}개</p>`;
   const hover=summary+`<p>가 본 항구 중 판매처 ${L.length}곳</p>`;
   const detail=summary+(ports?`<div class="gfp">${ports}${L.length>8?`<small>외 ${L.length-8}곳</small>`:''}</div>`:'<p>가 본 항구 중엔 파는 곳이 없어요.</p>');
   return {key:'find:'+n,name:n,icon:icon(n,50),detail,hover};

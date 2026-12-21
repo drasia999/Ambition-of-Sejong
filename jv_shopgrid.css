@@ -70,7 +70,18 @@ body:has(.sg-cover) #toast{z-index:101}
 .sg-slot[data-sg-profit]{border-radius:4px}
 .sg-slot[data-sg-profit="1"]{box-shadow:0 0 0 1px #ac8851}
 .sg-slot[data-sg-profit="2"]{box-shadow:0 0 0 2px #cf921f,0 0 3px #cf921f88}
-.sg-slot[data-sg-profit="3"]{box-shadow:0 0 0 2px #f6c84c,0 0 7px 1px #eaa82b99}
+.sg-slot[data-sg-profit="3"]{position:relative;outline:2px solid #ffdf60;outline-offset:-2px;box-shadow:0 0 0 2px #c48200,0 0 8px 2px #ffce38;animation:mgrid-gold 1.6s ease-in-out infinite}
+.sg-slot[data-sg-profit="3"]::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:4px;background:linear-gradient(118deg,transparent 30%,#fff5b6cf 46%,#fff8dcf0 48%,transparent 62%);background-size:240% 100%;animation:mgrid-sheen 2s linear infinite;mix-blend-mode:screen}
+@keyframes mgrid-gold{0%,100%{outline-color:#ffdf60;box-shadow:0 0 0 2px #c48200,0 0 5px 1px #f6be24}50%{outline-color:#fff9cc;box-shadow:0 0 0 2px #ffda3a,0 0 12px 4px #ffe071}}
+@keyframes mgrid-sheen{0%{background-position:110% 0}60%,100%{background-position:-120% 0}}
+@media(prefers-reduced-motion:reduce){.sg-slot[data-sg-profit="3"],.sg-slot[data-sg-profit="3"]::after{animation:none}.sg-slot[data-sg-profit="3"]::after{display:none}}
+.mgrid-meta{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1px;text-align:center;line-height:1.1;margin-top:1px;word-break:keep-all}
+.mgrid-meta:empty{display:none}.mgrid-meta small{font-size:10px;color:#675435}.mgrid-meta .mgrid-loot{color:#7a4215;font-weight:800}
+.mgrid-meta .mgrid-pct{font:bold 11px/1.2 system-ui,sans-serif;color:#51462f;max-width:100%;overflow-wrap:anywhere}
+.mgrid-meta .mgrid-gain{color:#21623d}.mgrid-meta .mgrid-loss{color:#a52c24}
+.mgrid-pane .sg-cell:has([data-sg-profit="3"]) .mgrid-pct{color:#6d4200;background:#fff2ad;border-radius:3px;padding:1px 3px}
+.shop-market-detail .mgrid-source{font-size:12px;color:#69543a}.mgrid-return b{color:#1e6043}
+.sg-content .mgrid-actions>.btn:disabled{opacity:.45;cursor:default}
 
 .mgrid-quickhint{font-size:11px;line-height:1.25;color:#6d573c;margin-top:3px}
 
