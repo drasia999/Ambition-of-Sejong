@@ -357,6 +357,25 @@ body.sea-corners #jv-notice-fly .jv-notice-hide{flex:0 0 32px;min-height:44px}
 }
 @media(max-width:345px){body.sea-corners #hudL .sea-date{display:none}body.sea-corners #helmControl button{min-width:48px}}
 </style>
+<style id="port-task-categories">
+#panel.port .port-task-card{display:grid!important;grid-template-columns:minmax(0,1fr);gap:5px!important}
+#panel.port .port-task-card>.port-task-top{display:flex;align-items:center;justify-content:space-between;gap:5px}
+#panel.port .port-task-card .port-task-top>b{font-family:"Harbor Ledger Serif","Batang",serif;font-size:14px;color:#67431f}
+#panel.port .port-task-card .port-task-top>.btn{font-size:11px;min-height:32px;padding:3px 8px}
+#panel.port .port-task-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#panel.port .port-task-card .port-task-tab{font-size:12px;min-height:34px;padding:4px 2px;line-height:1.25}
+#panel.port .port-task-card .port-task-tab[aria-pressed=true]{background:#253940 url("assets/ui/jv_ui_tab_on.webp") center/100% 100% no-repeat!important;color:#fff2d1!important;box-shadow:none;border:1px solid #c5a05b;text-shadow:0 1px 1px #161716}
+#panel.port .port-task-current{display:flex;align-items:center;gap:5px 8px;min-width:0}
+#panel.port .port-task-current>div{flex:1;min-width:0}
+#panel.port .port-task-current small{font-size:12px;line-height:1.3}
+#panel.port .port-task-prep{color:#765331}
+#panel.port .port-task-current>.btn{flex:none;max-width:43%;font-size:12px;min-height:44px;padding:4px 7px}
+@media(max-height:460px) and (orientation:landscape){
+ #panel.port .port-task-card{gap:3px!important;padding-block:4px}
+ #panel.port .port-task-card .port-task-top>.btn,#panel.port .port-task-card .port-task-tab{min-height:30px;font-size:11px}
+ #panel.port .port-task-current small{font-size:11px}
+}
+</style>
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -443,7 +462,7 @@ body.sea-corners #jv-notice-fly .jv-notice-hide{flex:0 0 32px;min-height:44px}
 <button class="btn sm" id="aVoyageFree" aria-pressed="false">보급·피로 소모 없음: 끔</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.39.74 · 2026-12-21</div>
+<div id="ver">v0.39.75 · 2026-12-21</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -2246,31 +2265,44 @@ function bar(v,m){const r=Math.max(0,Math.min(1,v/m));return `<span class="bar">
 function redSailPortHint(p){const saga=window.JVSAGA;if(!saga||S.hero!=='haeram'||p.ko!=='대마도(부중)')return '';saga.hrMig?.();const g=S.sg?.main_haeram;if(!g||g.done)return '';const x=saga.cur('main_haeram');if(x?.key!=='c1_redsail')return '';const [ok,why]=saga.ready('main_haeram');return ok?'<button class="btn sm" data-red-sail="1">📖 붉은 돛 이야기 진행</button>':'<small>📖 붉은 돛 · '+why+'</small>';}
 
 function plainPortText(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);}
-function nextPortLog(p){
- const log=window.JVLOG?.items?.()||[];
- return log.find(it=>it.act?.pi===p.i&&it.rb)||log.find(it=>it.cat==='story'&&it.state==='go')||log.find(it=>it.state==='go'&&it.act);
+// Harbor objective categories are presentation state only, never part of a saved voyage.
+const PORT_TASK_GROUPS=[['story','메인 스토리','story'],['job','의뢰','job'],['mate','인물 퀘스트','mate']];
+let portTaskCategory=null,portTaskOwner=null;
+function portTaskRows(p,group){
+ const cats={story:['story'],job:['quest','court'],mate:['tie','comp']}[group]||[];
+ return (window.JVLOG?.items?.()||[]).filter(it=>cats.includes(it.cat)).sort((a,b)=>{
+  const score=it=>(it.state==='go'?100:it.state==='wait'?40:it.state==='on'?20:0)+(it.act?.pi===p.i?20:0)+(it.rb?10:0);
+  return score(b)-score(a);
+ });
 }
 function portObjective(p){
- const tb=t=>PTABS.find(x=>x[0]===t)?.[1]||'항구',nav=t=>`data-ptask-tab="${t}"`;
- const make=(title,detail,attr,label)=>`<section class="pcard pnext" aria-label="다음 할 일"><div><small>다음 할 일</small><b>${plainPortText(title)}</b>${detail?`<small>${plainPortText(detail)}</small>`:''}</div><button class="btn sm main" ${attr}>${label}</button></section>`;
+ if(portTaskOwner!==S){portTaskOwner=S;portTaskCategory=null;}
+ const guided=window.JVTUT?.guiding?.()&&JVTUT.G?.cur?.id;
  const tasks=portCompTasks(p);
- const guided=window.JVTUT?.guiding()&&JVTUT.G?.cur?.id;
- const q=(guided&&tasks.find(task=>guided.endsWith('_'+task.id)||guided.startsWith('buy_'+task.id+'_')))||tasks[0];
- if(q){
+ const q=guided&&tasks.find(task=>guided.endsWith('_'+task.id)||guided.startsWith('buy_'+task.id+'_'));
+ const group=portTaskCategory|| (q?'mate':'story');
+ const rows=portTaskRows(p,group),it=rows[0],clean=s=>String(s||'').replace(/<[^>]*>/g,''),esc=s=>plainPortText(clean(s));
+ const tb=t=>PTABS.find(x=>x[0]===t)?.[1]||'항구';
+ const nav=t=>`data-ptask-tab="${t}"`;
+ const tabs=PORT_TASK_GROUPS.map(([k,label])=>`<button type="button" class="btn sm port-task-tab" data-ptask-cat="${k}" aria-pressed="${group===k}">${label}</button>`).join('');
+ const fallback={story:['이어지는 메인 이야기가 없어요','항해일지에서 이야기 기록을 확인하세요','story'],job:['받은 의뢰가 없어요','이 항구 조합에서 새 의뢰를 고르세요','job'],mate:['진행할 인물 퀘스트가 없어요','항해일지에서 동료 이야기를 확인하세요','mate']};
+ let title,detail,prep='',attr,label;
+ if(q&&group==='mate'){
   const name=JVCOMP.C[q.id].ko,[kind,good,need]=q.acts[0][0].split(':');
-  if(kind==='give'){
-   const have=S.cargo[good]?.n||0;
-   return make(`${name}에게 ${good} ${need}개 건네기`,`${p.ko} 시장 · ${Math.min(have,+need)}/${need}개`,nav(q.tab),have>=+need?'건네러 가기':'시장 열기');
-  }
-  return make(name+' 만나기',`${p.ko} · ${tb(q.tab)}`,nav(q.tab),q.tab==='main'?'동료 의뢰 보기':tb(q.tab)+' 열기');
+  if(kind==='give'){const have=S.cargo[good]?.n||0;title=`${name}에게 ${good} ${need}개 건네기`;detail=`${p.ko} 시장 · ${Math.min(have,+need)}/${need}개`;attr=nav(q.tab);label=have>=+need?'건네러 가기':'시장 열기';}
+  else{title=name+' 만나기';detail=`${p.ko} · ${tb(q.tab)}`;attr=nav(q.tab);label=q.tab==='main'?'동료 의뢰 보기':tb(q.tab)+' 열기';}
+ }else if(it){
+  const dest=PORTS[it.act?.pi??it.go?.[0]],loc=dest?.ko||(it.sea!=null?REG[it.sea]?.ko:'');
+  title=it.title;
+  detail=[it.goal,loc&&('갈 곳: '+loc)].filter(Boolean).join(' · ');
+  prep=it.state==='go'?(it.prep||(!loc?it.note:'')):(it.note||'조건 확인 필요');
+  if(it.state==='go'&&it.act){attr=`data-ptask-go="${group}"`;label=it.rb&&dest?.i===p.i?'보고하기':it.act.clue&&!it.act.buy?'단서 찾기':'임무 진행';}
+  else{attr=`data-ptask-log="${group}"`;label='조건 확인';}
+ }else{
+  [title,detail]=fallback[group];
+  attr=group==='job'?nav('guild'):`data-ptask-log="${group}"`;label=group==='job'?'조합 열기':'일지 보기';
  }
- const action=nextPortLog(p);
- if(action){
-  const dest=PORTS[action.act?.pi];
-  const clean=s=>String(s||'').replace(/<[^>]*>/g,'');
-  return make(clean(action.title),[clean(action.goal),dest?.ko].filter(Boolean).join(' · '),action.act?'data-ptask-go="1"':'data-ptask-log="1"',action.rb&&dest?.i===p.i?'조합으로 가기':action.act?'목표 확인':'항해일지 열기');
- }
- return make('자유 항해 중','항구 조합에서 새 의뢰를 볼 수 있어요',nav('guild'),'조합 의뢰 보기');
+ return `<section class="pcard pnext port-task-card" aria-label="다음 할 일"><div class="port-task-top"><b>다음 할 일</b><button type="button" class="btn sm port-task-more" data-ptask-log="${group}">더보기${rows.length>1?' · '+rows.length+'건':''}</button></div><div class="port-task-tabs" role="group" aria-label="할 일 분류">${tabs}</div><div class="port-task-current"><div><b>${esc(title)}</b><small>${esc(detail)}</small>${prep?`<small class="port-task-prep">${esc(prep)}</small>`:''}</div><button type="button" class="btn sm main" ${attr}>${label}</button></div></section>`;
 }
 function portPrepHTML(days){
  const m=mntPlan(),w=S.wnd||0,h=m.dm.length,f=Math.ceil(m.sc.nf),a=Math.ceil(m.sc.nw);
@@ -2379,8 +2411,9 @@ $('panelIn').addEventListener('click',e=>{const t=e.target.closest('button,[data
  if(t.dataset.crewRestore!=null&&p&&curTab==='supply'){delete S.crewLean;autosave();return portUI('supply');}
  if(t.dataset.buyall){if(t.classList.contains('dis'))return;return tradeQ('buy',t.dataset.buyall,'max');}if(t.dataset.sellall){if(t.classList.contains('dis'))return;return tradeQ('sell',t.dataset.sellall,'max');}if(t.dataset.calc)return calcUI(t.dataset.calc);
  if(t.dataset.qty){S.qty=t.dataset.qty==='max'?'max':+t.dataset.qty;sfx('ui_click',.5);return portUI('market');}
- if(t.dataset.ptaskLog){window.JVLOG?.win();return;}
- if(t.dataset.ptaskGo&&p){const a=nextPortLog(p);if(a?.act)JVLOG.goAct(a.act,a.title);return;}
+ if(t.dataset.ptaskCat&&p){portTaskOwner=S;portTaskCategory=t.dataset.ptaskCat;const card=t.closest('.port-task-card');if(card){card.outerHTML=portObjective(p);$('panelIn').querySelector('[data-ptask-cat="'+portTaskCategory+'"]')?.focus({preventScroll:true});}return;}
+ if(t.dataset.ptaskLog){const k=t.dataset.ptaskLog;window.JVLOG?.win(t,({story:'story',job:'job',mate:'mate'})[k]||'all');return;}
+ if(t.dataset.ptaskGo&&p){const a=portTaskRows(p,t.dataset.ptaskGo)[0];if(a?.act&&a.state==='go')JVLOG.goAct(a.act,a.title);else if(p)portUI(curTab);return;}
  if(t.dataset.ptaskTab){const tab=t.dataset.ptaskTab;if(tab==='market'){subT.market='base';sfx('port_crowd',.5);}portUI(tab);if(tab==='main')document.querySelector('#panelIn .cq')?.scrollIntoView({block:'nearest'});return;}
  if(t.dataset.cq){if(window.JVCOMP)JVCOMP.act(t.dataset.cq);return;}
  if(t.dataset.redSail){if(S.inPort!=null&&!evBusy()&&!portEvents.live)JVSAGA.onPort(S.inPort);return;}
@@ -3823,7 +3856,7 @@ window.SFX=SFX;window.JV={tradeReadyPlan,tradeReadyGo,shipMaxHP,canDockHere,draw
 <script src="jv_planet_nav.js?v=1"></script>
 <script src="jv_global_ocean_routes.js?v=1"></script>
 <script src="jv_coast_steer.js?v=1"></script><script src="jv_global_ocean.js?v=7"></script>
-<script src="jv_voyage_chatter_data.js?v=1"></script><script src="jv_voyage_hint.js?v=1"></script><script src="jv_voyage_chatter.js?v=5"></script>
+<script src="jv_voyage_chatter_data.js?v=1"></script><script src="jv_voyage_hint.js?v=1"></script><script src="jv_character_voice.js?v=1"></script><script src="jv_voyage_chatter.js?v=6"></script>
 <script src="jv_world_story_sa.js?v=1"></script><script src="jv_world_story_pa.js?v=1"></script><script src="jv_world_story_extra.js?v=1"></script><script src="jv_world_story.js?v=2"></script>
 <script src="jv_global_story_data.js?v=1"></script><script src="jv_global_story.js?v=2"></script><script src="jv_pirate_ward.js?v=2"></script>
 <script>document.addEventListener('click',e=>{if(e.target.closest('[data-fame]')&&typeof S!=='undefined'&&S)fameUI();});</script>
@@ -3952,7 +3985,7 @@ d.addEventListener('fullscreenchange',label);d.addEventListener('webkitfullscree
 new MutationObserver(()=>{if(isFS())label();}).observe(d.body,{childList:true,subtree:true});
 })();</script>
 <link rel="stylesheet" href="jv_fullscreen_global.css?v=2"><script src="jv_fullscreen_global.js?v=3"></script><link rel="stylesheet" href="jv_ui_life_reactions.css?v=1"><script src="jv_ui_life_reactions.js?v=1" defer></script>
-<link rel="stylesheet" href="jv_ui_trade_adviser.css?v=5"><script src="jv_ui_trade_adviser.js?v=5" defer></script>
+<link rel="stylesheet" href="jv_ui_trade_adviser.css?v=5"><script src="jv_ui_trade_adviser.js?v=6" defer></script>
 <script src="jv_life_achievements.js?v=1" defer></script>
 <link rel="stylesheet" href="jv_port_thugs.css?v=3"><script src="jv_port_thugs.js?v=4" defer></script>
 <link rel="stylesheet" href="jv_ui_gear_locks.css?v=1">

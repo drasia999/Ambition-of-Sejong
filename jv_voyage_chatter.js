@@ -66,12 +66,12 @@ function show(m,e){
  function button(txt,fn,to=hd){const x=D.createElement('button');x.type='button';x.textContent=txt;x.onclick=fn;to.append(x);}
  button('닫기',close);content.append(hd);
  const p=D.createElement('p');p.setAttribute('role','status');p.textContent=e.text;content.append(p);
- if(e.choices.length){const opts=D.createElement('div');opts.className='vc-options';for(const answer of e.choices)button(answer,()=>{opts.remove();p.textContent='동료가 가볍게 고개를 끄덕였어요.';until=Date.now()+3400;},opts);content.append(opts);}
+ if(e.choices.length){const opts=D.createElement('div');opts.className='vc-options';for(const answer of e.choices)button(answer,()=>{opts.remove();p.textContent=W.JVVOICE?.reply?.(m.id,answer)||'동료가 가볍게 고개를 끄덕였어요.';until=Date.now()+3400;},opts);content.append(opts);}
  D.body.append(box);card=box;advice=!!e.official;positionCard();until=Date.now()+(e.choices.length?14000:9200);
 }
 function entries(s,m){
- const d=W.JVVOYCHAT_DATA||{}, rows=d.named?.[m.id];
- return [...(Array.isArray(rows)?rows:[]),...(Array.isArray(d.generic)?d.generic:[])].flatMap(a=>{
+ const d=W.JVVOYCHAT_DATA||{}, own=W.JVVOICE?.entries?.(m.id)||[], rows=[...(Array.isArray(d.named?.[m.id])?d.named[m.id]:[]),...own];
+ return [...(Array.isArray(rows)?rows:[]),...(!rows.length&&Array.isArray(d.generic)?d.generic:[])].flatMap(a=>{
   if(!Array.isArray(a)||typeof a[1]!=='string'||!a[1].trim())return [];
   const opts=Array.isArray(a[2])?a[2].filter(x=>typeof x==='string'&&x.trim()).slice(0,2):[];
   return [{named:Array.isArray(rows)&&rows.includes(a),key:'line:'+a[1],text:a[1],choices:opts}];
@@ -81,12 +81,16 @@ function drawEvent(s,st){
  const crew=getCrew(s);
  let hint;if(Math.random()<.15)try{hint=W.JVVOYHINT?.lookup?.(s);}catch(_){}
  if(hint&&typeof hint.key==='string'&&hint.key&&typeof hint.text==='string'&&hint.text.trim()&&hint.key!==st.hint){
-  const m=crew[rnd(crew.length)];st.hint=hint.key;show(m,{text:hint.text,choices:[]});return true;
+  const m=crew[rnd(crew.length)];st.hint=hint.key;show(m,{text:W.JVVOICE?.hint?.(m.id,hint)||hint.text,choices:[]});return true;
  }
- const choices=crew.map(m=>[m,entries(s,m).filter(e=>e.key!==st.line)]).filter(p=>p[1].length);
+ // Save recent per-speaker lines, bounded, without changing story state.
+ const recent=Array.isArray(st.recent)?st.recent.filter(x=>typeof x==='string').slice(-24):[];
+ const poolCrew=Math.random()<.12&&s.hero&&!crew.some(m=>m.id===s.hero)?[{id:s.hero}]:crew;
+ const choices=poolCrew.map(m=>{const all=entries(s,m),fresh=all.filter(e=>e.key!==st.line&&!recent.includes(m.id+'|'+e.key));return [m,fresh.length?fresh:all.filter(e=>e.key!==st.line)];}).filter(p=>p[1].length);
  if(!choices.length)return false;
- const [m,rows]=choices[rnd(choices.length)],named=rows.filter(e=>e.named),pool=named.length&&Math.random()<.7?named:rows.filter(e=>!e.named),pick=pool.length?pool:rows,e=pick[rnd(pick.length)];
- st.line=e.key;show(m,e);return true;
+ const others=choices.filter(([m])=>m.id!==st.speaker),pickCrew=others.length?others:choices;
+ const [m,rows]=pickCrew[rnd(pickCrew.length)],named=rows.filter(e=>e.named),pool=named.length&&Math.random()<.7?named:rows.filter(e=>!e.named),pick=pool.length?pool:rows,e=pick[rnd(pick.length)];
+ st.line=e.key;st.speaker=m.id;st.recent=[...recent,m.id+'|'+e.key].slice(-24);show(m,e);return true;
 }
 function tick(){
  const s=W.JV?.S,day=s?.day;
@@ -112,7 +116,7 @@ D.addEventListener('change',e=>{if(e.target.matches?.('[data-voychat-toggle]')){
 function speak(id,text){
  const s=W.JV?.S,m=id==='hero'?{id}:getCrew(s||{}).find(x=>x.id===id);
  if(!m||!text||!active(s,true))return false;
- observed=s;show(m,{text,choices:[],official:true});return true;
+ observed=s;show(m,{text:W.JVVOICE?.style?.(id,text)||text,choices:[],official:true});return true;
 }
 W.JVVOYCHAT={tick,settingsHTML,speak};
 W.setInterval(tick,800);

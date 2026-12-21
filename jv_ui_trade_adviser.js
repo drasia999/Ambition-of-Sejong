@@ -99,7 +99,8 @@ function line(g,mode,a,p){
   return {main:particle(g.n,'은','는')+' '+r.reason,sub:'다른 항구를 알아 두면 다시 비교해 볼게요.',route:''};
  }
  const q=clean(v.q.ko),exact=a.score>=75,approx=a.score>=90?'':'약 ';
- const main=mode==='buy'?particle(g.n,'을','를')+' 여기서 사서 '+q+'에 가져가 보죠.':particle(g.n,'은','는')+' '+q+'에 가서 파는 편이 더 유리하겠어요.';
+ let main=mode==='buy'?particle(g.n,'을','를')+' 여기서 사서 '+q+'에 가져가 보죠.':particle(g.n,'은','는')+' '+q+'에 가서 파는 편이 더 유리하겠어요.';
+ try{const spoken=window.JVVOICE?.trade?.(a.id,{goods:g.n,port:q,mode,original:main});if(typeof spoken==='string'&&spoken.includes(g.n)&&spoken.includes(q))main=spoken;}catch(_){}
  const sub=exact?(mode==='buy'?'매입 '+ny(r.cost)+' → 예상 판매 '+approx+ny(v.expected)+' · 개당 +'+approx+ny(v.margin):'여기 '+ny(r.here)+' → '+q+' 예상 '+approx+ny(v.expected)+' · 개당 +'+approx+ny(v.margin)):'값이 더 좋을 가능성이 높아요.';
  let limit='';
  if(mode==='buy'&&v.qty===0){
