@@ -1,0 +1,48 @@
+/* 회항·교역과 무관한, 배경 그림 위의 작은 항구 배.
+   원본 그림의 물길 좌표만 사용한다. 어떠한 버튼과 상태에도 개입하지 않는다. */
+.jv-port-boat-layer {
+  position:absolute;inset:0;overflow:hidden;pointer-events:none;
+}
+.jv-port-boat {
+  position:absolute;left:var(--jv-boat-x);bottom:var(--jv-boat-bottom);
+  width:var(--jv-boat-width);transform:translate3d(0,0,0);
+  pointer-events:none;opacity:0;animation:jv-port-boat-sail 32s linear infinite;
+  animation-delay:-8s;
+}
+.jv-port-boat img {
+  display:block;width:100%;height:auto;pointer-events:none;
+  filter:saturate(.78) sepia(.07);
+  transform-origin:50% 88%;animation:jv-port-boat-bob 4.8s ease-in-out infinite alternate;
+  user-select:none;-webkit-user-drag:none;
+}
+/* 아주 옅은 선저 반사와 작은 물살로 그림 속 물 표면에 앉힌다. */
+.jv-port-boat::before {
+  content:"";position:absolute;left:0;right:0;top:99%;height:27%;
+  background:var(--jv-boat-art) center bottom /100% auto no-repeat;
+  transform:scaleY(-1);opacity:.18;filter:blur(.7px);
+  mask-image:linear-gradient(to bottom,transparent,#000);
+  -webkit-mask-image:linear-gradient(to bottom,transparent,#000);
+  pointer-events:none;
+}
+.jv-port-boat::after {
+  content:"";position:absolute;left:-22%;right:15%;bottom:-2px;height:4px;
+  background:radial-gradient(ellipse,#efe8cc8c 0%,transparent 69%);
+  pointer-events:none;opacity:.38;
+}
+@keyframes jv-port-boat-sail {
+  0% {transform:translate3d(0,0,0);opacity:0}
+  8% {opacity:.9}
+  80% {opacity:.9}
+  92%,100% {transform:translate3d(var(--jv-boat-dx),0,0);opacity:0}
+}
+@keyframes jv-port-boat-bob {
+  0% {transform:translateY(-.8px) rotate(-.45deg)}
+  100% {transform:translateY(.8px) rotate(.45deg)}
+}
+#panel:not(.on) .jv-port-boat-layer {display:none}
+html.jv-scene-motion-hidden .jv-port-boat,
+html.jv-scene-motion-hidden .jv-port-boat img {animation-play-state:paused!important}
+@media (prefers-reduced-motion:reduce) {
+  .jv-port-boat-layer {display:none!important}
+  .jv-port-boat,.jv-port-boat img {animation:none!important}
+}

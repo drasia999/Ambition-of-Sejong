@@ -1,0 +1,112 @@
+/* Living illustrations: only noninteractive story, epic and discovery artwork.
+   Keep existing scene timing, captions, controls and original art intact. */
+#story.on .jvs-bg {
+  transform-origin: 55% 54%;
+  animation: jv-scene-pan 24s ease-in-out infinite alternate;
+}
+@keyframes jv-scene-pan {
+  from { transform: scale(1.015) translate3d(-.18%, .12%, 0); }
+  to { transform: scale(1.065) translate3d(.35%, -.3%, 0); }
+}
+/* Do not transform the character slot or overwrite the existing mirror transform.
+   The individual translate is independent of image orientation. */
+#story.on .jvs-ct.on.talk:not(.pt) img {
+  animation: jv-scene-breath 3.8s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+@keyframes jv-scene-breath {
+  0%,100% { translate: 0 0; }
+  50% { translate: 0 -2px; }
+}
+/* The full CG uses contain to preserve composition (including edges/letterbox).
+   A faint flowing light, rather than cropping or stretching it, lends depth. */
+#story.on .jvs-cg.on::after,
+#story.on .jvs-bg[style*="deck_night"]::after,
+#story.on .jvs-bg[style*="cabin_"]::after,
+#story.on .jvs-bg[style*="cave"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 35% 37%,rgba(255,227,163,.075),transparent 56%);
+  animation: jv-scene-light 11s ease-in-out infinite alternate;
+}
+@keyframes jv-scene-light {
+  from { opacity: .25; transform: translate3d(-1.5%,.3%,0); }
+  to { opacity: .85; transform: translate3d(1.5%,-.3%,0); }
+}
+/* Discoveries retain the landmark-atlas crop and readable fixed badge.
+   Inherit the exact inline multi-layer background size and position. */
+.fdw .fdimg { overflow: hidden; isolation: isolate; }
+.fdw .fdimg::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: inherit;
+  transform-origin: center;
+  animation: jv-discovery-pan 15s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+.fdw .fdimg span { z-index: 2; }
+@keyframes jv-discovery-pan {
+  from { transform: scale(1); }
+  to { transform: scale(1.075); }
+}
+.fdw .fdimg[style*="jv_find_pearls"]::after,
+.fdw .fdimg[style*="jv_find_wreck"]::after,
+.fdw .fdimg[style*="jv_find_whales"]::after,
+.fdw .fdimg[style*="jv_find_drift"]::after {
+  content:"";
+  position:absolute;
+  inset:-7%;
+  background: repeating-linear-gradient(116deg,transparent 0 14%,rgba(172,231,255,.055) 17%,transparent 21% 31%);
+  animation:jv-discovery-current 13s ease-in-out infinite alternate;
+  pointer-events:none;
+}
+.fdw .fdimg[style*="jv_find_legend"]::after,
+.fdw .fdimg[style*="jv_find_ruins"]::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  background: radial-gradient(ellipse at 58% 49%,rgba(255,218,128,.13),transparent 45%);
+  animation:jv-scene-light 8s ease-in-out infinite alternate;
+  pointer-events:none;
+}
+@keyframes jv-discovery-current {
+  from { transform: translate3d(-4%,0,0); opacity:.3; }
+  to { transform: translate3d(4%,0,0); opacity:.85; }
+}
+/* Cropped epic chapter illustrations stay in their existing bounded image box. */
+.am-epic-dialog .am-epic-art {
+  animation: jv-epic-camera 15s ease-in-out infinite alternate;
+}
+@keyframes jv-epic-camera { from { object-position: center 40%; } to { object-position: center 55%; } }
+
+/* Existing cinematic pan: also respect the player's explicit pause button.
+   Do not pause entrance fades: otherwise a paused scene could show blank art. */
+#story.on:has(.jvs-cg.on) .jvs-bg,
+#story.on:has(.jvs-cg.on) .jvs-ct img,
+#story.on:has(.jvs-log) .jvs-bg,
+#story.on:has(.jvs-log) .jvs-ct img,
+.jvcine:has([data-cine="pause"][aria-pressed="true"]) .jvcine-field.on,
+html.jv-scene-motion-hidden .jvcine-field.on,
+html.jv-scene-motion-hidden #story .jvs-bg,
+html.jv-scene-motion-hidden #story .jvs-bg::after,
+html.jv-scene-motion-hidden #story .jvs-cg::after,
+html.jv-scene-motion-hidden #story .jvs-ct img,
+html.jv-scene-motion-hidden .fdimg::before,
+html.jv-scene-motion-hidden .fdimg::after,
+html.jv-scene-motion-hidden .am-epic-art {
+  animation-play-state: paused !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  #story.on .jvs-bg, #story.on .jvs-ct.on.talk:not(.pt) img, .am-epic-dialog .am-epic-art {
+    animation: none;
+  }
+  #story.on .jvs-bg::after, #story.on .jvs-cg::after,
+  .fdw .fdimg::before, .fdw .fdimg::after {
+    display: none;
+    animation: none;
+  }
+  .jvcine-field, .jvcine-field.on, .jvcine-person.come { animation: none; transition: none; }
+}

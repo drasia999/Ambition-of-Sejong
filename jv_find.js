@@ -376,19 +376,39 @@ function marketEntry(n,p,mode){
  const priceLabel=price?(store?'개당 구매가 ':'개당 판매가 ')+price+(sell?', 보유 '+(c?.n||0)+'개'+(pctText?', 이익률 '+pctText:''):''):'';
  return {key:mode+':'+n,name:n,icon:icon(n,42)+(sell?`<b class="mgrid-qty">${Number(c?.n)||0}</b>`:''),detail,hover,price,profit,priceLabel,meta};
 }
+// Market's actors are purely scenic. No inventory or price calculation depends on them.
+const marketActorVisibility=()=>document.documentElement.toggleAttribute('data-mgrid-hidden',document.hidden);
+marketActorVisibility();document.addEventListener('visibilitychange',marketActorVisibility);
+function marketActorRegion(p){
+ const area=Number(p?.region),nat=J().natOf(p),tw=window.JVQ?.twOf?.(p)?.[0];
+ if([16,23,24,25,28,31].includes(area))return 'america';
+ if([29,30,35].includes(area))return 'ocean';
+ if(area===13||/서아프리카|남서아프리카/.test(nat))return 'africa';
+ if(['joseon','japan','ming','ryukyu','south'].includes(tw))return 'east';
+ if(['arab','india','swahili'].includes(tw))return 'arab';
+ if(/조선|일본|명|류큐|대월|참파|아유타야|루손|브루나이|믈라카|자바|향료/.test(nat))return 'east';
+ return 'europe';
+}
+function marketActor(kind,id){
+ return '<div class="mgrid-actorstage mgrid-actorstage-'+kind+'" aria-hidden="true"><span class="mgrid-actor mgrid-actor-'+kind+'" data-market-actor="'+id+'"></span></div>';
+}
 function marketHTML(p,gs){
  if(!window.JVSHOPGRID)return legacyMarketHTML(p,gs);
  const s=S(),used=J().cargoUsed(),cp=J().capOf();
  const local=[...new Set(gs.filter(g=>J().priceOf(g,p,s.day).buy).map(g=>g.n))];
- const cargo=Object.keys(s.cargo||{}).filter(n=>s.cargo[n]?.n>0);
+ const cargo=Object.keys(s.cargo||{}).filter(n=>s.cargo[n]?.n>0),marketRegion=marketActorRegion(p);
  const shelf=(names,mode,label)=>JVSHOPGRID.render(names.map(n=>({...marketEntry(n,p,mode),quickSell:mode==='sell'})),{label,guide:false});
- return `<div class="mgrid-split"><section class="pcard mgrid-pane" data-mgrid-scene="stall" aria-labelledby="mgrid-shop-title">
+ return `<div class="mgrid-split"><section class="pcard mgrid-pane" data-mgrid-scene="stall" data-mgrid-region="${marketRegion}" aria-labelledby="mgrid-shop-title">
+  <div class="mgrid-front mgrid-front-stall"><div class="mgrid-front-controls">
   <header class="mgrid-head"><h3 id="mgrid-shop-title">항구 상품</h3><small>${local.length}종</small></header>
   <button class="btn sm mgrid-sidebtn" type="button" data-ware="find">🔍 물품 찾기</button>
+  </div>${marketActor('seller',marketRegion)}</div>
   ${shelf(local,'market','항구에서 살 물품')||'<p class="mgrid-empty">파는 상품이 없어요.</p>'}
- </section><section class="pcard mgrid-pane" data-mgrid-scene="hold" aria-labelledby="mgrid-cargo-title">
+ </section><section class="pcard mgrid-pane" data-mgrid-scene="hold" data-mgrid-region="${marketRegion}" aria-labelledby="mgrid-cargo-title">
+  <div class="mgrid-front mgrid-front-hold">${marketActor('hero',['haeram','akane','lin','gileanes','niccolo','graceomalley'].includes(s.hero)?s.hero:'')}<div class="mgrid-front-controls">
   <header class="mgrid-head"><h3 id="mgrid-cargo-title">내 짐칸</h3><small>${used}/${cp}칸</small></header>
-  <button class="btn sm mgrid-sidebtn" type="button" data-marketbulk="1" ${cargo.length?'':'disabled'}>적재품 전부 팔기</button>
+  <button class="btn sm mgrid-sidebtn" type="button" data-marketbulk="1" aria-label="적재품 전부 팔기" ${cargo.length?'':'disabled'}>적재품 전부 팔기</button>
+  </div></div>
   ${shelf(cargo,'sell','내 짐칸에서 팔 물품')||'<p class="mgrid-empty">짐칸이 비어 있어요.</p>'}
   ${cargo.length?'<small class="mgrid-quickhint">아이콘을 두 번 누르면 그 물품을 전부 팔아요.</small>':''}
  </section></div>`;
@@ -5504,7 +5524,7 @@ function build(hero){const L=(JVCOMP.Q||{})[hero]||[];const ord=L.filter(q=>!q.n
  for(const [k] of [['main'],['guild'],['market'],['supply'],['yard'],['world'],['inn'],['train'],['save']]){const L2=X[k]||LS[k];if(!L2)continue;
   st.push(N_('tour_'+k,`<b>${L2[1]}</b><br>${L2[2].join('<br>')}`,{tab:k,sel:()=>domTab()!==k?null:k==='main'?'#panelIn .pprep':k==='supply'?'#panelIn [data-sup="auto"]':k==='inn'?'#panelIn [data-rcbook]':null,who:()=>teachOf(L2[0]),tabTx:`「${TABKO[k]}」 탭을 누르세요.`}));}
  st.push(N_('tour_sail','「🧭 자동항해」는 가 본 항구를 골라 알아서 가요.<br>옆의 「출항」은 배를 직접 몰고 바다로 나가요.',{sel:'#panelIn .sailbtns',who:()=>teachOf(0)}));
- st.push(N_('tour_helm','바다 오른쪽 아래 「조타」를 누르면 배가 자동으로 앞으로 나아가요.<br>휴대폰에서는 「좌현」·「우현」을 길게 누르고, PC에서는 ←·→ 또는 A·D로 방향을 돌려요. PC는 H로 조타를 켤 수 있어요.<br>「조타」를 다시 누르거나 「멈춤」을 누르면 멈춰요.',{who:()=>teachOf(0)}));
+ st.push(N_('tour_helm','바다 오른쪽 아래 「조타」를 누르면 배가 자동으로 앞으로 나아가요.<br>화면의 왼쪽을 누르면 좌현(반시계), 오른쪽을 누르면 우현(시계)으로 돌아요. 길게 누르면 계속 돌고, PC 방향키 ←·→ 또는 A·D도 돼요. PC는 H로 조타를 켤 수 있어요.<br>「조타」를 다시 누르면 해도를 눌러 목적지로 이동해요. 「멈춤」을 누르면 배를 멈춰요.',{who:()=>teachOf(0)}));
  st.push(N_('tour_speed','항해 속도는 바다 오른쪽 아래 「×1」 단추에서 바꿔요.<br>×1은 평소 속도, ×2·×4는 두 배·네 배 빠르게 시간이 흘러요. 보급도 항해 날짜가 지날 때마다 줄어요.',{who:()=>teachOf(0)}));
  st.push(N_('tour_obs','바다는 처음에 안개로 덮여 있어요. 배가 지나가면 둘레 안개가 걷혀요.<br>「⚓ 직책」 화면의 돛대 위 「관측수」 칸에 👁 관측 특기가 있는 동료를 두면 더 멀리 봐서, 안개가 넓게 걷혀요.<br>한 해역의 바다를 70% 열면 그 해역 지도가 모두 열려요.',{who:()=>teachOf(2)}));
  st.push(N_('tour_log','「항해일지」에는 본 이야기, 의뢰, 동료 일이 모여 있어요. 할 일을 잊으면 여기를 보세요.',{sel:'#panelIn [data-jvlog]',who:()=>teachOf(1)}));

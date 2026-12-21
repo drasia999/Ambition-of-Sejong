@@ -92,3 +92,13 @@ body.sea-corners :is(#hudL,#helmControl){
  border-image:none;border-color:transparent;
 }
 body.sea-corners #helmControl{padding-block:6px}
+
+/* Helm wheel is the bottom-center instrument. Map halves are the main steering
+   input; the old accessible direction buttons remain beside it. */
+body.sea-corners #helmControl{left:50%;right:auto;transform:translateX(-50%);bottom:calc(max(5px,env(safe-area-inset-bottom)) + 51px);pointer-events:none;gap:6px}
+body.sea-corners #helmControl #helmStatus{flex-basis:clamp(56px,10vmin,80px);width:clamp(56px,10vmin,80px);max-width:none}
+body.sea-corners #helmControl #helmStatus::before{width:clamp(52px,12vmin,76px);height:clamp(52px,12vmin,76px);flex-basis:clamp(52px,12vmin,76px)}
+@media(max-width:345px){body.sea-corners #helmControl{gap:3px}}
+/* The open-ocean coordinates previously occupied the new wheel's space.
+   While steering, read them below the top HUD rather than over the instrument. */
+body.sea-corners:has(#bHelm[aria-pressed="true"]) #globalSail{bottom:auto!important;top:calc(max(4px,env(safe-area-inset-top)) + 100px)}

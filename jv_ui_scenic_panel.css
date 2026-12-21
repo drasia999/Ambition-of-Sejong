@@ -1,0 +1,170 @@
+/* Investment and short save menus: keep the illustrated place visible beside
+   the controls without changing portUI's single, persistent scroll container. */
+#panel.port .pmain:has(.jv-scenic-layout) .pbody {
+  display:block;
+  position:relative;
+  background-color:#694d34;
+  background-position:center;
+  background-size:cover;
+  background-repeat:no-repeat;
+  border:1px solid #a1814b;
+  border-radius:7px;
+  padding:9px;
+  box-shadow:inset 0 0 0 2px #39261766;
+}
+#panel.port .pmain[data-facility="guild"]:has(.jv-scenic-layout) .pbody {background-image:url("assets/town/jv_bg_guild.webp")}
+#panel.port .pmain[data-facility="main"]:has(.jv-scenic-layout) .pbody {background-image:url("assets/ui/jv_ui_supply_store.webp")}
+#panel.port .pmain[data-facility="yard"]:has(.jv-scenic-layout) .pbody {background-image:url("assets/ui/jv_ui_shipyard_dock.webp")}
+#panel.port .pmain[data-facility="save"]:has(.jv-scenic-layout) .pbody {background-image:url("assets/town/jv_bg_tavern_europe.webp")}
+#panel.port .pmain[data-facility="save"][data-tavern-region="joseon"] .pbody {background-image:url("assets/town/jv_bg_tavern_joseon.webp")}
+#panel.port .pmain[data-facility="save"][data-tavern-region="japan"] .pbody {background-image:url("assets/town/jv_bg_tavern_japan.webp")}
+#panel.port .pmain[data-facility="save"][data-tavern-region="ming"] .pbody {background-image:url("assets/town/jv_bg_tavern_ming.webp")}
+#panel.port .pmain[data-facility="save"]:is([data-tavern-region="ryukyu"],[data-tavern-region="south"]) .pbody {background-image:url("assets/town/jv_bg_tavern_south.webp")}
+#panel.port .pmain[data-facility="save"]:is([data-tavern-region="india"],[data-tavern-region="arab"],[data-tavern-region="swahili"]) .pbody {background-image:url("assets/town/jv_bg_tavern_arab.webp")}
+
+#panel.port .pbody>.jv-scenic-layout {
+  min-height:100%;
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:8px;
+  align-items:start;
+}
+#panel.port .jv-scenic-content {
+  position:relative;z-index:1;min-width:0;
+  background:#f7ecd7f5;color:#382719;
+  border:1px solid #b49461;border-radius:7px;
+  box-shadow:0 3px 10px #21190e50,inset 0 0 0 2px #fff4dd66;
+  padding:9px 11px;
+  box-sizing:border-box;
+}
+#panel.port .jv-scenic-content>.subtabs {
+  display:flex;flex-wrap:wrap;gap:5px!important;
+  margin:0 0 8px!important;padding:0 0 8px;
+  border-bottom:1px solid #c2a371;
+  background:none;
+}
+#panel.port .jv-scenic-content .subtabs>.btn {margin:0;min-width:0;white-space:normal}
+#panel.port .jv-scenic-content>.inv {
+  width:auto;max-width:100%;min-width:0;box-sizing:border-box;
+  margin:0;padding:0;background:none!important;box-shadow:none;border:0;
+  overflow-wrap:anywhere;
+}
+#panel.port .jv-scenic-content>.inv>b:first-child {
+  display:block;
+  font-size:clamp(15px,2.2vw,19px);line-height:1.25;color:#604123;
+  font-family:"Harbor Ledger Serif","Nanum Myeongjo","AppleMyungjo","Batang",serif;
+}
+#panel.port .jv-scenic-content>.inv>small:first-of-type {display:block;margin:4px 0 6px;font-size:12px;line-height:1.35}
+#panel.port .jv-scenic-content .invrow {padding:6px 0}
+#panel.port .jv-scenic-content .invrow:last-child {padding-bottom:0}
+#panel.port .jv-scenic-content .invrow small {line-height:1.35;margin:3px 0}
+#panel.port .jv-scenic-content .ibar {max-width:100%;margin:2px 0 2px 5px;gap:3px}
+#panel.port .jv-scenic-content .ibar i {min-width:12px;width:clamp(16px,3vw,22px)}
+#panel.port .jv-scenic-content .invrow .ilad {line-height:1.45}
+#panel.port .jv-scenic-content .invrow>.row {display:flex;flex-wrap:wrap;gap:5px!important}
+#panel.port .jv-scenic-content .invrow>.row>.btn {margin:0;white-space:normal;min-width:0;padding:5px 9px}
+#panel.port .jv-scenic-content .gname {min-width:0;overflow-wrap:anywhere}
+#panel.port .jv-scenic-view {position:relative;pointer-events:none;min-width:0;min-height:150px;align-self:stretch;isolation:isolate;overflow:hidden}
+@container(min-width:555px) {
+  #panel.port .pbody>.jv-scenic-layout {grid-template-columns:minmax(0,57%) minmax(0,1fr);gap:12px}
+  #panel.port .jv-scenic-view {min-height:100%;position:sticky;top:0}
+}
+@media (max-height:450px) {
+  #panel.port .jv-scenic-content {padding:7px 9px}
+  #panel.port .jv-scenic-content>.subtabs {padding-bottom:5px;margin-bottom:5px!important}
+  #panel.port .jv-scenic-content .invrow {padding:4px 0}
+}
+@media (pointer:coarse) {
+  #panel.port .jv-scenic-content :is(.subtabs,.invrow) .btn {min-height:44px}
+}
+/* On short screens, keep investment actions near the top and the longer
+   ladder in the same scrollable panel below. Narrow phones use only the
+   space left below the controls for the decorative view. */
+@media (orientation:landscape) and (max-height:450px) {
+  #panel.port .jv-scenic-content .invrow:has(>.ilad) {
+    display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:2px 4px;
+  }
+  #panel.port .jv-scenic-content .invrow:has(>.ilad)>b {grid-row:1;grid-column:1}
+  #panel.port .jv-scenic-content .invrow:has(>.ilad)>.ibar {grid-row:1;grid-column:2;margin-inline-start:2px}
+  #panel.port .jv-scenic-content .invrow:has(>.ilad)>small:first-of-type {grid-row:2;grid-column:1/-1;margin:0}
+  #panel.port .jv-scenic-content .invrow:has(>.ilad)>small:nth-of-type(2) {grid-row:3;grid-column:1/-1;margin:0}
+  #panel.port .jv-scenic-content .invrow:has(>.ilad)>.row {grid-row:4;grid-column:1/-1}
+  #panel.port .jv-scenic-content .invrow:has(>.ilad)>.ilad {grid-row:5;grid-column:1/-1}
+}
+@container(max-width:554px) {
+  #panel.port .pbody>.jv-scenic-layout {grid-template-rows:auto minmax(0,1fr)}
+  #panel.port .jv-scenic-view {min-height:0}
+}
+@media (orientation:landscape) and (max-height:450px) {
+  @container(min-width:555px) {
+    #panel.port .jv-scenic-view {min-height:0;height:clamp(130px,calc(100dvh - 145px),320px);align-self:start}
+  }
+}
+
+/* The same scene-first layout for ordinary port cards, the guild and the
+   tavern. Keep the market/shipyard/supply/large training grids at full width.
+   On the port's main menu, the actual per-port image behind #panel is shown
+   through the scenic column (including asynchronous background changes). */
+#panel.port .pmain:is([data-facility="main"],[data-facility="train"]):has(.jv-scenic-layout[data-scenic-kind="base"]) {
+  background:transparent;
+}
+#panel.port .pmain:is([data-facility="main"],[data-facility="train"]):has(.jv-scenic-layout[data-scenic-kind="base"]) .pbody {
+  background:transparent;box-shadow:none;
+}
+#panel.port .pmain:is([data-facility="main"],[data-facility="train"]):has(.jv-scenic-layout[data-scenic-kind="base"]) .port-header {
+  background:#f5ebd6f5;border-radius:11px 11px 0 0;
+}
+#panel.port .pmain:is([data-facility="main"],[data-facility="train"]):has(.jv-scenic-layout[data-scenic-kind="base"]) .pfoot {
+  background:#f5ebd6f5;border-radius:0 0 11px 11px;margin:0!important;padding:6px 12px!important;
+}
+#panel.port .pmain[data-facility="inn"]:has(.jv-scenic-layout) .pbody {display:block}
+#panel.port .jv-scenic-layout[data-scenic-kind="base"] .jv-scenic-content>.pcard {
+  background:#fdf4e2d9;
+  margin:5px 0;padding:7px 9px;min-width:0;box-sizing:border-box;
+  overflow-wrap:anywhere;display:flow-root;
+}
+#panel.port .jv-scenic-layout[data-scenic-kind="base"] .jv-scenic-content>.pcard:first-child {margin-top:0}
+#panel.port .jv-scenic-layout[data-scenic-kind="base"] .jv-scenic-content>.pcard:is(.pnext,.shipline,.twcard) {display:flex}
+#panel.port .jv-scenic-layout[data-scenic-kind="base"] .jv-scenic-content>.pcard.pnext {border-left:4px solid #9b6a32;gap:5px 8px}
+#panel.port .jv-scenic-layout[data-scenic-kind="base"] .jv-scenic-content :is(.pcard,.qoffer,.qcard,.rcc,.sg-shelf,.row)>* {min-width:0}
+#panel.port .jv-scenic-layout[data-scenic-kind="base"] .jv-scenic-content :is(.pcard,.qoffer,.qcard,.rcc) .btn {max-width:100%;white-space:normal}
+#panel.port .jv-scenic-layout[data-scenic-kind="base"] .jv-scenic-content .row {flex-wrap:wrap}
+#panel.port .jv-scenic-layout[data-scenic-kind="base"] .jv-scenic-content .sg-shelf {max-width:100%;width:auto}
+#panel.port .jv-scenic-layout[data-scenic-kind="base"] .jv-scenic-content .sg-grid:has(>.sg-slot:only-child) {grid-template-columns:64px;max-width:100%}
+#panel.port .jv-scenic-layout[data-scenic-kind="base"] .jv-scenic-content .sg-instr {margin-bottom:4px}
+#panel.port .jv-scenic-layout[data-scenic-kind="base"] .jv-scenic-content .grid2 {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#panel.port .jv-scenic-layout[data-scenic-kind="base"] .jv-scenic-content .grid2>.pcard {min-width:0}
+#panel.port .pmain[data-facility="guild"] .jv-scenic-layout[data-scenic-kind="base"] .gqgrid {grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr))}
+#panel.port .pmain[data-facility="inn"] .jv-scenic-layout[data-scenic-kind="base"] .twcard {gap:7px;align-items:flex-start}
+#panel.port .pmain[data-facility="inn"] .jv-scenic-layout[data-scenic-kind="base"] .twcard>img {width:72px;height:auto}
+#panel.port .pmain[data-facility="inn"] .jv-scenic-layout[data-scenic-kind="base"] .twcard>div {flex:1 1 130px;max-width:100%;padding:6px}
+#panel.port .pmain[data-facility="inn"] .jv-scenic-layout[data-scenic-kind="base"] .rcc {display:block}
+#panel.port .pmain[data-facility="inn"] .jv-scenic-layout[data-scenic-kind="base"] table {max-width:100%;font-size:12px}
+@container(min-width:555px) {
+  #panel.port .jv-scenic-layout[data-scenic-kind="base"] .jv-scenic-view {
+    align-self:start;min-height:0;height:max(130px,calc(min(100dvh,560px) - 148px));position:sticky;top:0;
+  }
+}
+@media (orientation:landscape) and (max-height:450px) {
+  @container(min-width:555px) {
+    #panel.port .jv-scenic-layout[data-scenic-kind="base"] .jv-scenic-view {
+      height:clamp(130px,calc(100dvh - 145px),320px)
+    }
+  }
+}
+@media(pointer:coarse) {
+  #panel.port .jv-scenic-layout[data-scenic-kind="base"] .jv-scenic-content .btn {min-height:44px}
+}
+/* A narrow upright phone cannot show a right column. Retain a short scenic
+   header above the ordinary controls instead of hiding the port painting
+   completely. Investment/save keep their tighter no-extra-scroll behavior. */
+@container(max-width:554px) {
+  #panel.port .jv-scenic-layout[data-scenic-kind="base"]:has(.pnext),
+  #panel.port .pmain:is([data-facility="guild"],[data-facility="inn"],[data-facility="train"]) .jv-scenic-layout[data-scenic-kind="base"] {
+    grid-template-rows:clamp(64px,12dvh,100px) auto
+  }
+  #panel.port .jv-scenic-layout[data-scenic-kind="base"]:has(.pnext)>.jv-scenic-view,
+  #panel.port .pmain:is([data-facility="guild"],[data-facility="inn"],[data-facility="train"]) .jv-scenic-layout[data-scenic-kind="base"]>.jv-scenic-view {grid-row:1}
+  #panel.port .jv-scenic-layout[data-scenic-kind="base"]:has(.pnext)>.jv-scenic-content,
+  #panel.port .pmain:is([data-facility="guild"],[data-facility="inn"],[data-facility="train"]) .jv-scenic-layout[data-scenic-kind="base"]>.jv-scenic-content {grid-row:2}
+}

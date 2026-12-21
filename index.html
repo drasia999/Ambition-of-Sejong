@@ -63,6 +63,14 @@ p{margin:6px 0;font-size:15px;line-height:1.55}
 #seaControlsExtra button{pointer-events:auto}
 #helmControl{display:flex;gap:6px;align-items:center;border:1px solid #b48c4d;border-radius:10px;background:#26211cee;padding:4px;color:#fff3d6}
 #helmControl[hidden]{display:none}
+#helmMapHints{position:fixed;inset:0;pointer-events:none;z-index:5;visibility:hidden}
+#helmMapHints.on{visibility:visible}
+#helmMapHints .helm-map-arrow{position:absolute;top:52%;width:clamp(66px,16vmin,126px);height:clamp(66px,16vmin,126px);transform:translate(-50%,-50%);background-position:center;background-repeat:no-repeat;background-size:contain;opacity:.38;filter:drop-shadow(0 2px 3px #16273780);transition:opacity .12s}
+#helmMapHints .helm-map-arrow.left{left:24%;background-image:url('assets/ui/jv_helm_hint_left.webp')}
+#helmMapHints .helm-map-arrow.right{left:76%;background-image:url('assets/ui/jv_helm_hint_right.webp')}
+#helmMapHints .helm-map-arrow.held{opacity:.85}
+@media(prefers-reduced-motion:reduce){#helmMapHints .helm-map-arrow{transition:none}}
+body:has(.scr.on) #helmMapHints,body:has(#mobileSeaDialog[open]) #helmMapHints,body:has(.encw) #helmMapHints{visibility:hidden}
 #helmControl button{min-width:54px;min-height:44px;font-size:13px;touch-action:none;user-select:none}
 #helmControl button.held{background:#b07f37;color:#fff}
 #helmControl small{font-size:12px;max-width:80px;text-align:center;line-height:1.1}
@@ -390,6 +398,7 @@ body.sea-corners #jv-notice-fly .jv-notice-hide{flex:0 0 32px;min-height:44px}
 
 <div id="panel" class="scr"><div class="paper" id="panelIn" style="min-width:min(560px,94vw)"></div></div>
 
+<div id="helmMapHints" aria-hidden="true"><span class="helm-map-arrow left"></span><span class="helm-map-arrow right"></span></div>
 <div id="seaBadge"></div><div id="hud"><div class="hbox" id="hudL"></div><div id="hudTL"><button class="btn sm" id="bMenu">☰ 메뉴</button><button class="btn sm" id="bFollow" style="display:none">◎ 내 배로</button><button class="btn sm" id="bChar" title="인물">👤</button><button class="btn sm" data-jvlog="1" title="진행 중인 일">📜</button><button class="btn sm" id="bWare" data-ware="open" title="창고">📦</button><button class="btn sm" data-ware="find" title="물품 찾기">🔍</button><button class="btn sm" data-fs="1" title="전체화면 켜기·끄기">⛶</button><button class="btn sm" id="bWorld" title="세계지도" style="font-weight:700">🗺 세계지도</button><button class="btn sm" id="bAdv" title="교역 조언">💹</button><button class="btn sm" id="bSeaTools" type="button" aria-haspopup="dialog" hidden>도구</button></div></div>
 <div id="hudR"><canvas id="wind" width="168" height="168"></canvas></div>
 <div id="hudB">
@@ -407,7 +416,7 @@ body.sea-corners #jv-notice-fly .jv-notice-hide{flex:0 0 32px;min-height:44px}
 <button class="btn sm" id="bStop">■ 멈춤</button>
 </div>
 <div id="seaHelmSide">
-<button class="btn sm" id="bHelm" type="button" aria-keyshortcuts="H" aria-pressed="false" title="조타: 자동 전진 · 좌우 키로 방향 조정 (H)">⎈ 조타</button>
+<button class="btn sm" id="bHelm" type="button" aria-keyshortcuts="H" aria-pressed="false" title="조타: 자동 전진 · 화면 좌우 또는 방향키로 회전 (H)">⎈ 조타</button>
 <button class="btn sm" id="bSurvey" type="button" aria-label="주변 조사" hidden>조사</button>
 <button class="btn sm" id="bFast" type="button" aria-haspopup="dialog" aria-label="항해 배속 ×1">▶ ×1</button>
 </div>
@@ -433,7 +442,7 @@ body.sea-corners #jv-notice-fly .jv-notice-hide{flex:0 0 32px;min-height:44px}
 <button class="btn sm" id="aVoyageFree" aria-pressed="false">보급·피로 소모 없음: 끔</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.39.54 · 2026-12-21</div>
+<div id="ver">v0.39.55 · 2026-12-21</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -913,6 +922,11 @@ function slotInfo(k){try{const o=JSON.parse(localStorage.getItem(k));if(!o)retur
 let path=null, target=null, keys={}, nearPort=null, dayAcc=0, farWait=null;
 let helmOwner=null;
 const helmTouches=new Map();
+let helmMapPress=null,helmMapEpoch=0,helmTapFlash=null,helmFlashTimer=null;
+function cancelMapHelmPress(){
+ const p=helmMapPress;if(!p)return;helmMapPress=null;clearTimeout(p.timer);
+ if(helmTouches.delete(p.id))helmPaint();
+}
 function helmCanMove(){
  return !!(S&&scene==='sea'&&S.inPort==null&&!document.hidden&&!seaMenuOn()&&!evBusy()&&!portEvents.live&&!battleVoyage&&!window.JVCINE?.isPlaying?.()&&!document.querySelector('.encw,.fdpop,.jv-hamlet,.voyage-resume,.jvh-dialog[open],#mobileSeaDialog[open]'));
 }
@@ -922,15 +936,22 @@ function helmPaint(){
  seaSkinLabel($('bHelm'),on?'⎈ 조타 중':'⎈ 조타','helm',on?'조타 중':'조타');
  $('helmControl').hidden=!on;
  $('helmStatus').textContent=seaHold?'일시정지':'자동 전진';
- for(const [id,dir] of [['bHelmLeft','left'],['bHelmRight','right']])$(id).classList.toggle('held',Array.from(helmTouches.values()).includes(dir)||on&&!!keys[dir]);
+ const hints=$('helmMapHints');
+ hints.classList.toggle('on',on&&scene==='sea'&&S.inPort==null&&!seaHold);
+ for(const [id,dir] of [['bHelmLeft','left'],['bHelmRight','right']]){
+  const held=on&&(Array.from(helmTouches.values()).includes(dir)||!!keys[dir]||helmTapFlash===dir);
+  $(id).classList.toggle('held',held);hints.querySelector('.'+dir).classList.toggle('held',held);
+ }
 }
 function helmOff(){
  if(helmOwner&&helmOwner===S)S.spd=0;
- helmOwner=null;helmTouches.clear();helmPaint();
+ helmOwner=null;helmMapEpoch++;helmTapFlash=null;clearTimeout(helmFlashTimer);cancelMapHelmPress();window.JVTOUCH?.cancel(cv);helmTouches.clear();helmPaint();
 }
 function helmToggle(){
  if(!helmCanMove())return;
+ window.JVTOUCH?.cancel(cv);
  if(helmOwner===S){helmOff();keys={};return;}
+ helmMapEpoch++;cancelMapHelmPress();
  stopOceanOrder();window._jvGo=null;window._jvVia=null;keys={};seaHold=false;$('holdB').style.display='none';
  helmOwner=S;helmPaint();updHud();
 }
@@ -962,7 +983,7 @@ function seaFix(){if(!S||S.inPort!=null||scene!=='sea'||S.oceanFree||S.oceanRun)
 // 메뉴·인물 창을 닫고 바다로: 가던 길 유지, 그새 항구에 닿았으면 항구 화면
 function backSea(){if(S&&S.inPort!=null)return portUI(curTab);startSea(true);}
 function seaMenuOn(){return [...document.querySelectorAll('.scr.on')].length>0;}
-function stopSea(){window.JVTOUCH?.cancel(cv);if(helmOwner)helmOff();['hud','hudR','hudB'].forEach(i=>$(i).classList.remove('on'));document.querySelectorAll('.edge').forEach(b=>b.classList.remove('on'));}
+function stopSea(){window.JVTOUCH?.cancel(cv);resetSeaPointers();if(helmOwner)helmOff();['hud','hudR','hudB'].forEach(i=>$(i).classList.remove('on'));document.querySelectorAll('.edge').forEach(b=>b.classList.remove('on'));}
 function autoCourse(rid,lo,la,gx,gy){
  const src=toGrid(rid,lo,la),s=nearestSea(rid,Math.floor(src[0]),Math.floor(src[1]),6),t=nearestSea(rid,gx,gy,6);
  if(!s||!t)return null;
@@ -2267,7 +2288,9 @@ function portUI(tab){tab=tab||'main';if(tab==='scenic'&&window.JVTUT?.guiding?.(
  if(tab==='train'){h+=window.JVTR?JVTR.innHTML(p):'<p>수련소가 아직 문을 열지 않았어요.</p>';}
  if(tab==='save'){h+=`<p><b>💾 저장</b>${XP('여관 방에서 쉬며 항해 일지를 적어요.<br>자동 저장은 항구에 들어올 때마다 따로 돼요.')}</p><div class="glist">`;for(let i=1;i<=3;i++)h+=`<div class="grow"><div class="gname"><b>슬롯 ${i}</b><small>${slotInfo('jv_sejong_slot'+i)}</small></div><div class="gbtn"><button class="btn sm" data-save="${i}">여기에 저장</button></div></div>`;
   h+=`</div><div class="row" style="margin-top:10px"><button class="btn sm" id="bTitle">처음 화면으로</button></div>`;}
- if(INVT[tab]&&subT[tab]==='inv'){h=h.slice(0,h.indexOf('<!--PB-->'))+subRow(tab)+invHTML(p,INVT[tab]);}
+ if(INVT[tab]&&subT[tab]==='inv'){h=h.slice(0,h.indexOf('<!--PB-->'))+'<!--PB-->'+subRow(tab)+invHTML(p,INVT[tab]);}
+ const scenicKind=INVT[tab]&&subT[tab]==='inv'?'investment':['main','guild','inn','save'].includes(tab)||(tab==='train'&&!h.includes('sg-grid'))?'base':'';
+ if(scenicKind){const n=h.indexOf('<!--PB-->')+'<!--PB-->'.length;h=h.slice(0,n)+'<div class="jv-scenic-layout" data-scenic-kind="'+scenicKind+'"><div class="jv-scenic-content">'+h.slice(n)+'</div><div class="jv-scenic-view" aria-hidden="true"></div></div>';}
  h+=`</div><footer class="pfoot"><span>${(()=>{const c=supCost(ship);return tab!=='supply'&&(c.nf>=1||c.nw>=1)?`<button class="btn sm" data-sup="auto">⚡ 자동 보급 ${c.c?NY(c.c):'공짜'}</button> `:''})()}${days<5?'<b class="warnT">보급이 모자라요</b>':''}</span><span class="sailbtns"><button class="btn big" id="bSailAuto">🧭 자동항해</button><button class="btn main big" id="bSail">${ico(5,26)} 출항</button></span></footer></section></div>`;
  $('panelIn').innerHTML=h;$('panelIn').className='pin';
  if(oldScroll>0){const body=$('panelIn').querySelector('.pbody');if(body)body.scrollTop=oldScroll;}
@@ -2938,7 +2961,7 @@ function autoHud(){
 }
 function pauseSea(){
  if(scene!=='sea'||!S||S.inPort!=null||battleVoyage||document.querySelector('.awask')||window.JVNAV?.B)return;
- seaHold=!seaHold;if(helmOwner)helmPaint();$('holdB').style.display=seaHold?'':'none';sfx('ui_click',.5);updHud();
+ seaHold=!seaHold;if(seaHold){helmTapFlash=null;clearTimeout(helmFlashTimer);cancelMapHelmPress();helmTouches.clear();window.JVTOUCH?.cancel(cv);}if(helmOwner)helmPaint();$('holdB').style.display=seaHold?'':'none';sfx('ui_click',.5);updHud();
 }
 function seaPauseBtn(){
  return S.inPort==null?`<button class="btn sm" data-seapause="1" aria-pressed="${seaHold}" style="min-height:28px;margin:0">${seaHold?'계속 항해':'일시정지'}</button>`:'';
@@ -3280,9 +3303,24 @@ cv.addEventListener('pointerdown',e=>{
  if(e.pointerType==='mouse'&&e.button!==0||!seaCanvasUsable())return;
  try{cv.setPointerCapture(e.pointerId);}catch(_){}
  pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
- if(pts.size===1){downAt={x:e.clientX,y:e.clientY,blocked:false};dragging=false;lastP={x:e.clientX,y:e.clientY};}
+ if(pts.size===1){
+  const helming=helmOwner===S;
+  if(helmTapFlash){helmTapFlash=null;clearTimeout(helmFlashTimer);helmPaint();}
+  downAt={x:e.clientX,y:e.clientY,blocked:false,helming,epoch:helmMapEpoch,held:false};dragging=false;lastP={x:e.clientX,y:e.clientY};
+  if(helming&&helmCanMove()&&!seaHold){
+   const a=downAt,rect=cv.getBoundingClientRect(),dir=e.clientX<rect.left+rect.width/2?'left':'right';
+   a.dir=dir;
+   // Give a second finger or pan gesture time to claim the map before steering.
+   // A quick touch is handled at release by JVTOUCH (triple tap still goes fullscreen).
+   const p={id:e.pointerId,dir,timer:null};helmMapPress=p;
+   p.timer=setTimeout(()=>{
+    if(helmMapPress!==p||downAt!==a||pts.size!==1||a.blocked||dragging||pinch0||a.epoch!==helmMapEpoch||helmOwner!==S||!seaCanvasUsable()||!helmCanMove()||seaHold)return;
+    a.held=true;helmTouches.set(p.id,dir);JVTOUCH.cancel(cv);helmPaint();
+   },140);
+  }
+ }
  else{
-  if(downAt)downAt.blocked=true;JVTOUCH.cancel(cv);
+  if(downAt)downAt.blocked=true;cancelMapHelmPress();JVTOUCH.cancel(cv);
   if(pts.size===2){const [a,b]=[...pts.values()];pinch0={d:Math.hypot(a.x-b.x,a.y-b.y),z:zoom};}
  }
 });
@@ -3291,26 +3329,39 @@ cv.addEventListener('pointermove',e=>{
  pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(pts.size===2&&pinch0){const [a,b]=[...pts.values()];setSeaZoom(pinch0.z*Math.hypot(a.x-b.x,a.y-b.y)/Math.max(1,pinch0.d));return;}
  if(pts.size!==1||pinch0||!downAt||downAt.blocked)return;
- if(!dragging&&Math.hypot(e.clientX-downAt.x,e.clientY-downAt.y)>10){dragging=true;JVTOUCH.cancel(cv);cv.style.cursor='grabbing';}
+ if(!dragging&&Math.hypot(e.clientX-downAt.x,e.clientY-downAt.y)>10){dragging=true;cancelMapHelmPress();JVTOUCH.cancel(cv);cv.style.cursor='grabbing';}
  if(dragging)panSeaCam(e.clientX-lastP.x,e.clientY-lastP.y);
  lastP={x:e.clientX,y:e.clientY};
 });
 function endSeaPointer(e,canceled=false){
  if(!pts.has(e.pointerId))return;
  const gesture=dragging||pts.size>1||pinch0||downAt?.blocked,a=downAt;
+ if(helmMapPress?.id===e.pointerId)cancelMapHelmPress();
  pts.delete(e.pointerId);
  if(canceled||gesture)JVTOUCH.cancel(cv);
  if(!pts.size){cv.style.cursor='';pinch0=null;downAt=null;dragging=false;}
  else if(canceled&&downAt)downAt.blocked=true;
  if(canceled||gesture||!a||!seaCanvasUsable()||Math.hypot(e.clientX-a.x,e.clientY-a.y)>12)return;
  const owner=S,region=S.sea,p={clientX:e.clientX,clientY:e.clientY,pointerType:e.pointerType};
- if(e.pointerType==='touch')JVTOUCH.tap(cv,p.clientX,p.clientY,()=>{if(S===owner&&S.sea===region&&seaCanvasUsable())seaTapAt(p);});
+ // A release that began in helm mode never issues a destination, even if mode changed.
+ if(a.helming){
+  if(a.held||!a.dir||a.epoch!==helmMapEpoch||helmOwner!==S||seaHold)return;
+  const nudge=()=>{if(S!==owner||S.sea!==region||a.epoch!==helmMapEpoch||helmOwner!==S||!seaCanvasUsable()||!helmCanMove()||seaHold)return;S.head=(S.head+(a.dir==='left'?-12:12)+360)%360;helmTapFlash=a.dir;clearTimeout(helmFlashTimer);helmPaint();helmFlashTimer=setTimeout(()=>{helmTapFlash=null;helmPaint();},220);};
+  if(e.pointerType==='touch')JVTOUCH.tap(cv,p.clientX,p.clientY,nudge);else nudge();
+  return;
+ }
+ if(helmOwner===S||a.epoch!==helmMapEpoch)return;
+ if(e.pointerType==='touch')JVTOUCH.tap(cv,p.clientX,p.clientY,()=>{if(S===owner&&S.sea===region&&a.epoch===helmMapEpoch&&helmOwner!==S&&seaCanvasUsable())seaTapAt(p);});
  else seaTapAt(p);
 }
 cv.addEventListener('pointercancel',e=>endSeaPointer(e,true));
 cv.addEventListener('lostpointercapture',e=>endSeaPointer(e,true));
 cv.addEventListener('pointerup',endSeaPointer);
+function resetSeaPointers(){cancelMapHelmPress();JVTOUCH.cancel(cv);pts.clear();pinch0=null;downAt=null;dragging=false;lastP=null;cv.style.cursor='';}
+addEventListener('blur',resetSeaPointers);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)resetSeaPointers();});
 function seaTapAt(e){
+ if(helmOwner===S)return;
  if(window.JVCONT?.status()?.frame?.overview){chartPortPick(window.JVCONT.marks(),e.clientX,e.clientY,13);return;}
  const IW=1672,IH=941;const mx=(e.clientX+cam.x)/cam.s,my=(e.clientY+cam.y)/cam.sy;const gx=mx/IW*GW,gy=my/IH*GH;
  if(S.oceanFree||S.oceanRun){const marked=window.JVSEAPORTS?.hit(window.JVCONT?.marks()||[],e.clientX,e.clientY,15)?.p;if(marked&&knownP(marked)){if(S.oceanRun)stopOceanOrder();awAsk(marked);return;}const g=window.JVCONT?.status()?.frame;const lo=g?g.pos[0]+(e.clientX-CW/2)/g.scale:fromGrid(S.sea,gx,gy)[0],la=g?g.pos[1]-(e.clientY-CH/2)/g.scale:fromGrid(S.sea,gx,gy)[1];if(helmOwner)helmOff();if(sailGibraltar(gibraltarDestination(lo,la)))return;if(S.oceanRun)stopOceanOrder();followShip();if(resumeMedCoast(lo,la))return;window.JVGLOBAL?.setTarget(S,lo,la);return;}
@@ -3588,10 +3639,10 @@ setInterval(()=>{if(worldOn&&$('panel').classList.contains('on')&&$('wcv'))drawW
 window.SFX=SFX;window.JV={shipMaxHP,canDockHere,drawSharedSeaFog,markVoyageFog,fogVisiblePort:fogPortVis,clearChartMovement,clearOceanPath,stopOceanOrder,finishOcean,enterOceanCoast,oceanDay,voyageUseDay,oceanLegName,knownP,openCoast,lockedCoast,lockedCoastRegion,projectedSeaGate,investmentSeaGate,warnSeaGate,get npcs(){return npcs},GUARD,get flXY(){return flXY},flVis,fleetMax:FLEET_MAX,crewMax,evWait:()=>evBusy()||!!portEvents.live,estWarn,estR,estTxt,estShort,estWho,portMusic,get AU(){return AU},voyEst,hereLL,supDays,marketGoods,awAsk,amRouteLeg,amChart,voyagePreview,voyageLabel,useDay,dateStr,dateOf,priceOf,capOf:()=>cap(FS()),FS,tradeQ,maxBuy,maxSell,calcUI,prot,protInfo,pirOn,softFoes,merchOnly,YARD_REG,route,regAdj,enterRegion,regUnlock,regNext,newDay,FAR,subCheck,autoGo,REG,GOODS,SPEC,specOf,portUI:(...a)=>portUI(...a),portByName,natOf,sfxLoop,sfxHas:n=>!!sfxFind(n),addFB,rkB,fameB,fameT,supCost,shipPrice,shipSell,marketGoods,marketExtra,supMul,hireMul,canBuyShip,PORTS,SHIP,portRevenue,monthIdx,npcList,invOf,invLv,yardBase,tradeFx,priceOf:(...a)=>priceOf(...a),yardGrade,portAff,natOf,goEdge,neighborOf,updEdges,goHunt,sailFree,knownQuestPort:knownP,questPortGate:q=>S.open.includes(q.region)||!!amRouteLeg(amRouteFrom(),q)&&!amGate(amRouteFrom(),q),questBuy:(id)=>buyMarketGood(PORTS[S.inPort],FS(),null,id,true),HEROES,portKey,playBgm,NY,sfx,toast,autosave,get curTab(){return curTab},cargoUsed,cap:()=>cap(FS()),useDayF:()=>useDay(),supMax:()=>supMax(FS()),get cam(){return cam},get keys(){return keys},get S(){return S},set S(v){S=v},PORTS,REG,newGame,stepSea,setTarget,enterPort,portUI,openWorld,windAt,speedFactor,astar,toGrid,fromGrid,isSea,tryLeave,toTitle,load,save,get path(){return path},get scene(){return scene},startSea};
 </script>
 <script src="jv_traits.js?v=3"></script>
-<link rel="stylesheet" href="jv_shopgrid.css?v=7"><link rel="stylesheet" href="jv_ui_shipyard_art.css?v=1"><link rel="stylesheet" href="jv_ui_equipment_art.css?v=1"><link rel="stylesheet" href="jv_ui_journal_art.css?v=1"><link rel="stylesheet" href="jv_ui_extra_art.css?v=1"><script src="jv_shopgrid.js?v=6"></script><script src="jv_signature.js?v=5"></script><script src="jv_duel.js?v=29"></script><script src="jv_naval.js?v=60"></script>
+<link rel="stylesheet" href="jv_shopgrid.css?v=7"><link rel="stylesheet" href="jv_ui_shipyard_art.css?v=1"><link rel="stylesheet" href="jv_ui_equipment_art.css?v=1"><link rel="stylesheet" href="jv_ui_journal_art.css?v=1"><link rel="stylesheet" href="jv_ui_extra_art.css?v=2"><link rel="stylesheet" href="jv_ui_scenic_panel.css?v=1"><link rel="stylesheet" href="jv_ui_living_art.css?v=1"><link rel="stylesheet" href="jv_ui_scene_motion.css?v=1"><link rel="stylesheet" href="jv_ui_market_merchant.css?v=1"><link rel="stylesheet" href="jv_ui_port_boats.css?v=1"><script src="jv_scene_motion.js?v=1"></script><script src="jv_ui_port_boats.js?v=1" defer></script><script src="jv_shopgrid.js?v=6"></script><script src="jv_signature.js?v=5"></script><script src="jv_duel.js?v=29"></script><script src="jv_naval.js?v=60"></script>
 <script src="jv_bio_data.js?v=1"></script><script src="jv_bio.js?v=1"></script>
-<script src="jv_help.js?v=10"></script><script src="jv_char.js?v=22"></script><script src="jv_tgain.js?v=15"></script><script src="jv_notice.js?v=1"></script><script src="jv_skill.js?v=10"></script>
-<script src="jv_story.js?v=38"></script><script src="jv_quest.js?v=14"></script><script src="jv_items.js?v=18"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find.js?v=235"></script><script src="jv_supply.js?v=6"></script><script src="jv_supply_villages.js?v=9"></script><script src="jv_comp.js?v=31"></script><script src="jv_post.js?v=23"></script>
+<script src="jv_help.js?v=11"></script><script src="jv_char.js?v=22"></script><script src="jv_tgain.js?v=15"></script><script src="jv_notice.js?v=1"></script><script src="jv_skill.js?v=10"></script>
+<script src="jv_story.js?v=38"></script><script src="jv_quest.js?v=14"></script><script src="jv_items.js?v=18"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find.js?v=236"></script><script src="jv_supply.js?v=6"></script><script src="jv_supply_villages.js?v=9"></script><script src="jv_comp.js?v=31"></script><script src="jv_post.js?v=23"></script>
 <script src="jv_token_catalog.js?v=4"></script><script src="jv_quest_tokens.js?v=6"></script>
 <script src="jv_am_story.js?v=1"></script><script src="jv_am_trade.js?v=2"></script><script src="jv_am_recruits.js?v=3"></script>
 <script src="jv_cinematic_data.js?v=3"></script><script src="jv_cinematic.js?v=5"></script>

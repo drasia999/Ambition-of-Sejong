@@ -1,0 +1,200 @@
+/* 항구 그림만 살아 움직이게: 플레이어가 누르는 내용/아이콘은 움직이지 않는다.
+   장면이 숨겨지면 규칙에서 벗어나고, 동작 줄이기 설정에서는 효과를 만들지 않는다. */
+@media (prefers-reduced-motion: no-preference) {
+  /* 항구 풍경: 화면 전체를 확대·이동하는 대신 햇빛이 닿는 영역만 천천히 움직인다.
+     포구마다 지형이 달라도 안전하며 기존 그림·명암·항구 버튼을 보존한다. */
+  #panel.port.on::before {
+    pointer-events:none;
+    background-image:
+      radial-gradient(ellipse at center,rgba(255,234,190,.14),rgba(255,234,190,0) 72%),
+      linear-gradient(90deg,#14202ccc 0,#14202c55 30%,#14202c22 100%);
+    background-size:65% 55%,100% 100%;
+    background-position:75% 0%,center;
+    background-repeat:no-repeat;
+    animation:jv-port-sun 14s ease-in-out infinite alternate;
+  }
+  #panel.port.on.pview::before {
+    background-image:
+      radial-gradient(ellipse at center,rgba(255,234,190,.13),rgba(255,234,190,0) 72%),
+      linear-gradient(90deg,#14202c99 0,#14202c00 22%);
+  }
+  #panel.port.on.pscenic::before {
+    background-image:
+      radial-gradient(ellipse at center,rgba(255,234,190,.12),rgba(255,234,190,0) 72%),
+      linear-gradient(transparent,transparent);
+  }
+  @keyframes jv-port-sun {
+    from {background-position:63% 0%,center}
+    to {background-position:97% 14%,center}
+  }
+
+  /* 투자 장면의 빈 배경 칸. 여기만 안쪽을 걷는 구경꾼처럼 묘사할 수 있다.
+     실제 컨트롤이나 커서를 가리지 않도록 별도 비인터랙티브 영역에만 배치한다. */
+  #panel.port.on .jv-scenic-view::before {
+    content:"";
+    position:absolute;inset:-3%;pointer-events:none;
+    background:
+      radial-gradient(ellipse at 42% 22%,#ffd59624 0,transparent 37%),
+      radial-gradient(ellipse at 80% 32%,#ffe9bc1f 0,transparent 32%),
+      radial-gradient(circle at 26% 43%,#fff4d3b5 0 1px,transparent 2.3px),
+      radial-gradient(circle at 61% 59%,#ffe3aa9c 0 1px,transparent 2.3px),
+      radial-gradient(circle at 73% 34%,#fff4d3a0 0 1px,transparent 2.3px),
+      radial-gradient(circle at 45% 69%,#ffe3aa9c 0 1px,transparent 2.3px);
+    opacity:.28;
+    animation:jv-living-scene-light 8.5s ease-in-out infinite alternate;
+  }
+  @keyframes jv-living-scene-light {
+    0% {opacity:.26;transform:translate3d(-1.5%,1.5%,0)}
+    100% {opacity:.76;transform:translate3d(1.5%,-1.5%,0)}
+  }
+
+  /* 네 걸음의 원본 그림을 그대로 교체한다. 상인은 실제로 옮겨가는 동안만 보이고,
+     조합 투자 전용 풍경 칸에만 나타난다. */
+  #panel.port.on .pmain[data-facility="guild"] .jv-scenic-view {
+    --jv-merchant:url("assets/ui/jv_living_merchant_europe.webp");
+  }
+  #panel.port.on .pmain[data-facility="guild"]:is([data-tavern-region="joseon"],[data-tavern-region="ming"],[data-tavern-region="japan"],[data-tavern-region="ryukyu"],[data-tavern-region="south"]) .jv-scenic-view {
+    --jv-merchant:url("assets/ui/jv_living_merchant_east.webp");
+  }
+  #panel.port.on .pmain[data-facility="guild"]:is([data-tavern-region="india"],[data-tavern-region="arab"],[data-tavern-region="swahili"]) .jv-scenic-view {
+    --jv-merchant:url("assets/ui/jv_living_merchant_arab.webp");
+  }
+  #panel.port.on .pmain[data-facility="guild"] .jv-scenic-view::after {
+    content:"";
+    position:absolute;bottom:5%;left:53%;
+    height:clamp(42px,29%,87px);aspect-ratio:160/256;
+    pointer-events:none;
+    opacity:0;
+    background-image:var(--jv-merchant);
+    background-size:400% 100%;
+    background-position:0 0;
+    background-repeat:no-repeat;
+    animation:jv-merchant-stroll 10s linear infinite, jv-merchant-step .95s steps(4,end) infinite;
+    animation-delay:-2s,0s;
+  }
+  @keyframes jv-merchant-stroll {
+    0% {left:53%;opacity:0}
+    8% {opacity:.88}
+    60% {opacity:.88}
+    72%,100% {left:79%;opacity:0}
+  }
+  /* 좁은 세로 화면에서 배경 띠가 작을 때는 인물이 아니라 빛만 보여준다. */
+  @media (max-width:560px) and (orientation:portrait) {
+    #panel.port.on .pmain[data-facility="guild"] .jv-scenic-view::after {content:none;animation:none}
+  }
+  @keyframes jv-merchant-step {
+    from {background-position:0 0}
+    to {background-position:133.333333% 0}
+  }
+
+  /* 조합/주막: 등불 빛이 천천히 밝아지는 느낌. 기존 장면을 마지막 배경층에 두어
+     메뉴 종이와 글자 위에는 빛 효과가 얹히지 않는다. */
+  #panel.port.on .pmain[data-facility="inn"] .pbody {
+    background-image:radial-gradient(ellipse at center,#ffe0a72b 0,transparent 70%),var(--tavern);
+    background-size:42% 50%,cover;
+    background-position:22% 5%,center 42%;
+    background-repeat:no-repeat;
+    animation:jv-lantern-tavern 8s ease-in-out infinite alternate;
+  }
+  #panel.port.on .pmain[data-facility="guild"] .pbody:not(:has(.jv-scenic-view)) {
+    background-image:radial-gradient(ellipse at center,#ffe0a72d 0,transparent 70%),url("assets/town/jv_bg_guild.webp");
+    background-size:42% 48%,cover;
+    background-position:25% 5%,center;
+    background-repeat:no-repeat;
+    animation:jv-lantern-guild 9s ease-in-out infinite alternate;
+  }
+  @keyframes jv-lantern-tavern {
+    0% {background-position:12% 0%,center 42%;background-size:38% 44%,cover}
+    100% {background-position:30% 10%,center 42%;background-size:56% 58%,cover}
+  }
+  @keyframes jv-lantern-guild {
+    0% {background-position:18% 0%,center;background-size:37% 43%,cover}
+    100% {background-position:34% 8%,center;background-size:54% 55%,cover}
+  }
+
+  /* 매대와 선실: 바깥 햇빛과 실내 등불. 상품 격자는 고정한다. */
+  #panel.port.on .mgrid-split .mgrid-pane[data-mgrid-scene],
+  .market-grid-ware .wbox.mgrid-pane[data-mgrid-scene] {
+    background-image:radial-gradient(ellipse at center,#ffe2ad22 0,transparent 74%),
+      linear-gradient(0deg,#120c0850,#120c0810 50%,#120c0850),var(--mgrid-scene);
+    background-size:45% 58%,100% 100%,100% 100%;
+    background-position:6% 0%,center,center top;
+    background-repeat:no-repeat;
+    animation:jv-market-light 11s ease-in-out infinite alternate;
+  }
+  .mgrid-pane[data-mgrid-scene="hold"] {animation-delay:-5s!important}
+  @keyframes jv-market-light {
+    0% {background-position:6% 0%,center,center top}
+    100% {background-position:28% 12%,center,center top}
+  }
+
+  /* 창고 천장의 채광과 조선대 주변의 따뜻한 빛; 보급 및 구매 조작은 고정. */
+  #panel.port.on .fp-yard:not([data-yard-section=owned]):not(:has(.sg-grid[aria-label="내 함대"])) {
+    background-image:radial-gradient(ellipse at center,#ffe6bd24 0,transparent 72%),url('assets/ui/jv_ui_shipyard_dock.webp');
+    background-size:55% 38%,100% auto;
+    background-position:20% 0,center top;
+    background-repeat:no-repeat;
+    animation:jv-workshop-light 12s ease-in-out infinite alternate;
+  }
+  #panel.port.on .pbody:has(.jsbox) .glist,
+  #panel.port.on .pbody:has(.jsbox) > .pcard:has([data-sup=auto]),
+  #panel.port.on .pbody:has(.jsbox) > [aria-label="배별 선원 관리"] {
+    background-image:radial-gradient(ellipse at center,#ffe7ba24 0,transparent 72%),url('assets/ui/jv_ui_supply_store.webp');
+    background-size:55% 38%,100% auto;
+    background-position:20% 0,center top;
+    background-repeat:no-repeat;
+    animation:jv-workshop-light 12s ease-in-out infinite alternate;
+  }
+  @keyframes jv-workshop-light {
+    0% {background-position:12% 0,center top}
+    100% {background-position:43% 4%,center top}
+  }
+
+  /* 조선소・선박 상세: 수면 그림 위로 수평 반사광만 흘러간다. */
+  #panel.port.on .fp-yard:is([data-yard-section=owned],:has(.sg-grid[aria-label="내 함대"])) {
+    background-image:linear-gradient(#16394c28,#273c46ad),
+      radial-gradient(ellipse at center,#fff1ce63 0,transparent 70%),
+      radial-gradient(ellipse at center,#e7f4ea70 0,transparent 70%),
+      radial-gradient(ellipse at center,#fff1ce50 0,transparent 70%),
+      url('assets/ui/jv_ui_shipyard_harbor.webp');
+    background-size:100% 100%,28% 2%,23% 2%,32% 2.4%,cover;
+    background-position:center,15% 54%,58% 74%,35% 91%,center;
+    background-repeat:no-repeat;
+    animation:jv-harbor-owned 10s ease-in-out infinite alternate;
+  }
+  #panel.port.on .fp-manage,
+  .shipv .svsea,
+  #panel.port.on .sg-content .sg-ship-art,
+  .sgwin .sg-content .sg-ship-art {
+    background-image:radial-gradient(ellipse at center,#fff4db82 0,transparent 70%),
+      radial-gradient(ellipse at center,#edf9ee8c 0,transparent 70%),
+      radial-gradient(ellipse at center,#fff1ce70 0,transparent 70%),
+      url('assets/ui/jv_ui_shipyard_harbor.webp');
+    background-size:29% 3%,22% 3%,32% 3%,cover;
+    background-position:14% 54%,55% 74%,30% 91%,var(--jv-water-base,center);
+    background-repeat:no-repeat;
+    animation:jv-harbor-water 7.5s ease-in-out infinite alternate;
+  }
+  #panel.port.on .fp-manage {--jv-water-base:center top}
+  @keyframes jv-harbor-owned {
+    from {background-position:center,12% 53%,53% 73%,30% 91%,center}
+    to {background-position:center,42% 55%,76% 75%,55% 92%,center}
+  }
+  @keyframes jv-harbor-water {
+    from {background-position:14% 54%,55% 74%,30% 91%,var(--jv-water-base,center)}
+    to {background-position:43% 56%,74% 76%,57% 93%,var(--jv-water-base,center)}
+  }
+}
+
+/* Backgrounded app: pause all port artwork motions, resume on return. */
+html.jv-scene-motion-hidden #panel.port.on::before,
+html.jv-scene-motion-hidden #panel.port.on .jv-scenic-view::before,
+html.jv-scene-motion-hidden #panel.port.on .jv-scenic-view::after,
+html.jv-scene-motion-hidden #panel.port.on .pbody,
+html.jv-scene-motion-hidden #panel.port.on .mgrid-pane,
+html.jv-scene-motion-hidden #panel.port.on .fp-yard,
+html.jv-scene-motion-hidden #panel.port.on .fp-manage,
+html.jv-scene-motion-hidden #panel.port.on .glist,
+html.jv-scene-motion-hidden #panel.port.on .sg-ship-art,
+html.jv-scene-motion-hidden .shipv .svsea,
+html.jv-scene-motion-hidden .sgwin .sg-ship-art {animation-play-state:paused!important}
