@@ -16,7 +16,7 @@ function faceAttr(w){const c=w==='hero'?null:window.JVCOMP?.C?.[w];return window
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 function skillPts(w,k){const s=S();if(w==='hero')return (s.skill||(window.JVCHAR&&JVCHAR.HSK[s.hero])||{})[k]||0;const c=(s.cskill||{})[w]||(window.JVTR?JVTR.compSkill(w):{});return c[k]||0;}
 function skill(w,k){return Math.floor(skillPts(w,k)/10)+(window.JVITEM?(JVITEM.skB(w)[k]||0):0);} // 계산용 0~100
-function skLv(w,k){const v=Math.floor(skillPts(w,k));return `Lv${Math.min(9,Math.floor(v/100))}`;}
+function skLv(w,k){const v=Math.floor(skillPts(w,k));return `Lv${Math.min(10,Math.floor(v/100))}`;}
 // 첫 합류 때만 기본 직책을 제안한다. 선실로 보낸 사람을 다시 배정하지 않는다.
 function norm(){const s=S();if(!s)return;const fl=s.fleet||[];if(!fl.length)return;const legacy=!!s.fpost||fl.some(f=>!!f.posts);fl.forEach(f=>{f.posts=f.posts||{};});s.fpost=s.fpost||{};
  const ppl=party(),available=new Set(ppl),seen=new Set();

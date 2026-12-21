@@ -141,7 +141,11 @@ function body(){const S=JV.S,c=hero(),T=window.JV_TRAITS||{},TR=window.JVTR;let 
   if(window.JVITEM){const ib=JVITEM.stB(c.isH?'hero':c.id);if(ib.some(v=>v))h+=`<p style="font-size:13px;margin:2px 0">🎒 장비 보너스: ${ib.map((v,i)=>v?ST[i]+' +'+v:'').filter(Boolean).join(' · ')} <small>(아래 능력치 효과에도 모두 더해져요)</small></p>`;}
   if(window.JVSTAT&&c.isH){const L=JVSTAT.lines();h+=`<div class="csec">⚙ 지금 능력치 효과 <small>장비 포함 · 60이 기준 · 80이면 확실히 느껴져요 ★</small></div><div class="stfx">${L.map((l,i)=>`<div><b>${ST[i]}</b> ${l.join(' · ')}</div>`).join('')}</div>`;}
   h+=`<div class="csec">합계 <small>${c.st.reduce((a,b)=>a+b,0)} · 전설 평균 345 · 일반 선장 241</small></div>`;
-  h+=`<div class="csec">숙련</div><div class="cgrid2">`;SK.forEach(([k,id],j)=>{const v=Math.floor(c.sk[id]||0),L=Math.min(9,Math.floor(v/100));h+=bar(k+` Lv${L}`,L>=9?(v>=1000?'최고 · 1000':`최고 레벨 · ${v}/1000`):`${v}/1000 · 다음 레벨까지 ${(L+1)*100-v}`,v/10,'sk',0,5+j,v);});h+='</div>';
+  const cap=window.JVSK?.capPoints?.()||1000;
+  h+=`<div class="csec" data-detail-anchor="skills">숙련 <small>${window.JVSK?.capInfo?.()||'최대 Lv10'}</small></div><div class="cgrid2">`;
+  SK.forEach(([k,id],j)=>{const v=Math.floor(c.sk[id]||0),L=window.JVSK?.lv?.(v)??Math.min(10,Math.floor(v/100));
+   const txt=L>=10?'최고 · 1000':v>cap?`${v}/1000 · 기존 숙련 유지 · 성장 제한`:v>=cap?`${v}/1000 · 현재 성장 상한 도달`:`${v}/1000 · 다음 레벨까지 ${(L+1)*100-v}`;
+   h+=bar(k+` Lv${L}`,txt,v/10,'sk',cap<1000?cap/10:0,5+j,v);});h+='</div>';
   h+=`<div class="csec"><span>${ic(13)}말</span> ${window.XP?XP('함대에 그 항구 말을 아는 사람이 있으면 <b>🟢 통함</b>, 공통어(한문·아랍어·라틴어 등)만 통하면 <b>🟡 반쯤</b>(값 3% 불리 ★), 둘 다 없으면 <b>🔴 보급만</b>.<br>📖는 배우는 중인 말이에요(50이면 반쯤, 100이면 통함).'):''}</div><div class="cchips">${window.JVLANG?JVLANG.charHTML(c):c.lang.map(l=>`<span class="cchip">🗣 ${l}</span>`).join('')}</div>`;}
  if(tab==='trait'){if(TR)TR.init();const book=(S.tbook||[]);S.tnew=0;
   h+=`<div class="csec" data-detail-anchor="traits"><span>${ic(15)}${c.ko}의 특성 ${c.tr.length}/15</span> <small>🔒 = ${c.isH?'고유 특성(뺄 수 없음)':'처음부터 가진 특성(뺄 수 없음)'} · 누르면 자세한 설명</small></div><div class="tgrid">`;

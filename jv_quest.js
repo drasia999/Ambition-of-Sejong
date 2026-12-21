@@ -87,7 +87,7 @@ function starterHunt(p){const s=S();if(!s||!p)return;const Q=st();if(Q.starter)r
 // ---------- 보상 ----------
 const INV_RW=.25;
 function giveRew(q){const s=S(),rw=q.rew||{};const out=[];if(rw.gold){s.gold+=rw.gold;out.push(`💰 ${NY(rw.gold)}`);}
- if(rw.sk&&window.JVSK){for(const k in rw.sk){try{JVSK.add('hero',k,rw.sk[k]);}catch(e){}out.push(`${JVSK.NM[k]||k} 숙련 +${rw.sk[k]}`);}try{JVSK.check();}catch(e){}}
+ if(rw.sk&&window.JVSK){for(const k in rw.sk){let n=0;try{n=JVSK.add('hero',k,rw.sk[k]);}catch(e){}out.push(`${JVSK.NM[k]||k} 숙련 ${n>0?'+'+(Math.round(n*10)/10||'<0.1'):JVSK.blocked('hero',k)?'현재 성장 상한 도달':'변화 없음'}`);}try{JVSK.check();}catch(e){}}
  if(rw.fameT){s.fameX=(s.fameX||0)+rw.fameT;out.push(`🏅 상업 명성 +${rw.fameT}`);}if(rw.fameB&&J().addFB){J().addFB(rw.fameB,'의뢰');out.push(`⚔ 전투 명성 +${rw.fameB}`);}
  if(rw.item&&window.JVITEM){const it=JVITEM.reward(rw.item,q);if(it)out.push(`🎁 ${it}`);}
  // J 12-19: 조합 의뢰 보상 — 의뢰 낸 항구 상업 투자 +보상금 25% ★

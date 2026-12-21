@@ -462,7 +462,7 @@ body.sea-corners #jv-notice-fly .jv-notice-hide{flex:0 0 32px;min-height:44px}
 <button class="btn sm" id="aVoyageFree" aria-pressed="false">보급·피로 소모 없음: 끔</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.39.90 · 2026-12-22</div>
+<div id="ver">v0.39.91 · 2026-12-22</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -1442,11 +1442,11 @@ function tierNeed(k){const L=k+1;let ps=PORTS.filter(p=>p.kind!=='find'&&TIERS[k
 function tierOk(n){return n.com.length&&n.ind.length&&n.ship.length&&fameT()+fameB()>=n.fame;}
 function regUnlock(quiet=false){if(!S||!S.open)return;if(S.tier==null)S.tier=0;const n=[];while(S.tier<LAST_SEA_TIER){const nd=tierNeed(S.tier+1);if(!tierOk(nd))break;S.tier++;for(const r of TIERS[S.tier])if(!S.open.includes(r)){S.open.push(r);n.push(String(r).padStart(2,'0')+' '+REG[r].ko.split(' ')[0]);}}
  const full=openFinalSeas(S);
- if(!quiet&&(n.length||full)){setTimeout(()=>toast(full?'🌊 3단계에 도달해 남은 해역이 모두 열렸어요!':`🌊 새 바다로 가는 길이 열렸어요: <b>${n.join(', ')}</b>`,4600),1200);sfx('jingle_discover',.6);updEdges&&updEdges();}}
+ if(!quiet&&(n.length||full)){setTimeout(()=>toast(full?'🌊 3단계에 도달해 남은 해역이 모두 열렸어요!<br>숙련 성장 상한 Lv10 개방':`🌊 새 바다로 가는 길이 열렸어요: <b>${n.join(', ')}</b><br>숙련 성장 상한 Lv4 개방`,4600),1200);sfx('jingle_discover',.6);updEdges&&updEdges();}}
 function openFinalSeas(s){if(!Array.isArray(s?.open)||!(s.tier>=LAST_SEA_TIER))return false;const before=s.open.length;for(const id of Object.keys(REG).map(Number))if(!s.open.includes(id))s.open.push(id);return s.open.length!==before;}
 function regNext(){if(!S||!S.open)return null;const t=S.tier||0;if(t>=LAST_SEA_TIER)return null;return tierNeed(t+1);}
-function regNextHTML(){const x=regNext();if(!x)return '';const nm=a=>a.length?'✓ '+a[0].ko:'✗';const f=fameT()+fameB();const rs=TIERS[x.k].filter(r=>!S.open.includes(r)).map(r=>String(r).padStart(2,'0')).join('·');
- return `<p>🌊 다음 바다 ${x.k+1}단계 <b>${x.k===LAST_SEA_TIER?'(남은 해역 모두 열림)':rs||'(이미 열림)'}</b> — ${TIERS[x.k-1].map(r=>String(r).padStart(2,'0')).join('·')} 바다 항구에 투자 <b>${x.L}레벨</b>: 💰상업 ${nm(x.com)} · ⚒공업 ${nm(x.ind)} · ⚓조선 ${nm(x.ship)} · 명성 합 ${f}/${x.fame}${f>=x.fame?' ✓':''}</p>`;}
+function regNextHTML(){const x=regNext();if(!x)return window.JVSK?'<p>📈 '+JVSK.capInfo()+'</p>':'';const nm=a=>a.length?'✓ '+a[0].ko:'✗';const f=fameT()+fameB();const rs=TIERS[x.k].filter(r=>!S.open.includes(r)).map(r=>String(r).padStart(2,'0')).join('·');
+ return `<p>🌊 다음 바다 ${x.k+1}단계 <b>${x.k===LAST_SEA_TIER?'(남은 해역 모두 열림)':rs||'(이미 열림)'}</b> — ${TIERS[x.k-1].map(r=>String(r).padStart(2,'0')).join('·')} 바다 항구에 투자 <b>${x.L}레벨</b>: 💰상업 ${nm(x.com)} · ⚒공업 ${nm(x.ind)} · ⚓조선 ${nm(x.ship)} · 명성 합 ${f}/${x.fame}${f>=x.fame?' ✓':''}<br><small>숙련 성장 상한 Lv${window.JVSK?.capLevel?.()||2} → 다음 단계 Lv${x.k===LAST_SEA_TIER?10:4}</small></p>`;}
 function fameCheck(){if(!S)return;regUnlock();const r=fameRk(),b=rkB();if(S._fr==null||S._fb==null){S._fr=r;S._fb=b;return;}
  if(r>S._fr){S._fr=r;toast(`💰 상업 명성 「${FAME[r][1]}」! <br><small>${FAME[r][2]}</small>`,4200);sfx('jingle_promote',.8);}else if(r<S._fr)S._fr=r;
  if(b>S._fb){S._fb=b;setTimeout(()=>{toast(`⚔ 전투 명성 「${FAMEB[b][1]}」! <br><small>${FAMEB[b][2]}</small>`,4200);sfx('jingle_promote',.8);},r>S._fr-1?0:0);}else if(b<S._fb)S._fb=b;}
@@ -3926,8 +3926,8 @@ window.SFX=SFX;window.JV={tradeReadyPlan,tradeReadyGo,shipMaxHP,canDockHere,draw
 <script src="jv_traits.js?v=3"></script>
 <link rel="stylesheet" href="jv_shopgrid.css?v=8"><link rel="stylesheet" href="jv_ui_shipyard_art.css?v=2"><link rel="stylesheet" href="jv_ui_equipment_art.css?v=3"><link rel="stylesheet" href="jv_ui_journal_art.css?v=2"><link rel="stylesheet" href="jv_ui_extra_art.css?v=2"><link rel="stylesheet" href="jv_ui_scenic_panel.css?v=2"><link rel="stylesheet" href="jv_ui_living_art.css?v=1"><link rel="stylesheet" href="jv_ui_supply_scene.css?v=2"><link rel="stylesheet" href="jv_ui_scene_motion.css?v=1"><link rel="stylesheet" href="jv_ui_market_merchant.css?v=2"><link rel="stylesheet" href="jv_ui_port_boats.css?v=1"><link rel="stylesheet" href="jv_ui_button_type.css?v=1"><link rel="stylesheet" href="jv_ui_save_art.css?v=1"><link rel="stylesheet" href="jv_ui_wood_buttons.css?v=3"><link rel="stylesheet" href="jv_ui_icon_polish.css?v=2"><script src="jv_ui_icon_polish.js?v=2" defer></script><link rel="stylesheet" href="jv_ui_compact_detail.css?v=1"><link rel="stylesheet" href="jv_ui_dock_swap.css?v=1"><link rel="stylesheet" href="jv_ui_indoor_actor.css?v=1"><link rel="stylesheet" href="jv_ui_ambient_life.css?v=1"><script src="jv_ui_ambient_life.js?v=3" defer></script><script src="jv_scene_motion.js?v=1"></script><script src="jv_ui_port_boats.js?v=4" defer></script><script src="jv_shopgrid.js?v=9"></script><script src="jv_signature.js?v=7"></script><script src="jv_duel.js?v=36"></script><script src="jv_naval.js?v=68"></script>
 <script src="jv_bio_data.js?v=1"></script><script src="jv_bio.js?v=1"></script>
-<script src="jv_help.js?v=16"></script><script src="jv_char.js?v=26"></script><script src="jv_tgain.js?v=17"></script><script src="jv_notice.js?v=1"></script><script src="jv_skill.js?v=10"></script>
-<script src="jv_story.js?v=41"></script><script src="jv_quest.js?v=18"></script><script src="jv_items.js?v=23"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find.js?v=251"></script><script src="jv_supply.js?v=7"></script><script src="jv_supply_villages.js?v=9"></script><script src="jv_comp.js?v=32"></script><script src="jv_post.js?v=27"></script>
+<script src="jv_help.js?v=17"></script><script src="jv_char.js?v=27"></script><script src="jv_tgain.js?v=18"></script><script src="jv_notice.js?v=1"></script><script src="jv_skill.js?v=11"></script>
+<script src="jv_story.js?v=41"></script><script src="jv_quest.js?v=19"></script><script src="jv_items.js?v=23"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find.js?v=252"></script><script src="jv_supply.js?v=7"></script><script src="jv_supply_villages.js?v=9"></script><script src="jv_comp.js?v=32"></script><script src="jv_post.js?v=28"></script>
 <script src="jv_token_catalog.js?v=8"></script><script src="jv_quest_tokens.js?v=6"></script>
 <script src="jv_am_story.js?v=1"></script><script src="jv_am_trade.js?v=2"></script><script src="jv_am_recruits.js?v=4"></script>
 <script src="jv_cinematic_data.js?v=3"></script><script src="jv_cinematic.js?v=5"></script>

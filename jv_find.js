@@ -82,14 +82,14 @@ function found(p,sv,by){const s=S(),d=st(),r=p.r;d.got[p.id]=s.day;delete d.near
  else if(p.k==='stele'){fame=18;const q=clueTo(r,p.id);if(q)out.push(`🗺 「${q.n}」 조각 지도를 얻었어요 · ${fragLine(q)}<div style="display:flex;justify-content:center;margin:3px 0">${frag(q,150)}</div>`);}
  else if(p.k==='pearls'){const gn=Math.random()<.5?'진주':'산호';const k=addGood(gn,rnd(2,6));out.push(k?`📦 ${gn} ${k}개 (짐칸이 차면 덜 담아요)`:'짐칸이 가득해 건지지 못했어요');out.push('<small>90일 뒤 다시 조사할 수 있어요</small>');fame=5;}
  else if(p.k==='drift'){const f=Math.round(J().useDayF()*rnd(3,6));s.food=Math.min(J().supMax(),s.food+f);s.water=Math.min(J().supMax(),s.water+f);out.push(`🍚💧 식량·물 +${f}`);const g=rnd(50,250)*sc|0;s.gold+=g;out.push(`✉ 상자 안 편지와 ${J().NY(g)}`);fame=4;}
- else if(p.k==='whales'){fame=12;out.push('📏 측량 숙련이 올랐어요');}
+ else if(p.k==='whales'){fame=12;}
  else if(p.k==='mapfrag'){d.frag=(d.frag||0)+1;fame=14;out.push(`🗺 지도 조각 ${d.frag}개째`);const q=clueTo(r,p.id)||clueTo(Math.min(16,r+1),p.id);if(q)out.push(`🗺 「${q.n}」 조각 지도를 얻었어요 · ${fragLine(q)}<div style="display:flex;justify-content:center;margin:3px 0">${frag(q,150)}</div>`);}
  else if(p.k==='landmark'){fame=25;out.push('🏛 이름난 곳을 발견록에 그려 넣었어요');const q=clueTo(r,p.id);if(q)out.push(`🗺 「${q.n}」 조각 지도를 얻었어요 · ${fragLine(q)}<div style="display:flex;justify-content:center;margin:3px 0">${frag(q,150)}</div>`);}
  else if(p.k==='cache'){fame=18;const g=300+r*12;s.gold+=g;out.push('💰 회수 사례금 '+J().NY(g));}
  else if(p.k==='relic'){fame=30;const x=window.JVITEM&&p.it?JVITEM.give(p.it,3,true):null;if(x)out.push(`🏺 전설 보물 「${JVITEM.IT[p.it].ko}」 — ${JVITEM.IT[p.it].desc} · 🎒 장비·소지품에 들어갔어요`);else{const g=3000;s.gold+=g;out.push(`💰 ${J().NY(g)}`);}}
  else if(p.k==='ttr'){fame=35;if(window.JVTT)out.push(JVTT.found(p));}
  else if(p.k==='legend'){fame=40;const x=window.JVITEM&&p.it?JVITEM.give(p.it,3,true):null;if(x)out.push('✨ 전설 아이템 「'+JVITEM.IT[p.it].ko+'」 — 🎒 장비·소지품에 들어갔어요');else{const g=5000;s.gold+=g;out.push(`💰 ${J().NY(g)} (이미 가진 전설이라 대신 보물)`);}}
- if(window.JVSK){JVSK.add(sv.w,'sur',p.k==='whales'?30:/legend|relic|ttr|landmark/.test(p.k)?40:14);if(sv.w!=='hero')JVSK.add('hero','sur',6);}
+ if(window.JVSK){const raised=JVSK.add(sv.w,'sur',p.k==='whales'?30:/legend|relic|ttr|landmark/.test(p.k)?40:14);if(p.k==='whales')out.push(raised>0?'📏 측량 숙련이 올랐어요':'📏 측량 숙련은 현재 성장 상한에 도달했어요');if(sv.w!=='hero')JVSK.add('hero','sur',6);}
  s.fameX=(s.fameX||0)+fame;out.push(`🏅 명성 +${fame}`);
  const token=window.JVQTOKEN?.awardFind(p);if(token)out.push(token);
  // 해역 다 모음
@@ -1259,7 +1259,7 @@ function reward(id,rw){const s=S();const t=[];if(rw.gold){s.gold+=rw.gold;t.push
  if(rw.fb){s.fameBX=(s.fameBX||0)+rw.fb;t.push(`⚔ 전투 명성 +${rw.fb}`);}if(rw.ft){s.fameX=(s.fameX||0)+rw.ft;t.push(`🏅 상업 명성 +${rw.ft}`);}
  const m=(s.party||[]).find(x=>x.id===SG[id].who);if(m&&rw.aff){m.aff=Math.min(100,(m.aff||60)+rw.aff);t.push(`💗 ${JVCOMP.C[m.id].ko} 호감 +${rw.aff}`);}else if(!m&&rw.aff&&SG[id].who&&window.JVRC&&JVRC.addFa){JVRC.addFa(SG[id].who,rw.aff*3);t.push(`💞 ${JVCOMP.C[SG[id].who].ko} 친분 +${rw.aff*3}`);}
  if(window.JVTIE){const x=JVTIE.reward(id,rw);if(x)t.push(x);}
- if(rw.sk&&m){s.cskill=s.cskill||{};const k=s.cskill[m.id]=s.cskill[m.id]||{};for(const a in rw.sk){k[a]=Math.min(1000,(k[a]||0)+rw.sk[a]);}t.push('📈 숙련 +');}
+ if(rw.sk&&m&&window.JVSK){let raised=0;for(const a in rw.sk)raised+=JVSK.addPoints(m.id,a,rw.sk[a]);t.push(raised>0?'📈 숙련 상승':'📈 숙련 성장 상한 도달');}
  if(rw.escort&&J().prot&&J().prot()&&!s.fleet.some(f=>f.escort)){if(s.fleet.length>=5)s.fleet.pop();s.fleet.push({id:rw.escort,hp:1,posts:{},escort:1});try{J().FS&&J().FS();}catch(e){}t.push(`⛵ 세종이 보낸 호위선 「${J().SHIP[rw.escort].ko}」`);}
  if(rw.ship&&(window.JVQTOKEN?.storyShipAllowed(rw.ship)??true)){const sh=J().SHIP[rw.ship];if(s.fleet.length<5){s.fleet.push({id:rw.ship,hp:1,posts:{}});t.push(`⛵ 전설의 배 「${sh?sh.ko:rw.ship}」`);}else{s.sgShip=(s.sgShip||[]).concat(rw.ship);t.push(`⛵ 「${sh?sh.ko:rw.ship}」 — 함대가 꽉 차서 조선소에 맡겼어요(빈자리가 나면 항구에서 받아요)`);}}
  if(rw.it&&window.JVITEM){const got=[];for(const [iid,q,eq] of rw.it){const x=JVITEM.give(iid,q||0,true);if(!x)continue;got.push(JVITEM.IT[iid].ko||iid);try{const t=JVITEM.IT[iid];if(eq==='hero'){const e=JVITEM.eqOf('hero');if(!e[t.slot])JVITEM.equip(x.u,'hero');}else if(eq==='ship'){JVITEM.equip(x.u,0);}}catch(e){}}if(got.length){try{J().sfx('gear_get',.8);}catch(e){}}if(got.length)t.push('🎁 '+got.join(' · ')+(rw.it.some(r=>r[2])?' (바로 끼웠어요)':''));}
@@ -3725,7 +3725,7 @@ function result(j){const s=S(),q=st(),J0=JK[j.k];const p=chance(j.sc);const r=Ma
   if(j.k==='envoy'){const d=Math.round(rnd(5,15)*mul);let n=0;for(const i of s.seenPorts||[]){const p=J().PORTS[i];if(p&&p.kind!=='find'&&J().natOf(p)===j.arg){addAff(p,d);n++;}}out.push(`🤝 ${j.arg} 항구 ${n}곳 호감 +${d}`);}
   if(j.k==='recruit'){const n=Math.round(rnd(20,60)*mul);q.bank=(q.bank||0)+n;out.push(`👥 선원 ${n}명을 모았어요 · 다음 항구에서 공짜로 태워요`);}
   if(j.k==='drill'){const d=g==='great'?8:g==='ok'?5:3;q.drillTo=s.day+90;q.drillV=d;out.push(`⚔ 90일 동안 백병전 시작 사기 +${d}`);}
-  if(j.k==='teach'&&j.ws[1]){const k=bestSk(j.ws[0]);const x=rnd(150,300)*mul;if(window.JVSK)JVSK.add(j.ws[1],k,x);out.push(`📖 ${nm(j.ws[1])} ${window.JVSK?JVSK.NM[k]:k} 숙련이 올랐어요`);}
+  if(j.k==='teach'&&j.ws[1]){const k=bestSk(j.ws[0]);const x=rnd(150,300)*mul;const raised=window.JVSK?JVSK.add(j.ws[1],k,x):0;out.push(`📖 ${nm(j.ws[1])} ${window.JVSK?JVSK.NM[k]:k} 숙련${raised>0?'이 올랐어요':'은 현재 성장 상한에 도달했어요'}`);}
   if(j.k==='research'){const dbl=j.ws.some(w=>/jangyeongsil|icheon|davinci|leonardo/.test(w));const it=window.JVITEM?JVITEM.reward(g==='great'||dbl?'epic':'rare'):null;out.push(it?`🛠 새로 만든 물건: ${it}`:'🛠 연구 기록이 쌓였어요');if(dbl&&g!=='half'&&window.JVITEM){const x2=JVITEM.reward('rare');if(x2)out.push(`🛠 하나 더: ${x2}`);}}
   if(j.k==='yard'){q.yardTo=s.day+60;q.yardV=g==='great'?.15:.1;out.push(`⚓ 60일 동안 배 값 −${Math.round(q.yardV*100)}%`);}
   if(j.k==='raid'){const m=Math.round(rnd(500,2500)*mul/10)*10;s.gold+=m;const f=Math.round(rnd(5,15)*mul);s.fameBX=(s.fameBX||0)+f;out.push(`💰 ${J().NY(m)}`,`⚔ 전투 명성 +${f}`);if(g!=='half'&&Math.random()<.3)out.push('⛓ 잡혀 있던 사람들을 풀어 줬어요');}

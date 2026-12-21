@@ -242,7 +242,7 @@ function trainingScene(p){
 html[data-training-paused] .jv-training-actor,html[data-training-paused] .jv-training-fighter{animation-play-state:paused!important}
 `;document.head.appendChild(css);
  const v=()=>document.documentElement.toggleAttribute('data-training-paused',document.hidden);v();document.addEventListener('visibilitychange',v);}
-function innHTML(p){const s=init();let h='';const st=stockAt(p);
+function innHTML(p){const s=init();let h=window.JVSK?'<div class="pcard"><small>'+JVSK.capInfo()+' · 수련서의 특성 학습은 별개예요.</small></div>':'';const st=stockAt(p);
  if(st.length&&window.JVSHOPGRID?.render){
   const manuals=st.map(t=>{const x=T()[t]||[t,'','',0],tr=tier(t),have=s.tlearn.filter(l=>l.t===t).length,pr=JV.NY(price(t));
    const detail=`<p class="sg-manual-effect"><span class="tg ${tr==='중'?'m':''}">${tr}급</span> <b>${x[1]}</b> · ${x[2]}</p><dl class="sg-manual-facts"><div><dt>수련 기간</dt><dd>${NEED[tr]}일</dd></div><div><dt>가격</dt><dd>${pr}</dd></div><div><dt>보유</dt><dd>${have}권</dd></div></dl>`;
