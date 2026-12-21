@@ -60,15 +60,28 @@ body #jvInv .jv-inv .b.pri {
   border-image-source:url('assets/ui/shop-grid/confirm.webp');
   color:#fff3d7;background:#2c533f;
 }
-/* Replace only the old vector mannequin behind the four real slot buttons.
-   The neutral illustrated body isn't the selected character's portrait. */
+/* The armory's actual selected combat unit, not a shared mannequin. */
 body .jvbody .bfig {
-  background:#d9c29b url('assets/ui/jv_ui_equipment_form.webp') center/100% 100% no-repeat;
+  background:#d9c29b url('assets/ui/jv_ui_char_panel.webp') center/100% 100% no-repeat;
   box-shadow:0 2px 6px #3c2b1d30;
   border-color:#927344;
   border-radius:5px;
 }
-body .jvbody .bfig .bsil {visibility:hidden}
+body .jvbody .bfig.unitFigure{container-type:inline-size;isolation:isolate}
+body .jvbody .bfig .bunit{
+ position:absolute;inset:5% 9% 7%;width:82%;height:88%;pointer-events:none;overflow:hidden;
+ filter:drop-shadow(0 2px 1px #31291955);z-index:0;
+}
+body .jvbody .bfig .bunitKind,body .jvbody .bfig .bunitMissing{
+ position:absolute;left:4px;right:4px;bottom:2px;text-align:center;color:#60482d;font-size:10px;
+ line-height:1.1;pointer-events:none;text-shadow:0 0 2px #fff2cf;
+}
+body .jvbody .bfig .bsl{z-index:1}
+@container (max-width:165px){
+ body .jvbody .bfig .bsl{width:44px;gap:1px}
+ body .jvbody .bfig .bsl .iic{zoom:.77}
+ body .jvbody .bfig .bsl em{max-width:44px;font-size:9px}
+}
 body .jvbody .bsl .iic{
   box-shadow:0 2px 5px #2a201d7d;
   border-width:1px;
@@ -371,4 +384,27 @@ body #jvInv .jv-inv .compare .act:empty {display:none}
   body #jvInv .jv-inv .sheet:not(:has(.eligible>.item:nth-child(3)))>.pane:first-child>.gear-slot-row>.slot b {
     font-size:11px;line-height:1.2
   }
+}
+
+/* Keep locks on the outer side of their slots, away from the unit's face. */
+body .jvbody .unitFigure .gear-slot-lock[data-gear-side=left]{transform:translate(-28px,-26px)}
+body .jvbody .unitFigure .gear-slot-lock[data-gear-side=right]{transform:translate(9px,-26px)}
+@media(pointer:coarse){
+ body .jvbody .unitFigure .gear-slot-lock[data-gear-side=left]{transform:translate(-26px,-35px)}
+ body .jvbody .unitFigure .gear-slot-lock[data-gear-side=right]{transform:translate(2px,-35px)}
+}
+@media (min-width:760px) and (max-width:950px) and (orientation:landscape) and (max-height:460px) {
+ /* The text list may scroll, but the full-body view starts at its first row. */
+ body #jvInv .jv-inv .sheet:not(:has(.eligible>.item:nth-child(3)))>.pane:first-child{
+   grid-template-columns:minmax(136px,1.04fr) minmax(100px,.96fr);align-items:start
+ }
+ body #jvInv .jv-inv .sheet:not(:has(.eligible>.item:nth-child(3)))>.pane:first-child>.invFigure{
+   align-self:start;margin:0;justify-content:center
+ }
+ body #jvInv .jv-inv .invFigure .bfig{width:min(100%,148px)}
+ body #jvInv .jv-inv .mast{padding-inline-end:max(51px,env(safe-area-inset-right))}
+}
+/* The system fullscreen control floats at the top right on all small screens. */
+@media(max-width:620px) and (orientation:portrait){
+ body #jvInv .jv-inv .mast{padding-inline-end:max(52px,env(safe-area-inset-right))}
 }

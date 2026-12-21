@@ -394,30 +394,43 @@ function pplHTML(){let h=`<p class="capt">칸을 누르면 그 장비의 능력�
  return h+'</div>';}
 // ---------- 몸통 모양 장비판 · 장비 자세히 보기 ----------
 const BPOS={acc:[23,28],armor:[77,29],weapon:[23,70],tool:[77,70]};
-const BODY=`<svg class="bsil" viewBox="0 0 230 260" aria-hidden="true" focusable="false">
- <circle cx="115" cy="120" r="93" fill="none" stroke="#bb9c62" stroke-opacity=".5"/>
- <circle cx="115" cy="120" r="86" fill="none" stroke="#bb9c62" stroke-dasharray="2 5" stroke-opacity=".46"/>
- <path d="M115 14v17m0 177v18M18 120h12m170 0h12" fill="none" stroke="#b19058" stroke-opacity=".55"/>
- <path d="M53 73h34l13-14m77 15h-29l-16 22M53 184h30l11-13m83 13h-30l-9-16" fill="none" stroke="#735e3e" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="3 4"/>
- <ellipse cx="115" cy="234" rx="39" ry="5" fill="#463e2f" opacity=".16"/>
- <g stroke="#263a34" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M94 165l3 50-6 11q-3 4 3 5h15l5-11 2-31 3 31 4 11h15q6-1 3-5l-6-11 3-50Z" fill="#344e43"/>
-  <path d="M99 215l12 1m10 0 12-1" fill="none" stroke="#a28a5d"/>
-  <path d="M105 63h20l2 14-12 8-12-8Z" fill="#bc936c"/>
-  <path d="M105 68q10 7 20 0l4 8 18 11 8 44-10 9-10-29-3 35 10 47-25 3-3-11-5 10-24-4 11-44-3-36-11 29-10-9 8-44 22-11Z" fill="#567166"/>
-  <path d="M81 88l20-11 14 13 15-14 18 11-11 29-5 26-36 0-5-27Z" fill="#70826b"/>
-  <path d="M101 76l14 14 13-14m-13 14 10 12-25 36m26-39 5 31m-32-31-6 27M96 152l-8 34m43-34 7 34" fill="none" stroke="#c6b386"/>
-  <path d="M91 137q24 4 46 0l2 9q-21 6-50 0Z" fill="#554432"/>
-  <path d="M113 139h9v8h-9Z" fill="#d2b575"/>
-  <path d="M73 131l10 7-3 11q-3 5-7 0Zm72 7 10-7v18q-4 5-7 0Z" fill="#bc936c"/>
-  <path d="M99 39q3-15 15-15 15 0 18 15v16q-4 14-17 16-12-1-16-15Z" fill="#c8a07a"/>
-  <path d="M97 48l2-13q3-11 12-13l1-7h8l2 8q8 4 10 12l1 13-6-3-3-8q-9 8-22 8Z" fill="#2e433b"/>
-  <path d="M107 54h1m14 0h1m-10 9h5" fill="none" stroke="#634d39" stroke-width="1.4"/>
- </g>
- </svg>`;
-function bodyFigure(e,w,active){let h=`<div class="bfig">${BODY}`;
+// Render the actual idle cell of the same illustrated unit used in a duel.
+ // Native alpha bounds, read from the existing painted sprite sheets. The
+ // square sheet is never distorted and all art outside the idle cell is clipped.
+const UNIT_BOXES=Object.freeze({"akane":[49,5,252,314],"gen_africa":[102,60,116,254],"gen_africa_woman":[97,42,126,272],"gen_america":[104,85,111,229],"gen_america_woman":[104,61,112,253],"gen_arab":[74,19,172,293],"gen_arab_woman":[92,21,119,290],"gen_arctic":[66,92,188,222],"gen_arctic_woman":[53,47,214,267],"gen_euro":[84,38,151,274],"gen_euro_captain":[90,20,125,291],"gen_euro_noble":[79,18,144,293],"gen_euro_woman":[87,17,125,294],"gen_india":[82,18,155,296],"gen_india_woman":[82,19,156,295],"gen_japan":[55,31,210,281],"gen_japan_woman":[67,28,185,284],"gen_joseon":[88,49,143,263],"gen_ming":[80,31,159,281],"gen_ming_woman":[90,22,139,290],"gen_monk":[48,56,223,256],"gen_oceania":[98,65,124,249],"gen_oceania_woman":[100,43,120,271],"gen_old_joseon":[82,19,133,292],"gen_pirate":[59,27,201,285],"gen_scholar":[71,8,177,304],"gen_south":[77,20,165,292],"gen_south_woman":[92,21,119,290],"gen_woman":[42,24,236,288],"gileanes":[91,20,138,294],"graceomalley":[34,36,226,275],"haeram":[71,2,178,313],"hanseol":[76,27,211,289],"jangbogo":[92,49,136,271],"kimjongseo":[45,27,230,293],"laila":[65,28,198,287],"lin":[74,7,161,303],"murakami":[35,29,250,291],"niccolo":[88,20,143,294],"qijiguang":[59,32,201,283],"sari":[64,30,195,286],"soun":[75,33,178,283],"ushi":[84,28,161,287],"yijongmu":[61,17,189,299],"yisunsin":[77,16,197,300],"zhengchenggong":[41,25,217,291]});
+function gearUnit(w){
+ const id=w==='hero'?S()?.hero:w,rc=window.JVRC;
+ const nation=rc?.nationOf?.(id),female=rc?.personSex?.(id)==='f'||id==='seondeok';
+ const local=female?rc?.womanSheetForNation?.(nation):rc?.duelSheetForNation?.(nation);
+ const exact=Object.hasOwn(UNIT_BOXES,id)&&!/^gen_/.test(id),mapped=rc?.dsheet?.(id);
+ const fallback=Object.hasOwn(UNIT_BOXES,local)?local:null;
+ const sheet=exact?id:Object.hasOwn(UNIT_BOXES,mapped)?mapped:fallback;
+ return {id,exact:sheet===id,sheet,fallback:fallback!==sheet?fallback:null};
+}
+const unitURL=k=>A0+'duel/jv_duel_'+k+'.webp?v=5';
+function gearUnitHTML(w){
+ const u=gearUnit(w);if(!u.sheet)return '<span class="bunitMissing">유닛 그림 없음</span>';
+ const box=UNIT_BOXES[u.sheet].join(' '),url=unitURL(u.sheet);
+ // An inner clipped 320px SVG prevents adjoining combat frames from entering
+ // the outer, tightly fitted viewbox. No new drawing or fake mannequin.
+ return '<svg class="bunit" viewBox="'+box+'" preserveAspectRatio="xMidYMid meet" aria-hidden="true" data-unit-id="'+u.id+'" data-unit-sheet="'+u.sheet+'" data-unit-exact="'+u.exact+'"><svg x="0" y="0" width="320" height="320" viewBox="0 0 320 320" overflow="hidden"><image href="'+url+'" x="0" y="0" width="2880" height="320" data-gearunit-image="1" data-unit-fallback="'+(u.fallback||'')+'"/></svg></svg>'+(!u.exact?'<small class="bunitKind">지역 공용 유닛</small>':'');
+}
+// An absent source changes only the illustration; keep the real gear button
+// nodes intact and never substitute another named person's picture.
+document.addEventListener('error',e=>{
+ const im=e.target;if(!im?.hasAttribute?.('data-gearunit-image'))return;
+ const svg=im.closest('.bunit');if(!svg)return;
+ const f=im.getAttribute('data-unit-fallback');
+ if(f&&Object.hasOwn(UNIT_BOXES,f)){
+  im.removeAttribute('data-unit-fallback');svg.setAttribute('viewBox',UNIT_BOXES[f].join(' '));svg.dataset.unitSheet=f;svg.dataset.unitExact='false';im.setAttribute('href',unitURL(f));
+  if(!svg.parentElement.querySelector('.bunitKind'))svg.insertAdjacentHTML('afterend','<small class="bunitKind">지역 공용 유닛</small>');
+ }else{
+  svg.hidden=true;svg.style.display='none';const label=svg.parentElement.querySelector('.bunitKind');if(label)label.textContent='유닛 그림 없음';else svg.insertAdjacentHTML('afterend','<small class="bunitKind">유닛 그림 없음</small>');
+ }
+},true);
+function bodyFigure(e,w,active){let h=`<div class="bfig unitFigure">${gearUnitHTML(w)}`;
  for(const sl of ['acc','armor','weapon','tool']){const x=e[sl],[l,t]=BPOS[sl], label=SLOTN[sl]+': '+(x?nm(x):'빈 칸'),attrs=active?`data-ivslot="${sl}" aria-pressed="${active===sl}"`:`data-islot="${w}:${sl}"`;
-  h+=`<button type="button" class="bsl${x?' f':''}${x&&x.q===3?' leg':''}" style="left:${l}%;top:${t}%" ${attrs} aria-label="${label}" title="${label}">${x?icon(x,1):`<span class="iic e" style="width:44px;height:44px;font-size:22px">${SLOTI[sl]}</span>`}<em>${x?nm(x):SLOTN[sl]+' 빔'}</em></button>${lockBtn('people',w,sl,`style="--gear-lock-x:${l}%;--gear-lock-y:${t}%" data-gear-body=1`)}`;}
+  h+=`<button type="button" class="bsl${x?' f':''}${x&&x.q===3?' leg':''}" style="left:${l}%;top:${t}%" ${attrs} aria-label="${label}" title="${label}">${x?icon(x,1):`<span class="iic e" style="width:44px;height:44px;font-size:22px">${SLOTI[sl]}</span>`}<em>${x?nm(x):SLOTN[sl]+' 빔'}</em></button>${lockBtn('people',w,sl,`style="--gear-lock-x:${l}%;--gear-lock-y:${t}%" data-gear-body=1 data-gear-side="${l<50?'left':'right'}"`)}`;}
  return h+'</div>';
 }
 function bonusTxt(w){const b=stB(w),k=skB(w);const bs=b.map((v,i)=>v?`${ST[i]} +${v}`:'').filter(Boolean).concat(Object.keys(k).map(s=>`${SKN[s]} +${k[s]}`));return bs.length?bs.join(' · '):'장비 보너스 없음';}
@@ -640,5 +653,5 @@ document.addEventListener('click',e=>{
  J().toast((on?'🔒 잠금: ':'잠금 해제: ')+lockLabel(kind,id,sl),1400);
 },true);
 try{invCss();}catch(e){}
-window.JVITEM={icon,slotLocked,setSlotLock,shipSlots,lockedItem,shopPreview,fleetKeys,openInv,closeInv,autoPeople,autoShips,shipGearHTML,lockWhy,fit,gainShip,IT,onShip,L,give,reward,stB,skB,eqOf,shipFx,applyFS,stormRed,fatRed,affMul,fameMul,xpMul,morB,preB,melB,priceFx,tradeSrc,duelFx,open,close,portCard,charHTML,showInfo,hideInfo,bodyHTML,shopList,buy,sell,equip,unequip,norm,carried,get ver(){return ver}};
+window.JVITEM={gearUnit,icon,slotLocked,setSlotLock,shipSlots,lockedItem,shopPreview,fleetKeys,openInv,closeInv,autoPeople,autoShips,shipGearHTML,lockWhy,fit,gainShip,IT,onShip,L,give,reward,stB,skB,eqOf,shipFx,applyFS,stormRed,fatRed,affMul,fameMul,xpMul,morB,preB,melB,priceFx,tradeSrc,duelFx,open,close,portCard,charHTML,showInfo,hideInfo,bodyHTML,shopList,buy,sell,equip,unequip,norm,carried,get ver(){return ver}};
 })();
