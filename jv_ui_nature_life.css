@@ -1,0 +1,21 @@
+/* The tiny illustrated scene actors are decoration, never map/market buttons. */
+.jv-nature-layer{position:absolute;inset:0;overflow:hidden;pointer-events:none;user-select:none;z-index:0}
+.jv-nature-sprite{position:absolute;display:block;left:var(--nature-left);top:var(--nature-top);width:var(--nature-size);height:var(--nature-size);background:var(--nature-img) 0 0/100% 100% no-repeat;pointer-events:none;transform-origin:center bottom;animation-delay:var(--nature-delay);filter:drop-shadow(1px 1px 1px #392d1633)}
+.jv-nature-sprite[hidden]{display:none!important}
+.jv-nature-flag{animation:jv-nature-flag 3.7s ease-in-out infinite;animation-delay:var(--nature-delay)}
+@keyframes jv-nature-flag{0%,100%{transform:skewX(-2deg)}50%{transform:skewX(2deg)}}
+.jv-nature-boat{opacity:0;filter:none;animation:jv-nature-boat 48s linear infinite;animation-delay:var(--nature-delay)}
+@keyframes jv-nature-boat{0%,12%{opacity:0;transform:translate(0,0)}17%{opacity:.88}50%{opacity:.88;transform:translate(calc(var(--nature-dx)*.75),calc(var(--nature-dy)*.75)) rotate(.7deg)}65%,100%{opacity:0;transform:translate(var(--nature-dx),var(--nature-dy)) rotate(-.7deg)}}
+.jv-nature-flowers{animation:jv-nature-flowers 6s step-end infinite;animation-delay:var(--nature-delay);background-size:400% 100%;filter:none}
+@keyframes jv-nature-flowers{0%,100%{background-position:0 0}25%{background-position:33.333% 0}50%{background-position:66.666% 0}75%{background-position:100% 0}}
+.jv-nature-hat{opacity:0;animation:jv-nature-hat 53s linear infinite;animation-delay:var(--nature-delay)}
+@keyframes jv-nature-hat{0%,19%{opacity:0;transform:translate(0,0) rotate(-16deg)}21%{opacity:.95}28%{opacity:.95;transform:translate(calc(var(--nature-dx)*.45),calc(var(--nature-dy)*-.3)) rotate(28deg)}37%,100%{opacity:0;transform:translate(var(--nature-dx),var(--nature-dy)) rotate(86deg)}}
+.jv-nature-fisher,.jv-nature-cover{background-size:400% 100%;opacity:0;animation:jv-nature-poses 60s step-end infinite,jv-nature-visible 60s linear infinite;animation-delay:var(--nature-delay),var(--nature-delay)}
+.jv-nature-cover{animation-duration:41s,41s}
+@keyframes jv-nature-poses{0%,20%{background-position:0 0}25%{background-position:33.333% 0}32%{background-position:66.666% 0}40%,100%{background-position:100% 0}}
+@keyframes jv-nature-visible{0%,14%,100%{opacity:0}20%,48%{opacity:.97}57%,99%{opacity:0}}
+.jv-nature-speech{position:fixed;z-index:10000;max-width:min(230px,85vw);background:#fff1d2;color:#47311d;border:1px solid #8b6a3b;box-shadow:0 2px 5px #20180d60;border-radius:7px;padding:5px 9px;font-size:13px;font-weight:700;line-height:1.35;pointer-events:none}
+.jv-nature-speech[hidden]{display:none!important}
+html.jv-scene-motion-hidden .jv-nature-sprite,#panel:not(.on) .jv-nature-sprite{animation-play-state:paused!important}
+#panel:not(.on) .jv-nature-layer{display:none!important}
+@media(prefers-reduced-motion:reduce){.jv-nature-layer,.jv-nature-speech{display:none!important}}

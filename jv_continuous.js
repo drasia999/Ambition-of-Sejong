@@ -167,7 +167,12 @@
     const [x0,y0,x1,y1]=r.bbox;
     const pos=cross?virtual(transit):cam.free?[x0+cam.fx/IW*(x1-x0),y1-cam.fy/IH*(y1-y0),s.head*Math.PI/180]:[s.lon,s.lat,s.head*Math.PI/180];
     // 같은 해도 배율로 근해·외해·자동 건너기를 이어서 그린다.
-    const k=baseScale(w)*clamp(zoom,minZoom(w,h),4), minK=baseScale(w)*minZoom(w,h), overview=!portScene&&k<16;
+    const rawK=baseScale(w)*clamp(zoom,minZoom(w,h),4), minK=baseScale(w)*minZoom(w,h);
+    // Increase geographic detail scale by 12% only at near-coast zooms. With
+    // 20% smaller hull art this makes land 40% larger relative to a ship,
+    // but leaves the full-globe limit and overview handoff completely intact.
+    const f=clamp((rawK-16)/16,0,1), k=rawK*(1+.12*f*f*(3-2*f)), overview=!portScene&&k<16;
+    const ownHull=window.chartHullSize?.(s.ship,1,true)??38.4;
     document.body.classList.toggle('chart-overview',overview);
     const blend=portScene?0:clamp((16-k)/Math.max(1,16-minK),0,1);
     const centerLat=pos[1]+(9-pos[1])*blend, detail=1-clamp((23-k)/15,0,1);
@@ -246,9 +251,9 @@
       if(cross)ribbon(transit.pts,'#a0653e');else if(s.oceanRun)ribbon(s.oceanRun.points,'#a0653e');
       ctx.save();for(const {p,x,y} of lastMarks){if(p.i===s.inPort)continue;ctx.fillStyle='#954733';ctx.strokeStyle='#fff0cb';ctx.lineWidth=1.25;ctx.beginPath();ctx.arc(x,y,3.1,0,Math.PI*2);ctx.fill();ctx.stroke();}ctx.restore();
       ctx.save();ctx.translate(...point);ctx.rotate(pos[2]);
-      const sh=img('assets/ships/jv_ship_'+s.ship+'_top.webp'),sz=48-30*blend;
+      const sh=img('assets/ships/jv_ship_'+s.ship+'_top.webp'),sz=ownHull*(1-.625*blend);
       if(sh.ok){const sw=sz*sh.width/sh.height;ctx.drawImage(sh,-sw/2,-sz/2,sw,sz);}
-      else{ctx.fillStyle='#f4d481';ctx.strokeStyle='#3f2b1f';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-8);ctx.lineTo(5,6);ctx.lineTo(-5,6);ctx.closePath();ctx.fill();ctx.stroke();}
+      else{ctx.fillStyle='#f4d481';ctx.strokeStyle='#3f2b1f';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-sz*.5);ctx.lineTo(sz*.31,sz*.38);ctx.lineTo(-sz*.31,sz*.38);ctx.closePath();ctx.fill();ctx.stroke();}
       ctx.restore();
       if(blend>.1){
         ctx.save();ctx.globalAlpha=Math.min(1,(blend-.1)*2.3);
@@ -264,7 +269,7 @@
       window.JVSEAPORTS?.paint(ctx,lastMarks,{width:w,height:h});
       ctx.save();ctx.translate(...(cam.free&&!cross?xy(s.lon,s.lat):[w/2,h/2]));ctx.rotate(pos[2]);const sh=img('assets/ships/jv_ship_'+s.ship+'_top.webp');
       // 일반 항해와 배 크기도 같아야 해역 전환에서 갑자기 커 보이지 않는다.
-      if(sh.ok){const f=48*sh.width/sh.height;ctx.shadowColor='#231b16';ctx.shadowBlur=5;ctx.drawImage(sh,-f/2,-24,f,48);}
+      if(sh.ok){const f=ownHull*sh.width/sh.height;ctx.shadowColor='#231b16';ctx.shadowBlur=5;ctx.drawImage(sh,-f/2,-ownHull/2,f,ownHull);}
       ctx.restore();return true;
     }
     if(!portScene){

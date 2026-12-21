@@ -442,7 +442,7 @@ body.sea-corners #jv-notice-fly .jv-notice-hide{flex:0 0 32px;min-height:44px}
 <button class="btn sm" id="aVoyageFree" aria-pressed="false">보급·피로 소모 없음: 끔</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.39.59 · 2026-12-21</div>
+<div id="ver">v0.39.60 · 2026-12-21</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -538,7 +538,7 @@ function hbTick(dt){if(!SFX.ctx)return;let v=0;
  if(v>.1&&scene==='sea'){HB.t-=dt;if(HB.t<=0){HB.t=4+Math.random()*6;sfx(Math.random()<.6?'harbor_gull_near1':'harbor_gull_near2',Math.min(1,v*1.5));}}}
 function hbSet(v){if(v>0&&!HB.ld){HB.ld=1;fetch(A+'sfx/jv_sfx_harbor.mp3?v=1').then(r=>r.arrayBuffer()).then(b=>SFX.ctx.decodeAudioData(b)).then(buf=>{HB.buf=buf;const src=SFX.ctx.createBufferSource();src.buffer=buf;src.loop=true;const g=SFX.ctx.createGain();g.gain.value=0;src.connect(g).connect(SFX.ctx.destination);src.start();HB.src=src;HB.g=g;HB.v=-1;}).catch(()=>{});}
  if(HB.g)HB.g.gain.setTargetAtTime(v,SFX.ctx.currentTime,.9);}
-function sfxLoop(name,vol=1){try{const o=sfxFind(name);if(!o||AU.sfx<=0)return ()=>{};if(SFX.ctx.state==='suspended')SFX.ctx.resume();const [of,d,sl]=o.off[name];const src=SFX.ctx.createBufferSource();src.buffer=o.buf;src.loop=true;src.loopStart=of+(sl?0:.05);src.loopEnd=of+d-(sl?0:.1);const g=SFX.ctx.createGain();g.gain.value=AU.sfx*vol;src.connect(g).connect(SFX.ctx.destination);src.start(0,of);let on=true;return ()=>{if(!on)return;on=false;try{g.gain.setTargetAtTime(0,SFX.ctx.currentTime,.15);src.stop(SFX.ctx.currentTime+.6);}catch(e){}};}catch(e){return ()=>{};}}
+function sfxLoop(name,vol=1,fadeIn=0){try{const o=sfxFind(name);if(!o||AU.sfx<=0)return ()=>{};if(SFX.ctx.state==='suspended')SFX.ctx.resume();const [of,d,sl]=o.off[name];const src=SFX.ctx.createBufferSource();src.buffer=o.buf;src.loop=true;src.loopStart=of+(sl?0:.05);src.loopEnd=of+d-(sl?0:.1);const g=SFX.ctx.createGain();g.gain.value=fadeIn>0?0:AU.sfx*vol;if(fadeIn>0)g.gain.setTargetAtTime(AU.sfx*vol,SFX.ctx.currentTime,fadeIn);src.connect(g).connect(SFX.ctx.destination);src.start(0,of);let on=true;return ()=>{if(!on)return;on=false;try{g.gain.setTargetAtTime(0,SFX.ctx.currentTime,.15);src.stop(SFX.ctx.currentTime+.6);}catch(e){}};}catch(e){return ()=>{};}}
 const MAPF=r=>r.mapAsset?`${A}maps/${r.mapAsset}.webp`:`${A}maps/jv_map_sea${String(r.id).padStart(2,'0')}_${r.key}.webp${[17,18,19,20,21,22,23,24,25,26].includes(r.id)?'?v=2':''}`;
 // ships: id, ko, year, future, role, speed, turn, upwind, hull, cargo, crew, guns, slots
 const SHIPS=[
@@ -1477,7 +1477,7 @@ function revealFleetContact(n){
 function flTxt(v){const f=v.f,p=v.p;const ld=window.JVCOMP&&JVCOMP.C[f.ld]?JVCOMP.C[f.ld].ko:'';return p.broke?`🚩 ${f.n}(${ld}) — 자금이 바닥나 ${p.from} 근처에 묶여 있어요`:`🚩 우리 ${f.n}(${ld} 편대장) · ${p.from} → ${p.dest} 항해 중${p.g?' · '+p.g+' 교역':''} · ${p.left}일 남음`;}
 function flNear(){const H=regH(S.sea);for(const v of flVis()){if(!seaFleetVisible(...v.ll))continue;const k=v.f.n+':'+v.f.leg.d0;if(flSeen[k])continue;if(ddR(S.sea,v.ll,[S.lon,S.lat])<H*.1){flSeen[k]=1;toast(flTxt(v),3200);sfx('sea_hoist',.3);}}}
 // 해도 아이콘은 지형 확대와 별도로 크기를 제한한다. 티어 차이는 조금만 드러낸다.
-function chartHullSize(id,s,own=false){const t=Math.max(1,Math.min(5,SHIP_GRADE[id]||1));return (own?48:32+2*t)/Math.max(.01,s);}
+function chartHullSize(id,s,own=false){const t=Math.max(1,Math.min(5,SHIP_GRADE[id]||1));return (own?48:32+2*t)*.8/Math.max(.01,s);}
 function flDraw(ctx,IW,IH,s){flXY=[];for(const v of flVis()){if(!seaFleetVisible(...v.ll))continue;const [gx,gy]=toGrid(S.sea,v.ll[0],v.ll[1]);const X=gx/GW*IW,Y=gy/GH*IH;flXY.push([X,Y,v]);const im=img(`${A}ships/jv_ship_${v.f.sh[0].id}_top.webp`);
   const L=chartHullSize(v.f.sh[0].id,s);ctx.save();ctx.translate(X,Y);ctx.scale(1,s/cam.sy);ctx.strokeStyle='#1d6b3a';ctx.lineWidth=2.2/s;ctx.beginPath();ctx.arc(0,0,L*.62,0,7);ctx.stroke();
   ctx.save();ctx.rotate(v.head*Math.PI/180);if(im.ok){const w=L*im.width/im.height;ctx.drawImage(im,-w/2,-L/2,w,L);}else{ctx.fillStyle='#1d6b3a';ctx.beginPath();ctx.moveTo(0,-L/2);ctx.lineTo(L*.16,L*.4);ctx.lineTo(-L*.16,L*.4);ctx.fill();}ctx.restore();
@@ -3154,7 +3154,7 @@ function fogNew(pi){S.fog={};S.fogDone={};S.fknown=[];delete S.fogSeaV1;fogEnsur
 @keyframes fogS{to{opacity:1;transform:translate(-50%,-50%) scale(1)}}`;document.head.appendChild(st);}
 
 function render(){window.JVGLOBAL?.paintHUD(S);ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='#1c2a36';ctx.fillRect(0,0,CW,CH);if(!S||scene!=='sea'&&scene!=='port'){window.JVCONT?.hide();return;}
- const r=REG[S.sea];const im=img(MAPF(r));const IW=1672,IH=941;const fit=Math.max(CW/IW,CH/IH),chart=window.JVCONT?.paint(ctx,{s:S,all:REG,cam,w:CW,h:CH,zoom:drawSeaZoom(),img,mapFile:MAPF,IW,IH,portScene:scene!=='sea'||S.inPort!=null});if(chart===true)return;let xt=1;if(XF){xt=Math.min(1,(performance.now()-XF.t0)/XF.dur);if(xt>=1||S.inPort!=null)XF=null;}const ez=XF?1-Math.pow(1-xt,3):1;cam.s=fit*zoom*(XF?XF.zm+(1-XF.zm)*ez:1);
+ const r=REG[S.sea];const im=img(MAPF(r));const IW=1672,IH=941;const fit=Math.max(CW/IW,CH/IH),chart=window.JVCONT?.paint(ctx,{s:S,all:REG,cam,w:CW,h:CH,zoom:drawSeaZoom(),img,mapFile:MAPF,IW,IH,portScene:scene!=='sea'||S.inPort!=null});if(chart===true)return;let xt=1;if(XF){xt=Math.min(1,(performance.now()-XF.t0)/XF.dur);if(xt>=1||S.inPort!=null)XF=null;}const ez=XF?1-Math.pow(1-xt,3):1;cam.s=fit*zoom*(window.JVCONT?1:1.12)*(XF?XF.zm+(1-XF.zm)*ez:1);
  const [gx,gy]=toGrid(S.sea,S.lon,S.lat);const px=gx/GW*IW,py=gy/GH*IH;const ccx=cam.free?cam.fx:px,ccy=cam.free?cam.fy:py;let cx=ccx*cam.s-(document.body.classList.contains('seaview')&&!cam.free?CW*.16:CW/2),cy=ccy*cam.s-CH/2;cx=IW*cam.s<CW?(IW*cam.s-CW)/2:Math.max(0,Math.min(IW*cam.s-CW,cx));cy=IH*cam.s<CH?(IH*cam.s-CH)/2:Math.max(0,Math.min(IH*cam.s-CH,cy));cam.x=cx;cam.y=cy;cam.sy=cam.s;if(chart){cam.x=cx=chart.x;cam.y=cy=chart.y;cam.s=chart.s;cam.sy=chart.sy;}if(cam.free){cam.fx=(cx+CW/2)/cam.s;cam.fy=(cy+CH/2)/cam.sy;}
  ctx.save();ctx.translate(-cx,-cy);ctx.scale(cam.s,cam.sy);
  if(!chart&&im.ok)ctx.drawImage(im,0,0,IW,IH);else if(!chart){ctx.imageSmoothingEnabled=false;ctx.drawImage(maskCanvas(S.sea),0,0,IW,IH);ctx.imageSmoothingEnabled=true;}
@@ -3218,7 +3218,7 @@ function edgeMarks(){if(scene!=='sea'||S.inPort!=null||!window._jvlt)return;cons
 // ---------- loop ----------
 let last=performance.now();
 let sbT=0;function seaBadge(){const on=!!(S&&scene==='sea'&&S.inPort==null&&seaMenuOn());document.body.classList.toggle('seaview',on);if(!on||performance.now()-sbT<400)return;sbT=performance.now();const days=supDays();const w=windAt(S.sea,S.day);$('seaBadge').innerHTML=`⛵ <b>항해 중</b> · ${dateStr(S.day)}<br>${REG[S.sea].ko.split(' ')[0]} · ${S.spd?'나아가는 중':(path||S.out!=null?'방향 트는 중':'멈춤')}<br>식량·물 ${Number.isFinite(days)?'약 '+days+'일치':'소모 없음'}`;}
-function loop(t){if(t-huntHudAt>200){huntHudAt=t;huntButton();}const dt=Math.min(.1,(t-last)/1000);last=t;window.JVHAMLET?.tick(t);seaBadge();try{hbTick(dt);}catch(e){}const waitingVoyage=serviceBattleVoyage();if(!waitingVoyage&&S&&(!amWaiting||S.auto!==amWaiting)&&scene==='sea'&&!paused&&!seaHold&&S.inPort==null&&!(window.JVNAV&&JVNAV.B)&&!document.querySelector('.encw,.smenu,.svw,.voy-ask,.chart-port-pick,.goask,.quest-contact,.jv-hamlet,.admportmap,#story.on,.jvh-dialog[open],#mobileSeaDialog[open]')){const state=S,lo=S.lon,la=S.lat;for(let i=0;i<fast;i++)stepSea(dt);if(S===state&&(lo!==S.lon||la!==S.lat))window.JVFIND?.passage(t,seaLine);updHudThrottle();drawWind();}render();requestAnimationFrame(loop);}
+function loop(t){if(t-huntHudAt>200){huntHudAt=t;huntButton();}const dt=Math.min(.1,(t-last)/1000);last=t;window.JVHAMLET?.tick(t);seaBadge();try{hbTick(dt);}catch(e){}const waitingVoyage=serviceBattleVoyage();if(!waitingVoyage&&S&&(!amWaiting||S.auto!==amWaiting)&&scene==='sea'&&!paused&&!seaHold&&S.inPort==null&&!(window.JVNAV&&JVNAV.B)&&!document.querySelector('.encw,.smenu,.svw,.voy-ask,.chart-port-pick,.goask,.quest-contact,.jv-hamlet,.admportmap,#story.on,.jvh-dialog[open],#mobileSeaDialog[open]')){const state=S,lo=S.lon,la=S.lat;for(let i=0;i<fast;i++)stepSea(dt*.5);if(S===state&&(lo!==S.lon||la!==S.lat))window.JVFIND?.passage(t,seaLine);updHudThrottle();drawWind();}render();requestAnimationFrame(loop);}
 let hudT=0;function updHudThrottle(){if(performance.now()-hudT>500){hudT=performance.now();updHud();}}
 requestAnimationFrame(loop);
 // 멈춤 막기 (J 12-19 「항구 근처에서 아무것도 안 되고 시간도 안 감」): 항구에 든 상태(S.inPort)인데 항구 화면이 닫혀 바다만 보이면
@@ -3656,7 +3656,7 @@ window.SFX=SFX;window.JV={shipMaxHP,canDockHere,drawSharedSeaFog,markVoyageFog,f
 <script src="jv_north_links.js?v=1"></script>
 <script src="jv_world_atlas.js?v=3"></script>
 <script src="jv_inland_data.js?v=2"></script><script src="jv_inland.js?v=1"></script><script src="jv_seamless_fog.js?v=5"></script><script src="jv_seamless_ports.js?v=2"></script><script src="jv_seamless_gate.js?v=2"></script>
-<script src="jv_continuous.js?v=10"></script><script src="jv_world_directory.js?v=4"></script>
+<script src="jv_continuous.js?v=11"></script><script src="jv_world_directory.js?v=4"></script>
 <script src="jv_planet_nav.js?v=1"></script>
 <script src="jv_global_ocean_routes.js?v=1"></script>
 <script src="jv_coast_steer.js?v=1"></script><script src="jv_global_ocean.js?v=7"></script>
@@ -3793,5 +3793,7 @@ new MutationObserver(()=>{if(isFS())label();}).observe(d.body,{childList:true,su
 <script src="jv_life_achievements.js?v=1" defer></script>
 <link rel="stylesheet" href="jv_port_thugs.css?v=1"><script src="jv_port_thugs.js?v=1" defer></script>
 <link rel="stylesheet" href="jv_ui_gear_locks.css?v=1">
+<link rel="stylesheet" href="jv_ui_port_times.css?v=1"><script src="jv_ui_port_times.js?v=1"></script>
+<link rel="stylesheet" href="jv_ui_nature_life.css?v=1"><script src="jv_ui_nature_life.js?v=1"></script>
 </body>
 </html>

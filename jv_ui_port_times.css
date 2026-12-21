@@ -1,0 +1,111 @@
+/* Port and sea atmosphere. The artwork and controls remain separate:
+   no input interception, no darkening of game HUD/dialogs. */
+#panel.port.on[data-jv-phase]::before {animation:none!important}
+#panel.port.on.pscenic[data-jv-phase]::before {background:none}
+#panel.port.on.pview[data-jv-phase]::before {background:linear-gradient(90deg,#14202c80 0,#14202c00 24%)}
+.jv-port-time-layer,.jv-port-time-inner,.jv-port-time-decor,.jv-sea-time-layer {
+  position:absolute;inset:0;pointer-events:none;overflow:hidden;
+  --jv-night:0;--jv-warm:0;--jv-weather:0;--jv-season-tint:0;--jv-season-color:223,172,102;
+}
+.jv-port-time-layer[hidden],.jv-port-time-decor[hidden],.jv-sea-time-layer[hidden],.jv-sea-rain[hidden]{display:none!important}
+.jv-port-time-layer,.jv-port-time-inner {
+  background:
+    linear-gradient(154deg,rgba(224,127,59,var(--jv-warm)),transparent 76%),
+    linear-gradient(180deg,rgba(9,25,63,var(--jv-night)),rgba(11,24,47,var(--jv-night))),
+    linear-gradient(160deg,rgba(108,141,151,var(--jv-weather)),transparent),
+    linear-gradient(180deg,rgba(var(--jv-season-color),var(--jv-season-tint)),transparent 78%);
+  transition:background 1.25s linear;
+}
+.jv-port-time-layer {z-index:0}
+.jv-port-time-inner {isolation:isolate;z-index:1}
+#panel.port[data-jv-phase] .jv-port-boat img {
+ filter:saturate(.78) sepia(.07) brightness(calc(1 - var(--jv-night,0) * .65));
+ transition:filter .95s linear;
+}
+.jv-port-time-decor {display:flex;justify-content:flex-end;align-items:flex-start;z-index:2}
+.jv-port-time-decor img {
+  height:auto;width:clamp(38px,11vmin,108px);object-fit:contain;pointer-events:none;
+  filter:drop-shadow(0 2px 3px #27180866);
+  opacity:.94;transform-origin:50% 0;user-select:none;-webkit-user-drag:none;
+}
+.jv-port-time-full-decor {padding:0 clamp(100px,22vw,260px) 0 0;z-index:0}
+.jv-port-time-full-decor img {width:clamp(55px,12vmin,132px);max-height:31vh;object-fit:contain;object-position:top}
+.jv-port-time-inner-decor {padding:0 7% 0 0}
+.jv-port-time-inner-decor img {width:clamp(34px,20%,78px);max-height:40%}
+.jv-port-time-inner-decor[data-style-kind="ground"] {align-items:flex-end;padding:0 5% 4% 0}
+.jv-port-time-inner-decor[data-style-kind="ground"] img {width:clamp(40px,32%,118px);max-height:25%;object-position:bottom}
+.jv-port-time-decor[data-festival="ming"] img,.jv-port-time-decor[data-festival="eid"] img,.jv-port-time-decor[data-festival="obon"] img,.jv-port-time-decor[data-festival="diwali"] img {filter:drop-shadow(0 2px 4px #fbc26466)}
+#panel.port[data-jv-phase="day"] .jv-port-time-decor img{filter:drop-shadow(0 2px 3px #251b0f55)}
+@media(prefers-reduced-motion:no-preference){
+  .jv-port-time-decor[data-style-kind="hang"] img{animation:jv-festival-sway 7s ease-in-out infinite alternate}
+  @keyframes jv-festival-sway{from{transform:rotate(-1.1deg)}to{transform:rotate(1.2deg)}}
+}
+html.jv-scene-motion-hidden .jv-port-time-decor img{animation-play-state:paused!important}
+/* Stable layout: blend only the sea chart behind the HUD and all menus. */
+.jv-sea-time-layer {
+  position:fixed;z-index:2;
+}
+.jv-sea-time-layer::before,.jv-sea-time-layer::after {
+  content:"";position:absolute;inset:0;pointer-events:none;transition:opacity .85s linear;
+}
+.jv-sea-time-layer::before {
+  background:linear-gradient(150deg,#ffc375b3,#e09d6666 30%,#4a425500 80%);
+  opacity:var(--jv-warm)
+}
+.jv-sea-time-layer::after {
+  background:linear-gradient(180deg,#142b56,#0a1b3e);
+  opacity:var(--jv-night)
+}
+.jv-sea-time-layer[data-weather="fog"] {
+  background:radial-gradient(ellipse at 54% 42%,#afc5cf0d 20%,#bfccd530 76%,#c6d9e538);
+}
+.jv-sea-time-layer[data-weather="rain"],.jv-sea-time-layer[data-weather="squall"]{
+  background:linear-gradient(135deg,#1e354b16,#081b2b2b)
+}
+.jv-sea-rain {position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+body:has(.scr.on) .jv-sea-time-layer,body.chart-overview .jv-sea-time-layer {display:none!important}
+@media(prefers-reduced-motion:reduce){
+  .jv-port-time-layer,.jv-port-time-inner,.jv-port-boat img,.jv-sea-time-layer::before,.jv-sea-time-layer::after{transition:none!important}
+  .jv-sea-rain,.jv-port-time-decor img{animation:none!important}
+  .jv-sea-rain{display:none!important}
+}
+
+@media(max-width:560px) and (orientation:portrait){.jv-port-time-full-decor{padding-right:46vw}}
+/* Tone the market painting as well as the harbor panorama. Keep all goods,
+   numeric information and controls in their unaltered foreground. */
+#panel.port[data-jv-phase] .mgrid-actorstage .mgrid-actor,
+#panel.port[data-jv-phase] .jv-nature-sprite {filter:brightness(calc(1 - var(--jv-night,0)*.55)) saturate(calc(1 - var(--jv-night,0)*.28));transition:filter .85s linear}
+@media(min-width:680px){
+ #panel.port[data-jv-phase] .pbody .mgrid-stage{
+  background-image:linear-gradient(155deg,rgba(224,127,59,var(--jv-warm)),transparent 72%),linear-gradient(rgba(9,25,63,var(--jv-night)),rgba(11,24,47,var(--jv-night))),var(--mgrid-stage-art),var(--mgrid-stall),var(--mgrid-hold);
+  background-position:center,center,center,left center,right center;
+  background-size:100% 100%,100% 100%,100% 100%,50% 100%,50% 100%;
+ }
+}
+@media(max-width:679px){
+ #panel.port[data-jv-phase] .mgrid-stage .mgrid-pane[data-mgrid-scene]{
+  background-image:linear-gradient(155deg,rgba(224,127,59,var(--jv-warm)),transparent 72%),linear-gradient(rgba(9,25,63,var(--jv-night)),rgba(11,24,47,var(--jv-night))),var(--mgrid-scene);
+  background-position:center,center,center;
+  background-size:100% 100%,100% 100%,cover;
+  animation:none;
+ }
+}
+/* Supply/training art continues to animate underneath the time tint. */
+#panel.port .jv-supply-paint>.jv-port-time-inner,#panel.port .jv-training-scene>.jv-port-time-inner{z-index:1}
+/* Ground offerings are displayed as a small festive still-life beside the
+   harbor heading, not as an object floating on the painted water. */
+.jv-port-time-full-decor[data-style-kind="ground"] {align-items:flex-start;padding-top:clamp(8px,2vh,20px)}
+.jv-port-time-full-decor[data-style-kind="ground"] img {width:clamp(56px,11vmin,102px);max-height:18vh;padding:4px;background:#f4e3bdde;border:1px solid #b9985f;border-radius:7px;box-shadow:0 2px 5px #191a253b}
+/* A rainy quay gets faint cool streaks in its background only. No grid
+   contents or clickable actors are obscured. The sea uses moving particles. */
+#panel.port[data-jv-weather="rain"],#panel.port[data-jv-weather="squall"] {--jv-quay-rain:repeating-linear-gradient(112deg,transparent 0 18px,#8faeb52c 19px,#8faeb500 20px,transparent 21px 48px)}
+@media(min-width:680px){
+ #panel.port[data-jv-phase][data-jv-weather="rain"] .pbody .mgrid-stage,
+ #panel.port[data-jv-phase][data-jv-weather="squall"] .pbody .mgrid-stage{
+  background-image:var(--jv-quay-rain),linear-gradient(135deg,#526d8138,#18354522),linear-gradient(155deg,rgba(224,127,59,var(--jv-warm)),transparent 72%),linear-gradient(rgba(9,25,63,var(--jv-night)),rgba(11,24,47,var(--jv-night))),var(--mgrid-stage-art),var(--mgrid-stall),var(--mgrid-hold);
+  background-position:center,center,center,center,center,left center,right center;
+  background-size:100% 100%,100% 100%,100% 100%,100% 100%,100% 100%,50% 100%,50% 100%;
+ }
+}
+.jv-port-time-full-decor[data-style-kind="ground"] {flex-direction:column;align-items:flex-end;justify-content:flex-start;gap:2px}
+.jv-port-time-full-decor[data-style-kind="ground"]::after {content:attr(data-festival-label);color:#fff2ce;background:#3e3024de;border:1px solid #b9985f;border-radius:4px;padding:2px 5px;font-size:clamp(10px,1.15vmin,13px);font-weight:700;line-height:1.2}
