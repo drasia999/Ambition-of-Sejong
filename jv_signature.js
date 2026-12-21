@@ -4,20 +4,26 @@
 const ROLES=Object.freeze({cap:'선장',nav:'항해사',bos:'갑판장',gun:'포수',sur:'측량사',obs:'관측수',trd:'기함 교역상',dip:'기함 외교관',med:'기함 선의',mil:'기함 군사'});
 const FLAG=['trd','dip','med','mil'];
 const pct=n=>Math.round(n*100)+'%';
+const ICONS=new Set(['hook','volley','evade','armor','aid','aim','melee','repair','riposte','precision','resolve','buy','sell','salvage','command']);
+function icon(k,size=24){
+ const key=ICONS.has(k)?k:'command',n=Math.max(16,Math.min(32,Number(size)||24));
+ return '<img class="jvsig-icon" src="assets/ui/signatures/'+key+'.webp" width="'+n+'" height="'+n+'" alt="" aria-hidden="true" style="vertical-align:middle;object-fit:contain;margin-right:4px;flex:none">';
+}
+
  const text={
-  hook:()=> '옆 칸 적을 지정해 갈고리를 걸고 백병전을 시작해요. 갈고리를 막는 배는 제외해요. 3턴 뒤 재사용.',
-  volley:n=> '적을 지정해 일반 포격 후 기본 화력의 '+pct(n)+'로 한 번 더 쏴요. 전열의 두 번째 사격과 중복되지 않아요. 3턴 뒤 재사용.',
-  evade:n=> '이번 턴 방어 명령: 적의 일반 포격과 직접 사격을 '+pct(n)+' 확률로 한 번 막아요. 3턴 뒤 재사용.',
-  armor:n=> '이번 턴 방어 명령: 처음 맞는 적 일반 포격의 내구·선원 피해를 '+pct(n)+' 줄여요. 3턴 뒤 재사용.',
-  aid:n=> '이번 턴 구호 명령: 처음 받는 2명 이상 선원 피해를 '+pct(n)+' 줄여요. 3턴 뒤 재사용.',
-  aim:n=> '적을 지정해 일반 포격해요. 명중률 +'+Math.round(n*100)+'%p. 3턴 뒤 재사용.',
-  melee:n=> '옆 칸 적을 지정해 백병전을 걸어요. 갈고리가 걸리면 백병 전투력 +'+pct(n)+'. 3턴 뒤 재사용.',
-  repair:n=> '이 배의 최대 내구 '+pct(n)+'를 즉시 회복해요. 배의 행동을 마치고 3턴 뒤 재사용.',
+  hook:()=> '옆 칸 적을 지정해 갈고리를 걸고 백병전을 시작해요. 갈고리를 막는 배는 제외해요. 다음 턴부터 재사용.',
+  volley:n=> '적을 지정해 일반 포격 후 기본 화력의 '+pct(n)+'로 한 번 더 쏴요. 전열의 두 번째 사격과 중복되지 않아요. 다음 턴부터 재사용.',
+  evade:n=> '이번 턴 방어 명령: 적의 일반 포격과 직접 사격을 '+pct(n)+' 확률로 한 번 막아요. 다음 턴부터 재사용.',
+  armor:n=> '이번 턴 방어 명령: 처음 맞는 적 일반 포격의 내구·선원 피해를 '+pct(n)+' 줄여요. 다음 턴부터 재사용.',
+  aid:n=> '이번 턴 구호 명령: 처음 받는 2명 이상 선원 피해를 '+pct(n)+' 줄여요. 다음 턴부터 재사용.',
+  aim:n=> '적을 지정해 일반 포격해요. 명중률 +'+Math.round(n*100)+'%p. 다음 턴부터 재사용.',
+  melee:n=> '옆 칸 적을 지정해 백병전을 걸어요. 갈고리가 걸리면 백병 전투력 +'+pct(n)+'. 다음 턴부터 재사용.',
+  repair:n=> '이 배의 최대 내구 '+pct(n)+'를 즉시 회복해요. 배의 행동을 마치고 다음 턴부터 재사용.',
  };
  const duelText={
-  riposte:n=>'방어 차례에 직접 선택한 뒤 같은 높이의 일반 공격을 막으면 중단 공격의 '+pct(n)+' 피해로 받아쳐요. 결투당 한 번.',
-  precision:n=>'공격 차례에 직접 선택한 뒤 일반 공격을 하면 적중 시 피해가 '+pct(n)+' 늘어요. 결투당 한 번.',
-  resolve:n=>'방어 차례에 직접 선택하면 이번 일반 공격의 피해를 '+pct(n)+' 줄여요. 결투당 한 번.',
+  riposte:n=>'방어 차례에 직접 선택한 뒤 같은 높이의 일반 공격을 막으면 중단 공격의 '+pct(n)+' 피해로 받아쳐요. 다음 사용 가능한 차례부터 재사용.',
+  precision:n=>'공격 차례에 직접 선택한 뒤 일반 공격을 하면 적중 시 피해가 '+pct(n)+' 늘어요. 다음 사용 가능한 차례부터 재사용.',
+  resolve:n=>'방어 차례에 직접 선택하면 이번 일반 공격의 피해를 '+pct(n)+' 줄여요. 다음 사용 가능한 차례부터 재사용.',
  };
 // [직책, 해전 발동, 기술 이름, 수치, 선택적 결투 발동, 이름, 수치]
 const rows={
@@ -78,8 +84,8 @@ const rows={
  hansodam:['med','aid','선실의 약상자',.30],
 };
 const book=Object.freeze(Object.fromEntries(Object.entries(rows).map(([id,[role,effect,name,power,de,dn,dp]])=>[id,Object.freeze({
- sea:Object.freeze({role,effect,name,power,desc:text[effect](power),cooldown:3}),
- ...(de?{duel:Object.freeze({effect:de,name:dn,power:dp,desc:duelText[de](dp)})}:{})
+ sea:Object.freeze({role,effect,name,power,desc:text[effect](power),cooldown:1}),
+ ...(de?{duel:Object.freeze({effect:de,name:dn,power:dp,desc:duelText[de](dp),cooldown:1})}:{})
 })])));
 const get=id=>Object.hasOwn(book,id)?book[id]:null;
 const SALVAGE=Object.freeze({id:'am_guide',role:'sur',name:'물밑 흔적 읽기',power:.06,range:2.6,rest:12,desc:'가까운 물길을 지나면 낮은 확률(6%)로 난파선·보물 상자·유적을 발견해요. 같은 곳은 항해일마다 한 번, 성공하면 12일 쉬어요. 주변 조사 메뉴에서 직접 15% 탐색도 시도할 수 있어요(하루 한 번).'});
@@ -142,10 +148,10 @@ function matching(id,role){
 function profile(id,state){
  const s=get(id);if(!s)return '';
  const sea=s.sea, match=(state?.fleet||[]).findIndex((f,i)=>forShip(state,i).some(x=>x.id===id));
- return '<section class="pcard jvsig-profile" aria-label="고유 기술"><b>✦ 고유 기술</b><div style="margin-top:4px"><b>'+sea.name+'</b> · '+ROLES[sea.role]+'<br><small>'+sea.desc+'</small><br><small>'+ (match===0?'기함에서 사용 가능':match>0?(match+1)+'번 배에서 사용 가능':ROLES[sea.role]+'에 배치해야 사용할 수 있어요')+'</small></div>'+
- (id===SALVAGE.id?'<div style="margin-top:6px"><b>'+SALVAGE.name+'</b> · 측량사 · 항해 전용<br><small>'+SALVAGE.desc+'</small></div>':'')+
- (Object.hasOwn(TRADE,id)?'<div style="margin-top:6px"><b>'+TRADE[id].name+'</b> · 기함 교역상 · 교역 전용<br><small>'+tradeDesc(TRADE[id])+'</small></div>':'')+
- (s.duel?'<div style="margin-top:6px"><b>'+s.duel.name+'</b> · 1대1 · 갑판장 전용<br><small>'+s.duel.desc+' 갑판장으로 배치되어 직접 결투에 나설 때만 발동해요.</small></div>':'')+'</section>';
+ return '<section class="pcard jvsig-profile" aria-label="고유 기술"><b>'+icon('command')+'고유 기술</b><div style="margin-top:4px"><b>'+icon(sea.effect)+sea.name+'</b> · '+ROLES[sea.role]+'<br><small>'+sea.desc+'</small><br><small>'+ (match===0?'기함에서 사용 가능':match>0?(match+1)+'번 배에서 사용 가능':ROLES[sea.role]+'에 배치해야 사용할 수 있어요')+'</small></div>'+
+ (id===SALVAGE.id?'<div style="margin-top:6px"><b>'+icon('salvage')+SALVAGE.name+'</b> · 측량사 · 항해 전용<br><small>'+SALVAGE.desc+'</small></div>':'')+
+ (Object.hasOwn(TRADE,id)?'<div style="margin-top:6px"><b>'+icon(TRADE[id].kind)+TRADE[id].name+'</b> · 기함 교역상 · 교역 전용<br><small>'+tradeDesc(TRADE[id])+'</small></div>':'')+
+ (s.duel?'<div style="margin-top:6px"><b>'+icon(s.duel.effect)+s.duel.name+'</b> · 1대1 · 갑판장 전용<br><small>'+s.duel.desc+' 갑판장으로 배치되어 직접 결투에 나설 때만 발동해요.</small></div>':'')+'</section>';
 }
-window.JVSIG={get,forShip,duelFor,salvageFor,tradeFor,tradeStatus,armTrade,tradeDesc,marketBonus,matching,profile,ROLES};
+window.JVSIG={get,forShip,duelFor,salvageFor,tradeFor,tradeStatus,armTrade,tradeDesc,marketBonus,matching,profile,icon,ROLES};
 })();

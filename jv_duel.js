@@ -34,7 +34,7 @@ function duelSig(x){
  const m={riposte:[.55,.8],precision:[.18,.35],resolve:[.25,.45]};
  if(!x||!Object.hasOwn(m,x.effect)||!x.name)return null;
  const [fallback,max]=m[x.effect],p=Number(x.power);
- return {effect:x.effect,power:p>0?Math.min(max,p):fallback,name:String(x.name),desc:String(x.desc||''),used:false,armed:false};
+ return {effect:x.effect,power:p>0?Math.min(max,p):fallback,name:String(x.name),desc:String(x.desc||''),cooldown:1,used:false,armed:false};
 }
 const sigText=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 function sigUse(f,e,r){const s=f.sig;if(!s||s.used||!s.armed||s.effect!==e)return 0;s.used=true;s.armed=false;(r.sig||=[]).push(s.name);return s.power;}
@@ -122,7 +122,7 @@ function duelFace(f){
 }
 function card(f){return `${duelFace(f)}<div style="flex:1;min-width:0"><div class="nm">${f.ko}</div>
 <small class="ds">무력 ${f.mu} · 통솔 ${f.tong} · 체력 ${f.che}</small><small class="ds">${dTr(f)||'1대1 특성 없음'}</small>
-${f.sig?`<small class="dsig" title="${sigText(f.sig.desc)}">✦ ${sigText(f.sig.name)} · ${f.sig.used?'사용함':f.sig.armed?'사용 준비':'사용 가능'}</small>`:''}
+${f.sig?`<small class="dsig" title="${sigText(f.sig.desc)}"> ${window.JVSIG?.icon(f.sig.effect,20)||'✦ '}${sigText(f.sig.name)} · ${f.sig.used?'이번 차례 사용함':f.sig.armed?'사용 준비':'사용 가능'}</small>`:''}
 <div class="dbar hp" title="생명"><i style="width:${f.hp/f.max*100}%"></i></div><small>생명 ${f.hp}/${f.max}</small>
 <div class="dbar g${f.gauge>=100?' full':''}" title="필살기 게이지"><i style="width:${f.gauge}%"></i></div><small>${f.gauge>=100?'💥 필살 준비!':`필살기 ${Math.floor(f.gauge)}% · 차는 속도 ×${f.rate.toFixed(2)}`}</small></div>`;}
 function dTr(f){return f.tr.filter(k=>TR[k]&&TR[k][1]!=='—').map(k=>TR[k][0]).join(' · ');}
@@ -136,13 +136,13 @@ function btns(list){const want=tutWant();$('dBtns').innerHTML=list.map(([k,t,hel
 function turnUI(){const a=D.turn==='p';if(D.tut){if(a&&D.rounds>=4)D.p.gauge=100;D.e.gauge=Math.min(D.e.gauge,50);}draw();$('dHint').textContent='';
  if(a){$('dMsg').textContent='⚔ 공격 차례 — 어디를 벨까?';
   const l=[['hi','⬆ 상단','세게 ×1.3 · 막히면 빈틈'],['mid','➡ 중단','보통 · 막혀도 기세↑'],['lo','⬇ 하단','약하게 · 맞히면 휘청']];
-  if(D.p.gauge>=100)l.push(['sp','💥 필살기','막을 수 없음 ×2.4','sp']);if(!D.tut&&D.p.sig&&!D.p.sig.used&&D.p.sig.effect==='precision')l.push(['sig','✦ '+D.p.sig.name,'다음 일반 공격에 사용']);btns(l);}
+  if(D.p.gauge>=100)l.push(['sp','💥 필살기','막을 수 없음 ×2.4','sp']);if(!D.tut&&D.p.sig&&!D.p.sig.used&&D.p.sig.effect==='precision')l.push(['sig',(window.JVSIG?.icon(D.p.sig.effect,26)||'✦ ')+D.p.sig.name,'다음 일반 공격에 사용']);btns(l);}
  else{$('dMsg').textContent='🛡 막을 차례 — 어디로 올까?';
   D.pick=aiPick(D.e,D.p,true);if(D.tut){D.pick=['hi','lo','mid'][((D.rounds-1)>>1)%3];$('dHint').textContent=`👁 기색: 상대 칼끝이 ${{hi:'위로 들린다',mid:'허리 높이에 머문다',lo:'아래로 처진다'}[D.pick]}…`;}else{
   if(Math.random()<hintChance(D.p,D.e)&&D.pick!=='sp')$('dHint').textContent=`👁 기색: 상대 칼끝이 ${{hi:'위로 들린다',mid:'허리 높이에 머문다',lo:'아래로 처진다'}[D.pick]}…`;
   if(D.pick==='sp')$('dHint').textContent='⚠ 상대 기운이 끓어오른다!';}
   const l=[['hi','⬆ 상단 막기','상단을 막음'],['mid','➡ 중단 막기','중단을 막음'],['lo','⬇ 하단 막기','하단을 막음']];
-  if(D.p.gauge>=100)l.push(['sp','💥 맞필살','상대 필살기와 상쇄','sp']);if(!D.tut&&D.p.sig&&!D.p.sig.used&&D.p.sig.effect!=='precision')l.push(['sig','✦ '+D.p.sig.name,'다음 일반 방어에 사용']);btns(l);}autoBtn();autoKick();}
+  if(D.p.gauge>=100)l.push(['sp','💥 맞필살','상대 필살기와 상쇄','sp']);if(!D.tut&&D.p.sig&&!D.p.sig.used&&D.p.sig.effect!=='precision')l.push(['sig',(window.JVSIG?.icon(D.p.sig.effect,26)||'✦ ')+D.p.sig.name,'다음 일반 방어에 사용']);btns(l);}autoBtn();autoKick();}
 async function play(ch){if(D.busy)return;D.busy=true;$('dBtns').innerHTML='';
  const pA=D.turn==='p';const a=pA?D.p:D.e,d=pA?D.e:D.p;const ah=pA?ch:D.pick;let dh=pA?aiPick(D.e,D.p,false):ch;if(D.tut&&pA)dh=ah==='sp'?'mid':['hi','mid','lo'].find(k=>k!==ah);
  if(pA)D.pick=ch;a.open=a.nextMul||1;a.nextMul=0;
@@ -166,7 +166,7 @@ async function play(ch){if(D.busy)return;D.busy=true;$('dBtns').innerHTML='';
  if(d.hp>0)frame(dEl,d,0);
  if(a.hp<=0&&d.hp>0){frame(aEl,a,8);await wait(900);return end(d===D.p);}
  if(d.hp<=0){frame(dEl,d,8);if(ah==='sp'&&a===D.p)D.stat.spFinish=1;await wait(900);return end(a===D.p);}
- await wait(650);D.turn=pA?'e':'p';D.rounds++;D.busy=false;
+ await wait(650);D.turn=pA?'e':'p';D.rounds++;if(D.p.sig){D.p.sig.used=false;D.p.sig.armed=false;}D.busy=false;
  turnUI();if(D.auto)play(D.auto(D));}
 function josa(w){const c=w.charCodeAt(w.length-1)-0xAC00;return c>=0&&c%28?'이':'가';}
 function josa2(w){const c=w.charCodeAt(w.length-1)-0xAC00;return c>=0&&c%28?'을':'를';}

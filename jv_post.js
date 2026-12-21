@@ -222,11 +222,11 @@ function confirmAuto(stay){
  J().toast(`빈 직책 ${changes.length}개를 채웠어요`);
  if(directPreview||!stay)leave();else{draw();scr.querySelector('[data-pauto]')?.focus();}
 }
-function sigHint(w,k){const a=window.JVSIG?.get(w)?.sea;return a?.role===k?`<br><small title="${a.desc}">✦ ${a.name}</small>`:"";}
+function sigHint(w,k){const a=window.JVSIG?.get(w)?.sea;return a?.role===k?`<br><small title="${a.desc}">${JVSIG.icon(a.effect,20)}${a.name}</small>`:"";}
 function sigDetail(w,k){
  const a=window.JVSIG?.get(w);if(a?.sea?.role!==k)return '';
  const x=a.sea,all=JVSIG.matching(w,k);
- return `<details class="pwskill"><summary title="고유 기술 정보">✦ ${x.name}${all.length>1?' 외 '+(all.length-1)+'개':''}</summary>${all.map(q=>`<small style="display:block"><b>${q.name}</b> · ${q.desc}</small>`).join('')}</details>`;
+ return `<details class="pwskill"><summary title="고유 기술 정보">${JVSIG.icon(x.effect,20)}${x.name}${all.length>1?' 외 '+(all.length-1)+'개':''}</summary>${all.map(q=>`<small style="display:block"><b>${JVSIG.icon(q.effect||q.kind||'salvage',20)}${q.name}</b> · ${q.desc}</small>`).join('')}</details>`;
 }
 function showCandidates(i,k,focus,refocus=false){
  const ho=holder({i,k}),lk=combatLock();

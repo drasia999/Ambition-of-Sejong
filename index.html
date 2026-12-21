@@ -422,7 +422,7 @@ body.sea-corners #jv-notice-fly .jv-notice-hide{flex:0 0 32px;min-height:44px}
 <button class="btn sm" id="aVoyageFree" aria-pressed="false">보급·피로 소모 없음: 끔</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.39.49 · 2026-12-21</div>
+<div id="ver">v0.39.50 · 2026-12-21</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -1628,7 +1628,7 @@ function dirKo(dx,dy){const a=(Math.atan2(dx,dy)*180/Math.PI+360)%360;return ['�
 function surveyMenu(){document.querySelector('.svw')?.remove();const r=REG[S.sea];const done=S.svDay===S.day;
  document.body.insertAdjacentHTML('beforeend',`<div class="awask svw"><div class="pcard" style="max-width:420px"><div class="smhd">${flagHTML('me','#fff',22)}<b>${SHIP[S.ship].ko}</b> <small>${r.ko.split(' ')[0]} · 북위 ${S.lat.toFixed(1)}° 동경 ${S.lon.toFixed(1)}°</small></div>
  <p>주변 바다와 해안을 살펴요. 반나절이 걸려요. <small>(측량 판단 ${window.JVFIND?JVFIND.surveyor().v:"-"})</small> ${done?'<br><small>오늘은 이미 이 근처를 조사했어요. 내일 다시 해 보세요.</small>':''}</p>
- <div class="row" style="justify-content:center;gap:6px">${nearPorts().map(([q,d])=>`<button class="btn main" data-svp="${q.i}">⚓ ${q.ko+" 항구 정보"}</button>`).join('')}<button class="btn" data-sv="auto">🧭 자동 항해</button><button class="btn ${done?'dis':''}" data-sv="go" aria-keyshortcuts="F" title="단축키 F">🔍 주변 조사</button>${window.JVSIG?.salvageFor(S)?`<button class="btn" data-sv="sig">✦ 물밑 흔적 읽기</button>`:''}<button class="btn" data-sv="free">⚓ 끼임 탈출</button><button class="btn" data-sv="x">닫기</button></div></div></div>`);
+ <div class="row" style="justify-content:center;gap:6px">${nearPorts().map(([q,d])=>`<button class="btn main" data-svp="${q.i}">⚓ ${q.ko+" 항구 정보"}</button>`).join('')}<button class="btn" data-sv="auto">🧭 자동 항해</button><button class="btn ${done?'dis':''}" data-sv="go" aria-keyshortcuts="F" title="단축키 F">🔍 주변 조사</button>${window.JVSIG?.salvageFor(S)?`<button class="btn" data-sv="sig">${JVSIG.icon('salvage')}물밑 흔적 읽기</button>`:''}<button class="btn" data-sv="free">⚓ 끼임 탈출</button><button class="btn" data-sv="x">닫기</button></div></div></div>`);
  const w=document.querySelector('.svw');w.addEventListener('click',e=>{if(e.target===w)return w.remove();const tp=e.target.closest('[data-svp]');if(tp){w.remove();const pi=+tp.dataset.svp;const q=nearPorts().find(x=>x[0].i===pi);if(q)awAsk(q[0],{mode:canDockHere(q[0])?'dock':q[0].kind==='find'?'manual':'auto'});return;}const t=e.target.closest('[data-sv]');if(!t||t.classList.contains('dis'))return;w.remove();if(t.dataset.sv==='go')doSurvey();else if(t.dataset.sv==='auto')openWorld('sea');else if(t.dataset.sv==='free')freeShip();else if(t.dataset.sv==='sig')sigSeaCommand();});}
 // 배를 누르면 가까운 두 항구의 정보를 보고, 입항 또는 이동을 따로 확인할 수 있음.
 const dockBasins=new Map();
@@ -2195,7 +2195,7 @@ function portUI(tab){tab=tab||'main';if(tab==='tokens'&&!window.JVQTOKEN?.availa
   <p class="${days<5?'warnT':''}">남은 보급: 약 <b>${days}일</b> 치</p>
   <div class="pcard"><b>지금 바람</b> ${arrowOf(w.from)} ${w.note}${w.storm?' · <b class="warnT">⚠ 폭풍 철</b>':''}<br><small>1년 바람은 「주막」에서 뱃사람들에게 들을 수 있어요.</small></div>${window.JVITEM?JVITEM.portCard(p):''}`;}
  if(tab==='market'){const gs=marketGoods(p),split=!!(window.JVWARE&&window.JVSHOPGRID);
-  const perk=window.JVSIG?.tradeStatus(S);if(perk)h+=`<div class="pcard row" style="padding:5px;align-items:center;justify-content:space-between;gap:5px"><div><b>✦ ${perk.name}</b> · ${perk.who}<br><small>${perk.armed?'다음 '+(perk.kind==='buy'?'매입':'판매')+' 때 흥정 시도':JVSIG.tradeDesc(perk)}</small></div><button class="btn sm${perk.armed?' main':''}" data-sigtrade="1" ${perk.tried||perk.rest?'disabled':''}>${perk.armed?'준비 취소':perk.rest?perk.rest+'일 후':perk.tried?'오늘 사용함':'흥정 준비'}</button></div>`;
+  const perk=window.JVSIG?.tradeStatus(S);if(perk)h+=`<div class="pcard row" style="padding:5px;align-items:center;justify-content:space-between;gap:5px"><div><b>${JVSIG.icon(perk.kind)}${perk.name}</b> · ${perk.who}<br><small>${perk.armed?'다음 '+(perk.kind==='buy'?'매입':'판매')+' 때 흥정 시도':JVSIG.tradeDesc(perk)}</small></div><button class="btn sm${perk.armed?' main':''}" data-sigtrade="1" ${perk.tried||perk.rest?'disabled':''}>${JVSIG.icon(perk.kind,24)}${perk.armed?'준비 취소':perk.rest?perk.rest+'일 후':perk.tried?'오늘 사용함':'흥정 준비'}</button></div>`;
   if(split)h+=JVWARE.marketHTML(p,gs);
   else h+=`<div class="row" style="justify-content:space-between;align-items:center;gap:6px"><b>📦 내 적재품</b><button class="btn sm" data-marketbulk="1" ${Object.values(S.cargo).some(c=>c.n>0)?'':'disabled'}>적재품 전부 팔기</button></div><p>짐칸 <b>${cargoUsed()}/${cap(ship)}</b> ${bar(cargoUsed(),cap(ship))}</p>${window.JVWARE?.marketHTML(p,gs)||''}`;
   h+=(window.JVCOMP?.cards(p,tab)||'')+missionMarketHTML(p)+(window.JVAMTRADE?.card(p,tab)||'');
@@ -2955,13 +2955,13 @@ function openSeaTools(edges=false){
  const actions=speedMenu?[1,2,4].map(x=>['×'+x,()=>setSeaSpeed(x),x===fast]):edges?shores.map(x=>[x.label,()=>{if(helmOwner)helmOff();goEdge(x.dir);}])
   :[
   ...(shores.length?[['인접 해역',()=>openSeaTools(true)]]:[]),...(cam.free?[['내 배로',followShip]]:[]),['인물',()=> $('bChar').click()],['교역 조언',()=> $('bAdv').click()],
-  ...(window.JVSIG?.salvageFor(S)?[['✦ 물밑 흔적 읽기',sigSeaCommand]]:[]),['창고',()=> $('bWare').click()],['물품 찾기',()=>ware('[data-ware="find"]')?.click()],
+  ...(window.JVSIG?.salvageFor(S)?[['✦ 물밑 흔적 읽기',sigSeaCommand,null,'salvage']]:[]),['창고',()=> $('bWare').click()],['물품 찾기',()=>ware('[data-ware="find"]')?.click()],
   ...(ware('[data-lsk]')?.style.display===''?[['전설 기술',()=>ware('[data-lsk]')?.click()]]:[]),
   ['발견 알림',()=>window.JVNOTICE?.open('find',$('bSeaTools'))],['숙련 알림',()=>window.JVNOTICE?.open('skill',$('bSeaTools'))],
   ['전체화면',()=>ware('[data-fs]')?.click()]
  ];
  d.querySelector('h2').textContent=edges==='speed'?'항해 배속':edges?'인접 해역':'항해 도구';const area=d.querySelector('.sea-tool-grid');area.replaceChildren();
- for(const [label,act,selected] of actions){const b=document.createElement('button');b.type='button';b.className='btn sm';b.textContent=label;if(speedMenu)b.setAttribute('aria-pressed',String(selected));b.onclick=()=>{d.close();act();};area.append(b);}
+ for(const [label,act,selected,icon] of actions){const b=document.createElement('button');b.type='button';b.className='btn sm';b.textContent=label;if(icon)b.insertAdjacentHTML('afterbegin',JVSIG.icon(icon,24));if(speedMenu)b.setAttribute('aria-pressed',String(selected));b.onclick=()=>{d.close();act();};area.append(b);}
  d.onclose=()=>{if(!d.open&&from?.isConnected&&from.getClientRects().length)from.focus({preventScroll:true});};
  if(!d.open)d.showModal();(area.querySelector('[aria-pressed="true"]')||area.firstElementChild||d.querySelector('.sea-tools-close')).focus();
 }
@@ -3560,10 +3560,10 @@ setInterval(()=>{if(worldOn&&$('panel').classList.contains('on')&&$('wcv'))drawW
 window.SFX=SFX;window.JV={shipMaxHP,canDockHere,drawSharedSeaFog,markVoyageFog,fogVisiblePort:fogPortVis,clearChartMovement,clearOceanPath,stopOceanOrder,finishOcean,enterOceanCoast,oceanDay,voyageUseDay,oceanLegName,knownP,openCoast,lockedCoast,lockedCoastRegion,projectedSeaGate,investmentSeaGate,warnSeaGate,get npcs(){return npcs},GUARD,get flXY(){return flXY},flVis,fleetMax:FLEET_MAX,crewMax,evWait:()=>evBusy()||!!portEvents.live,estWarn,estR,estTxt,estShort,estWho,portMusic,get AU(){return AU},voyEst,hereLL,supDays,marketGoods,awAsk,amRouteLeg,amChart,voyagePreview,voyageLabel,useDay,dateStr,dateOf,priceOf,capOf:()=>cap(FS()),FS,tradeQ,maxBuy,maxSell,calcUI,prot,protInfo,pirOn,softFoes,merchOnly,YARD_REG,route,regAdj,enterRegion,regUnlock,regNext,newDay,FAR,subCheck,autoGo,REG,GOODS,SPEC,specOf,portUI:(...a)=>portUI(...a),portByName,natOf,sfxLoop,sfxHas:n=>!!sfxFind(n),addFB,rkB,fameB,fameT,supCost,shipPrice,shipSell,marketGoods,marketExtra,supMul,hireMul,canBuyShip,PORTS,SHIP,portRevenue,monthIdx,npcList,invOf,invLv,yardBase,tradeFx,priceOf:(...a)=>priceOf(...a),yardGrade,portAff,natOf,goEdge,neighborOf,updEdges,goHunt,sailFree,knownQuestPort:knownP,questPortGate:q=>S.open.includes(q.region)||!!amRouteLeg(amRouteFrom(),q)&&!amGate(amRouteFrom(),q),questBuy:(id)=>buyMarketGood(PORTS[S.inPort],FS(),null,id,true),HEROES,portKey,playBgm,NY,sfx,toast,autosave,get curTab(){return curTab},cargoUsed,cap:()=>cap(FS()),useDayF:()=>useDay(),supMax:()=>supMax(FS()),get cam(){return cam},get keys(){return keys},get S(){return S},set S(v){S=v},PORTS,REG,newGame,stepSea,setTarget,enterPort,portUI,openWorld,windAt,speedFactor,astar,toGrid,fromGrid,isSea,tryLeave,toTitle,load,save,get path(){return path},get scene(){return scene},startSea};
 </script>
 <script src="jv_traits.js?v=3"></script>
-<link rel="stylesheet" href="jv_shopgrid.css?v=4"><script src="jv_shopgrid.js?v=4"></script><script src="jv_signature.js?v=3"></script><script src="jv_duel.js?v=28"></script><script src="jv_naval.js?v=58"></script>
+<link rel="stylesheet" href="jv_shopgrid.css?v=4"><script src="jv_shopgrid.js?v=4"></script><script src="jv_signature.js?v=4"></script><script src="jv_duel.js?v=29"></script><script src="jv_naval.js?v=59"></script>
 <script src="jv_bio_data.js?v=1"></script><script src="jv_bio.js?v=1"></script>
-<script src="jv_help.js?v=7"></script><script src="jv_char.js?v=21"></script><script src="jv_tgain.js?v=15"></script><script src="jv_notice.js?v=1"></script><script src="jv_skill.js?v=10"></script>
-<script src="jv_story.js?v=38"></script><script src="jv_quest.js?v=14"></script><script src="jv_items.js?v=17"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find.js?v=231"></script><script src="jv_supply.js?v=6"></script><script src="jv_supply_villages.js?v=9"></script><script src="jv_comp.js?v=30"></script><script src="jv_post.js?v=21"></script>
+<script src="jv_help.js?v=8"></script><script src="jv_char.js?v=21"></script><script src="jv_tgain.js?v=15"></script><script src="jv_notice.js?v=1"></script><script src="jv_skill.js?v=10"></script>
+<script src="jv_story.js?v=38"></script><script src="jv_quest.js?v=14"></script><script src="jv_items.js?v=17"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find.js?v=231"></script><script src="jv_supply.js?v=6"></script><script src="jv_supply_villages.js?v=9"></script><script src="jv_comp.js?v=30"></script><script src="jv_post.js?v=22"></script>
 <script src="jv_token_catalog.js?v=3"></script><script src="jv_quest_tokens.js?v=6"></script>
 <script src="jv_am_story.js?v=1"></script><script src="jv_am_trade.js?v=2"></script><script src="jv_am_recruits.js?v=3"></script>
 <script src="jv_cinematic_data.js?v=3"></script><script src="jv_cinematic.js?v=5"></script>
