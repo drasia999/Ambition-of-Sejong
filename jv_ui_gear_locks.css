@@ -1,0 +1,14 @@
+/* Keep the brass lock as an independent target, never part of the equip button. */
+.gear-slot-lock{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:30px;width:30px;height:30px;padding:0;margin:0;box-sizing:border-box;border:1px solid #a98b52;border-radius:5px;background:#eee0bf;color:#6e5429;font:700 16px/1 system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+.gear-slot-lock.is-locked{border:2px solid #d89b29;background:#624324;color:#ffe2a2;box-shadow:0 0 0 1px #ffd98a55,inset 0 0 5px #26180e}
+.gear-slot-lock:focus-visible{outline:2px solid #247c98;outline-offset:2px}
+.gear-slot-lock:disabled{opacity:.6;cursor:default}
+.gear-slot-row{display:flex;align-items:center;gap:4px;min-width:0}
+.jv-inv .gear-slot-row>.slot{width:auto;flex:1 1 0;min-width:0;margin:0 0 5px}
+.jv-inv .gear-slot-row>.gear-slot-lock{margin-bottom:5px}
+.jvbody .gear-slot-lock[data-gear-body]{position:absolute;z-index:6;left:var(--gear-lock-x);top:var(--gear-lock-y);transform:translate(14px,-26px);width:24px;min-width:24px;height:24px;font-size:13px}
+.gear-ship-slot{position:relative;min-width:0}
+.gear-ship-slot>.sgtile{width:100%;box-sizing:border-box;padding-top:17px!important}
+.gear-ship-slot>.gear-slot-lock{position:absolute;z-index:2;top:0;right:0;width:23px;min-width:23px;height:23px;font-size:13px}
+@media(pointer:coarse){.gear-slot-lock{min-width:35px;width:35px;height:35px}.jvbody .gear-slot-lock[data-gear-body]{width:29px;height:29px;min-width:29px;transform:translate(11px,-27px)}.gear-ship-slot>.gear-slot-lock{width:28px;min-width:28px;height:28px}.gear-ship-slot>.sgtile{padding-top:24px!important}}
+.gear-lock-hint{display:block;margin-top:4px;color:#6f5835;font-size:11px;line-height:1.3}
