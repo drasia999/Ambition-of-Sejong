@@ -58,7 +58,7 @@
  }
  window.addEventListener('pointerdown',e=>{
    if(e.pointerType!=='touch')return;active.add(e.pointerId);
-   if(active.size!==1){cancel();return;}const host=surface(e.target);if(!host){cancel();return;}
+   if(active.size!==1){cancel();return;}const host=surface(e.target);if(!host||window.JVLIFEREACT?.hitAt(e.clientX,e.clientY,e.target)){cancel();return;}
    down={host,id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now()};
  },{capture:true,passive:true});
  window.addEventListener('pointermove',e=>{if(down?.id===e.pointerId&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>12)cancel();},{capture:true,passive:true});

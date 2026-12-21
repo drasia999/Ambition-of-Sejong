@@ -1,0 +1,9 @@
+.jv-life-speech{position:fixed;z-index:175;box-sizing:border-box;width:max-content;max-width:min(260px,calc(100vw - 16px));padding:7px 11px;border:2px solid #bb8e50;border-radius:9px;background:#fff3d9f7;color:#332419;font:700 clamp(12px,1.55vw,15px)/1.35 system-ui,sans-serif;box-shadow:0 2px 7px #1c130b88;overflow-wrap:anywhere;text-align:left;pointer-events:none}
+.jv-life-speech[hidden]{display:none!important}
+.jv-life-speech::after{content:"";position:absolute;width:7px;height:7px;bottom:-6px;left:calc(50% - 4px);transform:rotate(45deg);background:#fff3d9;border-right:2px solid #bb8e50;border-bottom:2px solid #bb8e50}
+@media(prefers-reduced-motion:no-preference){
+ .jv-life-sprite.jv-life-flee{animation:jv-life-react-flee 1.05s ease-in forwards!important;background-position:var(--react-pose)!important}
+ @keyframes jv-life-react-flee{0%{transform:var(--react-base);opacity:1}65%{opacity:1}100%{transform:translate(var(--react-dx),var(--react-dy)) var(--react-base);opacity:0}}
+ .jv-life-sprite.jv-life-flinch{animation:jv-life-react-flinch .5s ease-in-out!important;background-position:100% 0!important}
+ @keyframes jv-life-react-flinch{0%,100%{transform:var(--react-base)}30%{transform:translateY(-4px) var(--react-base)}65%{transform:translateY(-1px) var(--react-base)}}
+}

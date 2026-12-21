@@ -251,3 +251,38 @@
   #panelIn .fp-yard:is([data-yard-section=owned],:has(.sg-grid[aria-label="내 함대"])) > p:not(.fleet-pace) {grid-area:notes}
   #panelIn .fp-yard:is([data-yard-section=owned],:has(.sg-grid[aria-label="내 함대"])) > .sg-shelf {grid-area:shelf;min-width:0}
 }
+/* The former label borrowed a cream-centered cargo tile as a border, leaving
+   pale strips around the dark heading. The actual navy-and-brass plaque
+   already used for departure has a completely painted inner surface. */
+#panelIn .fp-yard > b:first-child,
+#panelIn .fp-yard summary > b:first-child{
+  background:transparent url('assets/ui/jv_ui_btn_main.webp') center/100% 100% no-repeat;
+  border-image:none;
+  border-color:transparent;
+  padding:6px 16px;
+  color:#fff3d7;
+  text-shadow:0 1px 2px #162337;
+}
+/* The ship detail is a fixed-size illustrated harbour stage, not an
+   auto-sized image slot. Absolute inset keeps long and tall hulls inside it. */
+.sg-content .sg-ship-art{
+  display:block;
+  position:relative;
+  height:clamp(98px,22dvh,170px);
+  min-height:0;
+  min-width:0;
+  overflow:hidden;
+  margin-bottom:6px;
+}
+.sg-content .sg-ship-art>img{
+  position:absolute;
+  display:block;
+  inset:5px;
+  width:calc(100% - 10px);
+  height:calc(100% - 10px);
+  max-width:none;
+  max-height:none;
+  min-width:0;
+  min-height:0;
+  object-fit:contain;
+}

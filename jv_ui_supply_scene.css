@@ -32,7 +32,18 @@
 #panel.port .jv-supply-content .hirebox small {font-size:11px}
 #panel.port .jv-supply-content .jv-supply-crew-grid>.pcard {border-color:#ccb386;background:#fffaf0}
 #panel.port .jv-supply-content .jv-supply-crew-grid input {border:1px solid #ac8b57;border-radius:4px;background:#fffdfa;color:#352719;padding:3px}
-#panel.port .jv-supply-content .sg-grid {grid-template-columns:repeat(auto-fit,minmax(min(62px,100%),82px));gap:5px}
+/* The per-ship supply shelf uses the identical horizontal nine-slice frame
+   and side-view sprite composition as the shipyard. */
+#panel.port .jv-supply-content .sg-grid[data-sg-theme="supply"] {
+  grid-template-columns:repeat(auto-fill,minmax(min(113px,100%),1fr));gap:6px;
+}
+#panel.port .jv-supply-content .sg-grid[data-sg-theme="supply"] .sg-slot {aspect-ratio:3/2}
+#panel.port .jv-supply-content .sg-grid[data-sg-theme="supply"] .sg-icon img[data-fallback] {transform:rotate(90deg) scale(.72)}
+@media(pointer:coarse),(max-width:640px){
+  #panel.port .jv-supply-content .sg-grid[data-sg-theme="supply"] {
+    grid-template-columns:repeat(auto-fill,minmax(min(88px,100%),1fr));gap:5px;
+  }
+}
 #panel.port .jv-supply-content .sg-shelf {min-width:0}
 #panel.port .jv-supply-scene {
   position:relative;isolation:isolate;min-width:0;overflow:hidden;

@@ -1,0 +1,54 @@
+/* Use the original icon positions with newly painted nautical medallions.
+   Original files remain available for saves and older releases. */
+.ptab span,.ico{background-image:url("assets/ui/jv_ui_icons_wood.webp")}
+.qic{background-image:url("assets/ui/jv_ui_job_icons_wood.webp")!important}
+/* Replace old generic placeholder symbols with more fitting artwork from the
+   existing category atlas, without changing the tab's label or command. */
+#panel.port .prail .ptab[data-tab="guild"] span{
+  background-image:url("assets/ui/jv_ui_job_icons_wood.webp");
+  background-position:0 0!important;
+}
+#panel.port .prail .ptab[data-tab="world"] span{
+  background-image:url("assets/ui/jv_ui_job_icons_wood.webp");
+  background-position:9.090909% 0!important;
+}
+#panel.port .prail .ptab[data-tab="save"] span{
+  background-image:url("assets/ui/jv_ui_econ_icons_wood.webp");
+  background-position:100% 0!important;
+}
+#panel.port .prail .ptab[data-tab="train"] span{
+  background-image:url("assets/ui/jv_ui_job_icons_wood.webp");
+  background-position:45.454545% 0!important;
+}
+/* Actual hand-painted emblems, with the previous leading glyph retained in
+   textContent for any existing handlers and spoken/accessible labels. */
+.jv-cmd-pic{
+  display:inline-block;
+  width:1.28em;
+  height:1.28em;
+  width:clamp(14px,1.4em,20px);
+  height:clamp(14px,1.4em,20px);
+  flex:none;
+  overflow:hidden;
+  line-height:0;
+  color:transparent!important;
+  text-shadow:none!important;
+  font-size:inherit;
+  background-repeat:no-repeat;
+  background-position-y:0;
+  background-size:1200% 100%;
+  pointer-events:none;
+  user-select:none;
+  vertical-align:middle;
+}
+.jv-cmd-pic[data-wood-atlas="common"]{background-image:url("assets/ui/jv_ui_icons_wood.webp")}
+.jv-cmd-pic[data-wood-atlas="econ"]{background-image:url("assets/ui/jv_ui_econ_icons_wood.webp")}
+.jv-cmd-pic[data-wood-atlas="job"]{background-image:url("assets/ui/jv_ui_job_icons_wood.webp")}
+.jv-cmd-pic[data-wood-atlas="stat"]{
+  background-image:url("assets/ui/jv_ui_stat_icons.webp");
+  background-size:1600% 100%;
+}
+button.btn:has(>.jv-cmd-pic){gap:3px}
+/* Facility headings share the same painted symbols and keep their prose. */
+#panel.port :is(.pcard>b:first-child,.jsbox>h4)>.jv-cmd-pic,
+#panelIn .fp-manage-head>h2>.jv-cmd-pic{margin-inline-end:3px}

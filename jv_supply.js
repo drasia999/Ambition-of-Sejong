@@ -62,9 +62,9 @@ function html(p){css();sync();const s=S(),fl=fleet();const capT=fl.reduce((a,f)=
   const detail=`<div class="jsship"><div><b>${i+1}번 ${SH(f).ko}</b><br><small>${i===0?'기함 · ':''}최대 ${m}</small></div>
   <div>식량 ${bar(fd,m)} <small>${Math.round(fd)}/${m}</small></div><div>물 ${bar(wt,m)} <small>${Math.round(wt)}/${m}</small></div>
   <div class="bt"><button class="btn sm ${m-fd<1?'dis':''}" data-jship="${i}:food">식량 ${J().NY(cf)}</button> <button class="btn sm ${m-wt<1?'dis':''}" data-jship="${i}:water">물 ${J().NY(cw)}</button> <button class="btn sm main ${m-fd<1&&m-wt<1?'dis':''}" data-jship="${i}:both">둘 다</button></div></div>`;
-  return {key:'supply:'+i,name:`${i+1}번 ${SH(f).ko}`,icon:`<img src="assets/ships/jv_ship_${f.id}_top.webp" alt="">`,hover:`<small>식량 ${Math.round(fd)}/${m} · 물 ${Math.round(wt)}/${m}</small>`,detail};
+  return {key:'supply:'+i,name:`${i+1}번 ${SH(f).ko}`,icon:`<img loading="lazy" decoding="async" src="assets/ships/jv_ship_${f.id}_side.webp" alt="${SH(f).ko} 옆모습" onerror="if(!this.dataset.fallback){this.dataset.fallback=1;this.src='assets/ships/jv_ship_${f.id}_top.webp';}else this.style.visibility='hidden'">`,hover:`<small>식량 ${Math.round(fd)}/${m} · 물 ${Math.round(wt)}/${m}</small>`,detail};
  });
- h+=window.JVSHOPGRID?.render?supplyEntries.length?JVSHOPGRID.render(supplyEntries,{label:'배마다 보급',theme:'supply'}):'':supplyEntries.map(x=>x.detail).join('');
+ h+=window.JVSHOPGRID?.render?supplyEntries.length?JVSHOPGRID.render(supplyEntries,{label:'배마다 보급',theme:'supply',ship:true}):'':supplyEntries.map(x=>x.detail).join('');
 
  return h+'</div>';}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-jsamt],[data-jsdist],[data-jsfleet],[data-jship]');if(!b||!S())return;e.stopPropagation();const s=S(),d=b.dataset,p=s.inPort!=null?J().PORTS[s.inPort]:null;if(!p)return;

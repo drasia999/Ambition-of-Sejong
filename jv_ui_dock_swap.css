@@ -1,0 +1,26 @@
+/* 맡긴 배 교체: 실제 선박 측면 그림을 보여 주는 작은 거래 확인 창. */
+.dock-move-dialog{position:fixed;box-sizing:border-box;width:min(680px,94vw);max-height:90dvh;overflow:auto;color:#312318;background:#f8ecd6 url("assets/ui/jv_ui_panel.webp") center/100% 100%;border:2px solid #a77f49;border-radius:8px;padding:12px;box-shadow:0 10px 40px #090704b3}
+.dock-move-dialog::backdrop{background:#100d08a3}
+.dock-move-dialog .dk-head{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.dock-move-dialog .dk-head h3{margin:0;font-size:19px}
+.dock-move-dialog .dk-incoming{display:flex;align-items:center;gap:12px;border:1px solid #a5814c;background:#fff5e4;padding:6px 10px;border-radius:6px}
+.dock-move-dialog .dk-incoming img{width:105px;height:65px;object-fit:contain}
+.dock-move-dialog .dk-incoming small,.dock-move-dialog .dk-option small{display:block;line-height:1.3}
+.dock-move-dialog .dk-note{font-size:13px;line-height:1.4;margin:7px 0}
+.dock-move-dialog .dk-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(242px,100%),1fr));gap:6px}
+.dock-move-dialog .dk-option{display:flex;align-items:center;justify-content:flex-start;gap:8px;white-space:normal;text-align:left;min-width:0;width:100%;padding:5px!important}
+.dock-move-dialog .dk-option img{width:70px;height:60px;object-fit:contain;flex:none}
+.dock-move-dialog .dk-option>span{min-width:0;overflow-wrap:anywhere}
+.dock-move-dialog .dk-option small{font-size:11px}
+.dock-move-dialog .dk-option[aria-pressed=true],.dock-move-dialog .dk-add[aria-pressed=true]{outline:3px solid #d2a229;background-color:#264939!important;color:#fff8e2!important}
+.dock-move-dialog .dk-option:disabled{opacity:.62;cursor:not-allowed}
+.dock-move-dialog .dk-option[aria-pressed=true] .dk-allowed{color:#fff8e2}
+.dock-move-dialog .dk-add{width:100%;margin:2px 0 7px;white-space:normal}
+.dock-move-dialog .dk-foot{position:sticky;bottom:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:#f8ecd6;padding:8px 0 2px;margin-top:5px;box-shadow:0 -2px 5px #49341d22}
+.dock-move-dialog .dk-foot>span{flex:1;min-width:120px;font-size:12px}
+@media(max-height:450px){.dock-move-dialog{padding:8px;max-height:93dvh}.dock-move-dialog .dk-incoming img{height:48px}.dock-move-dialog .dk-option img{height:40px}.dock-move-dialog .dk-note{margin:4px 0}}
+/* Native modal must remain centred even where the base .pcard has margins. */
+dialog.dock-move-dialog{inset:0!important;margin:auto!important;background:#f8ecd6!important;border:8px solid transparent!important;border-image:url("assets/ui/jv_ui_sea_button_frame.webp") 16% / 8px stretch!important}
+.dock-move-dialog .dk-head h3{flex:1;min-width:0}
+.dock-move-dialog .dk-option small{font-size:12px}
+.dock-move-dialog .dk-option[aria-pressed=true],.dock-move-dialog .dk-add[aria-pressed=true]{background-image:none!important}

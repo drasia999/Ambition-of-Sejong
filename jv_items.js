@@ -163,7 +163,7 @@ function nameOf(w){const s=S();if(w==='hero'){const H=J().HEROES.find(h=>h.id===
 function fleetKeys(){const s=S();const fl=s.fleet||[{id:s.ship}];fl.forEach(f=>{if(!f.k)f.k='s'+(++st().n);});return fl;}
 let ver=1;
 // 끼운 곳이 사라졌으면(동료가 떠남·배를 팖) 창고로
-function norm(){const Q=st(),pp=new Set(party()),fk=new Set(fleetKeys().map(f=>f.k));for(const x of Q.bag){if(!x.on)continue;if(x.on.w&&!pp.has(x.on.w))x.on=null;else if(x.on.k&&!fk.has(x.on.k))x.on=null;}
+function norm(){const Q=st(),pp=new Set(party()),s0=S(),fk=new Set([...fleetKeys(),...(s0.dock||[]),...(s0.fl||[]).flatMap(f=>f.sh||[])].map(f=>f.k).filter(Boolean));for(const x of Q.bag){if(!x.on)continue;if(x.on.w&&!pp.has(x.on.w))x.on=null;else if(x.on.k&&!fk.has(x.on.k))x.on=null;}
  const s=S();s.items=Q.bag.map(x=>x.id);}
 const itemQuality=(t,q)=>t.leg?3:(t.slot==='ship'||t.slot==='carry')?0:Math.max(0,Math.min(2,q|0));
 function shopPreview(id,quality){
@@ -199,7 +199,7 @@ function rawFx(fi){const fl=fleetKeys(),f=fl[fi];const r={};const add=(k,v)=>{r[
  for(const x of carried()){const t=IT[x.id];for(const k in t.fx)if(FXN[k])add(k,t.fx[k]);}
  return r;}
 function shipFx(fi){const r=rawFx(fi),o={},raw={};for(const k in FXN){const v=r[k]||0;raw[k]=v;o[k]=k==='sup'?Math.max(CAP.sup,v):Math.min(CAP[k],v);}return {fx:o,raw};}
-function sumFx(k){let v=0;for(const x of st().bag){const t=IT[x.id];if(!t.fx[k])continue;if(t.slot==='carry'){if(!x.on&&carried().includes(x))v+=t.fx[k];}else if(x.on)v+=t.fx[k];}return v;}
+function sumFx(k){let v=0;for(const x of st().bag){const t=IT[x.id];if(!t.fx[k])continue;if(t.slot==='carry'){if(!x.on&&carried().includes(x))v+=t.fx[k];}else if(x.on&&(!x.on.k||fleetKeys().some(f=>f.k===x.on.k)))v+=t.fx[k];}return v;}
 // FS()에 붙이는 함대 수치
 let fsCache={v:-1,day:-1,k:''};
 function fsMods(){const s=S();if(!s)return null;const fl=fleetKeys();const key=ver+'|'+fl.map(f=>f.k).join(',')+'|'+s.sea+'|'+JSON.stringify(s.fpost||{})+fl.map(f=>JSON.stringify(f.posts||{})).join('');
@@ -299,7 +299,7 @@ function icon(x,big){const t=IT[x.id];const [sh,i]=t.ic;const sz=big?44:34;
  return `<span class="iic e q${x.q}" style="width:${sz}px;height:${sz}px;font-size:${sz*.55}px">${SLOTI[t.slot]}</span>`;}
 const SHN={a:16,b:20,c:24,r:18,s:18};const sheetOk={};
 for(const k in SHN){const im=new Image();im.onload=()=>{sheetOk[k]=1;};im.src=`${A0}ui/jv_item_icons_${k}.webp`;}
-function where(x){if(!x.on)return IT[x.id].slot==='carry'?(carried().includes(x)?'🎒 효과 중':'🎒 같은 것 있음'):'창고';if(x.on.w)return `${nameOf(x.on.w)} · ${SLOTN[x.on.s]}`;const fl=fleetKeys();const i=fl.findIndex(f=>f.k===x.on.k);return i>=0?`${i+1}번 배 ${J().SHIP[fl[i].id].ko}`:'창고';}
+function where(x){if(!x.on)return IT[x.id].slot==='carry'?(carried().includes(x)?'🎒 효과 중':'🎒 같은 것 있음'):'창고';if(x.on.w)return `${nameOf(x.on.w)} · ${SLOTN[x.on.s]}`;const fl=fleetKeys();const i=fl.findIndex(f=>f.k===x.on.k);if(i>=0)return `${i+1}번 배 ${J().SHIP[fl[i].id].ko}`;const stored=(S().dock||[]).find(f=>f.k===x.on.k);if(stored)return '보관 중 · '+J().SHIP[stored.id].ko;const delegated=(S().fl||[]).find(f=>(f.sh||[]).some(sh=>sh.k===x.on.k));return delegated?'위임 편대 · '+delegated.n:'창고';}
 // ---------- 창 ----------
 let box=null,tab='bag',sel=null,pw='hero',port=null,onClose=null;
 function css(){if(document.getElementById('jvItmCss'))return;const s=document.createElement('style');s.id='jvItmCss';s.textContent=`

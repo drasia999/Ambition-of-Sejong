@@ -793,6 +793,26 @@ setInterval(()=>{const s=S();if(s&&s!==lastS)reg();},400);
 function hire(id){const s=S(),r=R(),p=J().PORTS[s.inPort];const n=pool(p).find(x=>x.id===id);if(!n||has(id))return;const v=cost(n);if(s.gold<v)return J().toast('돈이 모자라요');s.gold-=v;
  r.norm.push(n);regOne(n);s.cskill=s.cskill||{};const sk={nav:60,sur:40,gun:40,mel:60,trd:40,dip:40,rep:40,med:20};for(const k of RSKN[n.role])sk[k]=rnd(200,350);s.cskill[id]=sk;
  J().sfx('port_coins');JVCOMP.join(id,80,`${J().NY(v)}에 고용했어요.`);J().portUI(J().curTab);}
+// Street challenges may offer an already available ordinary or eligible epic
+// companion. Keep registration, pool identity and recruitment rules central.
+function streetCandidates(p){
+ if(!p||S()?.inPort!==p.i)return [];
+ const s=S(),r=R(),reserved=new Set(Object.values(window.JVCOMP?.Q||{}).flat().map(q=>q.id));
+ const tied=new Set(Object.values(window.JVSAGA?.SG||{}).filter(g=>g.pre&&g.who).map(g=>g.who));
+ const heroes=new Set((J().HEROES||[]).map(h=>h.id));
+ const named=list().filter(id=>!has(id)&&!heroes.has(id)&&!reserved.has(id)&&!tied.has(id)&&JVCOMP.grade(id)==='E'&&!JVCOMP.LEGEND?.has(id)&&LG[id].m.includes('duel')&&!LG[id].m.includes('tie')&&LG[id].rg.includes(p.region)&&r.at[id]===p.i&&!(MEET[id]?.find||MEET[id]?.court)&&cond(id).ok);
+ const ordinary=pool(p).filter(n=>n.id&&!has(n.id)&&!(r.norm||[]).some(x=>x.id===n.id)&&['갑판장','포수','선장','항해사'].includes(n.role));
+ return [...named.map(id=>({id,ko:C()[id].ko,st:C()[id].st,pt:ptOf(id),who:id,sheet:duelSheetForPerson(id),kind:'E'})),...ordinary.map(n=>({id:n.id,ko:n.ko,st:n.st,pt:n.pt,sheet:n.sex==='f'?womanSheetForNation(NAT[n.nat]):duelSheetForNation(NAT[n.nat]),kind:'N'}))];
+}
+function streetHire(id,p){
+ const s=S(),r=R(),eligible=streetCandidates(p).find(c=>c.id===id);if(!eligible||has(id))return false;
+ if(eligible.kind==='E')return JVCOMP.joinSilent(id,(C()[id].aff||60)+5);
+ const n=pool(p).find(x=>x.id===id);if(!n)return false;
+ r.norm.push(n);regOne(n);s.cskill=s.cskill||{};
+ const sk={nav:60,sur:40,gun:40,mel:60,trd:40,dip:40,rep:40,med:20};
+ for(const k of (RSKN[n.role]||[]))sk[k]=rnd(200,350);s.cskill[id]=sk;
+ return JVCOMP.joinSilent(id,80);
+}
 // ---------- 편대용 노멀 자동 고용 (12-18 J) ----------
 function mkRole(p,role){const ri=ROLES.findIndex(x=>x[0]===role);let b=null;for(let k=0;k<6;k++){const n=mkNorm(p);const R0=ROLES[ri];n.role=R0[0];n.pt=ptFor(n.nat,n.role);n.tr=eyeTr(n.role);obsFix(n);const mi=R0[1];const mx=Math.max(...n.st);const j=n.st.indexOf(mx);if(j!==mi){const t=n.st[mi];n.st[mi]=mx;n.st[j]=t;}if(!b||n.st[mi]>b.st[mi])b=n;else R().seq--;}return b;}
 function roleCost(role){const t=230;return Math.round(t*HIRE_K*(J().fameHire?J().fameHire():1)/10)*10;}
@@ -961,7 +981,7 @@ function payday(){const s=S();if(!s||!(s.party||[]).length)return;const r=R();r.
 function debtTotal(){const d=(S().rc||{}).debt||{};return Object.values(d).reduce((a,b)=>a+b,0);}
 function wageLine(){const s=S();if(!s||!(s.party||[]).length)return '';const d=debtTotal(),mx=Math.max(0,...Object.values((S().rc||{}).dm||{}));return `<p><small>💰 동료 봉급 매달 1일 ${J().NY(wageTotal())}${d?` · <b style="color:#9b2d20">밀린 봉급 ${J().NY(d)}${mx?` (연속 ${mx}달째 못 받은 사람 있음 · ${LEAVE}달이면 떠나요)`:''}</b>`:''}</small></p>`;}
 setTimeout(()=>{fload('ep1');fload('ep2');fload('tk1');fload('tk2');fload('tk3');fload('tk4');fload('tk5');fload('n20');fload('tk6');},500);
-window.JVRC={dsheet:duelSheetForPerson,duelSheetForNation,personSex,ptOf,hireRole,roleCost,isLeg,fa,addFa,isBond,bondSet,bAct,MEET,SEA,parts,adjC,ask,askList,seaBtn,seaGo,courtHTML,recommend,findCheck,one,ways,prisoners,srcOf,tkSrc,leave,wage,wageTotal,payday,wageLine,debtTotal,LG,innHTML,onPort,book,tick,cond,list,reg,payCost,pool,R};
+window.JVRC={streetCandidates,streetHire,dsheet:duelSheetForPerson,duelSheetForNation,personSex,ptOf,hireRole,roleCost,isLeg,fa,addFa,isBond,bondSet,bAct,MEET,SEA,parts,adjC,ask,askList,seaBtn,seaGo,courtHTML,recommend,findCheck,one,ways,prisoners,srcOf,tkSrc,leave,wage,wageTotal,payday,wageLine,debtTotal,LG,innHTML,onPort,book,tick,cond,list,reg,payCost,pool,R};
 })();
 // 「세종의 야망」 조정 · 벼슬 · 왕명 v0.1 (12-17) — 설계 jv_sejong_court_v0.1.md (port v0.1 4장을 지금 시스템에 맞춤)
 // S.ct = {f:총애(쌓임), rk:벼슬 단계 0~7, act:진행 중 왕명|null, off:[제안 3], om:제안한 달, done:해낸 수, gift:{단계:1}}
@@ -3931,7 +3951,7 @@ function completedLog(){
  const icon=k=>`<span class="log-complete-icon" data-log-icon="${k}" aria-hidden="true"></span>`;
  const labels={trade:'구매·교역 의뢰',combat:'전투 의뢰',explore:'탐험·발견',person:'인물 영입',story:'이야기 완료',other:'이전 기록'};
  const group=k=>`<section class="log-complete-group"><h4>${icon(k)}<span>${labels[k]}</span><small>${cats[k].length}건</small></h4>${cats[k].sort((a,b)=>(b.day??-1)-(a.day??-1)).map(r=>`<div class="log-complete-row">${r.art}<div><b>${safeLog(r.title)}</b><small>${safeLog(r.what)}${Number.isFinite(r.day)?' · '+safeLog(J().dateStr(r.day)):''}</small></div></div>`).join('')||'<p class="lnone">기록이 없어요.</p>'}</section>`;
- return [`<p class="log-complete-total">완료한 조합 의뢰 <b>${counts}건</b></p>`+group('trade')+group('combat')+group('explore'),group('person')+group('story')+(cats.other.length?group('other'):'')];
+ return [`<p class="log-complete-total">완료한 조합 의뢰 <b>${counts}건</b></p>`+(window.JVLIFEACH?.journalHTML()||'')+group('trade')+group('combat')+group('explore'),group('person')+group('story')+(cats.other.length?group('other'):'')];
 }
 const safeLog=v=>String(v??'').replace(/<[^>]*>/g,'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
 function nearLog(L){
@@ -4447,7 +4467,7 @@ function form(){const s=S();if(!opened())return J().toast('편대는 「편대 �
  D={ld,sb:[a,b],sh:[],regs:R.includes(here)&&r2?[here,r2]:R.slice(0,2),fund:Math.min(Math.max(FUND_MIN,0),s.gold)};win();}
 function needHire(){if(!D)return [];const r=[];if(!D.ld)r.push(0);if(!D.sb[0])r.push(1);if(!D.sb[1])r.push(2);return r;}
 function shOf(k){return k[0]==='d'?dock()[+k.slice(1)]:S().fleet[+String(k).replace('f','')];}
-function setupCost(){const sh=D.sh.map(shOf).filter(Boolean);return needHire().reduce((a,i)=>a+hireCost(i),0)+Math.max(0,crewNeed(sh))*CREWC;}
+function setupCost(){const sh=D.sh.map(shOf).filter(Boolean);return needHire().reduce((a,i)=>a+hireCost(i),0)+sh.reduce((a,x)=>a+Math.max(0,crewNeed([x])-dockCrew(x)),0)*CREWC;}
 function make(mode){const s=S();if(!D)return;if(D.regs.length<2)return J().toast('해역을 2~3개 고르세요');if(!D.sh.length)return J().toast('배를 한 척 이상 넣으세요');const FI=D.sh.filter(x=>x[0]==='f').map(x=>+x.slice(1)),DI=D.sh.filter(x=>x[0]==='d').map(x=>+x.slice(1));
  if(s.fleet.filter((f,i)=>!FI.includes(i)&&!f.escort).length<1)return J().toast('주인공 함대에 내 배가 한 척은 남아야 해요');
  if(D.sh.some(i=>{const x=shOf(i);return x&&x.escort;}))return J().toast('호위선은 편대에 넣을 수 없어요');
@@ -4457,9 +4477,9 @@ function make(mode){const s=S();if(!D)return;if(D.regs.length<2)return J().toast
  if(window.JVSUP)JVSUP.sync();
  // 자리 채우기(노멀 자동 고용)
  const hires=[];for(const i of needHire()){const id=autoHire(i);if(!id)return J().toast('일꾼을 구하지 못했어요');hires.push(nm(id));if(i===0)D.ld=id;else D.sb[i-1]=id;}
- const sh=FI.slice().sort((a,b)=>b-a).map(i=>s.fleet.splice(i,1)[0]).reverse().concat(DI.slice().sort((a,b)=>b-a).map(i=>dock().splice(i,1)[0]).reverse());sh.forEach(f=>delete f.crewCount);J().FS();
- const crewMax=(()=>{const f=J().FS();return Math.round((f.crew*8+4)*4*(1+(f.crewB||0)));})();let moved=Math.max(0,s.crew-crewMax);s.crew-=moved;
- const need=crewNeed(sh),hireN=Math.max(0,need-moved);s.gold-=D.fund+hireN*CREWC;if(window.JVSUP)JVSUP.sync();
+ const sh=FI.slice().sort((a,b)=>b-a).map(i=>s.fleet.splice(i,1)[0]).reverse().concat(DI.slice().sort((a,b)=>b-a).map(i=>dock().splice(i,1)[0]).reverse());
+ let hireN=0;for(const x of sh){const n=dockCrew(x),add=Math.max(0,crewNeed([x])-n);hireN+=add;x.crewCount=n+add;}J().FS();syncDockTotals(s);
+ const need=sh.reduce((a,x)=>a+dockCrew(x),0);s.gold-=D.fund+hireN*CREWC;if(window.JVSUP)JVSUP.sync();
  const used=new Set(st().map(f=>f.n));const n=NAMES.find(x=>!used.has(x));
  const f={n,auto:0,ld:D.ld,sb:D.sb.slice(),sh,regs:D.regs.slice(),fund:D.fund,base:D.fund,crew:need,li:0,prof:0,tot:0,paid:0,last:s.day,made:s.day,log:[]};
  for(const w of [f.ld,...f.sb]){const m=pm(w);if(!m)continue;if(window.JVPOST&&JVPOST.where&&JVPOST.where(w))JVPOST.put(w,null);m.home=1;m.fl=n;}
@@ -4487,13 +4507,96 @@ function outBtns(f){const k=st().indexOf(f),p=Math.max(0,f.fund-f.base);return `
 // 배 더하기: 함대(기함 말고)나 조선소의 배를 편대로
 function addShipBtns(f){const s=S(),k=st().indexOf(f);if(s.inPort==null)return '';const L=dock().map((x,i)=>`<button class="btn sm" data-fladd="${k}:${i}">⚓→🚩 ${J().SHIP[x.id].ko}</button>`);return L.join('');}
 function addShip(k,i,fromYard){const s=S(),f=st()[k];if(!f||s.inPort==null)return J().toast('배는 항구에서 넣어요');const x=dock()[i];if(!x)return;if(f.sh.length>=5)return J().toast('편대 배는 5척까지예요');
- dock().splice(i,1);x.food=0;x.water=0;f.sh.push(x);const add=Math.max(0,crewNeed([x]));f.crew+=add;s.gold-=add*CREWC;log(f,`⛵ ${J().SHIP[x.id].ko} 합류 (선원 ${add}명 고용)`);J().toast(`🚩 ${f.n}에 ${J().SHIP[x.id].ko}를 넣었어요 · 선원 ${add}명 고용 ${J().NY(add*CREWC)}`,3000);J().autosave();if(fromYard)J().portUI('yard');else win();}
-function dockOut(i){try{window.JV&&JV.sfx&&JV.sfx('yard_dock',.7);}catch(e){}const s=S();if(s.fleet.length>=5)return J().toast('함대가 꽉 찼어요 (5척)');const x=dock().splice(i,1)[0];if(!x)return;s.fleet.push(x);J().FS();J().toast(`⚓ ${J().SHIP[x.id].ko}를 함대로 꺼냈어요`);J().autosave();J().portUI('yard');}
-function dockIn(i){try{window.JV&&JV.sfx&&JV.sfx('yard_dock',.7);}catch(e){}const s=S();if(s.fleet.length<=1)return J().toast('주인공 함대에 한 척은 남아야 해요');if(i===0)return J().toast('기함은 맡길 수 없어요');const x=s.fleet[i];if(!x||x.escort)return;const old=s.fleet.slice();s.fleet.splice(i,1);J().FS();if(J().cargoUsed()>J().cap()){s.fleet=old;J().FS();return J().toast('짐이 넘쳐요. 짐을 먼저 파세요');}delete x.crewCount;dock().push(x);J().toast(`⚓ ${J().SHIP[x.id].ko}를 조선소에 맡겼어요`);J().autosave();J().portUI('yard');}
+ const existing=dockCrew(x),add=Math.max(0,crewNeed([x])-existing);if(s.gold<add*CREWC)return J().toast('선원을 고용할 돈이 부족해요');dock().splice(i,1);x.food=0;x.water=0;x.crewCount=existing+add;f.sh.push(x);f.crew+=x.crewCount;s.gold-=add*CREWC;log(f,`⛵ ${J().SHIP[x.id].ko} 합류 (선원 ${add}명 고용)`);J().toast(`🚩 ${f.n}에 ${J().SHIP[x.id].ko}를 넣었어요 · 선원 ${add}명 고용 ${J().NY(add*CREWC)}`,3000);J().autosave();if(fromYard)J().portUI('yard');else win();}
+// 맡긴 배를 보관/인출할 때 선박 자체의 내구, 장비 키, 선원, 식량과 물을 보존한다.
+// 후보 계산은 독립 저장 상태에서 수행하므로 취소/짐칸 부족 시 실제 게임은 바뀌지 않는다.
+function dockNum(v){return Math.max(0,Number.isFinite(+v)?+v:0);}
+function dockCrew(f){return Math.floor(dockNum(f?.crewCount));}
+function syncDockTotals(s){s.crew=s.fleet.reduce((a,f)=>a+dockCrew(f),0);s.food=s.fleet.reduce((a,f)=>a+dockNum(f.food),0);s.water=s.fleet.reduce((a,f)=>a+dockNum(f.water),0);}
+function dockAllowed(s){const p=s?.inPort!=null&&J().PORTS[s.inPort];return !!(p&&J().yardGrade(p)>0&&!window.JVITEM?.lockWhy?.());}
+function dockMovePlan(mode,di,fi){
+ const real=S();if(!dockAllowed(real))return {why:'항구 조선소에서만 배를 옮길 수 있어요.'};
+ const old=real.fleet||[],stored=real.dock||[],max=J().fleetMax||5,inc=stored[di],out=old[fi];
+ if(mode!=='in'&&(!inc||inc.escort))return {why:'맡긴 배를 찾지 못했어요.'};
+ if(mode==='out'&&old.length>=max)return {why:'함대가 가득 찼어요. 교체할 배를 고르세요.'};
+ if(mode!=='out'&&(!out||out.escort||fi===0))return {why:fi===0?'기함은 다른 배를 기함으로 정한 후 맡길 수 있어요.':'왕명 호위선은 맡길 수 없어요.'};
+ if(mode==='in'&&old.length<=1)return {why:'함대에 내 배 한 척은 남아야 해요.'};
+ const next=JSON.parse(JSON.stringify(real));next.dock=next.dock||[];
+ try{
+  J().S=next;window.JVSUP?.sync?.();const take=next.dock[di],leave=next.fleet[fi],port=J().PORTS[next.inPort].ko;
+  if(mode==='out'){next.dock.splice(di,1);delete take.at;next.fleet.push(take);}
+  else if(mode==='in'){next.fleet.splice(fi,1);leave.at=port;next.dock.push(leave);}
+  else {next.fleet[fi]=take;delete take.at;leave.at=port;next.dock[di]=leave;}
+  if(take&&mode!=='in'){
+   take.posts=take.posts||{};
+   // 현재 다른 배/기함 직책을 이미 맡은 동료를 보관 기록으로 빼앗지 않는다.
+   const working=new Set(next.fleet.filter(f=>f!==take).flatMap(f=>Object.values(f.posts||{})).concat(Object.values(next.fpost||{})));
+   for(const k in take.posts)if(working.has(take.posts[k]))delete take.posts[k];
+  }
+  J().FS();window.JVPOST?.norm?.();for(let i=0;i<next.fleet.length;i++){
+   const f=next.fleet[i];f.crewCount=dockCrew(f);
+   const limit=Math.round(J().crewMax(J().SHIP[f.id])*(1+(window.JVITEM?.shipFx(i)?.fx?.crew||0)));
+   if(f.crewCount>limit)return {why:J().SHIP[f.id].ko+'의 선원 정원이 부족해 기존 선원을 보존할 수 없어요.'};
+  }
+  syncDockTotals(next);window.JVSUP?.sync?.();
+  const cap=J().cap(),used=J().cargoUsed();
+  if(used>cap)return {why:'짐칸이 '+(used-cap)+'개 부족해요. 교역품을 먼저 줄여 주세요.',cap,used};
+  return {ok:true,next,cap,used};
+ }finally{J().S=real;}
+}
+function applyDockMove(plan,mode,names){
+ const s=S(),n=plan.next;
+ // 다른 이벤트가 참조하는 저장 객체는 그대로 두고 검증한 함대/보관 관련 값만 적용한다.
+ for(const k of ['fleet','dock','ship','crew','food','water','supSig','supN','fpost','postKnown'])if(n[k]!==undefined)s[k]=n[k];
+ if(n.itm){if(!s.itm)s.itm=n.itm;else s.itm.n=Math.max(s.itm.n||0,n.itm.n||0);}
+ window.JVITEM?.norm?.();J().FS();window.JVSUP?.sync?.();
+ try{J().sfx('yard_dock',.7);}catch(e){}
+ J().autosave();J().toast(mode==='swap'?'⚓ '+names[0]+' 함대 합류 · '+names[1]+' 조선소 보관':mode==='out'?'⚓ '+names[0]+'를 함대로 꺼냈어요':'⚓ '+names[0]+'를 조선소에 맡겼어요',3000);J().portUI('yard');
+}
+function dockMoveDialog(di){
+ const s=S(),incoming=dock()[di];if(!incoming||!dockAllowed(s))return J().toast('항구 조선소에서 맡긴 배를 옮길 수 있어요.');
+ if(document.querySelector('.dock-move-dialog'))return;
+ const source=dock(),fleet=s.fleet,at=s.inPort,slots=fleet.slice(),max=J().fleetMax||5,opener=document.activeElement;
+ const name=f=>J().SHIP[f.id].ko,nm=name(incoming);
+ const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+ const info=f=>'선원 '+dockCrew(f)+'명 · 식량 '+Math.round(dockNum(f.food))+' · 물 '+Math.round(dockNum(f.water))+' · 내구 '+Math.round((f.hp??1)*100)+'%';
+ const plans=slots.map((f,i)=>dockMovePlan('swap',di,i)),addPlan=fleet.length<max?dockMovePlan('out',di,-1):null;
+ const dlg=document.createElement('dialog');dlg.className='pcard dock-move-dialog';dlg.setAttribute('aria-labelledby','dock-move-title');
+ dlg.innerHTML=`<header class="dk-head"><h3 id="dock-move-title">함대로 옮길 배</h3><button class="btn sm" type="button" data-dkcancel aria-label="닫기">✕</button></header><div class="dk-incoming"><img src="assets/ships/jv_ship_${incoming.id}_side.webp" alt=""><div><b>${esc(nm)}</b><small>${esc(info(incoming))}</small></div></div><p class="dk-note">교체할 배를 골라 주세요. 기존 배의 내구·장비·선원·보급품은 이 항구에 그대로 맡겨 둡니다. 맡긴 배의 선원은 함대 인원에 포함되지 않아요.</p>`+(addPlan?`<button class="btn main dk-add" data-dkchoose="-1" ${addPlan.ok?'':'disabled'}>빈자리로 이동 (${max-fleet.length}척 여유)</button>${addPlan.why?`<small>${esc(addPlan.why)}</small>`:''}`:'')+
+ '<div class="dk-choices">'+slots.map((f,i)=>{const p=plans[i];return `<button class="btn dk-option" type="button" data-dkchoose="${i}" ${p.ok?'':'disabled'} aria-label="${esc((i===0?'기함':(i+1)+'번 배')+' '+name(f))}"><img src="assets/ships/jv_ship_${f.id}_side.webp" alt=""><span><b>${i===0?'⚑ 기함':(i+1)+'번 배'} · ${esc(name(f))}</b><small>${esc(info(f))}</small><small class="${p.ok?'dk-allowed':'warnT'}">${p.ok?'교체 후 함대 선원 '+p.next.crew+'명 · 짐칸 '+p.used+'/'+p.cap:esc(p.why)}</small></span></button>`;}).join('')+'</div><footer class="dk-foot"><span data-dkselected>선택한 배를 이 항구에 보관합니다.</span><button class="btn main" type="button" data-dkconfirm disabled>확인</button><button class="btn" type="button" data-dkcancel>취소</button></footer>';
+ let chosen=null;
+ dlg.addEventListener('click',e=>{
+  if(e.target.closest('[data-dkcancel]')){dlg.close();return;}
+  const choice=e.target.closest('[data-dkchoose]');if(choice&&!choice.disabled){chosen=+choice.dataset.dkchoose;for(const b of dlg.querySelectorAll('[data-dkchoose]'))b.setAttribute('aria-pressed',String(b===choice));dlg.querySelector('[data-dkconfirm]').disabled=false;dlg.querySelector('[data-dkselected]').textContent=chosen<0?nm+'을(를) 빈자리에 옮겨요.':name(slots[chosen])+' ← 보관 / '+nm+' → 함대';return;}
+  if(!e.target.closest('[data-dkconfirm]')||chosen==null)return;
+  if(S()!==s||s.inPort!==at||s.dock!==source||source[di]!==incoming||s.fleet!==fleet||s.fleet.length!==slots.length||slots.some((f,i)=>fleet[i]!==f)){dlg.close();return J().toast('함대나 보관 배가 바뀌었어요. 다시 선택해 주세요.');}
+  const mode=chosen<0?'out':'swap',plan=dockMovePlan(mode,di,chosen);if(!plan.ok){dlg.close();return J().toast(plan.why);}
+  const names=[nm,chosen<0?'':name(slots[chosen])];dlg.close();applyDockMove(plan,mode,names);
+ });
+ dlg.addEventListener('close',()=>{dlg.remove();if(opener?.isConnected)opener.focus({preventScroll:true});},{once:true});
+ document.body.append(dlg);dlg.showModal();dlg.querySelector('[data-dkcancel]').focus({preventScroll:true});
+}
+function dockOut(i){dockMoveDialog(i);}
+function dockIn(i){const f=S().fleet[i];const plan=dockMovePlan('in',-1,i);if(!plan.ok)return J().toast(plan.why);applyDockMove(plan,'in',[J().SHIP[f.id].ko]);}
 function dockCard(p){const s=S(),L=dock();const fl=st();
- return `<div class="pcard"><b>⚓ 조선소에 맡긴 배 ${L.length}척</b>${window.XP?XP('함대(5척)가 꽉 차도 배를 살 수 있어요. 남는 배는 여기 맡겨 두고 꺼내 쓰거나 편대에 넣어요. 어느 항구 조선소에서나 꺼낼 수 있어요 ★'):''}<div class="flch">${L.map((x,i)=>`<span class="dkr"><b>${J().SHIP[x.id].ko}</b>${x.at?` <small>(${x.at}에 맡김)</small>`:''} <button class="btn sm" data-dkout="${i}">⬆ 함대로</button>${(opened()?fl:[]).map((f,k)=>`<button class="btn sm" data-dkfl="${i}:${k}">🚩 ${f.n}</button>`).join('')}</span>`).join('')||'<small>맡긴 배가 없어요.</small>'}</div>${s.fleet.length>1?`<small>함대 배 맡기기:</small> <div class="flch">${s.fleet.map((x,i)=>i&&!x.escort?`<button class="btn sm" data-dkin="${i}">⬇ ${J().SHIP[x.id].ko}</button>`:'').join('')}</div>`:''}${opened()&&L.length&&fl.length<MAXF?'<button class="btn sm main" data-flnew="1">🚩 새 편대 꾸리기</button>':''}</div>`;}
+ return `<div class="pcard"><b>⚓ 조선소에 맡긴 배 ${L.length}척</b>${window.XP?XP('함대가 꽉 차도 배를 살 수 있어요. 맡긴 배의 「함대로」를 누르면 빈자리에 넣거나 기존 배와 교체할 수 있어요. 내구·장비·선원·보급품은 맡긴 배와 함께 보관되며, 어느 항구 조선소에서나 꺼낼 수 있어요.'):''}<div class="flch">${L.map((x,i)=>`<span class="dkr"><b>${J().SHIP[x.id].ko}</b>${x.at?` <small>(${x.at}에 맡김)</small>`:''} <button class="btn sm" data-dkout="${i}">⛵ 함대로</button>${(opened()?fl:[]).map((f,k)=>`<button class="btn sm" data-dkfl="${i}:${k}">🚩 ${f.n}</button>`).join('')}</span>`).join('')||'<small>맡긴 배가 없어요.</small>'}</div>${s.fleet.length>1?`<small>함대 배 맡기기:</small> <div class="flch">${s.fleet.map((x,i)=>i&&!x.escort?`<button class="btn sm" data-dkin="${i}">⬇ ${J().SHIP[x.id].ko}</button>`:'').join('')}</div>`:''}${opened()&&L.length&&fl.length<MAXF?'<button class="btn sm main" data-flnew="1">🚩 새 편대 꾸리기</button>':''}</div>`;}
 function disband(k){const s=S(),f=st()[k];if(!f)return;if(s.inPort==null)return J().toast('편대 해산은 항구에서 해요');
- let dk=0;for(const x of f.sh){x.food=0;x.water=0;if(s.fleet.length<5)s.fleet.push(x);else{dock().push(x);dk++;}}J().FS();if(dk)setTimeout(()=>J().toast(`⚓ 함대가 꽉 차서 ${dk}척은 조선소에 맡겼어요`,3000),1200);
+ // 기존 편대 인원 전부를 실제 선박 정원(장비 포함)까지 배분한다.
+ const capOf=x=>{const base=J().crewMax(J().SHIP[x.id]),gear=(s.itm?.bag||[]).filter(b=>x.k&&b.on?.k===x.k).reduce((a,b)=>a+(window.JVITEM?.IT?.[b.id]?.fx?.crew||0),0);return Math.round(base*(1+Math.min(.10,gear)));};
+ const caps=f.sh.map(capOf),count=f.sh.map(()=>0),main=s.fleet.map(dockCrew),mainCaps=s.fleet.map((x,i)=>Math.round(J().crewMax(J().SHIP[x.id])*(1+(window.JVITEM?.shipFx(i)?.fx?.crew||0))));
+ let remaining=Math.max(0,Math.floor(f.crew||0));
+ // 보관 기록이 있는 기존 선원부터 같은 배로 되돌리고, 남은 사람은 빈자리에 배분.
+ for(let i=0;i<f.sh.length;i++){const desired=f.sh[i].crewCount==null?crewNeed([f.sh[i]]):dockCrew(f.sh[i]);const n=Math.min(remaining,caps[i],desired);count[i]=n;remaining-=n;}
+ for(let i=0;i<f.sh.length&&remaining;i++){const n=Math.min(remaining,Math.max(0,caps[i]-count[i]));count[i]+=n;remaining-=n;}
+ for(let i=0;i<main.length&&remaining;i++){const n=Math.min(remaining,Math.max(0,mainCaps[i]-main[i]));main[i]+=n;remaining-=n;}
+ if(remaining)return J().toast('편대 선원 '+remaining+'명을 배치할 정원이 부족해 해산하지 않았어요. 주 함대의 선원실을 늘리거나 자리를 비워 주세요.',3500);
+ // 반환 선박의 과거 직책 기록이 현재 직접 배치한 사람을 빼앗지 않는다.
+ const assigned=new Set(s.fleet.flatMap(x=>Object.values(x.posts||{})).concat(Object.values(s.fpost||{})));
+ main.forEach((v,i)=>s.fleet[i].crewCount=v);
+ let dk=0;for(let i=0;i<f.sh.length;i++){const x=f.sh[i];x.crewCount=count[i];x.food=0;x.water=0;
+  if(s.fleet.length<5){delete x.at;x.posts=x.posts||{};for(const k in x.posts){if(assigned.has(x.posts[k]))delete x.posts[k];else assigned.add(x.posts[k]);}s.fleet.push(x);}
+  else{x.at=J().PORTS[s.inPort].ko;dock().push(x);dk++;}
+ }J().FS();syncDockTotals(s);if(dk)setTimeout(()=>J().toast(`⚓ 함대가 꽉 차서 ${dk}척은 조선소에 맡겼어요`,3000),1200);
  for(const w of [f.ld,...f.sb]){const m=pm(w);if(m){delete m.fl;delete m.home;}}if(window.JVPOST&&JVPOST.norm)JVPOST.norm();if(window.JVSUP)JVSUP.sync();
  s.gold+=f.fund;st().splice(k,1);J().toast(`🚩 ${f.n} 해산 — 배 ${f.sh.length}척·동료 3명이 돌아오고 남은 자금 ${J().NY(f.fund)}을 받았어요`,3800);J().autosave();win();}
 function fundLeft(f){return Math.max(0,FUND_MAX-Math.max(0,Math.ceil(Number(f.base)||0)));}
