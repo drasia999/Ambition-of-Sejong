@@ -5325,7 +5325,7 @@ window.JVSTARTER={GEAR,SHIPK};
 // 튜토리얼 (v0.33.0, 2026-12-19, J 요청)
 // - 처음 동료 3명이 나눠 가르침: 항해(첫 입항) · 교역(시장 탭) · 해전(첫 해전)
 // - 기능이 처음 열릴 때 그 일을 맡은 동료가 2~3줄 설명
-// - 세 가지를 모두 배우면 보상: 유니크 「전설 소환석」 1개 (튜토리얼에서만)
+// - 세 가지를 모두 배우면 보상: 「전설 소환석」 2개 (튜토리얼에서만)
 //   뽑기 대상 = 전설 등급 중 능력치 합 400 미만 (주인공·적 두목·이미 동료인 사람 제외)
 //   화면엔 이름·초상만, 다시 뽑기 20번(남은 횟수 표시), 끝나면 나온 사람 중 한 명 고르기
 (function(){
@@ -5378,8 +5378,9 @@ function show(k,who){const t=T(),L=LS[k];if(!t||t.d[k]||!who)return;t.d[k]=1;
  d.innerHTML=`${img(who)}<div><b>${c.ko} · ${c.role||''}</b><div class="tt">${L[1]}</div>${L[2].map(x=>`<p>${x}</p>`).join('')}<button class="btn">알겠어요</button></div>`;
  document.body.appendChild(d);try{J().sfx('ui_think',.5);}catch(e){}
  d.querySelector('button').onclick=()=>{d.remove();showing=0;after();try{J().autosave&&J().autosave();}catch(e){}};}
-function after(){const t=T();if(!t||t.got)return;if(CORE.every(k=>t.d[k])){t.got=1;t.stone=(t.stone||0)+1;
- setTimeout(()=>{try{J().toast(`🎓 기초 배우기를 모두 마쳤어요!<br>보상: <b>💎 전설 소환석</b> (유니크) 1개 — 항구 화면 오른쪽 아래 단추로 써요.`,5200);J().sfx('gear_get',.8);}catch(e){}},400);}}
+function reward(t){if(!t||t.got)return false;t.got=1;t.rewardV=2;t.stone=(t.stone||0)+2;return true;}
+function after(){const t=T();if(!t||t.got)return;if(CORE.every(k=>t.d[k])&&reward(t)){
+ setTimeout(()=>{try{J().toast(`🎓 기초 배우기를 모두 마쳤어요!<br>보상: <b>💎 전설 소환석</b> 2개 — 항구 화면 오른쪽 아래 단추로 써요.`,5200);J().sfx('gear_get',.8);}catch(e){}},400);}}
 function want(k){const t=T();if(!t||t.d[k]||q.includes(k))return;q.push(k);}
 // 상황 보기 (0.8초마다)
 let lastTab='',lastTier=null,lastFleet=null;
@@ -5399,27 +5400,33 @@ function tick(){const s=S();if(!s||!s.hero||!TEACH[s.hero])return;const t=T();if
 // 💎 단추
 function btn(){let b=document.getElementById('tutStone');const s=S(),t=s&&T();const on=t&&t.stone>0&&s.inPort!=null&&!(window.navOn&&navOn())&&!(window.duelOn&&duelOn())&&!(window.storyOn&&storyOn());
  if(!b){b=document.createElement('button');b.id='tutStone';b.className='btn';b.innerHTML='💎 전설 소환석';b.onclick=()=>openStone();document.body.appendChild(b);}
- b.style.display=on?'block':'none';}
+ b.style.display=on?'block':'none';if(on)b.textContent='💎 전설 소환석 ×'+t.stone;}
 // 전설 소환석
 const MAXR=20,TOP=400;
 function heroIds(){return ['niccolo','gileanes','graceomalley','haeram','akane','lin'];}
-function pool(){const C=JVCOMP.C,out=[];for(const id of JVCOMP.LEGEND){const c=C[id];if(!c||heroIds().includes(id))continue;if((c.who||'').split('·').map(x=>x.trim()).includes('적'))continue;
-  if(JVCOMP.grade(id)!=='L')continue;if(c.st.reduce((a,b)=>a+b,0)>=TOP)continue;if(JVCOMP.has(id))continue;out.push(id);}return out;}
-function openStone(){const t=T();if(!t||t.stone<1)return;const P=pool();if(!P.length){J().toast('지금은 소환할 수 있는 전설이 없어요.',2600);return;}
- if(!t.gacha)t.gacha={left:MAXR,seen:[],cur:null};const g=t.gacha;g.seen=g.seen.filter(id=>P.includes(id));if(g.cur&&!P.includes(g.cur))g.cur=null;
+function pool(wide=false){const C=JVCOMP.C,out=[],used=new Set(Array.isArray(S()?.tut?.used)?S().tut.used:[]);for(const id of JVCOMP.LEGEND){const c=C[id];if(!c||heroIds().includes(id))continue;if((c.who||'').split('·').map(x=>x.trim()).includes('적'))continue;
+  if(JVCOMP.grade(id)!=='L')continue;if(!wide&&c.st.reduce((a,b)=>a+b,0)>=TOP)continue;if(JVCOMP.has(id)||used.has(id))continue;out.push(id);}return out;}
+// 기존 보상 저장은 한 번만 추가 영입. 같은 옛 저장을 다시 열어도 같은 인물이 나와요.
+function upgradeReward(){const s=S(),t=s&&s.tut;if(!t||!t.got||t.rewardV>=2||!window.JVCOMP?.joinSilent)return null;
+ const available=pool(),all=available.length?available:pool(true),seen=new Set(t.gacha?.seen||[]);let P=all.filter(id=>id!==t.gacha?.cur&&!seen.has(id));if(!P.length)P=all.filter(id=>id!==t.gacha?.cur);if(!P.length)P=all;
+ if(!P.length){t.rewardV=2;t.stone=(t.stone||0)+1;return {stone:true};}
+ const old=Array.isArray(t.used)?t.used:[],seed=[s.hero,s.day,s.saved||0,...old].join('|');let h=2166136261;for(const ch of seed){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}const id=P[(h>>>0)%P.length];
+ t.rewardV=2;t.used=old.concat(id);if(!JVCOMP.joinSilent(id,70)){t.used=old;t.stone=(t.stone||0)+1;return {stone:true};}return {id};}
+function openStone(){const t=T();if(!t||t.stone<1||document.getElementById('stoneW'))return;const narrow=pool(),P=narrow.length?narrow:pool(true);if(!P.length){J().toast('지금은 소환할 수 있는 전설이 없어요.',2600);return;}
+ if(!t.gacha)t.gacha={left:MAXR,seen:[],cur:null};const g=t.gacha;g.seen=g.seen.filter(id=>P.includes(id));if(g.cur&&!P.includes(g.cur))g.cur=null;if(g.left<=0&&!g.seen.length){g.left=MAXR;g.cur=null;}
  const w=document.createElement('div');w.id='stoneW';document.body.appendChild(w);
  const nm=id=>JVCOMP.C[id].ko;
  function roll(){if(g.left<=0)return;const rest=P.filter(id=>id!==g.cur);const id=rest[Math.floor(Math.random()*rest.length)]||P[0];g.cur=id;g.left--;if(!g.seen.includes(id))g.seen.push(id);try{J().sfx('tide_summon',.7)||J().sfx('gear_get',.7);}catch(e){}draw();}
  let pick=null;
  function draw(){const done=g.left<=0;
-  w.innerHTML=`<div class="box"><h3>💎 전설 소환석</h3><div style="font-size:13px">나올 수 있는 전설 ${P.length}명 중 한 명이 동료로 와요. 결과가 마음에 안 들면 다시 뽑을 수 있어요. 다시 뽑기를 다 쓰면, 지금까지 나온 사람 중에서 골라요.</div>
+  w.innerHTML=`<div class="box"><h3>💎 전설 소환석 · ${t.stone}개 남음</h3><div style="font-size:13px">나올 수 있는 전설 ${P.length}명 중 한 명이 동료로 와요. 결과가 마음에 안 들면 다시 뽑을 수 있어요. 다시 뽑기를 다 쓰면, 지금까지 나온 사람 중에서 골라요.</div>
   ${g.cur?`<div class="big">${img(g.cur)}<div><div style="font-size:13px">이번에 나온 전설</div><div style="font-size:22px;font-weight:700">${nm(g.cur)}</div><div style="font-size:13px">${(JVCOMP.C[g.cur].who||'').replace(/·?\s*특기.*$/,'')}</div><div style="margin-top:6px">${JVCOMP.C[g.cur].line||''}</div></div></div>`:''}
   <div style="font-weight:700">남은 다시 뽑기: ${g.left} / ${MAXR}</div>
   ${done&&g.seen.length?`<div style="margin:8px 0 4px">나온 사람 중 한 명을 고르세요.</div><div class="got">${g.seen.map(id=>`<div data-p="${id}" class="${pick===id?'sel':''}">${img(id)}<br>${nm(id)}</div>`).join('')}</div>`:''}
   <div class="row"><button class="btn" data-x="close">나중에</button>${!g.cur?`<button class="btn" data-x="roll">💎 소환하기</button>`:''}${g.cur&&!done?`<button class="btn" data-x="roll">🔄 다시 뽑기</button><button class="btn" data-x="take">✅ ${nm(g.cur)} 데려오기</button>`:''}${done?`<button class="btn" data-x="takep"${pick?'':' disabled'}>✅ ${pick?nm(pick):'고른 사람'} 데려오기</button>`:''}</div>
   <div style="font-size:13px;margin-top:10px">나올 수 있는 사람 (빛나는 테두리 = 이미 나온 사람)</div>
   <div class="pool">${P.map(id=>`<div class="${g.seen.includes(id)?'seen':''}">${img(id)}<br>${nm(id)}</div>`).join('')}</div></div>`;}
- function take(id){if(!id)return;t.stone--;t.gacha=null;t.used=(t.used||[]).concat(id);w.remove();btn();try{J().autosave&&J().autosave();}catch(e){}JVCOMP.join(id,70,'소환석');}
+ function take(id){if(!id||!P.includes(id)||JVCOMP.has(id)||t.stone<1)return;const old=t.used||[];t.stone--;t.gacha=null;t.used=old.concat(id);if(!JVCOMP.joinImmediate(id,70,'소환석')){t.stone++;t.gacha=g;t.used=old;return;}w.remove();btn();try{J().autosave&&J().autosave();}catch(e){}}
  w.onclick=e=>{const x=e.target.closest('[data-x]'),p=e.target.closest('[data-p]');if(p){pick=p.dataset.p;draw();return;}if(!x)return;const k=x.dataset.x;
   if(k==='close'){w.remove();try{J().autosave&&J().autosave();}catch(e){}}else if(k==='roll'){if(!g.cur){g.cur=null;const id=P[Math.floor(Math.random()*P.length)];g.cur=id;if(!g.seen.includes(id))g.seen.push(id);try{J().sfx('tide_summon',.7);}catch(e){}draw();}else roll();}
   else if(k==='take')take(g.cur);else if(k==='takep')take(pick);};
@@ -5494,7 +5501,7 @@ function build(hero){const L=(JVCOMP.Q||{})[hero]||[];const ord=L.filter(q=>!q.n
  st.push(N_('tour_sail','「🧭 자동항해」는 가 본 항구를 골라 알아서 가요.<br>옆의 「출항」은 배를 직접 몰고 바다로 나가요.',{sel:'#panelIn .sailbtns',who:()=>teachOf(0)}));
  st.push(N_('tour_obs','바다는 처음에 안개로 덮여 있어요. 배가 지나가면 둘레 안개가 걷혀요.<br>「⚓ 직책」 화면의 돛대 위 「관측수」 칸에 👁 관측 특기가 있는 동료를 두면 더 멀리 봐서, 안개가 넓게 걷혀요.<br>한 해역의 바다를 70% 열면 그 해역 지도가 모두 열려요.',{who:()=>teachOf(2)}));
  st.push(N_('tour_log','「항해일지」에는 본 이야기, 의뢰, 동료 일이 모여 있어요. 할 일을 잊으면 여기를 보세요.',{sel:'#panelIn [data-jvlog]',who:()=>teachOf(1)}));
- st.push(N_('reward','기초를 모두 배웠어요! 보상으로 <b>💎 전설 소환석</b>(유니크) 1개를 받았어요.<br>오른쪽 아래 단추로 언제든 쓸 수 있어요.',{sel:'#tutStone',pre:()=>{const t=T();if(!t.got){t.got=1;t.stone=(t.stone||0)+1;try{J().sfx('gear_get',.8);}catch(e){}}btn();},who:()=>teachOf(2)}));
+ st.push(N_('reward','기초를 모두 배웠어요! 보상으로 <b>💎 전설 소환석</b> 2개를 받았어요.<br>오른쪽 아래 단추로 서로 다른 전설 동료 두 명을 영입할 수 있어요.',{sel:'#tutStone',pre:()=>{const t=T();if(reward(t)){try{J().sfx('gear_get',.8);}catch(e){}}btn();},who:()=>teachOf(2)}));
  st.push(N_('end','이제부터는 자유롭게 해 보세요! ⛵<br>어디로 갈지, 무엇을 사고팔지 모두 선장님 마음이에요.',{who:'hero',btn:'자유롭게 시작!'}));
  return st;}
 // 화면
@@ -5553,7 +5560,7 @@ addEventListener('resize',()=>{if(G&&G.mode==='show'&&G.el){hl(G.el,true);}});
 setInterval(()=>{try{gtick();}catch(e){console.error(e);}},250);
 setInterval(()=>{try{if(G&&G.mode==='show'&&G.el&&G.el.isConnected)hl(G.el,true);}catch(e){}},60);
 
-window.JVTUT={T,LS,TEACH,pool,openStone,show,want,get q(){return q},guiding,get G(){return G},gsteps:()=>G&&G.steps};
+window.JVTUT={T,LS,TEACH,pool,upgradeReward,openStone,show,want,get q(){return q},guiding,get G(){return G},gsteps:()=>G&&G.steps};
 })();
 // 「세종의 야망」 전설 액티브 스킬 v0.1 (J 12-18) — 전설(grade L)마다 1개. 전투 = 해전당 1회(jv_naval 이 씀), 항해 = 30일에 1번(바다·항구).
 // 표: 문서 「세종의 야망 — 전설 액티브 스킬 목록 v0.1」 https://claude.ai/artifact/FsDnh8LYodBNHxFGfUPKbE  (★ 수치 J 확인 전)

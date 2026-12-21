@@ -433,7 +433,7 @@ body.sea-corners #jv-notice-fly .jv-notice-hide{flex:0 0 32px;min-height:44px}
 <button class="btn sm" id="aVoyageFree" aria-pressed="false">보급·피로 소모 없음: 끔</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.39.51 · 2026-12-21</div>
+<div id="ver">v0.39.52 · 2026-12-21</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -901,7 +901,7 @@ function newGame(hid){const h=HEROES.find(x=>x.id===hid);currentAutoKey=null;las
  },300);}
 function migrate(o){if(!o||typeof o!=='object')return null;if(!o.v)o.v=1;if(o.v<2){o.crew=(o.crew||1)*4;o.v=2;}if(!o.fleet)o.fleet=[{id:o.ship}];if(!o.open)o.open=START_OPEN.slice();if(!o.seenPorts)o.seenPorts=[];if(!o.skv){const x=m=>{if(m)for(const k in m)m[k]=Math.min(1000,(m[k]||0)*10);};x(o.skill);if(o.cskill)for(const w in o.cskill)x(o.cskill[w]);o.skx={};o.skv=2;}if(!o.fbv){const n=o.navy||{};o.fameBX=(o.fameBX||0)+(n.win||0)*10+(n.lose||0)*2-(n.flee||0)*3+(n.cap||0)*3+(n.sunk||0);o.fbv=1;o._fb=null;}if(!o.melFixV){o.melFixV=1;if(o.cskill&&window.JVTR&&JVTR.melFloor)for(const w in o.cskill){const d=JVTR.compSkill(w).mel-JVTR.compSkill(w,1).mel;if(d>0&&o.cskill[w])o.cskill[w].mel=Math.min(1000,(o.cskill[w].mel||0)+d);}}/* v0.35.18 J 12-20: 무력·백병 — 옛 저장은 전투형 인물 백병 처음값 차이만 한 번 더함 */return o;}
 function save(key){try{crewSync();S.saved=Date.now();localStorage.setItem(key,JSON.stringify(S));return true;}catch(e){toast('저장하지 못했어요 (게임은 계속됩니다)');return false;}}
-function load(key){try{const o=migrate(JSON.parse(localStorage.getItem(key)));if(!o)return false;S=o;currentAutoKey=tabAutoKeys.has(key)?key:null;lastAutoFailure=-Infinity;amWaiting=null;farWait=null;dayAcc=0;setTiers(S.hero);openFinalSeas(S);FS();crewSync();startSea();if(S.inPort!=null)enterPort(S.inPort,true);return true;}catch(e){toast('불러오지 못했어요');return false;}}
+function load(key){try{const o=migrate(JSON.parse(localStorage.getItem(key)));if(!o)return false;S=o;currentAutoKey=tabAutoKeys.has(key)?key:null;lastAutoFailure=-Infinity;amWaiting=null;farWait=null;dayAcc=0;setTiers(S.hero);openFinalSeas(S);FS();crewSync();startSea();if(S.inPort!=null)enterPort(S.inPort,true);const bonus=window.JVTUT?.upgradeReward?.();if(bonus){autosave();const state=S;setTimeout(()=>{if(S===state)toast(bonus.id?'💎 튜토리얼 추가 보상: '+JVCOMP.C[bonus.id].ko+' 합류!':'💎 튜토리얼 추가 소환석 1개를 받았어요.',4200);},1300);}return true;}catch(e){toast('불러오지 못했어요');return false;}}
 function autosave(){
  if(amInTransit||!S)return;
  const key=selectAutoKey();
@@ -3591,7 +3591,7 @@ window.SFX=SFX;window.JV={shipMaxHP,canDockHere,drawSharedSeaFog,markVoyageFog,f
 <link rel="stylesheet" href="jv_shopgrid.css?v=5"><script src="jv_shopgrid.js?v=5"></script><script src="jv_signature.js?v=5"></script><script src="jv_duel.js?v=29"></script><script src="jv_naval.js?v=60"></script>
 <script src="jv_bio_data.js?v=1"></script><script src="jv_bio.js?v=1"></script>
 <script src="jv_help.js?v=9"></script><script src="jv_char.js?v=22"></script><script src="jv_tgain.js?v=15"></script><script src="jv_notice.js?v=1"></script><script src="jv_skill.js?v=10"></script>
-<script src="jv_story.js?v=38"></script><script src="jv_quest.js?v=14"></script><script src="jv_items.js?v=18"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find.js?v=232"></script><script src="jv_supply.js?v=6"></script><script src="jv_supply_villages.js?v=9"></script><script src="jv_comp.js?v=30"></script><script src="jv_post.js?v=23"></script>
+<script src="jv_story.js?v=38"></script><script src="jv_quest.js?v=14"></script><script src="jv_items.js?v=18"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find.js?v=233"></script><script src="jv_supply.js?v=6"></script><script src="jv_supply_villages.js?v=9"></script><script src="jv_comp.js?v=31"></script><script src="jv_post.js?v=23"></script>
 <script src="jv_token_catalog.js?v=4"></script><script src="jv_quest_tokens.js?v=6"></script>
 <script src="jv_am_story.js?v=1"></script><script src="jv_am_trade.js?v=2"></script><script src="jv_am_recruits.js?v=3"></script>
 <script src="jv_cinematic_data.js?v=3"></script><script src="jv_cinematic.js?v=5"></script>
