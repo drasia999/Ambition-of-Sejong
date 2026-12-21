@@ -1,0 +1,94 @@
+/* Illustrated nautical chrome. Positioning and controls remain the original sea-corners HUD. */
+:root{
+ --sea-painted-frame:url("assets/ui/jv_ui_sea_button_frame.webp");
+ --sea-helm-wheel:url("assets/ui/jv_ui_helm_wheel.webp");
+}
+/* A nine-slice image overlays the existing state colors without changing button hit areas. */
+body.sea-corners #hudB .btn,
+body.sea-corners #hudTL .btn,
+body.sea-corners #hudL,
+body.sea-corners #helmControl,
+#mobileSeaDialog .btn{
+ border-color:transparent;
+ border-image:var(--sea-painted-frame) 16% / 6px stretch;
+}
+body.sea-corners #hudL,
+body.sea-corners #helmControl{border-image-width:7px}
+body.sea-corners #hudB #bHelm[aria-pressed=true],
+body.sea-corners #hudB #bPort,
+body.sea-corners #hudB #bHuntTargets,
+body.sea-corners #hudB #bFast,
+body.sea-corners #hudB #helmControl .held,
+#mobileSeaDialog.sea-speed-dialog [aria-pressed=true]{
+ border-color:transparent;
+ border-image-source:var(--sea-painted-frame);
+}
+/* Only the existing small status element gains purely decorative helm artwork.
+   Keep its text (including pause state), position, and left/right touch handlers. */
+body.sea-corners #helmControl #helmStatus{
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ justify-content:center;
+ gap:1px;
+ flex:0 0 52px;
+ width:52px;
+ max-width:52px;
+ font-size:10px;
+ line-height:1.1;
+ white-space:nowrap;
+ pointer-events:none;
+ color:#fff1cb;
+}
+body.sea-corners #helmControl #helmStatus::before{
+ content:"";
+ display:block;
+ width:42px;height:42px;
+ flex:0 0 42px;
+ background:var(--sea-helm-wheel) center/contain no-repeat;
+ filter:drop-shadow(0 2px 2px #000a);
+ transform:rotate(0deg);
+ transition:transform 180ms ease-out;
+}
+body.sea-corners #helmControl:has(#bHelmLeft.held):not(:has(#bHelmRight.held)) #helmStatus::before{transform:rotate(-28deg)}
+body.sea-corners #helmControl:has(#bHelmRight.held):not(:has(#bHelmLeft.held)) #helmStatus::before{transform:rotate(28deg)}
+/* Use the same real wooden wheel graphic as the existing steering toggle icon. */
+body.sea-corners #bHelm .sea-visual .sea-icon{display:none}
+body.sea-corners #bHelm .sea-visual::before{
+ content:"";display:inline-block;flex:0 0 20px;width:20px;height:20px;
+ background:var(--sea-helm-wheel) center/contain no-repeat;
+}
+/* Naval buttons already have important action-specific fills. Replace their old
+   generated SVG border only, preserving red/green/disabled states and box metrics. */
+body #navw :is(.ntop,.nbtns) button.btn{
+ border-image:var(--sea-painted-frame) 16% stretch;
+}
+@media(prefers-reduced-motion:reduce){
+ body.sea-corners #helmControl #helmStatus::before{transition:none}
+}
+/* Curved painted arrows replace the old straight glyphs without changing
+   accessible control names, pointer capture, or keyboard bindings. */
+body.sea-corners #hudB #helmControl :is(#bHelmLeft,#bHelmRight){
+ display:inline-flex;flex-direction:column;align-items:center;justify-content:center;
+ gap:1px;font-size:0;line-height:1;min-width:54px;height:44px;padding:1px 7px;
+}
+body.sea-corners #helmControl :is(#bHelmLeft,#bHelmRight)::before{
+ content:"";display:block;flex:0 0 23px;width:23px;height:23px;
+ background-position:center;background-size:contain;background-repeat:no-repeat;
+}
+body.sea-corners #helmControl #bHelmLeft::before{background-image:url("assets/ui/jv_ui_helm_port.webp")}
+body.sea-corners #helmControl #bHelmRight::before{background-image:url("assets/ui/jv_ui_helm_starboard.webp")}
+body.sea-corners #helmControl :is(#bHelmLeft,#bHelmRight)::after{font-size:10px;line-height:1.1;font-weight:800;color:#533615}
+body.sea-corners #helmControl #bHelmLeft::after{content:"좌현"}
+body.sea-corners #helmControl #bHelmRight::after{content:"우현"}
+body.sea-corners #helmControl :is(#bHelmLeft,#bHelmRight).held::after{color:#21180d}
+@media(max-width:345px){
+ body.sea-corners #hudB #helmControl :is(#bHelmLeft,#bHelmRight){min-width:48px}
+}
+/* Dark ship timber is an actual painted plaque, under the live readouts. */
+body.sea-corners :is(#hudL,#helmControl){
+ background-image:url("assets/ui/jv_ui_sea_plaque.webp");
+ background-size:100% 100%;background-position:center;background-repeat:no-repeat;
+ border-image:none;border-color:transparent;
+}
+body.sea-corners #helmControl{padding-block:6px}

@@ -1,0 +1,197 @@
+/* 항구의 장소 그림과 실제 의뢰서·항해 장부를 사용하는 시설 UI.
+   클릭과 스크롤 처리, 임무 데이터 및 게임 상태는 기존 코드가 담당한다. */
+#panel.port .pmain[data-facility="inn"] {
+  --tavern: url("assets/town/jv_bg_tavern_europe.webp");
+  --facility-ink: #382719;
+}
+#panel.port .pmain[data-facility="inn"][data-tavern-region="joseon"] {--tavern:url("assets/town/jv_bg_tavern_joseon.webp")}
+#panel.port .pmain[data-facility="inn"][data-tavern-region="japan"] {--tavern:url("assets/town/jv_bg_tavern_japan.webp")}
+#panel.port .pmain[data-facility="inn"][data-tavern-region="ming"] {--tavern:url("assets/town/jv_bg_tavern_ming.webp")}
+#panel.port .pmain[data-facility="inn"]:is([data-tavern-region="ryukyu"],[data-tavern-region="south"]) {--tavern:url("assets/town/jv_bg_tavern_south.webp")}
+#panel.port .pmain[data-facility="inn"]:is([data-tavern-region="india"],[data-tavern-region="arab"],[data-tavern-region="swahili"]) {--tavern:url("assets/town/jv_bg_tavern_arab.webp")}
+#panel.port .pmain[data-facility="inn"] .pbody {
+  background:#493526 var(--tavern) center 42% / cover no-repeat;
+  border:1px solid #a1814b;border-radius:7px;
+  box-shadow:inset 0 0 0 2px #39261775;
+  padding:9px;align-content:start;
+}
+#panel.port .pmain[data-facility="inn"] .pbody>.pcard {
+  background:#fbf0d9f5;border:1px solid #b08b55;border-radius:7px;
+  color:var(--facility-ink);box-shadow:0 3px 9px #20150938;
+}
+#panel.port .pmain[data-facility="inn"] .pbody>.twcard {
+  background:#5d4835 var(--tavern) center 47%/cover no-repeat;
+  padding:9px;min-height:110px;align-items:center;gap:10px;
+  border-color:#ba9763;box-shadow:0 3px 9px #20150960;
+}
+#panel.port .pmain[data-facility="inn"] .twcard>img {
+  width:clamp(70px,10vw,104px);height:auto;aspect-ratio:3/4;
+  border:2px solid #ba965c;box-shadow:0 2px 7px #110a03a0;
+}
+#panel.port .pmain[data-facility="inn"] .twcard>div {
+  flex:0 1 auto;min-width:0;max-width:min(78%,550px);padding:8px 10px;
+  background:#f9ebd1f2;color:#302317;border:1px solid #a7824d;
+  border-radius:5px;box-shadow:0 2px 9px #291a0f70;
+}
+#panel.port .pmain[data-facility="inn"] .twcard>div>b {font-size:16px;color:#6b3a22}
+#panel.port .pmain[data-facility="inn"] .twcard .row {flex-wrap:wrap}
+#panel.port .pmain[data-facility="inn"] .rcc>.rcr {
+  background:#fff7e6bb;border:1px solid #c8a970;border-radius:5px;
+  padding:6px;margin:5px 0;min-width:0;box-sizing:border-box;
+}
+#panel.port .pmain[data-facility="inn"] .rcr>span {min-width:0;overflow-wrap:anywhere}
+#panel.port .pmain[data-facility="inn"] .rcc>small {display:block}
+@container(min-width:610px) {
+  #panel.port .pmain[data-facility="inn"] .pbody {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  #panel.port .pmain[data-facility="inn"] .pbody>.pcard {margin:0;min-width:0}
+  #panel.port .pmain[data-facility="inn"] .pbody>:is(.twcard,.rcc,.cqcard,div:has(table)) {grid-column:1/-1}
+  #panel.port .pmain[data-facility="inn"] .twcard {min-height:128px}
+  #panel.port .pmain[data-facility="inn"] .rcc {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;
+  }
+  #panel.port .pmain[data-facility="inn"] .rcc>:not(.rcr) {grid-column:1/-1}
+  #panel.port .pmain[data-facility="inn"] .rcc>.rcr {margin:0;align-items:flex-start}
+}
+#panel.port .pmain[data-facility="guild"] .pbody {
+  background:#765033 url("assets/town/jv_bg_guild.webp") center / cover no-repeat;
+  border:1px solid #9d7a44;border-radius:7px;padding:9px;
+  box-shadow:inset 0 0 0 2px #39261766;
+}
+#panel.port .pmain[data-facility="guild"] .pbody>.pcard,
+#panel.port .pmain[data-facility="guild"] .pbody>.row {
+  background:#fbefd9f5;border:1px solid #b49461;border-radius:6px;padding:7px 10px;
+  color:#382719;box-shadow:0 2px 5px #21190e44;
+}
+#panel.port .pmain[data-facility="guild"] .pbody .gqgrid {
+  grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));
+  gap:10px;margin:8px 0;
+}
+#panel.port .pmain[data-facility="guild"] .gqgrid>.qoffer {
+  position:relative;background:#f3e0b4 url("assets/ui/jv_ui_letter.webp") center/100% 100% no-repeat;
+  padding:13px 13px 12px;gap:5px;border:0;border-radius:5px;
+  box-shadow:0 4px 8px #21170e80;min-width:0;
+}
+#panel.port .pmain[data-facility="guild"] .gqgrid>.qoffer::before {
+  content:"";position:absolute;top:2px;left:calc(50% - 3px);height:6px;width:6px;border-radius:50%;
+  background:#9f7a3d;box-shadow:inset 0 1px 1px #fff3b8,0 1px 2px #27170c99;pointer-events:none;
+}
+#panel.port .pmain[data-facility="guild"] .qoffer.epic {outline:2px solid #aa5738;outline-offset:-5px}
+#panel.port .pmain[data-facility="guild"] .qoffer>h4 {color:#5e3d20;font-size:16px;line-height:1.25}
+#panel.port .pmain[data-facility="guild"] .qoffer>p {color:#35291d;font-size:13px;line-height:1.45}
+#panel.port .pmain[data-facility="guild"] .qoffer>.btn {margin-top:auto;align-self:flex-start;min-height:38px}
+#panel.port .pmain[data-facility="guild"] .qcard:not(.qrb) {background:#fff2d6f5;border-color:#bd9860;color:#382719}
+#panel.port .pmain[data-facility="guild"] .gqgrid>small {background:#fbefd9f5;padding:8px;border-radius:5px}
+#panel.port .pmain[data-facility="guild"] .inv {background:#fdf0dbf5}
+@media(max-width:560px) {
+  #panel.port .pmain:is([data-facility="inn"],[data-facility="guild"]) .pbody {padding:5px}
+  #panel.port .pmain[data-facility="inn"] .twcard {gap:6px}
+  #panel.port .pmain[data-facility="inn"] .twcard>img {width:67px}
+  #panel.port .pmain[data-facility="inn"] .twcard>div {flex:1 1 100px;max-width:none;padding:6px}
+  #panel.port .pmain[data-facility="guild"] .pbody .gqgrid {gap:7px}
+}
+@media(pointer:coarse){
+  #panel.port .pmain:is([data-facility="inn"],[data-facility="guild"]) .pbody .btn {min-height:44px}
+}
+/* 펼친 장부는 항해일지와 도움말에만 사용하고 기존 지도/팝업은 그대로 둔다. */
+.sgwin.jvlog .wbox {
+  box-sizing:border-box;
+  background:#f6e8c8 url("assets/ui/jv_ui_voyage_ledger.webp") center/100% 100% no-repeat;
+  border:1px solid #6e4d2d;border-radius:9px;color:#35271b;
+  width:min(96vw,1180px);max-width:none;
+  padding:clamp(12px,2vw,27px) clamp(14px,3vw,38px);
+  box-shadow:0 10px 45px #160f09c0;max-height:92dvh;
+}
+.sgwin.jvlog .wbox>b:first-child {font-family:"Nanum Myeongjo","Batang",serif;font-size:22px;color:#663d21}
+.sgwin.jvlog .wbox>small:first-of-type {color:#76583b;font-size:12px;margin-left:4px}
+.sgwin.jvlog .wbox>.row:has([data-logtab]) {padding:4px 0;gap:5px!important;border-bottom:1px solid #ab8756}
+.sgwin.jvlog [data-logtab] {
+  background:#f6e5bd url("assets/ui/jv_ui_tab.webp") center/100% 100% no-repeat;
+  border:1px solid #b69765;border-radius:5px;min-height:34px;color:#49301d;font-size:13px;
+}
+.sgwin.jvlog [data-logtab][aria-pressed="true"] {
+  background:#334e59 url("assets/ui/jv_ui_tab_on.webp") center/100% 100% no-repeat;
+  color:#fff5d6;border-color:#59472c;box-shadow:0 2px 3px #3e291f50;
+}
+.sgwin.jvlog .wbox .lcol {background:#f8edcc8a;border-radius:5px;padding:6px 8px}
+.sgwin.jvlog .wbox .lcat {color:#54341c;border-bottom:1px solid #9b7444;font-size:15px;font-weight:800}
+.sgwin.jvlog .wbox .lgrp {padding-left:5px}
+.sgwin.jvlog .wbox .sgrow:not(.qrb) {
+  background:#fff8e4ed;border:1px solid #c5a774;border-radius:5px;box-shadow:0 1px 3px #916a3440;
+  padding:7px 9px;color:#38291d;overflow-wrap:anywhere;
+}
+.sgwin.jvlog .wbox .sgrow small {color:#5a4833}
+.sgwin.jvlog .wbox .log-next,
+.sgwin.jvlog .wbox .log-top>section {background:#fff7e5e8;border-color:#b58c51;box-shadow:0 1px 3px #916a3430}
+.sgwin.jvlog .wbox>[data-lgx] {
+  position:sticky;bottom:0;float:right;z-index:1;min-width:64px;
+  background:#f8e8c9;color:#49301d;box-shadow:0 1px 7px #28180b58;
+}
+.sgwin.jvlog .wbox .qrb {padding-right:8px}
+@media(max-width:760px) {
+  .sgwin.jvlog .wbox {padding:12px 15px;max-height:94dvh}
+}
+@media(max-height:450px) {
+  .sgwin.jvlog .wbox {padding:9px 20px}
+  .sgwin.jvlog .wbox>b:first-child {font-size:18px}
+  .sgwin.jvlog .wbox .lcols {gap:5px}
+}
+@media(pointer:coarse){
+  .sgwin.jvlog .wbox [data-logtab],.sgwin.jvlog .wbox [data-lgx],.sgwin.jvlog .wbox [data-lgo] {min-height:40px}
+}
+dialog.jvh-dialog {
+  background:#f6e8c8 url("assets/ui/jv_ui_voyage_ledger.webp") center/100% 100% no-repeat;
+  border:1px solid #6e4d2d;border-radius:9px;padding:9px 12px 10px;box-shadow:0 10px 45px #160f09c0;
+}
+dialog.jvh-dialog .jvh-head {
+  background:#513e2b url("assets/ui/jv_ui_btn_main.webp") center/100% 100% no-repeat;
+  border-radius:5px;color:#fff3d8;padding:7px 12px;
+}
+dialog.jvh-dialog .jvh-head h2 {font-family:"Nanum Myeongjo","Batang",serif}
+dialog.jvh-dialog .jvh-filter {background:#fff5ddcf;border-radius:4px;padding:6px 9px 4px}
+dialog.jvh-dialog .jvh-filter input {background:#fffaf0;border-color:#b49968}
+dialog.jvh-dialog .jvh-body {padding:5px 8px 10px}
+dialog.jvh-dialog .jvh-body h3 {color:#6b4627;font-size:15px}
+dialog.jvh-dialog .jvh-body details {background:#fff9e9e8;border-color:#c4a77a;box-shadow:0 1px 3px #714d2228}
+dialog.jvh-dialog .jvh-body summary {padding:8px;min-height:22px;color:#3e2c1d}
+dialog.jvh-dialog .jvh-tabs .btn[aria-pressed="true"] {
+  background:#334e59 url("assets/ui/jv_ui_tab_on.webp") center/100% 100% no-repeat;color:#fff5d6;border-color:#59472c;
+}
+@media(max-height:450px){dialog.jvh-dialog{padding:5px 10px}dialog.jvh-dialog .jvh-head{padding:4px 9px}}
+/* 그림의 책갈피와 안내를 상단에 배치해 폰에서도 첫 화면에서 분류를 선택한다. */
+.sgwin.jvlog .wbox .logbar {
+  position:sticky;top:0;z-index:3;background:#f5e7c9fa;border:1px solid #b89a65;
+  border-radius:5px;padding:5px 8px;box-shadow:0 2px 4px #7b573442;
+}
+.sgwin.jvlog .wbox .loghead {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.sgwin.jvlog .wbox .loghead>b {font:700 clamp(17px,2.4vw,22px)/1.25 "Nanum Myeongjo","Batang",serif;color:#664020}
+.sgwin.jvlog .wbox .loghead>small {color:#76583b;font-size:12px}
+.sgwin.jvlog .wbox .loghead>[data-vnotice] {margin-left:auto}
+.sgwin.jvlog .wbox .loghead>.btn {margin:0;min-height:34px;font-size:12px}
+.sgwin.jvlog .wbox .logtabs {margin:4px 0 0!important;gap:4px!important}
+.sgwin.jvlog .wbox .logtabs>.btn {margin:0;min-height:34px}
+.sgwin.jvlog .wbox .loghead [data-lgx] {min-width:48px}
+#panel.port .pmain[data-facility="inn"] .pbody>.twcard {
+  background:#4a312337;min-height:100px;
+}
+#panel.port .pmain[data-facility="guild"] .gqgrid>.qoffer {padding:5% 6.5% 5%}
+@container(min-width:610px){
+  #panel.port .pmain[data-facility="inn"] .pbody>.twcard:not(:first-child) {grid-column:auto;min-height:0}
+  #panel.port .pmain[data-facility="inn"] .twcard>div {max-width:none;flex:1 1 auto}
+}
+@media(max-height:450px){
+  .sgwin.jvlog .wbox .logbar {padding:3px 6px}
+  .sgwin.jvlog .wbox .loghead>.btn,.sgwin.jvlog .wbox .logtabs>.btn {min-height:30px;padding:3px 7px;font-size:12px}
+  .sgwin.jvlog .wbox .logtabs {margin-top:3px!important}
+}
+@media(pointer:coarse){
+  .sgwin.jvlog .wbox .loghead>.btn,.sgwin.jvlog .wbox .logtabs>.btn {min-height:40px}
+}
+.sgwin.jvlog .wbox .loghead {flex-wrap:nowrap}
+.sgwin.jvlog .wbox .loghead .logbook-id {min-width:0;flex:1;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.sgwin.jvlog .wbox .logbook-id>b {font:700 clamp(17px,2.4vw,22px)/1.25 "Nanum Myeongjo","Batang",serif;color:#664020}
+.sgwin.jvlog .wbox .logbook-id>small {color:#76583b;font-size:12px}
+.sgwin.jvlog .wbox .loghead>.btn {flex:none;white-space:nowrap}
+#panel.port .pmain[data-facility="guild"] .pbody>.subtabs {width:fit-content;max-width:100%;box-sizing:border-box}
+@container(min-width:610px) {
+  #panel.port .pmain[data-facility="inn"] .rcc:not(:has(>.rcr~.rcr)) {grid-template-columns:minmax(0,1fr)}
+}

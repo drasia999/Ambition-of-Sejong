@@ -97,3 +97,76 @@ body:has(.sg-cover) #toast{z-index:101}
 .sg-grid[data-sg-theme=yard] .sg-slot{aspect-ratio:3/2}
 .sg-grid[data-sg-theme=yard] .sg-icon img[data-fallback]{transform:rotate(90deg) scale(.72)}
 @media(pointer:coarse),(max-width:640px){.sg-grid[data-sg-theme=yard]{grid-template-columns:repeat(auto-fill,minmax(min(88px,100%),1fr));gap:5px}}
+
+/* The trade counter and the ship's hold share the existing illustrated wood slot
+   frames, but live inside distinct hand-painted environments. */
+.mgrid-pane[data-mgrid-scene="stall"]{--mgrid-scene:url('jv_ui_market_stall.webp');--mgrid-accent:#d6c6a1;--mgrid-ink:#253d37}
+.mgrid-pane[data-mgrid-scene="hold"]{--mgrid-scene:url('jv_ui_market_hold.webp');--mgrid-accent:#e9c693;--mgrid-ink:#38261a}
+.pbody .mgrid-split .mgrid-pane[data-mgrid-scene],.market-grid-ware .wbox.mgrid-pane[data-mgrid-scene]{
+ background-color:#382d20;
+ background-image:linear-gradient(0deg,#120c0850,#120c0810 50%,#120c0850),var(--mgrid-scene);
+ background-position:center,center top;background-size:cover,cover;background-repeat:no-repeat;
+ border:2px solid #785437;border-radius:8px;box-shadow:inset 0 0 0 1px #f4d8a875,0 3px 8px #271b1930;
+ color:#fff0cc;padding:clamp(7px,1vw,13px);box-sizing:border-box;
+}
+.mgrid-split{gap:clamp(7px,1vw,14px)}
+.pbody .mgrid-split .mgrid-pane[data-mgrid-scene]{min-height:clamp(220px,43dvh,378px)}
+.mgrid-pane[data-mgrid-scene] .mgrid-head{
+ background:#201a16da;border:1px solid #c29f69;border-radius:4px;padding:7px 9px;
+ align-items:center;margin:0 0 5px;color:var(--mgrid-accent);
+}
+.mgrid-pane[data-mgrid-scene] .mgrid-head h3,.mgrid-pane[data-mgrid-scene] .mgrid-head>b{
+ color:#fff1d0;text-shadow:0 1px 2px #000;font-family:'Harbor Ledger Serif','AppleMyungjo','Batang',serif;
+}
+.mgrid-pane[data-mgrid-scene] .mgrid-head small{color:var(--mgrid-accent);font-weight:700;font-size:12px}
+.mgrid-pane[data-mgrid-scene] .mgrid-sidebtn{
+ color:#fcedd0;background:var(--mgrid-ink);border:1px solid #c9a467;border-radius:5px;
+ font-weight:700;box-shadow:0 1px 3px #0008;padding:3px 10px;
+}
+.mgrid-pane[data-mgrid-scene] .mgrid-sidebtn:disabled{opacity:.65;cursor:default}
+.mgrid-pane[data-mgrid-scene] .sg-grid{
+ max-width:none;grid-template-columns:repeat(auto-fill,minmax(min(69px,100%),1fr));
+ gap:8px 6px;margin:clamp(12px,3dvh,25px) 0 7px;align-items:start;
+}
+.mgrid-pane[data-mgrid-scene] .sg-cell{
+ min-width:0;padding:3px 2px 4px;background:#1c160fe0;border:1px solid #c6a06e80;border-radius:5px;
+ box-shadow:0 2px 4px #140d0a60;display:flex;flex-direction:column;align-items:stretch;
+}
+.mgrid-pane[data-mgrid-scene] .sg-slot{
+ position:relative;max-width:none;width:100%;min-height:44px;padding:0;
+ background:#c7b591b8;border:6px solid transparent;
+ border-image:url('assets/ui/shop-grid/slot.webp') 25 / 6px stretch;
+}
+.mgrid-pane[data-mgrid-scene] .sg-slot[aria-expanded=true]{border-image-source:url('assets/ui/shop-grid/selected.webp')}
+@media(hover:hover) and (pointer:fine){.mgrid-pane[data-mgrid-scene] .sg-slot:hover{border-image-source:url('assets/ui/shop-grid/hover.webp')}}
+.mgrid-pane[data-mgrid-scene] .sg-slot:focus-visible{border-image-source:url('assets/ui/shop-grid/hover.webp');outline:2px solid #fff2b2;outline-offset:-2px}
+.mgrid-pane[data-mgrid-scene] .sg-icon{position:absolute;inset:0;width:auto;height:auto;overflow:visible}
+.mgrid-pane[data-mgrid-scene] .sg-icon .gico{max-width:none;max-height:none;filter:drop-shadow(0 2px 1px #241c1470)}
+.mgrid-pane[data-mgrid-scene] .mgrid-qty{bottom:-3px;right:-3px;font-size:12px;color:#fff8df;background:#281b12;border:1px solid #d4b17a}
+.mgrid-pane[data-mgrid-scene] .sg-price{color:#fff2d4;font-size:12px;text-shadow:0 1px 1px #000;margin-top:3px}
+.mgrid-pane[data-mgrid-scene] .mgrid-meta .mgrid-pct{color:#dcd1b7}
+.mgrid-pane[data-mgrid-scene] .mgrid-meta .mgrid-gain{color:#aeecb7}
+.mgrid-pane[data-mgrid-scene] .mgrid-meta .mgrid-loss{color:#ffb3a6}
+.mgrid-pane[data-mgrid-scene] .sg-cell:has([data-sg-profit="3"]) .mgrid-pct{color:#573900;text-shadow:none}
+.mgrid-pane[data-mgrid-scene] .mgrid-empty,.mgrid-pane[data-mgrid-scene] .mgrid-quickhint{
+ color:#fff0d0;background:#201a16da;border-radius:4px;padding:5px 7px;text-shadow:0 1px 1px #000;
+}
+.mgrid-pane[data-mgrid-scene] .mgrid-quickhint{align-self:flex-start}
+.market-grid-ware .mgrid-pane[data-mgrid-scene]{min-height:min(300px,70dvh)}
+.market-grid-ware .mgrid-pane[data-mgrid-scene] .sg-instr{color:#fff0d0;background:#201a16cb;padding:3px 5px;border-radius:3px}
+@media(pointer:coarse),(max-width:640px){
+ .mgrid-pane[data-mgrid-scene] .sg-grid{grid-template-columns:repeat(auto-fill,minmax(min(49px,100%),1fr));gap:5px 4px;margin-top:12px}
+ .mgrid-pane[data-mgrid-scene] .sg-cell{padding:2px 1px 3px}
+ .mgrid-pane[data-mgrid-scene] .sg-icon .gico{transform:scale(.82)}
+ .mgrid-pane[data-mgrid-scene] .mgrid-head{padding:4px 5px}
+ .mgrid-pane[data-mgrid-scene] .mgrid-sidebtn{padding-inline:5px}
+}
+/* Preserve the painted side scenery instead of cropping the entire scene away
+   on narrow phones; the product grid sits within the painted wood posts. */
+.pbody .mgrid-split .mgrid-pane[data-mgrid-scene],.market-grid-ware .wbox.mgrid-pane[data-mgrid-scene]{
+ background-size:100% 100%,100% 100%;padding-inline:clamp(7px,3.25vw,42px);
+}
+@media(max-width:420px){
+ .pbody .mgrid-split .mgrid-pane[data-mgrid-scene]{padding-inline:clamp(5px,2.1vw,11px)}
+ .mgrid-pane[data-mgrid-scene] .mgrid-head h3{font-size:14px}
+}

@@ -1,0 +1,253 @@
+/* 조선소·함대·보급: 실제 그린 항만, 창고, 수면 위에 기존 조작 요소를 배치한다.
+   jv_shopgrid의 슬롯 및 클릭/길게 누르기 동작은 그대로 사용한다. */
+:root {
+  --jv-dock: #493323;
+  --jv-dock-gold: #c19b64;
+  --jv-dock-cream: #fff1d6;
+  --jv-dock-paper: #f9eedb;
+  --jv-dock-ink: #30251a;
+}
+/* 조선 도크: 그림의 상단 골조와 양옆 풍경을 남겨 둔다.
+   길어지는 카탈로그에서는 아래쪽의 동일한 목재 톤이 이어진다. */
+#panelIn .fp-yard {
+  color: var(--jv-dock-cream);
+  background: var(--jv-dock) url('assets/ui/jv_ui_shipyard_dock.webp') center top / 100% auto no-repeat;
+  border: 1px solid var(--jv-dock-gold);
+  border-radius: 10px;
+  padding: clamp(10px, 2vw, 20px);
+  box-shadow: 0 3px 8px #38231730;
+}
+#panelIn .fp-yard:is([data-yard-section=owned],:has(.sg-grid[aria-label="내 함대"])) {
+  background-color: #364c50;
+  background-image: linear-gradient(#16394c28,#273c46ad),url('assets/ui/jv_ui_shipyard_harbor.webp');
+  background-size: 100% 100%,cover;
+  background-position: center,center;
+}
+#panelIn .fp-yard:is([data-yard-section=owned],:has(.sg-grid[aria-label="내 함대"])) > :is(b,small,p,.sg-shelf .sg-instr) {
+  color: #fff4db;
+  text-shadow: 0 1px 2px #1e2427, 0 0 4px #18232b;
+}
+#panelIn .fp-yard > b:first-child,
+#panelIn .fp-yard summary > b:first-child {
+  display: inline-block;
+  padding: 5px 13px;
+  color: #f8ebd0;
+  background: #32241cdb;
+  border-image: url('assets/ui/shop-grid/slot.webp') 24 / 8px stretch;
+  font-family: "Harbor Ledger Serif","Nanum Myeongjo","AppleMyungjo","Batang",serif;
+  font-weight: 800;
+  font-size: clamp(14px,2vw,18px);
+  line-height: 1.35;
+}
+#panelIn .fp-yard > :is(small,p),
+#panelIn .fp-yard summary > small,
+#panelIn .fp-yard > .sg-shelf > .sg-instr {
+  color: #fff4db;
+  text-shadow: 0 1px 2px #20170f, 0 0 3px #20170f;
+}
+#panelIn .fp-yard .fleet-pace small {color:inherit}
+#panelIn .fp-yard .fp-sort {
+  background: #f5e7cce8;
+  border: 1px solid #b69b71;
+  color: var(--jv-dock-ink);
+}
+#panelIn .fp-yard .fp-sort small {color:#594a37;text-shadow:none}
+#panelIn .fp-yard .fp-toolbar {gap:5px}
+#panelIn .fp-yard .sg-grid {
+  max-width: none;
+  grid-template-columns: repeat(auto-fill,minmax(min(118px,100%),1fr));
+  gap: clamp(5px,1vw,9px);
+  margin-block: 5px 2px;
+}
+#panelIn .fp-yard .sg-grid .sg-slot {max-width:160px;margin-inline:auto}
+#panelIn .fp-yard .sg-grid .sg-slot .sg-icon {
+  inset: 8px 9px;
+}
+/* 조선소에서 상품 상세를 열어도 본문은 밝은 종이이며 통계와 구매 버튼을 읽을 수 있다. */
+#panelIn .fp-yard .sg-cover {
+  color: var(--jv-dock-ink);
+  text-shadow:none;
+}
+#panelIn .fp-yard .sg-cover .sg-content small {color:#5e4a34}
+#panelIn .fp-yard .sg-cover .sg-content .btn:not(.main) {color:#2b2118}
+#panelIn .fp-yard .sg-cover .sg-content .btn.main {color:#fff2d3}
+#panelIn .fp-yard .sg-cover .sg-content .ystat {
+  background:#efe1c5;
+  color:var(--jv-dock-ink);
+}
+#panelIn .fp-yard .sg-cover .sg-content .rig-select small {color:#5d4a35}
+#panelIn .fp-yard details:focus-visible,
+#panelIn .fp-yard summary:focus-visible {outline:2px solid #f3d28d}
+/* 긴 옆모습은 물에 떠 있는 것처럼 표시한다. 실제 선박 그림·위치 표시는 그대로 둔다. */
+.shipv .svsea,
+.sg-content .sg-ship-art {
+  background: #b6d4d6 url('assets/ui/jv_ui_shipyard_harbor.webp') center center / cover no-repeat;
+  border: 1px solid #a48a5d;
+  border-radius: 7px;
+}
+.shipv .svbox::before {display:none}
+.shipv .svsea {min-height:clamp(90px,21vw,235px);box-sizing:border-box}
+.sg-content .sg-ship-art {height:clamp(88px,19dvh,125px);padding:5px;box-sizing:border-box}
+.shipv .svmain {gap:clamp(6px,1.4vw,12px)}
+.shipv .svstat > div {padding:3px 2px 4px}
+/* 함대 명부: 실제 항만 그림 아래에 배별 자료를 얹는 방식. 현행 순서와 통계 유지. */
+#panelIn .fp-manage {
+  background: #d0ded8 url('assets/ui/jv_ui_shipyard_harbor.webp') center top / cover no-repeat;
+  border: 1px solid #ae9060;
+  box-shadow: 0 4px 16px #243b4166;
+  padding: clamp(7px,1.5vw,14px);
+}
+#panelIn .fp-manage .fp-manage-head {
+  background:#f4e7c8ee;
+  border:1px solid #aa9066;
+  border-radius:6px;
+  padding:4px 8px;
+}
+#panelIn .fp-manage .fp-manage-body > :is(.row,.fleet-pace) {
+  background:#f6ead6ee;
+  padding:5px;
+  border-radius:6px;
+}
+#panelIn .fp-manage .fp-manage-body > div:has(>.fp-ship) {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));
+  align-items:start;
+  gap:7px;
+}
+#panelIn .fp-manage .fp-ship {
+  margin:0;
+  grid-template-columns:68px minmax(0,1fr);
+  padding:7px;
+  background:#fff7e8eb;
+  border-color:#a58d64;
+}
+#panelIn .fp-manage .fp-ship > img {
+  transform:rotate(90deg);
+  width:62px;height:62px;
+  box-sizing:border-box;margin:0;
+  border-color:#b39b74;
+  background: #ccdedd url('assets/ui/jv_ui_shipyard_harbor.webp') center / cover no-repeat;
+}
+#panelIn .fp-manage .fp-ship > div {min-width:0}
+#panelIn .fp-manage .fp-ship small {white-space:normal}
+#panelIn .fp-manage .fp-ship.fp-flag {border-inline-start:4px solid #aa7a27}
+/* 보급 창고: 배별 보급, 해고/고용, 자동 보급은 기존 이벤트를 유지한다. */
+#panelIn .pbody:has(.jsbox) .glist,
+#panelIn .pbody:has(.jsbox) > .pcard:has([data-sup=auto]),
+#panelIn .pbody:has(.jsbox) > [aria-label="배별 선원 관리"] {
+  background: #e5c99a url('assets/ui/jv_ui_supply_store.webp') center top / 100% auto no-repeat;
+  border:1px solid #ae9163;
+  border-radius:9px;
+  padding:clamp(8px,1.4vw,16px);
+  color:#30251a;
+  box-sizing:border-box;
+}
+#panelIn .pbody:has(.jsbox) .jsbox {
+  background:#fff5dfef;
+  border-color:#b49a6c;
+  padding:8px;
+  box-shadow:0 2px 5px #51381820;
+}
+#panelIn .pbody:has(.jsbox) .jsbox h4 {
+  font-family:"Harbor Ledger Serif","Nanum Myeongjo","AppleMyungjo","Batang",serif;
+  font-size:clamp(14px,1.8vw,17px);
+  color:#513b24;
+  margin:0 0 5px;
+}
+#panelIn .pbody:has(.jsbox) .jsbox h4 small {
+  display:block;
+  font-family:inherit;
+  font-size:12px;
+  color:#665235;
+}
+#panelIn .pbody:has(.jsbox) .jsbox .sg-grid {
+  grid-template-columns:repeat(auto-fill,minmax(min(74px,100%),1fr));
+  max-width:none;
+}
+#panelIn .pbody:has(.jsbox) .jsbox .sg-slot {max-width:92px;margin-inline:auto}
+#panelIn .pbody:has(.jsbox) :is(.grow,.hirebox) {
+  background:#fff6e4ef;
+  color:#30251a;
+  border:1px solid #b49a6c;
+  border-radius:6px;
+  box-sizing:border-box;
+}
+#panelIn .pbody:has(.jsbox) .grow .gname small {display:block}
+#panelIn .pbody:has(.jsbox) .hirebox {padding:6px;margin:0;gap:4px}
+#panelIn .pbody:has(.jsbox) [aria-label="배별 선원 관리"] > p {
+  background:#fff5dfef;
+  border-radius:4px;
+  padding:4px 6px;
+}
+#panelIn .pbody:has(.jsbox) [aria-label="배별 선원 관리"] > b {
+  background: #fff6e4ef;
+  color:#513b24;
+  border-radius:4px;
+  padding:4px 6px;
+}
+#panelIn .pbody:has(.jsbox) [aria-label="배별 선원 관리"] .pcard {background:#fff6e4ef}
+#panelIn .pbody:has(.jsbox) [aria-label="배별 선원 관리"] .btn {white-space:normal;min-width:0}
+#panelIn .pbody:has(.jsbox) .hirebox .btn {margin:0;white-space:normal}
+#panelIn .pbody:has(.jsbox) .jsbar {max-width:100%}
+#panelIn .pbody:has(.jsbox) .sg-cover .jsship {
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:6px;
+}
+#panelIn .pbody:has(.jsbox) .sg-cover .jsship > :first-child,
+#panelIn .pbody:has(.jsbox) .sg-cover .jsship .bt {grid-column:1/-1}
+#panelIn .pbody:has(.jsbox) .sg-cover .jsship .bt {display:flex;flex-wrap:wrap;gap:4px}
+#panelIn .pbody:has(.jsbox) .sg-cover .jsship .btn {margin:0}
+.mntw:has(.mnt) > .pcard {
+  background: #f7ead3;
+  border: 0;
+  border-image: url('assets/ui/shop-grid/detail.webp') 49 36 50 36 fill / 17px 12px 14px 12px stretch;
+  padding: 16px 15px;
+  max-height: 92dvh;
+  overflow:auto;
+  box-sizing:border-box;
+}
+@media(pointer:coarse),(max-width:640px) {
+  #panelIn .fp-yard {padding:8px}
+  #panelIn .fp-yard .sg-grid {
+    grid-template-columns: repeat(auto-fill,minmax(min(88px,100%),1fr));
+    gap:5px;
+  }
+  #panelIn .fp-manage .fp-ship {grid-template-columns:55px minmax(0,1fr)}
+  #panelIn .fp-manage .fp-ship > img {width:51px;height:51px}
+  #panelIn .pbody:has(.jsbox) :is(.jsbox,.hirebox) .btn {min-height:44px}
+}
+@media(max-width:420px) {
+  #panelIn .fp-yard .sg-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #panelIn .fp-yard .sg-grid .sg-slot {max-width:none}
+  .shipv .svsea {min-height:100px;padding:4px}
+  .shipv .svmain {gap:5px}
+  #panelIn .pbody:has(.jsbox) .glist,
+  #panelIn .pbody:has(.jsbox) > .pcard:has([data-sup=auto]),
+  #panelIn .pbody:has(.jsbox) > [aria-label="배별 선원 관리"] {padding:6px}
+}
+/* 좁은 가로 화면에서도 첫 배가 바로 보이도록 정렬·관리 버튼을 같은 줄에 둔다. */
+#panelIn .fp-yard > p {margin:3px 0;line-height:1.25}
+#panelIn .fp-yard > p > small {color:#fff4db;text-shadow:0 1px 2px #152124,0 0 3px #152124}
+#panelIn .fp-yard .fp-toolbar .btn {margin:0}
+#panelIn .fp-yard .fp-sort {margin:4px 0!important;padding:4px 6px;gap:4px!important}
+#panelIn .fp-yard .fp-sort .btn {margin:0}
+#panelIn .fp-yard .fp-sort > small {font-size:11px}
+#panelIn .fp-yard:is([data-yard-section=owned],:has(.sg-grid[aria-label="내 함대"])) > b:first-child {
+  color:#fff1d6;
+  justify-self:start;
+}
+@media(min-width:740px) {
+  #panelIn .fp-yard:is([data-yard-section=owned],:has(.sg-grid[aria-label="내 함대"])) {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    grid-template-areas:"title sub" "toolbar sort" "shelf shelf" "pace pace" "notes notes";
+    align-items:center;gap:3px 8px;
+  }
+  #panelIn .fp-yard:is([data-yard-section=owned],:has(.sg-grid[aria-label="내 함대"])) > b:first-child {grid-area:title}
+  #panelIn .fp-yard:is([data-yard-section=owned],:has(.sg-grid[aria-label="내 함대"])) > small {grid-area:sub;text-align:end}
+  #panelIn .fp-yard:is([data-yard-section=owned],:has(.sg-grid[aria-label="내 함대"])) > .fp-toolbar {grid-area:toolbar;margin:2px 0}
+  #panelIn .fp-yard:is([data-yard-section=owned],:has(.sg-grid[aria-label="내 함대"])) > .fp-sort {grid-area:sort}
+  #panelIn .fp-yard:is([data-yard-section=owned],:has(.sg-grid[aria-label="내 함대"])) > .fleet-pace {grid-area:pace}
+  #panelIn .fp-yard:is([data-yard-section=owned],:has(.sg-grid[aria-label="내 함대"])) > p:not(.fleet-pace) {grid-area:notes}
+  #panelIn .fp-yard:is([data-yard-section=owned],:has(.sg-grid[aria-label="내 함대"])) > .sg-shelf {grid-area:shelf;min-width:0}
+}

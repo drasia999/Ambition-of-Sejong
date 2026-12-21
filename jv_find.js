@@ -374,7 +374,7 @@ function marketEntry(n,p,mode){
  const price=store?(pr?.buy?j.NY(pr.buy):'구매 불가'):sell?(pr?.sell?actualSell:'판매 불가'):undefined;
  const meta=sell&&pctText?`<span class="mgrid-meta"><b class="mgrid-pct ${pct<0?'mgrid-loss':profit?'mgrid-gain':''}">${pctText}</b></span>`:'';
  const priceLabel=price?(store?'개당 구매가 ':'개당 판매가 ')+price+(sell?', 보유 '+(c?.n||0)+'개'+(pctText?', 이익률 '+pctText:''):''):'';
- return {key:mode+':'+n,name:n,icon:icon(n,sell?34:36)+(sell?`<b class="mgrid-qty">${Number(c?.n)||0}</b>`:''),detail,hover,price,profit,priceLabel,meta};
+ return {key:mode+':'+n,name:n,icon:icon(n,42)+(sell?`<b class="mgrid-qty">${Number(c?.n)||0}</b>`:''),detail,hover,price,profit,priceLabel,meta};
 }
 function marketHTML(p,gs){
  if(!window.JVSHOPGRID)return legacyMarketHTML(p,gs);
@@ -382,11 +382,11 @@ function marketHTML(p,gs){
  const local=[...new Set(gs.filter(g=>J().priceOf(g,p,s.day).buy).map(g=>g.n))];
  const cargo=Object.keys(s.cargo||{}).filter(n=>s.cargo[n]?.n>0);
  const shelf=(names,mode,label)=>JVSHOPGRID.render(names.map(n=>({...marketEntry(n,p,mode),quickSell:mode==='sell'})),{label,guide:false});
- return `<div class="mgrid-split"><section class="pcard mgrid-pane" aria-labelledby="mgrid-shop-title">
+ return `<div class="mgrid-split"><section class="pcard mgrid-pane" data-mgrid-scene="stall" aria-labelledby="mgrid-shop-title">
   <header class="mgrid-head"><h3 id="mgrid-shop-title">항구 상품</h3><small>${local.length}종</small></header>
   <button class="btn sm mgrid-sidebtn" type="button" data-ware="find">🔍 물품 찾기</button>
   ${shelf(local,'market','항구에서 살 물품')||'<p class="mgrid-empty">파는 상품이 없어요.</p>'}
- </section><section class="pcard mgrid-pane" aria-labelledby="mgrid-cargo-title">
+ </section><section class="pcard mgrid-pane" data-mgrid-scene="hold" aria-labelledby="mgrid-cargo-title">
   <header class="mgrid-head"><h3 id="mgrid-cargo-title">내 짐칸</h3><small>${used}/${cp}칸</small></header>
   <button class="btn sm mgrid-sidebtn" type="button" data-marketbulk="1" ${cargo.length?'':'disabled'}>적재품 전부 팔기</button>
   ${shelf(cargo,'sell','내 짐칸에서 팔 물품')||'<p class="mgrid-empty">짐칸이 비어 있어요.</p>'}
@@ -425,7 +425,7 @@ document.addEventListener('keydown',e=>{const c=e.target.closest?.('[data-wbuy]'
 function wareWin(mode){
  if(!window.JVSHOPGRID)return legacyWareWin(mode);
  const s=S(),p=s.inPort==null?null:P(),sell=mode==='sell'&&p;const names=Object.keys(s.cargo||{}).filter(n=>s.cargo[n]?.n>0);
- const h=`<div class="pcard wbox wware"><div class="wtop"><b>${sell?'💰 팔 물건 고르기':'📦 창고'}</b> <small>짐칸 ${J().cargoUsed()}/${J().capOf()}</small><button class="btn sm" data-ware="find">🔍 찾기</button><button class="btn sm" data-wx="1">닫기 ✕</button></div>${names.length?JVSHOPGRID.render(names.map(n=>marketEntry(n,p,sell?'sell':'open')),{label:sell?'판매할 교역품':'창고 교역품'}):'<p>창고가 비어 있어요.</p>'}</div>`;
+ const h=`<div class="pcard wbox wware mgrid-pane" data-mgrid-scene="hold"><div class="wtop mgrid-head"><b>${sell?'💰 팔 물건 고르기':'📦 창고'}</b> <small>짐칸 ${J().cargoUsed()}/${J().capOf()}</small><button class="btn sm" data-ware="find">🔍 찾기</button><button class="btn sm" data-wx="1">닫기 ✕</button></div>${names.length?JVSHOPGRID.render(names.map(n=>marketEntry(n,p,sell?'sell':'open')),{label:sell?'판매할 교역품':'창고 교역품'}):'<p>창고가 비어 있어요.</p>'}</div>`;
  return win((sell?'wsell':'wopen')+' market-grid-ware',h);
 }
 function legacyWareWin(mode){const s=S();const p=s.inPort!=null?P():null;const names=Object.keys(s.cargo||{}).filter(n=>s.cargo[n]&&s.cargo[n].n>0);
@@ -3957,7 +3957,7 @@ function win(launch,initial){if(initial)logTab=initial;else if(launch)logTab='al
  const COLS=[['story','📖 본 이야기',['story']],['job','📜 의뢰·왕명',['quest','court']],['mate','💞 동료 이야기',['tie','comp']]];
  let h='<div class="lcols"'+(logTab==='all'?'':' style="grid-template-columns:minmax(0,1fr)"')+'>'+COLS.filter(([k])=>logTab==='all'||logTab===k).map(([k,t,cs])=>{const g=L.filter(x=>cs.includes(x.cat));let b='';for(const [c,tt] of CAT){if(!cs.includes(c))continue;const gg=g.filter(x=>x.cat===c);if(gg.length)b+=`<div class="lgrp lg_${c}">${cs.length>1?`<h5 class="lsub">${tt} <small>${gg.length}</small></h5>`:''}`+gg.map(x=>row(x,L.indexOf(x))).join('')+'</div>';}
   return `<div class="lcol lc_${k}"><h4 class="lcat">${t} <small>${g.length}</small></h4>${b||'<p class="lnone">없어요</p>'}</div>`;}).join('')+'</div>';
- w.innerHTML=`<div class="pcard wbox" style="display:block"><b>📜 항해일지</b> <small>오늘 ${J().dateStr(s.day)}</small> <button class="btn sm" data-vnotice="all">항해 알림</button>${logTab==='all'?nextLog(L)+logTop(L):''}${window.XP?XP('바다 지도에서 <b>반짝이는 금빛 고리</b>가 지금 갈 항구예요.<br>흐린 고리는 며칠 기다리면 이야기가 시작되는 항구예요.<br>이야기 한 단계를 마치면 다음 단계는 며칠 뒤부터 열려요.'):''}<div class="row" style="gap:4px;flex-wrap:wrap;margin:6px 0">${TABS.map(([k,t])=>`<button class="btn sm${logTab===k?' main':''}" data-logtab="${k}" aria-pressed="${logTab===k}">${t}</button>`).join('')}</div>${logTab==='done'?completedLog():logTab==='explore'?(window.JVFIND?.guideHTML()||''):L.length?h:'<p>지금 진행 중인 일이 없어요. 항구 조합에서 의뢰를 받아 보세요.</p>'}<button class="btn sm" data-lgx="1">닫기</button></div>`;
+ w.innerHTML=`<div class="pcard wbox" style="display:block"><div class="logbar"><header class="loghead"><div class="logbook-id"><b>📜 항해일지</b><small>오늘 ${J().dateStr(s.day)}</small></div><button class="btn sm" data-vnotice="all">항해 알림</button><button class="btn sm" data-lgx="1">닫기</button></header><div class="row logtabs" style="gap:4px;flex-wrap:wrap;margin:6px 0">${TABS.map(([k,t])=>`<button class="btn sm${logTab===k?' main':''}" data-logtab="${k}" aria-pressed="${logTab===k}">${t}</button>`).join('')}</div></div>${logTab==='all'?nextLog(L)+logTop(L):''}${window.XP?XP('바다 지도에서 <b>반짝이는 금빛 고리</b>가 지금 갈 항구예요.<br>흐린 고리는 며칠 기다리면 이야기가 시작되는 항구예요.<br>이야기 한 단계를 마치면 다음 단계는 며칠 뒤부터 열려요.'):''}${logTab==='done'?completedLog():logTab==='explore'?(window.JVFIND?.guideHTML()||''):L.length?h:'<p>지금 진행 중인 일이 없어요. 항구 조합에서 의뢰를 받아 보세요.</p>'}</div>`;
  const close=()=>{w.remove();logReturn?.focus();logReturn=null;};
  document.body.appendChild(w);w.querySelector(`[data-logtab="${logTab}"]`)?.focus({preventScroll:true});
  w.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();close();}});

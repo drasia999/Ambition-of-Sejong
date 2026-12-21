@@ -1,0 +1,292 @@
+/* Illustrated fitting rooms and officer assignment board.
+   Every decorative image is a background: the original interactive elements
+   and hit areas remain the actual controls. No trade or equipment logic here. */
+body:has(#jvInv) #jvInv>.jv-inv {
+  border:2px solid #b6955d;
+  box-shadow:0 15px 55px #090d0bdc,inset 0 0 0 1px #140f0b;
+  background:#25392e;
+}
+body #jvInv .jv-inv .mast {
+  background:#27382c url('assets/ui/jv_ui_armory_rack.webp') center top/100% auto no-repeat;
+  border-bottom:2px solid #bc985c;
+  text-shadow:0 1px 3px #130d09;
+}
+body #jvInv .jv-inv .ppl button {
+  border-color:#967441;
+  background:#263a31;
+  text-shadow:none;
+}
+body #jvInv .jv-inv .ppl button.on {
+  color:#342111;background:#e6ca8b;box-shadow:inset 0 0 0 1px #7d5d2b;
+}
+body #jvInv .jv-inv .sheet {
+  background:#342920 url('assets/ui/jv_ui_armory_rack.webp') center/100% 100% no-repeat;
+  padding:clamp(8px,1.3vw,14px);
+  gap:clamp(7px,1.2vw,12px);
+}
+body #jvInv .jv-inv .pane {
+  background:#f0e4cb;
+  border:1px solid transparent;
+  border-image:url('assets/ui/shop-grid/detail.webp') 49 36 50 36 fill / 12px 8px 10px 8px stretch;
+  border-radius:0;
+  box-shadow:0 2px 7px #08070465;
+  padding:13px 12px 11px;
+}
+body #jvInv .jv-inv .pane h3 {
+  color:#263e31;
+  font-family:'Harbor Ledger Serif','Nanum Myeongjo','Batang',serif;
+  margin:1px 0 6px;
+  padding-bottom:5px;
+  border-bottom:1px solid #a58a5f;
+}
+body #jvInv .jv-inv :is(.item,.slot) {
+  background:#f9f0dc;
+  border-color:#ae9464;
+  box-shadow:inset 0 0 0 1px #fff8e8;
+}
+body #jvInv .jv-inv :is(.item,.slot)[aria-pressed=true] {
+  color:#322317;background:#eacb89;box-shadow:inset 0 0 0 1px #f8eacf;
+}
+body #jvInv .jv-inv .fleet {
+  border-color:#b5945d;
+  background:#283b31;
+}
+body #jvInv .jv-inv .b {
+  border:1px solid transparent;
+  border-image:url('assets/ui/shop-grid/button.webp') 22 fill / 6px stretch;
+  background:#ead8ac;color:#39281a;text-shadow:none;
+}
+body #jvInv .jv-inv .b.pri {
+  border-image-source:url('assets/ui/shop-grid/confirm.webp');
+  color:#fff3d7;background:#2c533f;
+}
+/* Replace only the old vector mannequin behind the four real slot buttons.
+   The neutral illustrated body isn't the selected character's portrait. */
+body .jvbody .bfig {
+  background:#d9c29b url('assets/ui/jv_ui_equipment_form.webp') center/100% 100% no-repeat;
+  box-shadow:0 2px 6px #3c2b1d30;
+  border-color:#927344;
+  border-radius:5px;
+}
+body .jvbody .bfig .bsil {visibility:hidden}
+body .jvbody .bsl .iic{
+  box-shadow:0 2px 5px #2a201d7d;
+  border-width:1px;
+  border-color:#ad8d58;
+  background-color:#e6d4ae;
+}
+body .jvbody .bsl:not(.f) .iic {opacity:1;background-color:#f6e8c8;color:#695334;border-style:dashed}
+body .jvbody .bsl em {
+  background:#f8ead1;
+  color:#513c20;
+  border-color:#a3895b;
+}
+body .jvbody .bsl .iic.leg,
+body .jvbody .bsl .iic.q2 {
+  border:2px solid #c99a2e;
+  box-shadow:0 0 6px #e8b84a;
+}
+body .jvbody .bsl .iic.q1 {border:2px solid #4f7fb0}
+body .jvbody .bsl[aria-pressed=true] .iic {
+  outline:3px solid #92601b;outline-offset:2px;
+  box-shadow:0 0 8px #e9b951;
+}
+#charw .jvbody .btot {
+  padding:9px 11px;
+  border-left:2px solid #ad8e5a;
+  background:#f7ead095;
+  color:#514029;
+}
+body #jvItd .dw,
+body #tpop .tpbox {
+  border:1px solid transparent;
+  border-image:url('assets/ui/shop-grid/detail.webp') 49 36 50 36 fill / 17px 12px 14px 12px stretch;
+  background:#f3e5c9;
+  padding:16px;
+}
+body #jvItd.leg .dw,body #tpop .tpbox.u {
+  box-shadow:0 0 16px #e8b84a80;
+  border-image-source:url('assets/ui/shop-grid/token.webp');
+}
+/* Ship gear rack and candidate chest. Real inventory sprite icons retain their
+   own positioning and rarity classes; the frame sits on the actual button. */
+body .jv-inv.sgear {
+  padding:10px 12px;
+  color:#fff0cb;
+  background:#3c3225 url('assets/ui/jv_ui_armory_rack.webp') center/100% 100% no-repeat;
+  border:1px solid #b99c62;
+  border-radius:6px;
+  box-shadow:inset 0 1px 3px #1118;
+}
+body .jv-inv.sgear .sgh small,
+body .jv-inv.sgear .sgsum {
+  color:#fff0ce;
+  text-shadow:0 1px 2px #17100b;
+}
+body .jv-inv.sgear .sgh b {
+  font-family:'Harbor Ledger Serif','Nanum Myeongjo','Batang',serif;
+  color:#fff4d4;
+}
+body .jv-inv.sgear .sgh,body .jv-inv.sgear .sgsum {
+  padding:3px 5px;
+  background:#20160ec9;
+}
+body .jv-inv.sgear .lock {background:#fff0dc;padding:3px 5px;border-radius:3px}
+body .jv-inv.sgear .sgtile,
+body #jvSg .sgtile {
+  padding:6px 4px;
+  border:0;
+  border-radius:4px;
+  background:#e5d1a9 url('assets/ui/shop-grid/slot.webp') center/100% 100% no-repeat;
+  color:#352719;
+}
+body .jv-inv.sgear .sgtile.empty,
+body #jvSg .sgtile.empty {background-color:#d1b88d;opacity:.87}
+body .jv-inv.sgear .sgtile small,
+body #jvSg .sgtile small {
+  color:#fff5dc;background:#382918de;border-radius:3px;padding:1px 3px;
+}
+@media(hover:hover) and (pointer:fine) {
+  body .jv-inv.sgear .sgtile:hover,body #jvSg .sgtile:hover {
+    background-image:url('assets/ui/shop-grid/hover.webp');
+  }
+}
+body #jvSg .sgbox {
+  background:#f4e4c9;
+  border:1px solid transparent;
+  border-image:url('assets/ui/shop-grid/detail.webp') 49 36 50 36 fill / 15px 10px 13px 10px stretch;
+  border-radius:0;
+  padding:14px 13px;
+}
+body #jvSg .sghead {color:#243d30;border-bottom:1px solid #9e8151;padding-bottom:5px}
+body #jvSg .sghead b{
+  font-family:'Harbor Ledger Serif','Nanum Myeongjo','Batang',serif;
+}
+body #jvSg .sgico {
+  background:#e9d5ae url('assets/ui/shop-grid/button.webp') center/100% 100% no-repeat;
+  border-color:transparent;
+}
+body #jvSg .sggrid {margin-top:5px;gap:6px}
+body #jvSgTip {
+  color:#fff1cf;
+  border-color:#c6a76c;
+}
+/* Officer board: painted backdrop replaces only the flat sea gradient.
+   Lists are not stretched, and markers stay at the ship's live anchors. */
+#postw .pwship:not(.list) {
+  background:#dce9df url('assets/ui/jv_ui_officer_chart.webp') center/100% 100% no-repeat;
+  border-color:#ad8a4e;
+}
+#postw .pwship:not(.list) .sbox::before {background:none}
+#postw .pwship .snm{
+  color:#fff3d5;background:#253c35e8;
+  border:1px solid #b99a5d;z-index:3;
+}
+#postw :is(.pflag,.pool, .pwship.list,.pwbox) {
+  background:#f1e4c8;
+  border:1px solid transparent;
+  border-image:url('assets/ui/shop-grid/detail.webp') 49 36 50 36 fill / 13px 9px 12px 9px stretch;
+  border-radius:0;
+  padding:9px 10px;
+}
+#postw .pwbox {padding:12px 14px}
+#postw .pwmodal .pwbox h3{
+  color:#253d31;
+  font-family:'Harbor Ledger Serif','Nanum Myeongjo','Batang',serif;
+}
+#postw .pwt {
+  background:#efe4c8;border-color:#af925b;
+  box-shadow:inset 0 0 0 1px #fff6dc;
+}
+#postw .pwt.on {
+  background:#284539;color:#fff4db;
+  border-color:#d9b66f;
+  box-shadow:inset 0 0 0 1px #142d22;
+}
+#postw :is(.pslot,.pfl) {
+  border-color:#8f7449;
+  background:#f7e9cee8;
+  color:#3a2d1a;
+}
+#postw :is(.pslot,.pfl).full {
+  background:#f7eedb;
+  border-color:#a17c3d;
+}
+#postw :is(.pslot,.pfl) img:not(.obsic) {
+  border-color:#956e34;
+  box-shadow:0 1px 3px #392c1988;
+}
+#postw .pch.sel img {
+  border-color:#3e7751;
+  box-shadow:0 0 0 3px #3e775172;
+}
+#postw .pwslotrow {background:#fbf0db;border-color:#b49c71}
+#postw .pwscroll th {background:#ddc8a3}
+#postw .pwnote {color:#f8e8ce}
+@media (max-height:440px) {
+  body #jvInv .jv-inv .sheet {padding:7px;gap:6px}
+  body #jvInv .jv-inv .pane {padding:9px 8px}
+  body :is(#jvSg,.jv-inv.sgear) .sgtile {padding:4px 3px}
+  #postw :is(.pflag,.pool,.pwship.list,.pwbox) {padding:6px 7px}
+}
+/* Make the fitting popup content-sized rather than three fully stretched
+   paper columns; short candidate and comparison lists leave the rack visible. */
+body #jvInv>.jv-inv {width:min(940px,96vw)}
+body #jvInv .jv-inv .mast {
+  position:sticky;top:0;z-index:2;
+  background-size:100% 100%;
+  padding:7px 12px;
+}
+body #jvInv .jv-inv .mast img {width:40px;height:40px}
+body #jvInv .jv-inv .sheet {align-items:start}
+body #jvInv .jv-inv .sheet>.pane:first-child {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 5px;
+}
+body #jvInv .jv-inv .sheet>.pane:first-child>:not(.slot) {grid-column:1/-1}
+body #jvInv .jv-inv .sheet>.pane:first-child>.slot {
+  margin:0;min-height:51px;padding:4px;gap:4px;
+}
+body #jvInv .jv-inv .sheet>.pane:first-child>.slot>.side {display:none}
+body #jvInv .jv-inv .sheet>.pane:first-child>.slot b {font-size:13px}
+body #jvInv .jv-inv .sheet>.pane:first-child>.slot small {font-size:11px}
+body #jvInv .jv-inv .sheet>.pane:first-child>.slot .iic {flex-shrink:0}
+body #jvInv .jv-inv .sheet>.pane:first-child>p.kicker {margin:2px 0 0}
+body #jvInv .jv-inv .invFigure {margin:0 0 3px}
+body #jvInv .jv-inv .pane,
+#postw :is(.pflag,.pool,.pwship.list,.pwbox),
+body #jvItd .dw,body #tpop .tpbox,body #jvSg .sgbox {
+  border:1px solid transparent;
+  border-image:url('assets/ui/shop-grid/detail.webp') 50 39 47 39 fill / 14px 9px 12px 9px stretch;
+  background:#f4e7cf;
+  border-radius:0;
+  padding:17px 12px 14px;
+}
+body #jvItd.leg .dw,body #tpop .tpbox.u {box-shadow:0 0 18px #ba9549a0}
+@media(min-width:650px) and (orientation:landscape) {
+  body #jvInv .jv-inv .sheet {
+    grid-template-columns:minmax(190px,1.05fr) minmax(190px,1.1fr) minmax(178px,.9fr);
+  }
+  body #jvInv .jv-inv .sheet>.compare {grid-column:auto}
+}
+@media(max-height:440px) and (orientation:landscape) {
+  body #charw .jvbody .bfig {width:min(100%,150px)}
+  body #jvInv .jv-inv .invFigure .bfig {width:min(100%,140px)}
+  body #jvInv .jv-inv .mast img {width:32px;height:32px}
+  body #jvInv .jv-inv .mast h2 {font-size:18px}
+  body #jvInv .jv-inv .mast {padding:4px 8px;gap:4px}
+  body #jvInv .jv-inv .mast .ppl button {min-height:40px}
+  body #jvInv .jv-inv .pane {padding:16px 10px 13px}
+  #postw :is(.pflag,.pool,.pwship.list,.pwbox) {padding:16px 10px 13px}
+  body #jvInv .jv-inv .eligible {max-height:min(365px,37dvh)}
+  body #jvInv .jv-inv .sheet>.pane:first-child>.slot {min-height:46px}
+}
+@media(max-width:420px) and (orientation:portrait) {
+  body #jvInv .jv-inv .sheet>.pane:first-child>.slot {min-height:48px}
+}
+/* Keep the character name within its existing painted portrait plaque in
+   portrait orientation (where the landscape-sized type used to clip). */
+@media(orientation:portrait) and (max-width:700px) {
+  #charw .cbust .plate {bottom:2.8%;height:12.8%}
+  #charw .cbust .plate b {font-size:14px;line-height:1.05}
+  #charw .cbust .plate small {font-size:9px;line-height:1.1}
+}
