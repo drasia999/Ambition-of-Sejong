@@ -145,11 +145,22 @@
   const purchase=`<button type="button" data-hamlet-buy aria-label="전부 보급" class="btn main"${!q.cost||s.gold<q.cost?' disabled':''}>전부 보급</button>${brief&&brief.cost&&brief.cost<q.cost?`<button type="button" data-hamlet-buy="brief" class="btn"${s.gold<brief.cost?' disabled':''}>5일 치까지 · ${j.NY(brief.cost)}</button>`:''}`;
   const shelf=window.JVSHOPGRID?.render([{key:'hamlet-provisions',name:'식량과 물',icon:window.JVWARE?.icon?.('쌀',50)||'<span aria-hidden="true">🍚</span>',hover:`<small>가득 채우기 · ${j.NY(q.cost)}</small>`,detail:prices+`<div class="row">${purchase}</div>`}],{label:v.ko+' 보급품',theme:'supply'});
   dlg.innerHTML=`<div class="pcard"><b>⌂ ${v.ko}</b><p>이곳에선 식량과 물만 살 수 있어요.</p>${shelf??prices}<div class="row">${shelf?'':purchase}<button type="button" data-hamlet-close class="btn">항해 계속</button></div></div>`;
-  const art=new Image();
-  art.className='hamlet-art';art.alt='';art.hidden=true;art.decoding='async';
-  art.onload=()=>{art.hidden=false;};art.onerror=()=>art.remove();
-  dlg.querySelector('.pcard > b').after(art);
-  art.src='assets/ports/jv_hamlet_'+harborPicture(j,v)+'.webp';
+  const picture=harborPicture(j,v),[lon,lat]=loc(j,v);
+  const place=v.port||{key:v.id,lon,lat,region:v.region};
+  const look=window.JVSEASON?.portLook(s.day,place,picture);
+  const view=document.createElement('div');view.className='hamlet-view';view.hidden=true;
+  const art=new Image();art.className='hamlet-art';art.alt='';art.decoding='async';
+  view.append(art);dlg.querySelector('.pcard > b').after(view);
+  const original='assets/ports/jv_hamlet_'+picture+'.webp';
+  if(look){
+   dlg.dataset.jvSeasonGrade=look.grade;dlg.dataset.jvSeason=look.season;
+   const label=document.createElement('span');label.className='hamlet-season';label.textContent=look.label;
+   dlg.querySelector('.pcard > b').append(label);
+   if(look.front&&!look.full){const front=new Image();front.className='hamlet-front';front.alt='';front.decoding='async';front.hidden=true;front.onload=()=>front.hidden=false;front.src=look.front;view.append(front);}
+  }
+  art.onload=()=>{view.hidden=false;};
+  art.onerror=()=>{if(art.getAttribute('src')!==original){art.src=original;return;}view.remove();};
+  art.src=look?.full||original;
   document.body.append(dlg);
   const close=()=>{dlg.remove();next=0;tick(performance.now());if(!display.hidden)display.focus();};
   const dismiss=dlg.querySelector('[data-hamlet-close]');
@@ -192,5 +203,5 @@
   if(!s.log.includes(p.ko))s.log.push(p.ko);
   (s.supplyVillages??={})[v.id]=1;j.autosave();open(v);return true;
  }
- window.JVHAMLET={tick,paint,listed,supplyPort};
+ window.JVHAMLET={tick,paint,listed,supplyPort,seasonSites:()=>all(window.JV).map(v=>{const [lon,lat]=loc(window.JV,v);return {key:v.id,ko:v.ko,lon,lat,region:v.region,base:harborPicture(window.JV,v)};})};
 })();

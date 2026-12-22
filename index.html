@@ -462,7 +462,7 @@ body.sea-corners #jv-notice-fly .jv-notice-hide{flex:0 0 32px;min-height:44px}
 <button class="btn sm" id="aVoyageFree" aria-pressed="false">보급·피로 소모 없음: 끔</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.40.15 · 2026-12-22</div>
+<div id="ver">v0.40.16 · 2026-12-22</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -2949,10 +2949,24 @@ function drawWorld(c=$('wcv')){if(!c?.isConnected||!S)return;const view=c._view|
  const P=(X,Y)=>[(X-view.cx)*z+W/2,(Y-view.cy)*z+H/2];
  const real=img(A+'maps/jv_map_world.webp');x.fillStyle='#a9c8dc';x.fillRect(0,0,W,H);
  x.save();x.translate(W/2,H/2);x.scale(z,z);x.translate(-view.cx,-view.cy);
- if(real.ok)x.drawImage(real,0,0,W,H);else if(!real.bad)setTimeout(()=>drawWorld(c),300);
- // 안 가 본 바다는 한지색으로 덮고, 가 본 바다만 또렷하게
- // 확대하면 가 본 바다는 또렷한 해역 지도로 덮기
- if(z>=2.5){const vs=(adminMap?G.regions.slice():S.visited.map(id=>REG[id]).filter(Boolean)).sort((p,q)=>(q.bbox[2]-q.bbox[0])*(q.bbox[3]-q.bbox[1])-(p.bbox[2]-p.bbox[0])*(p.bbox[3]-p.bbox[1]));for(const r of vs){const [X0,X1]=boxX(r,W);const Y0=wy(r.bbox[3],H),Y1=wy(r.bbox[1],H);const l=(X0-view.cx)*z+W/2,rr=(X1-view.cx)*z+W/2,t=(Y0-view.cy)*z+H/2,b=(Y1-view.cy)*z+H/2;if(rr<0||l>W||b<0||t>H)continue;const im=img(MAPF(r));if(im.ok)x.drawImage(im,X0,Y0,X1-X0,Y1-Y0);else if(!im.bad)setTimeout(()=>drawWorld(c),300);}}
+ const seasonalLayers=[];
+ const worldBox=[-30,-62,330,80];
+ if(real.ok)seasonalLayers.push({im:real,bbox:worldBox,priority:z<2.5?180:10,x:0,y:0,w:W,h:H});
+ else if(!real.bad)setTimeout(()=>drawWorld(c),300);
+ // Keep ordinary world-tab and zoomed region art on the same in-game calendar.
+ if(z>=2.5){
+  const vs=(adminMap?G.regions.slice():S.visited.map(id=>REG[id]).filter(Boolean)).sort((p,q)=>(q.bbox[2]-q.bbox[0])*(q.bbox[3]-q.bbox[1])-(p.bbox[2]-p.bbox[0])*(p.bbox[3]-p.bbox[1]));
+  for(const r of vs){
+   const [X0,X1]=boxX(r,W);const Y0=wy(r.bbox[3],H),Y1=wy(r.bbox[1],H);
+   const l=(X0-view.cx)*z+W/2,rr=(X1-view.cx)*z+W/2,t=(Y0-view.cy)*z+H/2,b=(Y1-view.cy)*z+H/2;
+   if(rr<0||l>W||b<0||t>H)continue;const im=img(MAPF(r));
+   if(im.ok)seasonalLayers.push({im,bbox:r.bbox,rid:r.id,priority:r.id===S.sea?165:110,x:X0,y:Y0,w:X1-X0,h:Y1-Y0});
+   else if(!im.bad)setTimeout(()=>drawWorld(c),300);
+  }
+ }
+ const localSeason=adminMap?null:window.JVSEASON;
+ localSeason?.beginFrame();localSeason?.plan(seasonalLayers,S.day);
+ for(const p of seasonalLayers)x.drawImage(localSeason?.terrain(p.im,p.bbox,S.day,p.rid)||p.im,p.x,p.y,p.w,p.h);
  x.beginPath();x.rect(0,0,W,H);for(const id of S.visited){const r=REG[id];const [X0,X1]=boxX(r,W);const Y0=wy(r.bbox[3],H),Y1=wy(r.bbox[1],H);x.rect(X1,Y0,X0-X1,Y1-Y0);}
  if(!adminMap){const shared=!!(fogOn()&&window.JVCONT&&window.JVSEAGOFOG);
  if(shared){x.save();x.translate(view.cx-W/(2*z),view.cy-H/(2*z));drawSharedSeaFog(x,{pos:[view.cx/W*360-30,80-view.cy/H*142],scale:W/360,scaleY:H/142,width:W/z,height:H/z,pixelBoost:z,inland:true});x.restore();}
@@ -4122,16 +4136,16 @@ window.SFX=SFX;window.JV={tradeReadyPlan,tradeReadyGo,shipMaxHP,canDockHere,draw
 <script src="jv_traits.js?v=3"></script>
 <link rel="stylesheet" href="jv_shopgrid.css?v=8"><link rel="stylesheet" href="jv_ui_shipyard_art.css?v=2"><link rel="stylesheet" href="jv_ui_equipment_art.css?v=3"><link rel="stylesheet" href="jv_ui_journal_art.css?v=2"><link rel="stylesheet" href="jv_ui_extra_art.css?v=2"><link rel="stylesheet" href="jv_ui_scenic_panel.css?v=2"><link rel="stylesheet" href="jv_ui_living_art.css?v=1"><link rel="stylesheet" href="jv_ui_supply_scene.css?v=2"><link rel="stylesheet" href="jv_ui_scene_motion.css?v=1"><link rel="stylesheet" href="jv_ui_market_merchant.css?v=2"><link rel="stylesheet" href="jv_ui_port_boats.css?v=1"><link rel="stylesheet" href="jv_ui_button_type.css?v=1"><link rel="stylesheet" href="jv_ui_save_art.css?v=1"><link rel="stylesheet" href="jv_ui_wood_buttons.css?v=3"><link rel="stylesheet" href="jv_ui_icon_polish.css?v=2"><script src="jv_ui_icon_polish.js?v=2" defer></script><link rel="stylesheet" href="jv_ui_compact_detail.css?v=1"><link rel="stylesheet" href="jv_ui_dock_swap.css?v=1"><link rel="stylesheet" href="jv_ui_indoor_actor.css?v=1"><link rel="stylesheet" href="jv_ui_ambient_life.css?v=1"><script src="jv_ui_ambient_life.js?v=3" defer></script><script src="jv_scene_motion.js?v=1"></script><script src="jv_ui_port_boats.js?v=4" defer></script><script src="jv_shopgrid.js?v=9"></script><script src="jv_signature.js?v=8"></script><script src="jv_duel.js?v=40"></script><script src="jv_naval.js?v=82"></script>
 <script src="jv_bio_data.js?v=1"></script><script src="jv_bio.js?v=1"></script>
-<script src="jv_help.js?v=29"></script><script src="jv_char.js?v=27"></script><script src="jv_tgain.js?v=18"></script><script src="jv_notice.js?v=1"></script><script src="jv_skill.js?v=11"></script>
-<script src="jv_story.js?v=41"></script><script src="jv_quest.js?v=22"></script><script src="jv_items.js?v=25"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find.js?v=263"></script><script src="jv_supply.js?v=8"></script><script src="jv_supply_villages.js?v=10"></script><script src="jv_comp.js?v=33"></script><script src="jv_post.js?v=29"></script>
-<script src="jv_token_catalog.js?v=8"></script><script src="jv_quest_tokens.js?v=8"></script>
+<script src="jv_help.js?v=30"></script><script src="jv_char.js?v=27"></script><script src="jv_tgain.js?v=18"></script><script src="jv_notice.js?v=1"></script><script src="jv_skill.js?v=11"></script>
+<script src="jv_story.js?v=41"></script><script src="jv_quest.js?v=22"></script><script src="jv_items.js?v=25"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find_geo.js?v=1"></script><script src="jv_find.js?v=264"></script><script src="jv_supply.js?v=8"></script><script src="jv_supply_villages.js?v=11"></script><script src="jv_comp.js?v=33"></script><script src="jv_post.js?v=29"></script>
+<script src="jv_token_catalog.js?v=8"></script><script src="jv_quest_tokens.js?v=9"></script>
 <script src="jv_am_story.js?v=1"></script><script src="jv_am_trade.js?v=2"></script><script src="jv_am_recruits.js?v=4"></script>
 <script src="jv_cinematic_data.js?v=3"></script><script src="jv_cinematic.js?v=6"></script>
 <script src="jv_america_epic_data.js?v=1"></script><script src="jv_america_epic_chapters.js?v=2"></script><script src="jv_america_epic.js?v=5"></script>
 <script src="jv_north_links.js?v=1"></script>
 <script src="jv_world_atlas.js?v=3"></script>
 <script src="jv_inland_data.js?v=2"></script><script src="jv_inland.js?v=1"></script><script src="jv_seamless_fog.js?v=5"></script><script src="jv_seamless_ports.js?v=2"></script><script src="jv_seamless_gate.js?v=2"></script>
-<script src="jv_season.js?v=1"></script><script src="jv_continuous.js?v=16"></script><script src="jv_world_directory.js?v=4"></script>
+<script src="jv_season_art_manifest.js?v=1"></script><script src="jv_season.js?v=2"></script><script src="jv_continuous.js?v=17"></script><script src="jv_world_directory.js?v=4"></script>
 <script src="jv_planet_nav.js?v=1"></script>
 <script src="jv_global_ocean_routes.js?v=1"></script>
 <script src="jv_coast_steer.js?v=1"></script><script src="jv_global_ocean.js?v=7"></script>
@@ -4269,7 +4283,7 @@ new MutationObserver(()=>{if(isFS())label();}).observe(d.body,{childList:true,su
 <script src="jv_life_achievements.js?v=1" defer></script>
 <link rel="stylesheet" href="jv_port_thugs.css?v=3"><script src="jv_port_thugs.js?v=5" defer></script>
 <link rel="stylesheet" href="jv_ui_gear_locks.css?v=1">
-<link rel="stylesheet" href="jv_ui_port_times.css?v=8"><script src="jv_ui_port_times.js?v=9"></script>
+<link rel="stylesheet" href="jv_ui_port_times.css?v=9"><script src="jv_ui_port_times.js?v=10"></script>
 <link rel="stylesheet" href="jv_ui_nature_life.css?v=1"><script src="jv_ui_nature_life.js?v=3"></script>
 <link rel="stylesheet" href="jv_ui_harbor_living.css?v=1"><script src="jv_ui_harbor_living.js?v=2"></script>
 <link rel="stylesheet" href="jv_ui_local_actors.css?v=1"><script src="jv_ui_local_actors.js?v=2"></script>
