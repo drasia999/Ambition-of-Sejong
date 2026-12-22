@@ -131,7 +131,7 @@ function category(type,title,cost,rows,shelf){
 function card(){
  if(!available())return '';
  const balance=S().questToken?.balance||0,shelf=!!(window.JVSHOPGRID?.render&&window.JVTCATALOG?.entry);
- return `<section class="pcard qt-shop"><header class="qt-heading qt-hero"><img class="qt-hero-art" src="assets/ui/jv_ui_token_exchange.webp" width="1248" height="702" decoding="async" alt=""><div class="qt-hero-inner"><i class="qt-coin" aria-hidden="true"></i><div><small>${esc(home())} · 항해 보상 교환소</small><h3>토큰 상점</h3></div><b class="qt-balance" aria-label="보유 토큰 ${balance}개">${balance}개 보유</b></div></header><p class="qt-guide"><small>${shelf?'아이콘에 마우스를 올리거나 길게 눌러 상세 정보를 보세요.':'품목을 펼치면 가격과 능력을 거래 전에 볼 수 있어요.'} 4·5티어 배는 다시 교환할 수 있어요. 보선과 열두 척은 각각 토큰으로 한 척만 교환할 수 있어요.<br>인물 이야기·의뢰를 끝내거나 유적·보물을 처음 발견하면 토큰을 받아요.</small></p>
+ return `<section class="pcard qt-shop"><header class="qt-heading qt-hero"><img class="qt-hero-art" src="assets/ui/jv_ui_token_exchange.webp" width="1248" height="702" decoding="async" alt=""><div class="qt-hero-inner"><i class="qt-coin" aria-hidden="true"></i><div><small>${esc(home())} · 항해 보상 교환소</small><h3>토큰 상점</h3></div><b class="qt-balance" aria-label="보유 토큰 ${balance}개">${balance}개 보유</b></div></header><p class="qt-guide"><small>${shelf?'아이콘에 마우스를 올리거나 길게 눌러 상세 정보를 보세요.':'품목을 펼치면 가격과 능력을 거래 전에 볼 수 있어요.'} 4·5티어 배는 다시 교환할 수 있어요. 보선과 열두 척은 각각 토큰으로 한 척만 교환할 수 있어요.<br>인물 이야기·의뢰를 끝내거나 유적·보물을 처음 발견하면 토큰을 받아요. 일반 조합 의뢰 공로점 10점도 토큰 1개로 교환할 수 있어요.</small></p>
  ${goods().map(([type,title,cost,rows])=>category(type,title,cost,rows,shelf)).join('')}</section>`;
 }
 function offer(key){for(const [type,,cost,rows] of goods()){for(const [id,name] of rows)if(key===type+':'+id)return {type,id,name,cost};}return null;}
