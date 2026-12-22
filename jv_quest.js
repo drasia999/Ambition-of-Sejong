@@ -86,7 +86,7 @@ function starterHunt(p){const s=S();if(!s||!p)return;const Q=st();if(Q.starter)r
  setTimeout(()=>{toast(`📜 첫 의뢰 「${a.title}」을 맡았어요<br><small>${p.ko} 앞바다로 나가면 해적선이 보여요. 잡기 쉬운 배 한 척이에요 · 다 이기면 ${p.ko} 조합에 보고</small>`,5200);try{sfx('ui_page',.7);}catch(e){}},1600);J().autosave();}
 // ---------- 보상 ----------
 // 조합 공로점: 고정된 의뢰 조건으로 배정하여 장비 변경이나 임무 반복 보고로 늘릴 수 없다.
-const GUILD_TOKEN_COST=10;
+const GUILD_TOKEN_COST=30;
 const GUILD_KINDS=new Set(['deliver','hunt','bounty']);
 function guildPointValue(q){
  if(!q||!GUILD_KINDS.has(q.kind))return 0;
@@ -121,7 +121,7 @@ function guildExchange(all=false){
 }
 function guildPointsHTML(){
  const w=guildWallet(),n=Math.floor(w.guildPoints/GUILD_TOKEN_COST),progress=w.guildPoints%GUILD_TOKEN_COST;
- return `<section class="pcard gq-merit" aria-label="조합 점수 교환"><div><b>조합 공로점 <strong class="gq-point-value">${w.guildPoints}점</strong></b><small>의뢰 성공 1~5점 · 10점마다 토큰 1개 · 모든 항구 조합에서 교환</small><meter min="0" max="10" value="${progress}" aria-label="다음 토큰까지 공로점" style="width:100%"></meter><small>보유 토큰 ${S().questToken?.balance||0}개</small></div><div class="gq-merit-actions"><button class="btn sm main" data-qtoken="one" ${n?'':'disabled'}>🎟 10점 → 토큰 1개</button>${n>1?`<button class="btn sm" data-qtoken="all">최대 ${n}개 교환</button>`:''}</div></section>`;
+ return `<section class="pcard gq-merit" aria-label="조합 점수 교환"><div><b>조합 공로점 <strong class="gq-point-value">${w.guildPoints}점</strong></b><small>의뢰 성공 1~5점 · ${GUILD_TOKEN_COST}점마다 토큰 1개 · 모든 항구 조합에서 교환</small><meter min="0" max="${GUILD_TOKEN_COST}" value="${progress}" aria-label="다음 토큰까지 공로점" style="width:100%"></meter><small>보유 토큰 ${S().questToken?.balance||0}개</small></div><div class="gq-merit-actions"><button class="btn sm main" data-qtoken="one" ${n?'':'disabled'}>🎟 ${GUILD_TOKEN_COST}점 → 토큰 1개</button>${n>1?`<button class="btn sm" data-qtoken="all">최대 ${n}개 교환</button>`:''}</div></section>`;
 }
 const INV_RW=.25;
 function giveRew(q){const s=S(),rw=q.rew||{};const out=[];if(rw.gold){s.gold+=rw.gold;out.push(`💰 ${NY(rw.gold)}`);}
