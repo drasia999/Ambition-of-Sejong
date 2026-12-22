@@ -462,7 +462,7 @@ body.sea-corners #jv-notice-fly .jv-notice-hide{flex:0 0 32px;min-height:44px}
 <button class="btn sm" id="aVoyageFree" aria-pressed="false">보급·피로 소모 없음: 끔</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.40.0 · 2026-12-22</div>
+<div id="ver">v0.40.1 · 2026-12-22</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -2140,6 +2140,27 @@ function crewHireRows(p){
  <div class="jv-supply-crew-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:6px">${S.fleet.map((f,i)=>{const sh=SHIP[f.id],mx=crewShipMax(i),room=mx-f.crewCount,maxBuy=crewAffordable(room,amount);return `<div class="pcard" style="padding:6px;margin:0"><b>${i===0?'⚑ 기함':(i+1)+'번 배'} · ${sh.ko}</b><br><small data-crew-ship="${i}"${f.crewCount<crewMin(sh)?' class="warnT"':''}>${crewShipText(i)} · 최소 ${crewMin(sh)}명</small>
  <div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-top:4px">${!room?'<small>정원이 찼어요</small>':!maxBuy?'<small>고용비가 모자라요</small>':`<label>고용 인원 <input data-crew-n="${i}" type="number" inputmode="numeric" style="font:inherit;width:3.5em" min="1" max="${maxBuy}" value="1"></label><button type="button" class="btn sm" data-crew-max="${i}">가능한 만큼</button><button type="button" class="btn sm main" data-crew-hire="${i}">1명 고용 −${NY(Math.ceil(amount))}</button><small>빈자리 ${room}명 · 고용 가능 ${maxBuy}명</small>`}</div><div style="margin-top:4px"><button class="btn sm" data-crew-dismiss="${i}"${f.crewCount<=1?' disabled':''}>선원 내리기</button>${f.crewCount<=1?' <small>이 배에 1명은 남겨야 해요.</small>':''}</div></div>`;}).join('')}</div></section>`;
 }
+// 80%는 함대 합계가 아닌 배별 정원 기준이며, 이미 탄 선원은 그대로 둔다.
+function crew80Rows(){
+ return S.fleet.map((f,i)=>{
+  const max=crewShipMax(i),before=f.crewCount??0,want=Math.max(before,Math.ceil(max*4/5));
+  return {i,id:f.id,max,before,want,need:want-before};
+ });
+}
+function hireCrew80(p){
+ if(!p||fleetLock())return;
+ crewSync();
+ const rows=crew80Rows(),want=rows.reduce((sum,r)=>sum+r.need,0);
+ if(!want){toast('모든 배의 선원이 정원의 80% 이상이에요.');return portUI('supply');}
+ const per=5*hireMul(p),n=crewAffordable(want,per);
+ if(n<1){toast('돈이 모자라 한 명도 고용하지 못했어요');sfx('ui_wrong',.6);return portUI('supply');}
+ const cost=Math.ceil(n*per),adds=crewPortion(n,rows.map(r=>r.need));
+ rows.forEach(r=>{S.fleet[r.i].crewCount+=adds[r.i];});
+ S.crew+=n;S.gold-=cost;S.hireN=null;autosave();
+ sfx('crew_hire',.7);
+ toast(`선원 ${n}명을 ${NY(cost)}에 고용했어요 · ${n===want?'모든 배 80% 이상':`돈이 모자라 배별 80%까지 ${want-n}명 남았어요`}`,n<want?3200:2200);
+ return portUI('supply');
+}
 function crewAffordable(room,per){
  let n=Math.max(0,Math.min(room,Math.floor(S.gold/per)));
  while(n>0&&Math.ceil(n*per)>S.gold)n--;
@@ -2237,9 +2258,9 @@ function tradeReadyPlan(q){
  try{
   S=JSON.parse(JSON.stringify(actual));FS();crewSync();
   if(S.fleet.length!==actual.fleet?.length||S.fleet.some((f,i)=>f.id!==actual.fleet[i].id))return bad('함대 편성이 바뀌었어요. 다시 확인하세요.');
-  let wounded=Math.max(0,Math.floor(S.wnd||0));const rows=S.fleet.map((f,i)=>{
-   const max=crewShipMax(i),before=f.crewCount||0,want=Math.max(before,Math.ceil(max*.8)),need=Math.max(0,want-before),healed=Math.min(wounded,need),hired=need-healed;wounded-=healed;
-   return {i,id:f.id,max,before,want,healed,hired,healCost:wndCost(healed),hireCost:Math.ceil(hired*5*hireMul(p)),repair:repairCost(f)};
+  let wounded=Math.max(0,Math.floor(S.wnd||0));const rows=crew80Rows().map(({i,id,max,before,want,need})=>{
+   const healed=Math.min(wounded,need),hired=need-healed;wounded-=healed;
+   return {i,id,max,before,want,healed,hired,healCost:wndCost(healed),hireCost:Math.ceil(hired*5*hireMul(p)),repair:repairCost(S.fleet[i])};
   });
   const healed=rows.reduce((a,r)=>a+r.healed,0),hired=rows.reduce((a,r)=>a+r.hired,0),heal=wndCost(healed),hire=rows.reduce((a,r)=>a+r.hireCost,0),repair=rows.reduce((a,r)=>a+r.repair,0);
   const mx=supMax(FS()),sc=supCost(FS()),supply=sc.c,bf=sc.nf,bw=sc.nw,base=heal+hire+repair+supply;
@@ -2444,7 +2465,7 @@ function portUI(tab){tab=tab||'main';if(tab==='scenic'&&window.JVTUT?.guiding?.(
   h+=`<div class="pcard" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px"><button class="btn main ${sc.nf<1&&sc.nw<1&&!crewShort(ship)?'dis':''}" data-sup="auto">⚡ 자동 보급 (${crewShort(ship)?'선원 최소·':''}식량·물) ${sc.c+crewCost(crewShort(ship))?NY(sc.c+crewCost(crewShort(ship))):'공짜'}</button>${sc.k<1?`<small>⚒ 공업 투자로 ${sc.k?Math.round((1-sc.k)*100)+'% 싸게':'공짜'}</small>`:''}${(()=>{const m=mntPlan();return m.items.length?`<button class="btn sm main" data-mnt="open">🛠 일괄 정비 −${NY(m.total)}</button>`:'';})()}<button class="btn sm${S.autoSup?' main':''}" data-sup="autotog">${S.autoSup?'☑':'☐'} 항구에 들어오면 자동 보급</button></div><div class="glist">
   ${window.JVSUP?JVSUP.html(p):`  <div class="grow"><div class="gname"><b>식량</b><small>${S.food.toFixed(0)}/${supMax(ship)}섬</small></div>${bar(S.food,supMax(ship))}<div class="gbtn"><button class="btn sm ${need<1?'dis':''}" data-sup="food">채우기 ${NY(Math.ceil(need*2*supMul(p)))}</button></div></div>
   <div class="grow"><div class="gname"><b>물</b><small>${S.water.toFixed(0)}/${supMax(ship)}통</small></div>${bar(S.water,supMax(ship))}<div class="gbtn"><button class="btn sm ${needW<1?'dis':''}" data-sup="water">채우기 ${NY(Math.ceil(needW*.5*supMul(p)))}</button></div></div>`}
-  <div class="grow"><div class="gname"><b>선원</b><small${S.crew<crewMin(ship)?' class="warnT"':''}>${S.crew}/${crewMax(ship)}명 (최소 ${crewMin(ship)})</small></div>${bar(S.crew,crewMax(ship))}</div>${(()=>{const mx=Math.max(0,hire);let n=S.hireN==null?Math.min(mx,Math.max(crewShort(ship),0)):S.hireN;n=Math.max(0,Math.min(mx,n));S.hireN=n;const c=Math.ceil(n*5*hireMul(p));return `<div class="hirebox"><span>고용할 선원</span><button class="btn sm" data-hn="-10">−10</button><button class="btn sm" data-hn="-1">−1</button><b class="hn">${n}명</b><button class="btn sm" data-hn="1">+1</button><button class="btn sm" data-hn="10">+10</button><button class="btn sm" data-hn="min">최소까지</button><button class="btn sm" data-hn="max">가득</button><button class="btn sm main ${n<1||S.gold<c?'dis':''}" data-sup="crew">${n}명 고용 −${NY(c)}</button><button class="btn sm main ${S.crew>=Math.ceil(crewMax(ship)*.8)?'dis':''}" data-sup="crew80" title="정원의 80%가 되도록 바로 고용">👥 80%까지 채우기</button><small>1명 ${NY(Math.ceil(5*hireMul(p)))} · 남은 자리 ${mx}명</small></div>`;})()}</div>${wndRow(ship)}${crewHireRows(p)}`;}
+  <div class="grow"><div class="gname"><b>선원</b><small${S.crew<crewMin(ship)?' class="warnT"':''}>${S.crew}/${crewMax(ship)}명 (최소 ${crewMin(ship)})</small></div>${bar(S.crew,crewMax(ship))}</div>${(()=>{const mx=Math.max(0,hire);let n=S.hireN==null?Math.min(mx,Math.max(crewShort(ship),0)):S.hireN;n=Math.max(0,Math.min(mx,n));S.hireN=n;const c=Math.ceil(n*5*hireMul(p));return `<div class="hirebox"><span>고용할 선원</span><button class="btn sm" data-hn="-10">−10</button><button class="btn sm" data-hn="-1">−1</button><b class="hn">${n}명</b><button class="btn sm" data-hn="1">+1</button><button class="btn sm" data-hn="10">+10</button><button class="btn sm" data-hn="min">최소까지</button><button class="btn sm" data-hn="max">가득</button><button class="btn sm main ${n<1||S.gold<c?'dis':''}" data-sup="crew">${n}명 고용 −${NY(c)}</button><button class="btn sm main ${crew80Rows().every(r=>r.need===0)?'dis':''}" data-sup="crew80" title="각 배가 정원의 80%에 이르도록 고용해요">👥 각 배 80%까지 채우기</button><small>1명 ${NY(Math.ceil(5*hireMul(p)))} · 남은 자리 ${mx}명</small></div>`;})()}</div>${wndRow(ship)}${crewHireRows(p)}`;}
  if(tab==='yard'){FS();const g=yardGrade(p),pfx=window.JVSHOPGRID;
   h+=`<div class="pcard fp-yard" data-yard-section="owned"><b class="fp-title">⚓ 내 함대 ${S.fleet.length}/${FLEET_MAX}척</b> <small>팔면 배 기본값의 ${Math.round(shipSellR(p)*100)}%${ivl(p,'ship')?' (조선 투자)':''}</small><div class="fp-toolbar">${(()=>{const dm=S.fleet.filter(f=>repairCost(f)>0);if(!dm.length)return '';const c=dm.reduce((t,f)=>t+repairCost(f),0);return `<button class="btn sm ${S.gold<c?'dis':'main'}" data-repairall="1">🔧 전체 수리 ${dm.length}척 −${NY(c)}</button>`;})()}<button class="btn main sm" data-post="1">⚓ 직책 배치</button><button class="btn sm" data-items="ship">🔧 배 장비</button><button class="btn sm" data-fleetmanage="1">내 배편성</button></div>${fleetPaceHTML()}<p><small>삼각돛은 순풍에서 속도 −1, 역풍에서 +2예요. 옆바람·잔잔한 날에는 차이가 없어요.</small></p>${fleetSortRow('yard')}`;
   const img=s2=>`<img loading="lazy" decoding="async" src="${A}ships/jv_ship_${s2.id}_side.webp" alt="${s2.ko} 옆모습" onerror="if(!this.dataset.fallback){this.dataset.fallback=1;this.src='${A}ships/jv_ship_${s2.id}_top.webp';}else this.style.visibility='hidden'">`;
@@ -2519,8 +2540,7 @@ $('panelIn').addEventListener('click',e=>{const t=e.target.closest('button,[data
   if(k==='auto'){autoSupply();}
   if(k==='autotog'){S.autoSup=!S.autoSup;toast(S.autoSup?'이제 항구에 들어오면 식량·물을 자동으로 채워요':'자동 보급을 껐어요');sfx('ui_click',.6);}
   if(k==='heal'){if(!wndHeal(ship))toast((S.wnd||0)<1?'치료할 부상병이 없어요':crewMax(ship)<=S.crew?'배에 빈자리가 없어요':'돈이 모자라요');return portUI('supply');}
-  // J 12-19 「선원 80% 채우기 버튼」: 함대 정원의 80%까지 바로 고용, 돈이 모자라면 되는 만큼
-  if(k==='crew80'){const want=Math.ceil(crewMax(ship)*.8)-S.crew;if(want<1){toast(`이미 선원이 정원의 80% 넘게 있어요 · ${S.crew}/${crewMax(ship)}명`);return portUI('supply');}const m=5*hireMul(p);let n=Math.min(want,Math.floor(S.gold/m));while(n>0&&Math.ceil(n*m)>S.gold)n--;if(n<1){toast('돈이 모자라 한 명도 고용하지 못했어요');sfx('ui_wrong',.6);return portUI('supply');}const c=Math.ceil(n*m);S.gold-=c;S.crew+=n;S.hireN=null;sfx('crew_hire',.7);toast(`선원 ${n}명을 ${NY(c)}에 고용했어요 · ${S.crew}/${crewMax(ship)}명${n<want?`<br><small>⚠ 돈이 모자라 80%까지 ${want-n}명 못 채웠어요</small>`:''}`,n<want?3200:2200);return portUI('supply');}
+  if(k==='crew80')return hireCrew80(p);
   if(k==='crew'){const n=Math.max(0,Math.min(crewMax(ship)-S.crew,S.hireN||0));if(n<1)return toast('고용할 수를 먼저 정해 주세요');const c=Math.ceil(n*5*hireMul(p));if(S.gold<c)return toast('돈이 모자라요');S.gold-=c;S.crew+=n;S.hireN=null;sfx('crew_hire',.7);toast(`선원 ${n}명을 ${NY(c)}에 고용했어요 · ${S.crew}/${crewMax(ship)}명`);}return portUI(k==='crew'||k==='food'||k==='water'?'supply':curTab);}
  if(t.dataset.inv){const [k,a]=t.dataset.inv.split(':');const amt=+a;const no=canInvest(p);if(no)return toast(no);if(!INV_K.some(x=>x[0]===k)||!Number.isSafeInteger(amt)||amt<=0)return;if(amt>invRoom(p,k)){toast(invRoom(p,k)===0?`이번 달 투자는 끝났어요. 다음 달 1일(${marketMonthDays()}일 뒤)에 다시 투자할 수 있어요.`:`이번 달 투자 한도는 ${NY(invRoom(p,k))}예요.`);sfx('ui_wrong',.6);return;}if(S.gold<amt){toast('돈이 모자라요');sfx('ui_wrong',.6);return;}
   {if(!S.invDay)S.invDay={};const kk=p.ko+'|'+k;S.invDay[kk]={d:S.day,a:amt};}if(!S.inv)S.inv={};const o=S.inv[p.ko]=S.inv[p.ko]||{com:0,ind:0,ship:0};setTimeout(()=>regUnlock(),300);const l0=invLv(o[k]),g0=yardGrade(p);const before=Math.min(30,Math.floor((o.com+o.ind+o.ship)/5000));const amt2=Math.round(amt*(1+fameInv()));S.gold-=amt;o[k]+=amt2;const after=Math.min(30,Math.floor((o.com+o.ind+o.ship)/5000));if(after>before)addAff(p,after-before);
