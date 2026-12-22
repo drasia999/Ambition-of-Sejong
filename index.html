@@ -462,7 +462,7 @@ body.sea-corners #jv-notice-fly .jv-notice-hide{flex:0 0 32px;min-height:44px}
 <button class="btn sm" id="aVoyageFree" aria-pressed="false">보급·피로 소모 없음: 끔</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.40.6 · 2026-12-22</div>
+<div id="ver">v0.40.7 · 2026-12-22</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -987,7 +987,7 @@ function newGame(hid){clearRefreshResume();const h=HEROES.find(x=>x.id===hid);cu
  },300);}
 function migrate(o){if(!o||typeof o!=='object')return null;if(!o.v)o.v=1;if(o.v<2){o.crew=(o.crew||1)*4;o.v=2;}if(!o.fleet)o.fleet=[{id:o.ship}];if(!o.open)o.open=START_OPEN.slice();if(!o.seenPorts)o.seenPorts=[];if(!o.skv){const x=m=>{if(m)for(const k in m)m[k]=Math.min(1000,(m[k]||0)*10);};x(o.skill);if(o.cskill)for(const w in o.cskill)x(o.cskill[w]);o.skx={};o.skv=2;}if(!o.fbv){const n=o.navy||{};o.fameBX=(o.fameBX||0)+(n.win||0)*10+(n.lose||0)*2-(n.flee||0)*3+(n.cap||0)*3+(n.sunk||0);o.fbv=1;o._fb=null;}if(!o.melFixV){o.melFixV=1;if(o.cskill&&window.JVTR&&JVTR.melFloor)for(const w in o.cskill){const d=JVTR.compSkill(w).mel-JVTR.compSkill(w,1).mel;if(d>0&&o.cskill[w])o.cskill[w].mel=Math.min(1000,(o.cskill[w].mel||0)+d);}}/* v0.35.18 J 12-20: 무력·백병 — 옛 저장은 전투형 인물 백병 처음값 차이만 한 번 더함 */return o;}
 function save(key){try{window.JVPOST?.norm();crewSync();S.saved=Date.now();localStorage.setItem(key,JSON.stringify(S));return true;}catch(e){toast('저장하지 못했어요 (게임은 계속됩니다)');return false;}}
-function load(key){try{const o=migrate(JSON.parse(localStorage.getItem(key)));if(!o)return false;S=o;if(key!==UPDATE_AUTO&&refreshResumeChoice()?.key===key)tabAutoKeys.add(key);clearRefreshResume();currentAutoKey=tabAutoKeys.has(key)?key:null;lastAutoFailure=-Infinity;amWaiting=null;farWait=null;dayAcc=0;setTiers(S.hero);openFinalSeas(S);FS();window.JVPOST?.norm();crewSync();startSea();if(S.inPort!=null)enterPort(S.inPort,true);const bonus=window.JVTUT?.upgradeReward?.();if(bonus){autosave();const state=S;setTimeout(()=>{if(S===state){toast('🎁 튜토리얼 추가 보상을 받았어요.',4200);window.JVTUT?.showRewardGift?.(bonus);}},1300);}return true;}catch(e){toast('불러오지 못했어요');return false;}}
+function load(key,updateState=null){try{const o=migrate(updateState||JSON.parse(localStorage.getItem(key)));if(!o)return false;S=o;if(key!==UPDATE_AUTO&&refreshResumeChoice()?.key===key)tabAutoKeys.add(key);currentAutoKey=tabAutoKeys.has(key)?key:null;lastAutoFailure=-Infinity;amWaiting=null;farWait=null;dayAcc=0;setTiers(S.hero);openFinalSeas(S);FS();window.JVPOST?.norm();crewSync();startSea();if(S.inPort!=null)enterPort(S.inPort,true);const bonus=window.JVTUT?.upgradeReward?.();if(bonus){autosave();const state=S;setTimeout(()=>{if(S===state){toast('🎁 튜토리얼 추가 보상을 받았어요.',4200);window.JVTUT?.showRewardGift?.(bonus);}},1300);}clearRefreshResume();return true;}catch(e){toast('불러오지 못했어요');return false;}}
 function autosave(){
  if(amInTransit||!S)return;
  const key=selectAutoKey();
@@ -3834,17 +3834,25 @@ if(localStorage.jv_low==='1')DPR=1,resize();
 // ---------- title / pick ----------
 function traitGrid(){const T=window.JV_TRAITS;if(!T)return '';if(!S.traits)S.traits=(window.JV_TSTART||{})[S.hero]||[];const tr=S.traits;
  let h=`<h3>특성 ${tr.length}/15</h3><div class="tgrid">`;for(let k=0;k<15;k++){const x=T[tr[k]];h+=x?`<div class="tslot${x[4]==='전설'?' u':''}" title="${x[2]}"><b>${x[0]}${'★'.repeat(x[3])}</b><small>${x[1]} · ${x[2]}</small></div>`:`<div class="tslot e">빈칸</div>`;}return h+'</div>';}
-function refreshContinue(){ $('bCont').classList.toggle('dis',!autoChoices().length&&!updateAutoChoice()); }
+function refreshContinue(){ $('bCont').classList.toggle('dis',!refreshResumeChoice()&&!autoChoices().length&&!updateAutoChoice()); }
 // Refresh is a new document request, not a save-file migration. Use the
 // current game's verified save gate and leave all manual slots untouched.
 const REFRESH_RESUME='jv_refresh_resume';
 function clearRefreshResume(){try{sessionStorage.removeItem(REFRESH_RESUME);}catch(e){}}
+function readRefreshResume(){
+ try{return JSON.parse(sessionStorage.getItem(REFRESH_RESUME));}catch{return null;}
+}
+function refreshUpdatePending(){
+ const r=readRefreshResume();
+ return r?.key===UPDATE_AUTO&&r.token&&new URL(location.href).searchParams.get('jv_refresh')===r.token;
+}
 function refreshResumeChoice(){
  try{
-  const r=JSON.parse(sessionStorage.getItem(REFRESH_RESUME));if(!r||typeof r.key!=='string')return null;
+  const r=readRefreshResume();if(!r||typeof r.key!=='string')return null;
   if(r.key===UPDATE_AUTO){
-   const x=updateAutoChoice();
-   return validVersion(r.version)&&r.token&&x?.s.updateToken===r.token&&x.s.saved===r.saved?{...x,version:r.version,token:r.token}:null;
+   if(!validVersion(r.version)||!r.token)return null;
+   const s=typeof r.data==='string'?JSON.parse(r.data):updateAutoChoice()?.s;
+   return s?.updateToken===r.token&&s.saved===r.saved&&HEROES.some(h=>h.id===s.hero)&&Number.isFinite(s.day)&&REG[s.sea]?{key:UPDATE_AUTO,s,version:r.version,token:r.token}:null;
   }
   if(!r.key.startsWith(AUTO_PREFIX))return null;
   return autoChoices().find(v=>v.key===r.key&&v.s.saved===r.saved)||null;
@@ -3855,12 +3863,15 @@ function gameRefreshReason(){
  if(navigator.onLine===false)return '인터넷에 연결한 뒤 다시 시도해 주세요.';
  return '';
 }
+function setUpdateResume(r){
+ const marker=JSON.stringify(r);sessionStorage.setItem(REFRESH_RESUME,marker);
+ if(sessionStorage.getItem(REFRESH_RESUME)!==marker)throw new Error('resume verification');
+}
 function gameRefreshNavigate(saved){
  const why=gameRefreshReason();if(why)throw new Error(why);
  if(saved){
   if(saved.key===UPDATE_AUTO){
-   const marker=JSON.stringify(saved);sessionStorage.setItem(REFRESH_RESUME,marker);
-   if(sessionStorage.getItem(REFRESH_RESUME)!==marker)throw new Error('resume verification');
+   if(refreshResumeChoice()?.token!==saved.token)throw new Error('resume verification');
   }else try{sessionStorage.setItem(REFRESH_RESUME,JSON.stringify(saved));}catch(e){}
  }
  const u=new URL(location.href);u.searchParams.set('jv_refresh',saved?.token||Date.now().toString(36));
@@ -3901,10 +3912,14 @@ function gameExitAsk(mode='exit',version=''){
    const key=updating?UPDATE_AUTO:selectAutoKey(),saved=Date.now();
    const token=updating?(window.crypto?.randomUUID?.()||saved.toString(36)+'-'+Math.random().toString(36).slice(2)):'';
    if(updating)window.JVPOST?.norm();crewSync();
-   const data=JSON.stringify({...S,saved,...(updating?{updateToken:token}:{})});localStorage.setItem(key,data);
+   const data=JSON.stringify({...S,saved,...(updating?{updateToken:token}:{})});
+   resume=updating?{key,saved,version,token}:{key,saved};
+   // Save the exact state separately in this tab before updating the shared slot.
+   if(updating)setUpdateResume({...resume,data});
+   localStorage.setItem(key,data);
    if(localStorage.getItem(key)!==data)throw new Error('save verification');
-   S.saved=saved;resume=updating?{key,saved,version,token}:{key,saved};
-  }catch(e){status.textContent='저장하지 못했어요. 게임은 계속 유지돼요. 저장 공간을 확인하거나 수동 저장을 다시 이용해 주세요.';yes.disabled=false;return;}
+   S.saved=saved;
+  }catch(e){if(updating&&resume&&readRefreshResume()?.token===resume.token)clearRefreshResume();status.textContent='저장하지 못했어요. 게임은 계속 유지돼요. 저장 공간을 확인하거나 수동 저장을 다시 이용해 주세요.';yes.disabled=false;return;}
   if(refreshing){try{gameRefreshNavigate(resume);}catch(e){status.textContent='항해는 저장됐지만 새 버전을 불러오지 못했어요. 다시 시도해 주세요.';yes.disabled=false;}return;}
   // Only retire the in-memory voyage after the actual persisted save is verified.
   close();stopSea();window.closePops?.();S=null;currentAutoKey=null;lastAutoFailure=-Infinity;amWaiting=null;farWait=null;path=null;target=null;worldOn=false;paused=false;seaHold=false;toTitle();
@@ -3969,7 +3984,24 @@ $('bNew').onclick=()=>{show('pick');const eo=euroOpenMap(),card=h=>`<div class="
 $('cards').addEventListener('click',e=>{const c=e.target.closest('.card');if(!c)return;if(c.classList.contains('lock')){const h=HEROES.find(x=>x.id===c.dataset.hero);toast(`🔒 ${h.ko}은(는) 아직 잠겨 있어요. 서해람·아마노 아카네·린 웨이의 본 이야기에서 만나면 열려요.`,3600);return;}newGame(c.dataset.hero);});
 document.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>show(b.dataset.back));
 $('bRefresh').onclick=gameRefreshAsk;
-$('bCont').onclick=()=>{const x=refreshResumeChoice()||autoChoices()[0]||updateAutoChoice();if(!x||!load(x.key))toast('저장된 게임이 없어요');};
+function loadRefreshChoice(x){
+ if(!x||!load(x.key,x.key===UPDATE_AUTO?x.s:null))return false;
+ if(x.key===UPDATE_AUTO){
+  const u=new URL(location.href);
+  if(u.searchParams.get('jv_refresh')===x.token){
+   u.searchParams.delete('jv_refresh');try{history.replaceState(history.state,'',u.href);}catch(e){}
+  }
+ }
+ return true;
+}
+$('bCont').onclick=()=>{
+ const r=refreshResumeChoice();
+ if(r?.key===UPDATE_AUTO||refreshUpdatePending()){
+  if(!loadRefreshChoice(r))toast('이 탭의 업데이트 저장을 확인하지 못했어요. 「불러오기」에서 원하는 항해를 선택해 주세요.',5000);
+  return;
+ }
+ const x=r||autoChoices()[0]||updateAutoChoice();if(!x||!load(x.key))toast('저장된 게임이 없어요');
+};
 $('bLoad').onclick=()=>{show('panel');$('panelIn').innerHTML=renderLoadSlots();};
 $('bSet').onclick=()=>{show('panel');$('panelIn').innerHTML=setHtml()+'<div class="row" style="justify-content:center"><button class="btn" id="bTitle">돌아가기</button></div>';bindSet();};
 // ---------- admin ----------
@@ -4213,15 +4245,14 @@ new MutationObserver(()=>{if(isFS())label();}).observe(d.body,{childList:true,su
 <link rel="stylesheet" href="jv_hud_layout.css?v=3"><script src="jv_hud_layout.js?v=2" defer></script>
 <script>
 document.addEventListener('DOMContentLoaded',()=>{
- const r=refreshResumeChoice(),u=new URL(location.href);
- if(r?.key!==UPDATE_AUTO||u.searchParams.get('jv_refresh')!==r.token)return;
+ if(!refreshUpdatePending())return;
+ const r=refreshResumeChoice();
+ if(!r){toTitle();toast('이 탭의 업데이트 저장을 확인하지 못했어요. 「불러오기」에서 원하는 항해를 선택해 주세요.',5000);return;}
  if(!installedVersion||versionCompare(installedVersion,r.version)<0){
   toTitle();toast('새 버전이 아직 반영되지 않았어요. 「이어하기」로 방금 저장한 항해를 이어갈 수 있어요.',5000);return;
  }
- if(load(UPDATE_AUTO)){
-  u.searchParams.delete('jv_refresh');try{history.replaceState(history.state,'',u.href);}catch(e){}
-  toast('업데이트 완료. 저장한 항해를 이어가요.',3300);
- }else{toTitle();toast('자동으로 이어가지 못했어요. 「불러오기」에서 업데이트 자동 저장을 선택해 주세요.',5000);}
+ if(loadRefreshChoice(r))toast('업데이트 완료. 저장한 항해를 이어가요.',3300);
+ else{toTitle();toast('자동으로 이어가지 못했어요. 다시 「이어하기」를 누르거나 원하는 저장을 직접 선택해 주세요.',5000);}
 },{once:true});
 </script>
 </body>
