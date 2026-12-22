@@ -4056,6 +4056,16 @@ function nextLog(L){
  const button=it?.act&&it.state==='go'&&(port||it.act.sea!=null||it.act.clue)?`<button class="btn sm main" data-lgo="${i}" ${port?`data-lnear="${port.i}"`:''}>${it.act.clue&&!it.act.buy?'단서 찾기':'임무 진행'}</button>`:it?.learn&&s.inPort!=null?'<button class="btn sm main" data-loginn="1">주막 열기</button>':!it?'<button class="btn sm main" data-logtab="explore">탐사 단서 보기</button>':'';
  return `<section class="log-next" aria-label="다음 할 일"><dl><div><dt>지금 할 일</dt><dd>${safeLog(task)}</dd></div><div><dt>갈 곳</dt><dd>${safeLog(place)}</dd></div><div><dt>준비할 것</dt><dd>${safeLog(prep)}</dd></div></dl>${button}</section>`;
 }
+function monthlyExpenseHTML(){
+ const s=S(),j=J(),day=Math.floor(s.day),wage=window.JVRC?.wageTotal?.()||0;
+ const party=new Set((s.party||[]).map(m=>m.id)),debt=Object.entries(s.rc?.debt||{}).reduce((n,[id,v])=>n+(party.has(id)&&Number.isFinite(v)&&v>0?v:0),0);
+ const interpreters=window.JVLANG?.paySchedule?.()||[],fee=interpreters.reduce((n,p)=>n+p.amount,0),due=new Map();
+ const add=(d,n)=>due.set(d,(due.get(d)||0)+n);
+ if(wage){let d=day+1;while(j.dateOf(d).d!==1)d++;add(d,wage+debt);}
+ for(const p of interpreters)add(Math.max(day,p.day),p.amount);
+ const first=Math.min(...due.keys()),amt=due.get(first)||0,when=Number.isFinite(first)?j.dateOf(first):null;
+ return `<section class="log-monthly" aria-label="월 고정지출"><div><span>월 고정지출</span> <strong>${j.NY(wage+fee)}</strong></div><div>${when?`다음 지급 예정 · ${when.m}월 ${when.d}일 <strong>${j.NY(amt)}</strong>`:'예정된 지출 없음'}</div>${wage||fee||debt?`<small>동료 봉급 ${j.NY(wage)}${fee?' · 통역료 '+j.NY(fee)+' (30일마다)':''}${debt?' · 밀린 봉급 '+j.NY(debt):''}</small>`:''}</section>`;
+}
 function logTop(L){
  const near=nearLog(L),recent=recentLog(),s=S();
  return `<div class="log-top"><section aria-label="가까운 일"><b>📍 가까운 일</b>${near.length?near.map(a=>`<div class="log-mini"><span><b>${safeLog(a.it.title)}</b><small>${safeLog(a.where)} · ${a.it.state==='wait'?`${a.it.waitDays}일 뒤`:'지금 가능'}</small></span>${a.it.act&&a.it.state==='go'?`<button class="btn sm" data-lgo="${a.i}"${a.p?` data-lnear="${a.p.i}"`:''}>확인</button>`:''}</div>`).join(''):'<small>지금 가까운 곳에 새로 진행할 일이 없어요.</small>'}</section>
@@ -4102,7 +4112,7 @@ function win(launch,initial){if(initial)logTab=initial;else if(launch)logTab='al
  }
  const helper=window.XP?XP('바다 지도에서 <b>반짝이는 금빛 고리</b>가 지금 갈 항구예요.<br>흐린 고리는 며칠 기다리면 이야기가 시작되는 항구예요.<br>이야기 한 단계를 마치면 다음 단계는 며칠 뒤부터 열려요.'):'';
  const leaf=(body,i)=>`<section class="log-leaf log-leaf-${i===0?'left':'right'}" aria-label="${safeLog(caption[i])}"><header class="log-leaf-head"><h3>${caption[i]}</h3></header><div class="log-leaf-body" tabindex="0">${body||'<p class="lnone">이어지는 기록이 없어요.</p>'}</div><footer class="log-leaf-num">${i+1}</footer></section>`;
- w.innerHTML=`<div class="pcard wbox log-bound" role="dialog" aria-modal="true" aria-label="항해일지" data-page="left"><div class="logbar"><header class="loghead"><div class="logbook-id"><b>📜 항해일지</b><small>오늘 ${J().dateStr(s.day)}</small></div>${helper}<button class="btn sm" data-vnotice="all">항해 알림</button><button class="btn sm" data-lgx="1">닫기</button></header><div class="row logtabs">${TABS.map(([k,t])=>`<button class="btn sm${logTab===k?' main':''}" data-logtab="${k}" aria-pressed="${logTab===k}"><span class="log-complete-icon log-tabicon" data-log-icon="${({all:'story',story:'story',mate:'person',job:'trade',explore:'explore',done:'other'})[k]}" aria-hidden="true"></span>${t}</button>`).join('')}</div><nav class="log-leaf-nav" aria-label="책장 선택"><button class="btn sm" data-logpage="left" aria-pressed="true">‹ ${safeLog(caption[0])}</button><button class="btn sm" data-logpage="right" aria-pressed="false">${safeLog(caption[1])} ›</button></nav></div><div class="log-spread">${leaf(left,0)}${leaf(right,1)}</div></div>`;
+ w.innerHTML=`<div class="pcard wbox log-bound" role="dialog" aria-modal="true" aria-label="항해일지" data-page="left"><div class="logbar"><header class="loghead"><div class="logbook-id"><b>📜 항해일지</b><small>오늘 ${J().dateStr(s.day)}</small></div>${helper}<button class="btn sm" data-vnotice="all">항해 알림</button><button class="btn sm" data-lgx="1">닫기</button></header>${monthlyExpenseHTML()}<div class="row logtabs">${TABS.map(([k,t])=>`<button class="btn sm${logTab===k?' main':''}" data-logtab="${k}" aria-pressed="${logTab===k}"><span class="log-complete-icon log-tabicon" data-log-icon="${({all:'story',story:'story',mate:'person',job:'trade',explore:'explore',done:'other'})[k]}" aria-hidden="true"></span>${t}</button>`).join('')}</div><nav class="log-leaf-nav" aria-label="책장 선택"><button class="btn sm" data-logpage="left" aria-pressed="true">‹ ${safeLog(caption[0])}</button><button class="btn sm" data-logpage="right" aria-pressed="false">${safeLog(caption[1])} ›</button></nav></div><div class="log-spread">${leaf(left,0)}${leaf(right,1)}</div></div>`;
  const close=()=>{w.remove();logReturn?.focus();logReturn=null;};
  document.body.appendChild(w);w.querySelector(`[data-logtab="${logTab}"]`)?.focus({preventScroll:true});
  w.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();close();}});
@@ -4228,6 +4238,7 @@ const bookStyle=document.createElement('style');bookStyle.id='jv-logbook-leaves'
 .sgwin.jvlog .log-bound .logbar{position:relative;top:auto;flex:none;padding:6px 12px 4px;margin:0;background:#ead4aa url("assets/ui/jv_ui_panel.webp") center/100% 100% no-repeat;border:1px solid #80613a;border-radius:7px;box-shadow:0 2px 7px #261b1580}
 .sgwin.jvlog .log-bound .logbook-id>b,.log-leaf-head h3,.log-leaf .lcat,.log-leaf .lsub,.log-leaf .log-top>section>b{font-family:"Harbor Ledger Serif","AppleMyungjo","Nanum Myeongjo","Batang",serif;font-weight:800}
 .sgwin.jvlog .log-bound .loghead .logbook-id>b{color:#59341c;font-size:21px}
+.log-monthly{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:13px;row-gap:1px;padding:4px 0;border-block:1px solid #9e773f55;color:#4c2b17;line-height:1.23;font-size:12px}.log-monthly strong{color:#6c3518;font-size:1.06em}.log-monthly>small{font-size:11px;color:#57391e}
 .sgwin.jvlog .log-bound .logbar .logtabs{gap:5px!important;padding-top:3px;border-bottom:0;flex-wrap:wrap}
 .sgwin.jvlog .log-bound .logtabs>.btn{padding-inline:11px;min-height:34px;font-weight:800}
 .sgwin.jvlog .log-bound .logtabs>.btn[aria-pressed=true]{box-shadow:0 2px 2px #66422260}
@@ -4337,7 +4348,7 @@ const PL={'복주':[['gw','nan'],['hm']],'천주':[['gw','nan'],['hm','ar']],'�
 // 통역을 구하기 쉬운 큰 항구 (그 항구 말 말고 더)
 const HUB={'부산포':['ja'],'대마도(부중)':['ko'],'하카타':['ko','gw'],'영파':['ja'],'나하(류큐)':['ja','gw','ms'],'천주':['ar','ms'],'광주':['ms','ar'],'믈라카':['gw','nan','ar','ind','vi'],'캘리컷':['ar','fa'],'호르무즈':['ind'],'아덴':['sw','fa'],'말린디':['ar'],'알렉산드리아':['it'],'베네치아':['ar','gr'],'제노바':['ib','ar'],'리스본':['ar','it'],'브뤼허':['it','ib'],'콘스탄티노폴리스':['it','ar'],'한양(경강)':['gw','ja']};
 const LOCK=['guild','market','yard','inn','train'];
-const HIRE_C=100,HIRE_M=30,HIRE_N=3; // ★
+const HIRE_C=100,HIRE_M=30,HIRE_N=3,HIRE_DAYS=30; // ★
 const PF=[.08,.03,0]; // ★ 🔴·🟡·🟢 값 불리
 function st(){const s=S();if(!s)return null;if(!s.lg)s.lg={sk:{},hire:[],hd:{}};return s.lg;}
 function norm(arr){const o=[];(arr||[]).forEach(n=>(AL[n]||[]).forEach(c=>{if(!o.includes(c))o.push(c);}));return o;}
@@ -4406,7 +4417,7 @@ function learn(p,amt){const t=status(p);if(!t)return;const g=st();const own=norm
 let lastP=null,lastD=null;
 function tick(){const s=S();if(!s)return;const g=st();
  if(lastD!=null&&s.day>lastD){const n=Math.min(30,s.day-lastD);if(s.inPort!=null)learn(J().PORTS[s.inPort],1*n);
-  (g.hire||[]).slice().forEach(h=>{if(s.day-h.pd>=30){if(s.gold>=HIRE_M){s.gold-=HIRE_M;h.pd+=30;}else{g.hire.splice(g.hire.indexOf(h),1);J().toast(`🗣 봉급을 못 받은 ${LN[h.c]} 통역이 떠났어요`,2800);}}});}
+  (g.hire||[]).slice().forEach(h=>{if(s.day-h.pd>=HIRE_DAYS){if(s.gold>=HIRE_M){s.gold-=HIRE_M;h.pd+=HIRE_DAYS;}else{g.hire.splice(g.hire.indexOf(h),1);J().toast(`🗣 봉급을 못 받은 ${LN[h.c]} 통역이 떠났어요`,2800);}}});}
  lastD=s.day;
  if(s.inPort!==lastP){if(lastP!=null&&s.inPort==null){const p=J().PORTS[lastP];if(p&&locked(p))setTimeout(()=>hint(p),900);}
   if(s.inPort!=null){document.querySelectorAll('.lghint').forEach(x=>x.remove());learn(J().PORTS[s.inPort],3);}lastP=s.inPort;}}
@@ -4433,7 +4444,8 @@ wrap();
 .lghint img{width:74px;height:110px;object-fit:cover;object-position:top;border-radius:8px}.lghint p{margin:3px 0;font-size:14px;line-height:1.5}.lghint b{color:#ffd98a}.lghint .lgx{opacity:.6}
 .lgbar{display:inline-block;width:46px;height:6px;background:#0003;border-radius:3px;margin:0 4px;vertical-align:middle;overflow:hidden}.lgbar i{display:block;height:100%;background:#2f7d4a}
 @media (max-height:430px){.lghint img{width:54px;height:80px}.lghint p{font-size:13px}}`;document.head.appendChild(st2);}
-window.JVLANG={LN,AL,NATL,PL,HUB,HL,LX,norm,rawOf,status,here,pfx,locked,chipHTML,charHTML,offers,hint,learn,fleetK,LOCK,wrap,members};
+function paySchedule(){return (S()?.lg?.hire||[]).filter(h=>h&&Number.isFinite(h.pd)).map(h=>({day:Math.ceil(h.pd+HIRE_DAYS),amount:HIRE_M}));}
+window.JVLANG={paySchedule,LN,AL,NATL,PL,HUB,HL,LX,norm,rawOf,status,here,pfx,locked,chipHTML,charHTML,offers,hint,learn,fleetK,LOCK,wrap,members};
 })();
 // 「세종의 야망」 편대 자동 교역 v0.1 (2026-12-18 J) — ★ 수치 J 확인 전
 // 남는 동료(편대장 1 + 부장 2)로 제2~제6편대를 꾸리고, 배·지원금을 주면 2~3개 해역을 돌며 스스로 교역. 90일마다 이익을 상납.
