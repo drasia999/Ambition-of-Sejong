@@ -462,7 +462,7 @@ body.sea-corners #jv-notice-fly .jv-notice-hide{flex:0 0 32px;min-height:44px}
 <button class="btn sm" id="aVoyageFree" aria-pressed="false">보급·피로 소모 없음: 끔</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.40.16 · 2026-12-22</div>
+<div id="ver">v0.40.17 · 2026-12-22</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -561,7 +561,7 @@ function portMusic(p){const r=p.region;
  if(p.key?.startsWith('am_'))return 'am_harbor';if(r===17||r===27||r===34)return 'port_japan';if(r===32||r===33)return 'port_northsea';if(r===29||r===30||r===35)return 'port_seasia';if(r===21)return 'port_arabia';if(r===22)return 'port_northsea';if(r===1)return 'port_joseon';if(r===2)return 'port_japan';if(r===16)return 'port_caribbean';if(r<=6)return 'port_ming';if(r<=9)return 'port_seasia';if(r===10)return 'port_india';if(r===11)return 'port_arabia';if(r<=13)return 'port_africa';if(r===14)return p.lat>48?'port_northsea':'port_europe';return 'port_europe';}
 // ---------- sfx (one sound sheet) ----------
 const SFX={ctx:null,sh:[],last:{}};
-const SFX_SHEETS=['jv_sfx_all','jv_sfx_more','jv_sfx_naval2'];
+const SFX_SHEETS=['jv_sfx_all','jv_sfx_more','jv_sfx_naval2','jv_sfx_impact4'];
 function sfxInit(){if(SFX.ctx)return;try{SFX.ctx=new (window.AudioContext||window.webkitAudioContext)();SFX_SHEETS.forEach(n=>{const o={buf:null,off:null};SFX.sh.push(o);fetch(A+'sfx/'+n+'.json?v='+(n==='jv_sfx_naval2'?12:3)).then(r=>r.json()).then(j=>o.off=j).catch(()=>{});fetch(A+'sfx/'+n+'.mp3?v='+(n==='jv_sfx_naval2'?12:3)).then(r=>r.arrayBuffer()).then(b=>SFX.ctx.decodeAudioData(b,d=>o.buf=d,()=>{})).catch(()=>{});});}catch(e){}}
 function sfxFind(name){for(const o of SFX.sh)if(o.buf&&o.off&&o.off[name])return o;return null;}
 function sfx(name,vol=1){try{const o=sfxFind(name);if(!o||AU.sfx<=0)return;const now=performance.now();if(SFX.last[name]&&now-SFX.last[name]<80)return;SFX.last[name]=now;if(SFX.ctx.state==='suspended')SFX.ctx.resume();const [of,d]=o.off[name];const src=SFX.ctx.createBufferSource();src.buffer=o.buf;const g=SFX.ctx.createGain();g.gain.value=AU.sfx*vol;src.connect(g).connect(SFX.ctx.destination);src.start(0,of,d);}catch(e){}}
@@ -867,27 +867,56 @@ function bgmVolume(a,v){a.volume=Math.max(0,Math.min(1,v));a.muted=AU.vol<=0;}
 function bgmRetryUI(){const host=document.querySelector('#navw.on:not(.quick-sea) .ntop');if(!host)return;let b=document.getElementById('nBgmRetry');if(!b){b=document.createElement('button');b.id='nBgmRetry';b.type='button';b.className='btn sm';b.textContent='♪ 음악 켜기';b.title='해전 음악을 다시 재생';b.onclick=()=>{if(!AU.unlocked||!AU.bgm)unlockAudio();else bgmTry(AU.bgm);};host.insertBefore(b,host.querySelector('#nRules'));}
  b.hidden=!(AU.vol>0&&window.JVNAV?.B&&!JVNAV.B.over&&(AU.blocked||!AU.unlocked||!AU.bgm));}
 function bgmTry(a){if(!a||AU.bgm!==a||AU.pending||document.hidden)return;const epoch=bgmEpoch;const blocked=e=>{if(epoch===bgmEpoch&&AU.bgm===a&&e?.name==='NotAllowedError'){AU.blocked=true;bgmRetryUI();}};try{const p=a.play();p?.catch(blocked);}catch(e){blocked(e);}}
-function playBgm(id,attempted=[]){AU.want=id;const f=BGM[id];if(AU.cur===f&&AU.bgm&&!AU.bgm.error){if(AU.bgm.paused)bgmTry(AU.bgm);return;}
+function seasonBgmScope(id){
+ const s=S,p=s?.inPort!=null?PORTS[s.inPort]:null;
+ const special=!s||scene==='title'||!!(!p&&(stormT>0||s.oceanRun))||!!(p&&(id!==portMusic(p)||curTab==='tokens'||curTab==='yard'))||
+  !!window.JVSTORY?.running||!!window.JVCINE?.isPlaying?.()||!!window.JVDUEL?.D||!!(window.JVNAV?.B&&!JVNAV.B.over)||
+  !!document.querySelector('#story.on,#duel.on,#navw.on,.cine-player,.cjbox');
+ return [s,id,p,special];
+}
+function playBgm(id,attempted=[]){
+ AU.want=id;
+ const seasonal=window.JVSEASON_BGM;
+ seasonal?.register(BGM);
+ const music=attempted.length?null:seasonal?.select(...seasonBgmScope(id));
+ AU.seasonTicket=music?.signature||null;AU.selectedBgm=music?.id??id;
+ const selected=AU.selectedBgm,f=BGM[selected];
+ if(AU.cur===f&&AU.bgm&&!AU.bgm.error){
+  if(f&&!f.startsWith('pack2:')&&id!=='am_landfall')AU.bgm.loop=!music;
+  if(AU.bgm.paused)bgmTry(AU.bgm);return;
+ }
  const epoch=++bgmEpoch;stopBgmFade();AU.cur=f;AU.pending=false;AU.blocked=false;const a=AU.player||(AU.player=new Audio());a.preload='auto';a.onloadedmetadata=a.ontimeupdate=a.onended=a.onerror=a.onplaying=a.onseeked=null;a.pause();AU.bgm=null;if(!f||!AU.unlocked){bgmRetryUI();return;}
  AU.bgm=a;bgmVolume(a,0);const active=()=>epoch===bgmEpoch&&AU.bgm===a;
  const packed=f.startsWith('pack2:'),part=packed?PACK2[f.slice(6)]:null,path=packed?'bgm/jv_bgm_pack2.mp3':`bgm/${f}.mp3`;
  let direct=false,seeked=!packed,faded=false;AU.pending=false;
  const choose=u=>{if(!active())return;AU.pending=false;a.src=u;a.load();bgmTry(a);};
  const restart=()=>{if(!active()||!part)return;try{a.currentTime=part[0];seeked=true;}catch(e){}};
- a.loop=!packed&&id!=='am_landfall';
+ a.loop=!packed&&id!=='am_landfall'&&!music;
  a.onloadedmetadata=()=>{if(!active())return;if(packed)restart();bgmTry(a);};
  a.ontimeupdate=()=>{if(active()&&packed&&(a.currentTime>=part[0]+part[1]-.12||a.currentTime<part[0]-.5))restart();};
- a.onended=()=>{if(!active())return;if(packed){restart();bgmTry(a);}else if(id==='am_landfall')playBgm('am_harbor');};
+ a.onended=()=>{if(!active())return;if(packed){restart();bgmTry(a);}
+  else if(id==='am_landfall')playBgm('am_harbor');
+  else if(AU.seasonTicket&&seasonal?.advance(...seasonBgmScope(AU.want),AU.seasonTicket))playBgm(AU.want);
+  else if(AU.seasonTicket){try{a.currentTime=0;}catch(e){}bgmTry(a);}
+ };
  const audible=()=>{if(!active()||!seeked||a.paused)return;AU.blocked=false;bgmRetryUI();if(!faded){faded=true;fadeIn(a);}};
  a.onplaying=audible;a.onseeked=audible;
  a.onerror=()=>{if(!active())return;const u=A+path+'?v=1',absolute=new URL(u,location.href).href;
   if(!direct&&a.src!==absolute){direct=true;choose(u);return;}
+  if(typeof AU.selectedBgm==='string'&&AU.selectedBgm.startsWith('season_')){const desired=AU.want;seasonal?.unavailable(AU.selectedBgm);playBgm(desired,attempted.concat(AU.selectedBgm));return;}
   const backup=id==='token_shop'&&S?.inPort!=null?portMusic(PORTS[S.inPort]):TRADE_BGM_FALLBACK[id]||(id==='battle1'?'battle2':id==='battle2'?'battle1':null)||(id==='battle_boss'||NAVAL_NEW_BGM.includes(id)?'battle1':null);
   if(backup&&backup!==id&&!attempted.includes(backup)){playBgm(backup,attempted.concat(id));return;} // Keep the selected id, so a gesture can retry a temporarily blocked track.
  };
  // 공개 서버는 Range 요청을 지원하므로 음악 전체를 미리 받느라 사용자 제스처를 놓치지 않게 한다.
  choose(asrc(path,'?v=1'));bgmRetryUI();
 }
+// A calm-date/latitude transition is the only polling trigger; other scenes
+// still own their explicit requests, pause/mute and autoplay behavior.
+setInterval(()=>{
+ const seasonal=window.JVSEASON_BGM,id=AU.want;
+ if(!seasonal||id==null||document.hidden)return;
+ if(seasonal.changed(...seasonBgmScope(id),AU.seasonTicket))playBgm(id);
+},550);
 function fadeOut(a){stopBgmFade();a.pause();bgmVolume(a,0);}
 function fadeIn(a){stopBgmFade();let v=0;bgmVolume(a,0);bgmFade=setInterval(()=>{v+=0.05;if(AU.bgm!==a){stopBgmFade();return;}bgmVolume(a,Math.min(v,AU.vol));if(v>=AU.vol)stopBgmFade();},60);}
 function unlockAudio(){sfxInit();if(SFX.ctx&&SFX.ctx.state==='suspended')SFX.ctx.resume();if(!AU.unlocked){AU.unlocked=true;AU.cur=null;playBgm(AU.want);}else if(AU.pending)return;else if(AU.bgm?.error){AU.cur=null;playBgm(AU.want);}else if(AU.bgm?.paused)bgmTry(AU.bgm);}
@@ -4134,10 +4163,10 @@ setInterval(()=>{if(worldOn&&$('panel').classList.contains('on')&&$('wcv'))drawW
 window.SFX=SFX;window.JV={tradeReadyPlan,tradeReadyGo,shipMaxHP,canDockHere,drawSharedSeaFog,markVoyageFog,fogVisiblePort:fogPortVis,clearChartMovement,clearOceanPath,stopOceanOrder,finishOcean,enterOceanCoast,oceanDay,voyageUseDay,oceanLegName,knownP,openCoast,lockedCoast,lockedCoastRegion,projectedSeaGate,investmentSeaGate,warnSeaGate,get npcs(){return npcs},GUARD,get flXY(){return flXY},flVis,fleetMax:FLEET_MAX,crewMax,evWait:()=>evBusy()||!!portEvents.live,estWarn,estR,estTxt,estShort,estWho,portMusic,get AU(){return AU},voyEst,hereLL,supDays,marketGoods,marketUnlockTier,portStock,marketQuota,marketMonthDays,awAsk,amRouteLeg,amChart,voyagePreview,voyageLabel,useDay,dateStr,dateOf,priceOf,capOf:()=>cap(FS()),FS,tradeQ,maxBuy,maxSell,calcUI,prot,protInfo,pirOn,softFoes,merchOnly,YARD_REG,route,regAdj,enterRegion,regUnlock,regNext,newDay,FAR,subCheck,autoGo,REG,GOODS,SPEC,specOf,portUI:(...a)=>portUI(...a),portByName,natOf,sfxLoop,sfxHas:n=>!!sfxFind(n),addFB,rkB,fameB,fameT,supCost,shipPrice,shipSell,marketGoods,marketExtra,supMul,supBill,hireMul,canBuyShip,PORTS,SHIP,portRevenue,monthIdx,npcList,invOf,invLv,yardBase,tradeFx,priceOf:(...a)=>priceOf(...a),yardGrade,portAff,natOf,goEdge,neighborOf,updEdges,goHunt,sailFree,knownQuestPort:knownP,questPortGate:q=>S.open.includes(q.region)||!!amRouteLeg(amRouteFrom(),q)&&!amGate(amRouteFrom(),q),questBuy:(id)=>buyMarketGood(PORTS[S.inPort],FS(),null,id,true),HEROES,portKey,playBgm,NY,sfx,toast,autosave,get curTab(){return curTab},cargoUsed,cap:()=>cap(FS()),useDayF:()=>useDay(),supMax:()=>supMax(FS()),get cam(){return cam},get keys(){return keys},get S(){return S},set S(v){S=v},PORTS,REG,newGame,stepSea,setTarget,enterPort,portUI,openWorld,windAt,speedFactor,astar,toGrid,fromGrid,isSea,tryLeave,toTitle,load,save,get path(){return path},get scene(){return scene},startSea};
 </script>
 <script src="jv_traits.js?v=3"></script>
-<link rel="stylesheet" href="jv_shopgrid.css?v=8"><link rel="stylesheet" href="jv_ui_shipyard_art.css?v=2"><link rel="stylesheet" href="jv_ui_equipment_art.css?v=3"><link rel="stylesheet" href="jv_ui_journal_art.css?v=2"><link rel="stylesheet" href="jv_ui_extra_art.css?v=2"><link rel="stylesheet" href="jv_ui_scenic_panel.css?v=2"><link rel="stylesheet" href="jv_ui_living_art.css?v=1"><link rel="stylesheet" href="jv_ui_supply_scene.css?v=2"><link rel="stylesheet" href="jv_ui_scene_motion.css?v=1"><link rel="stylesheet" href="jv_ui_market_merchant.css?v=2"><link rel="stylesheet" href="jv_ui_port_boats.css?v=1"><link rel="stylesheet" href="jv_ui_button_type.css?v=1"><link rel="stylesheet" href="jv_ui_save_art.css?v=1"><link rel="stylesheet" href="jv_ui_wood_buttons.css?v=3"><link rel="stylesheet" href="jv_ui_icon_polish.css?v=2"><script src="jv_ui_icon_polish.js?v=2" defer></script><link rel="stylesheet" href="jv_ui_compact_detail.css?v=1"><link rel="stylesheet" href="jv_ui_dock_swap.css?v=1"><link rel="stylesheet" href="jv_ui_indoor_actor.css?v=1"><link rel="stylesheet" href="jv_ui_ambient_life.css?v=1"><script src="jv_ui_ambient_life.js?v=3" defer></script><script src="jv_scene_motion.js?v=1"></script><script src="jv_ui_port_boats.js?v=4" defer></script><script src="jv_shopgrid.js?v=9"></script><script src="jv_signature.js?v=8"></script><script src="jv_duel.js?v=40"></script><script src="jv_naval.js?v=82"></script>
+<link rel="stylesheet" href="jv_shopgrid.css?v=8"><link rel="stylesheet" href="jv_ui_shipyard_art.css?v=2"><link rel="stylesheet" href="jv_ui_equipment_art.css?v=3"><link rel="stylesheet" href="jv_ui_journal_art.css?v=2"><link rel="stylesheet" href="jv_ui_extra_art.css?v=2"><link rel="stylesheet" href="jv_ui_scenic_panel.css?v=2"><link rel="stylesheet" href="jv_ui_living_art.css?v=1"><link rel="stylesheet" href="jv_ui_supply_scene.css?v=2"><link rel="stylesheet" href="jv_ui_scene_motion.css?v=1"><link rel="stylesheet" href="jv_ui_market_merchant.css?v=2"><link rel="stylesheet" href="jv_ui_port_boats.css?v=1"><link rel="stylesheet" href="jv_ui_button_type.css?v=1"><link rel="stylesheet" href="jv_ui_save_art.css?v=1"><link rel="stylesheet" href="jv_ui_wood_buttons.css?v=3"><link rel="stylesheet" href="jv_ui_icon_polish.css?v=2"><script src="jv_ui_icon_polish.js?v=2" defer></script><link rel="stylesheet" href="jv_ui_compact_detail.css?v=1"><link rel="stylesheet" href="jv_ui_dock_swap.css?v=1"><link rel="stylesheet" href="jv_ui_indoor_actor.css?v=1"><link rel="stylesheet" href="jv_ui_ambient_life.css?v=1"><script src="jv_ui_ambient_life.js?v=3" defer></script><script src="jv_scene_motion.js?v=1"></script><script src="jv_ui_port_boats.js?v=4" defer></script><script src="jv_shopgrid.js?v=9"></script><script src="jv_signature.js?v=8"></script><script src="jv_duel.js?v=41"></script><script src="jv_naval.js?v=83"></script>
 <script src="jv_bio_data.js?v=1"></script><script src="jv_bio.js?v=1"></script>
-<script src="jv_help.js?v=30"></script><script src="jv_char.js?v=27"></script><script src="jv_tgain.js?v=18"></script><script src="jv_notice.js?v=1"></script><script src="jv_skill.js?v=11"></script>
-<script src="jv_story.js?v=41"></script><script src="jv_quest.js?v=22"></script><script src="jv_items.js?v=25"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find_geo.js?v=1"></script><script src="jv_find.js?v=264"></script><script src="jv_supply.js?v=8"></script><script src="jv_supply_villages.js?v=11"></script><script src="jv_comp.js?v=33"></script><script src="jv_post.js?v=29"></script>
+<script src="jv_help.js?v=31"></script><script src="jv_char.js?v=27"></script><script src="jv_tgain.js?v=18"></script><script src="jv_notice.js?v=1"></script><script src="jv_skill.js?v=11"></script>
+<script src="jv_story.js?v=41"></script><script src="jv_quest.js?v=22"></script><script src="jv_items.js?v=25"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find_geo.js?v=1"></script><script src="jv_find.js?v=265"></script><script src="jv_supply.js?v=8"></script><script src="jv_supply_villages.js?v=11"></script><script src="jv_comp.js?v=33"></script><script src="jv_post.js?v=29"></script>
 <script src="jv_token_catalog.js?v=8"></script><script src="jv_quest_tokens.js?v=9"></script>
 <script src="jv_am_story.js?v=1"></script><script src="jv_am_trade.js?v=2"></script><script src="jv_am_recruits.js?v=4"></script>
 <script src="jv_cinematic_data.js?v=3"></script><script src="jv_cinematic.js?v=6"></script>
@@ -4145,7 +4174,7 @@ window.SFX=SFX;window.JV={tradeReadyPlan,tradeReadyGo,shipMaxHP,canDockHere,draw
 <script src="jv_north_links.js?v=1"></script>
 <script src="jv_world_atlas.js?v=3"></script>
 <script src="jv_inland_data.js?v=2"></script><script src="jv_inland.js?v=1"></script><script src="jv_seamless_fog.js?v=5"></script><script src="jv_seamless_ports.js?v=2"></script><script src="jv_seamless_gate.js?v=2"></script>
-<script src="jv_season_art_manifest.js?v=1"></script><script src="jv_season.js?v=2"></script><script src="jv_continuous.js?v=17"></script><script src="jv_world_directory.js?v=4"></script>
+<script src="jv_season_art_manifest.js?v=1"></script><script src="jv_season.js?v=2"></script><script src="jv_season_bgm_manifest.js?v=1"></script><script src="jv_season_bgm.js?v=1"></script><script src="jv_continuous.js?v=17"></script><script src="jv_world_directory.js?v=4"></script>
 <script src="jv_planet_nav.js?v=1"></script>
 <script src="jv_global_ocean_routes.js?v=1"></script>
 <script src="jv_coast_steer.js?v=1"></script><script src="jv_global_ocean.js?v=7"></script>
@@ -4283,7 +4312,7 @@ new MutationObserver(()=>{if(isFS())label();}).observe(d.body,{childList:true,su
 <script src="jv_life_achievements.js?v=1" defer></script>
 <link rel="stylesheet" href="jv_port_thugs.css?v=3"><script src="jv_port_thugs.js?v=5" defer></script>
 <link rel="stylesheet" href="jv_ui_gear_locks.css?v=1">
-<link rel="stylesheet" href="jv_ui_port_times.css?v=9"><script src="jv_ui_port_times.js?v=10"></script>
+<link rel="stylesheet" href="jv_ui_port_times.css?v=10"><script src="jv_ui_port_times.js?v=11"></script>
 <link rel="stylesheet" href="jv_ui_nature_life.css?v=1"><script src="jv_ui_nature_life.js?v=3"></script>
 <link rel="stylesheet" href="jv_ui_harbor_living.css?v=1"><script src="jv_ui_harbor_living.js?v=2"></script>
 <link rel="stylesheet" href="jv_ui_local_actors.css?v=1"><script src="jv_ui_local_actors.js?v=2"></script>

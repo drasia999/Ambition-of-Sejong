@@ -530,22 +530,25 @@ async function fire(a,b,opt){opt=opt||{};busy=true;const [x1,y1]=px(a.q,a.r),[x2
  const ang=Math.atan2(y2-y1,x2-x1);const gs=gunSnd(a);
  const shots=pat==='five'?5:pat==='three'?3:pat==='two'?2:1;
  // 발사 시각(초) = 효과음 cannon_bow2·side3·volley5·grape 의 포성 자리 (ElevenLabs 12-18)
- const TT=pat==='five'?[0,.17,.34,.51,.69]:pat==='three'?[0,.15,.31]:pat==='two'?[0,.28]:[0];const gap=(TT[1]||.15)*1000;
+ const TT=pat==='five'?[0,.17,.34,.51,.69]:pat==='three'?[0,.15,.31]:pat==='two'?[0,.28]:[0];
  sfx(pat==='five'?'cannon_volley5':pat==='three'?'cannon_side3':pat==='two'?'cannon_bow2':'cannon_grape',.9);if(chain)setTimeout(()=>sfx2('wpn_chain','cannon_whistle'),120);if(hot)sfx2('wpn_hot','cannon_burn');
  const px2=-Math.sin(ang),py2=Math.cos(ang);// 뱃전 따라 늘어선 포문
- const nHit=Math.ceil(shots*hits/vol);const lands=[];
+ const nHit=Math.ceil(shots*hits/vol),encounter=B,flight=B.fast?5:380,whistleAt=B.fast?1:grape?90:180;
+ setTimeout(()=>{if(B===encounter&&!B.over)sfx('cannon_whistle',.24);},whistleAt);
  addFloat(x1,y1-hs*.55,(pat==='fan'?'💥 산탄!':opt.half?'🎇 전열 두 번째 일제 사격':pat==='five'?'💥×5 일제 사격':pat==='three'?'💥×3 연사':'💥×2 연사')+(chain?' ⛓':hot?' 🔴':''),'#ffe08a');
  for(let i=0;i<shots;i++){const sp=shots>1?(i/(shots-1)-.5):0,mx=x1+Math.cos(ang)*hs*.45+px2*sp*hs*.7,my=y1+Math.sin(ang)*hs*.45+py2*sp*hs*.7;
   addFx({i:0,x:mx,y:my,sz:hs*(pat==='fan'?1.3:.9),rot:ang,dur:260,add:true});addFx({i:1,x:mx,y:my,sz:hs*(pat==='fan'?1.4:.9),dur:900,grow:true});
   if(pat==='fan'){for(let k=0;k<9;k++){const sa=ang+(k/8-.5)*.55,L=Math.hypot(x2-x1,y2-y1)*rnd(.85,1.12);addFx({i:9,x:mx,y:my,x2:x1+Math.cos(sa)*L,y2:y1+Math.sin(sa)*L,sz:hs*.28,rot:sa,dur:330+k*12,fade:false,arc:hs*.15});}
-   lands.push([0,true]);}
-  else{const ofx=rnd(-hs*.25,hs*.25)+px2*sp*hs*.5,ofy=rnd(-hs*.25,hs*.25)+py2*sp*hs*.5;addFx({i:2,w:chain?4:undefined,wk:chain?1.8:1,x:mx,y:my,x2:x2+ofx,y2:y2+ofy,sz:hs*.45,rot:ang,dur:380,fade:false,arc:hs*.4});lands.push([TT[i]*1000,i<nHit,ofx,ofy]);}
+  }
+  else{const ofx=rnd(-hs*.25,hs*.25)+px2*sp*hs*.5,ofy=rnd(-hs*.25,hs*.25)+py2*sp*hs*.5;addFx({i:2,w:chain?4:undefined,wk:chain?1.8:1,x:mx,y:my,x2:x2+ofx,y2:y2+ofy,sz:hs*.45,rot:ang,dur:380,fade:false,arc:hs*.4});
+   setTimeout(()=>{if(B===encounter&&!B.over)volleyImpact(b,x2,y2,ofx,ofy,i<nHit,i===0||i===nHit);},flight);}
   if(i<shots-1)await sleep((TT[i+1]-TT[i])*1000);}
- await sleep(Math.max(0,380-gap));sfx('cannon_whistle',.3);
+ await sleep(380);
+ if(B!==encounter||B.over)return;
  let hd=0,cd=0;for(let i=0;i<hits;i++){hd+=grape?rnd(1,3):rnd(5,10);cd+=grape?rnd(2,4):rnd(0,1.4);}hd=Math.round(hd*shellMul(a)*(trOf(b).armor||1)*(chain?.5:1)*(b.shieldT>=B.turn&&B.phase!==b.side?.65:1)*(opt.mul||1)*atkM(a)*(b.side==='p'&&B.ironT>=B.turn?.4:1));cd=Math.round(cd*shellMul(a)*(trOf(b).crewArm||1)*(opt.mul||1)*atkM(a));
- if(pat==='fan'){for(let k=0;k<7;k++){const ofx=rnd(-hs*.6,hs*.6),ofy=rnd(-hs*.6,hs*.6);addFx({i:k<Math.ceil(7*hits/Math.max(1,vol))?6:4,x:x2+ofx,y:y2+ofy,sz:hs*.5,dur:500,grow:true});}}
- else{const t0=lands[0][0];for(const [t,h,ofx,ofy] of lands){setTimeout(()=>{if(h){addFx({i:6,x:x2+ofx,y:y2+ofy,sz:hs*.9,dur:600,grow:true});sfx('cannon_hit',.45);b.shake=1;setTimeout(()=>b.shake=0,160);}else{addFx({i:4,x:x2+ofx*1.6,y:y2+ofy*1.6,sz:hs*.8,dur:650,grow:true});sfx('cannon_splash',.35);}},t-t0);}await sleep((lands[lands.length-1][0]-t0));}
- if(hits){sfx('cannon_hit',.7);b.shake=1;setTimeout(()=>b.shake=0,300);}else sfx('cannon_splash',.6);
+ if(pat==='fan'){for(let k=0;k<7;k++){const ofx=rnd(-hs*.6,hs*.6),ofy=rnd(-hs*.6,hs*.6);addFx({i:k<Math.ceil(7*hits/Math.max(1,vol))?6:4,x:x2+ofx,y:y2+ofy,sz:hs*.5,dur:500,grow:true});}
+  if(hits){hullImpact(b,.76);shakeImpact(b);}else impactFoley('impact_water','cannon_splash',.82);
+ }
  if(!opt.force&&!opt.extra&&!B.lskRun){hd=Math.round(hd*formMod(a,'shot')*formMod(b,'armor'));cd=Math.round(cd*formMod(b,'crew'));}
  const ward=!opt.force&&a.side==='e'&&(hd||cd)&&sigOf(b,'armor');if(ward){hd=Math.round(hd*(1-ward.power));cd=Math.round(cd*(1-ward.power));sigUse(b,ward);}
  cd=sigCrewLoss(a,b,cd,opt);
@@ -559,6 +562,17 @@ async function fire(a,b,opt){opt=opt||{};busy=true;const [x1,y1]=px(a.q,a.r),[x2
   if(wp==='line'&&!grape&&arc!=='bow'){await sleep(250);await fire(a,b,{half:1,pat:'five'});}
   else{const extra=a.guns>0&&sigOf(a,'volley');if(extra){sigUse(a,extra);await sleep(250);await fire(a,b,{extra:extra.power,pat:'two'});}}
  }}
+function impactFoley(key,fallback,gain){sfx(J().sfxHas?.(key)?key:fallback,gain);}
+let oakHit=0;
+function hullImpact(b,gain){
+ const material=wpOf(b).t,metal=material==='iron'||material==='plated'||b.side==='p'&&B.ironT>=B.turn;
+ impactFoley(metal?'impact_iron':(++oakHit%2?'impact_oak1':'impact_oak2'),'cannon_hit',gain);
+}
+function shakeImpact(b){const seq=(b.soundShake||0)+1;b.soundShake=seq;b.shake=1;setTimeout(()=>{if(b.soundShake===seq)b.shake=0;},190);}
+function volleyImpact(b,x,y,ox,oy,hit,lead){
+ if(hit){addFx({i:6,x:x+ox,y:y+oy,sz:hs*.9,dur:600,grow:true});hullImpact(b,lead?.87:.36);shakeImpact(b);}
+ else{addFx({i:4,x:x+ox*1.6,y:y+oy*1.6,sz:hs*.8,dur:650,grow:true});impactFoley('impact_water','cannon_splash',lead?.84:.33);}
+}
 async function sink(b){b.gone='sunk';b.sinkT=performance.now();const [x,y]=px(b.q,b.r);addFx({i:10,x,y,sz:hs*1.4,dur:1400,grow:true});addFx({i:4,x,y,sz:hs*1.5,dur:1200,grow:true});sfx('cannon_mast',.8);log(`💥 ${b.ko} 가라앉음!`);if(b.side==='e')B.st.sunk++;await sleep(900);checkEnd();}
 // ---------- 용머리 화염 (거북선·열두 척 전용) ★ 앞 2칸 부채꼴, 3턴에 한 번, 맞은 배에는 반드시 불이 붙음 ----------
 const isDragon=sh=>sh&&(sh.id==='geobukseon'||sh.id==='yeoldu');
@@ -654,8 +668,8 @@ async function useW(a,k,b){busy=true;const W=WD[k];const [ax,ay]=px(a.q,a.r);try
  else if(k==='hwacha'){sfx('naval_dragonfire',.9);for(let i=0;i<12;i++){const ox=rnd(-hs*.6,hs*.6),oy=rnd(-hs*.6,hs*.6);const [x1,y1]=[ax,ay];addFx({i:9,w:0,wk:2,x:x1,y:y1,x2:bx+ox,y2:by+oy,sz:hs*.3,rot:Math.atan2(by+oy-y1,bx+ox-x1),dur:420+i*25,fade:false,arc:hs*.5});}await sleep(560);
   const tg=ships(b.side).filter(x=>hdist(x,b)<=1);let tot=0;for(const x of tg){const [,cd]=hurt(a,x,0,rnd(6,12),'');tot+=cd;if(Math.random()<.3){burn(x,2);emo(...px(x.q,x.r),'🔥',.9);}addFx({i:6,x:px(x.q,x.r)[0],y:px(x.q,x.r)[1],sz:hs*.8,dur:500,grow:true});}wlog(a,`신기전 화차! 로켓이 ${tg.length}척에 쏟아짐 (선원 −${tot})`);}
  else if(k==='mortar'){sfx2('wpn_mortar','cannon_broadside');proj(a,b,2,.5,700,1.6);await sleep(720);const hit=(B&&B.sure)||Math.random()<.45+accMod(a,b)*.5;
-  if(hit){sfx2('wpn_mortar_land','cannon_hit');addFx({i:10,x:bx,y:by,sz:hs*1.2,dur:900,grow:true});const [hd]=hurt(a,b,rnd(18,28),rnd(0,2),'');let f='';if(Math.random()<.25){burn(b,2);f=', 불붙음';}wlog(a,`${a.s.role&&/판옥|맹|병|거북|열두/.test(a.ko)?'완구':'박격포'} 명중! ${b.ko} 내구 −${hd}${f}`);}
-  else{addFx({i:4,x:bx+rnd(-hs,hs)*.6,y:by+rnd(-hs,hs)*.6,sz:hs,dur:700,grow:true});sfx('cannon_splash',.5);wlog(a,'박격포가 빗나감');}}
+  if(hit){hullImpact(b,.9);addFx({i:10,x:bx,y:by,sz:hs*1.2,dur:900,grow:true});const [hd]=hurt(a,b,rnd(18,28),rnd(0,2),'');let f='';if(Math.random()<.25){burn(b,2);f=', 불붙음';}wlog(a,`${a.s.role&&/판옥|맹|병|거북|열두/.test(a.ko)?'완구':'박격포'} 명중! ${b.ko} 내구 −${hd}${f}`);}
+  else{addFx({i:4,x:bx+rnd(-hs,hs)*.6,y:by+rnd(-hs,hs)*.6,sz:hs,dur:700,grow:true});impactFoley('impact_water','cannon_splash',.76);wlog(a,'박격포가 빗나감');}}
  else if(k==='arrow'){sfx2('wpn_arrows','town_bow');for(let i=0;i<6;i++)proj(a,b,9,.25,360+i*30,.3,1);await sleep(450);const [hd]=hurt(a,b,rnd(2,5),rnd(0,2),'');let f='';if(Math.random()<.6+accMod(a,b)){burn(b,2);f=' 🔥 불붙음!';sfx2('wpn_firearrow_hit','cannon_burn');}wlog(a,`불화살! 내구 −${hd}${f}`);}
  else if(k==='horoku'||k==='naphtha'){sfx2('wpn_pot','cannon_fuse');proj(a,b,9,.5,380,.8,3);await sleep(420);addFx({i:10,w:7,wk:1.3,x:bx,y:by,sz:hs*.9,dur:700,grow:true});emo(bx,by,'🔥',1);const [,cd]=hurt(a,b,rnd(1,3),rnd(8,14),'');let f='';if(Math.random()<.5){burn(b,k==='naphtha'?3:2);f=' 🔥';}wlog(a,`${WD[k].ko}! 선원 −${cd}${f}`);}
  else if(k==='xbow'||k==='cxbow'){sfx2('wpn_xbow','town_bow');for(let i=0;i<5;i++){proj(a,b,9,.22,300+i*40,.05,2);}await sleep(420);const [,cd]=hurt(a,b,0,rnd(4,8),' 🎯');let s=`${WD[k].ko}! 선원 −${cd}`;
@@ -755,7 +769,7 @@ async function board(a,b,auto,hookSkill=null){// a가 b에 붙음
   const eligible=!single&&!B.fast&&(!B.auto||B.melAuto)&&window.JVDUEL&&!e.noCap&&p.crew>0&&e.crew>0&&!bd.duelled;
   const callAt=eligible&&round===1?RT.charge+Math.round(rnd(360,900)):RT.charge;
   await sleep(RT.charge*sp);if(!active()){stopMel?.();return null;}
-  if(!Q)sfx('melee_clash',.8);
+  if(!Q)impactFoley('impact_parry','melee_clash',.84);
   if(round===1&&eligible&&Math.random()<foeDuelP(e)){
    await sleep((callAt-RT.charge)*sp);if(!active()){stopMel?.();return null;}
    bd.phase='duel';bd.hold=callAt;if(stopMel){stopMel();stopMel=null;}
@@ -772,7 +786,7 @@ async function board(a,b,auto,hookSkill=null){// a가 b에 붙음
   const hit=boardHit(bd);
   const elapsed=sp?(performance.now()-bd.t0)/sp:0;
   await sleep(Math.max(0,(RT.impact-elapsed)*sp));if(!active()){stopMel?.();return null;}
-  applyBoardHit(bd,hit,c0);if(!Q)sfx(Math.random()<.5?'melee_grunt':'melee_fall',.7);
+  applyBoardHit(bd,hit,c0);if(!Q){impactFoley('impact_blade','melee_fall',.75);sfx('melee_grunt',.26);}
   await sleep((RT.clear-RT.impact+500)*sp);if(!active()){stopMel?.();return null;}
   const outcome=boardOutcome(bd,c0,a===p);res=outcome.res;
   if(outcome.rout){bd.phase=outcome.rout;log(outcome.rout==='rout_e'?'🏳 적 선원들이 무기를 버리고 항복해요!':'💨 우리 선원들 사기가 꺾여 물러나요…');await sleep(900*sp);}
@@ -1351,10 +1365,10 @@ async function fleetBoard(pairs){
   if(!panels.length)return R;
   const t0=performance.now();for(const o of panels)o.bd.t0=t0;
   if(!Q){B.fleetBoard=panels;stop=sfxLoop('naval_melee_mass',.55);sfx('melee_cry',.8);}
-  if(!Q){await sleep(RT.charge);if(!active())return R;sfx('melee_clash',.8);await sleep(RT.impact-RT.charge);}
+  if(!Q){await sleep(RT.charge);if(!active())return R;impactFoley('impact_parry','melee_clash',.9);await sleep(RT.impact-RT.charge);}
   if(!active())return R;
   for(const o of panels){applyBoardHit(o.bd,o.hit,o.initial);o.res=boardOutcome(o.bd,o.initial,true).res||'repel';}
-  if(!Q){sfx('melee_fall',.7);await sleep(RT.clear-RT.impact+500);if(!active())return R;}
+  if(!Q){impactFoley('impact_blade','melee_fall',.82);await sleep(RT.clear-RT.impact+500);if(!active())return R;}
   for(const o of panels){
    const {bd,c0,e0,pm,res}=o,x=bd.p,e=bd.e;
    settleBoard(x,e,res,o.initial,true);bd.phase=res==='p'&&e.gone!=='captured'?'surrendered':res;
