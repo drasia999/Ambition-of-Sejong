@@ -26,7 +26,7 @@
  };
  function setup(){
   for(const [id,ko,desc,sk] of Object.values(kit))if(!JVITEM.IT[id])JVITEM.IT[id]={id,ko,desc,slot:'tool',price:360,shop:0,st:{},sk,opt:'',fx:{},ic:['a',4],leg:false};
-  for(const [id,ko,who,role,st,line] of Object.values(people))if(!JVCOMP.C[id])JVCOMP.C[id]={ko,who,role,st,line,aff:65,skill:role};
+  for(const [id,ko,who,role,st,line] of Object.values(people))if(!JVCOMP.C[id])JVCOMP.C[id]={ko,who,role,st,line,sex:id==='wx_japan'?'m':'f',aff:65,skill:role};
   for(const [hero,[r,title,talk,out]] of Object.entries(shells)){
    const p=path(r,data[r])[0];
    if(!p)continue;

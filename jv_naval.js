@@ -712,7 +712,7 @@ function boardLoss(raw,limit){
 }
 function unitSet(side,sh){let k;
  if(side==='p')k=sh?.temp?'joseon':HERO_UNIT[S().hero]||'joseon';
- else{k=HERO_UNIT[sh.unit]||sh.unit;if(sh.duelWho&&window.JVRC?.nationOf){const nat=JVRC.nationOf(sh.duelWho);if(nat)k=JVRC.nationCulture(nat);}if(!k&&sh.duelSheet){const m=sh.duelSheet.match(/^gen_(joseon|japan|ming|south|arab|euro|africa|america|oceania|india|arctic)/);if(m)k=m[1];}if(!k&&sh.pt){const m=sh.pt.match(/^n_(joseon|japan|ming|south|arab|euro|africa|america|oceania|india|arctic|swahili|ryukyu)/);if(m)k=({swahili:'africa',ryukyu:'south'}[m[1]]||m[1]);}}
+ else{k=HERO_UNIT[sh.unit]||sh.unit;if(sh.duelWho&&window.JVRC?.nationOf){const nat=JVRC.nationOf(sh.duelWho);if(nat)k=JVRC.nationCulture(nat);}if(sh.duelSheet){const m=sh.duelSheet.match(/^gen_(joseon|japan|ming|south|arab|euro|africa|america|oceania|india|arctic)/);if(m)k=m[1];}if(!k&&sh.pt){const m=sh.pt.match(/^n_(joseon|japan|ming|south|arab|euro|africa|america|oceania|india|arctic|swahili|ryukyu)/);if(m)k=({swahili:'africa',ryukyu:'south'}[m[1]]||m[1]);}}
  return UNIT[k]||UNIT.ba;
 }
 // 갈고리 걸기 ★ (J 12-16): 붙기 전에 갈고리를 던져 걸려야 백병전. 확률 55% + (백병 숙련 − 적 항해)/20 + 선원 많으면 +10%, 적이 더 빠르면 −10% (15~90%)
@@ -869,7 +869,7 @@ function boardAllies(sh){
  add(assigned.cap||(sh.fi===0&&!heroElsewhere?'hero':null),'선장');
  add(assigned.bos,'갑판장');
  for(const id of new Set(Object.values(assigned)))add(id,'전투 동료');
- return out.sort((a,b)=>b.mu-a.mu).slice(0,2).map((a,i)=>({...a,side:'p',ally:true,ix:i,im:img(A0+BOARD_ART+a.sheet+'.webp?v=5')}));
+ return out.sort((a,b)=>b.mu-a.mu).slice(0,2).map((a,i)=>({...a,side:'p',ally:true,ix:i,im:img(A0+BOARD_ART+a.sheet+'.webp?v='+(a.sheet==='choeyeong'?6:5))}));
 }
 const UMAX=40;
 function makeUnits(){const bd=B.board;const per=Math.max(5,Math.ceil(Math.max(bd.p.crew,bd.e.crew)/UMAX));bd.per=per;
