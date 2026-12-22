@@ -22,7 +22,7 @@
   const art=new Map(),soft=new WeakMap();
   function softEdges(im,limit=1024,fade=.09){
     if(!im.ok)return im;
-    let v=soft.get(im);if(v)return v;
+    let v=soft.get(im);if(v&&v.width>=Math.min(limit,im.naturalWidth))return v;
     v=document.createElement('canvas');v.width=Math.min(limit,im.naturalWidth);v.height=Math.max(1,Math.round(v.width*im.naturalHeight/im.naturalWidth));const x=v.getContext('2d');
     x.drawImage(im,0,0,v.width,v.height);x.globalCompositeOperation='destination-in';
     const edge=(w,h,vertical)=>{
@@ -235,7 +235,25 @@
       const [x,y]=xy(m.bbox[0],m.bbox[3]);
       return x<w&&y<h&&x+(m.bbox[2]-m.bbox[0])*k>0&&y+(m.bbox[3]-m.bbox[1])*k>0;
     }).sort((a,b)=>(b.bbox[2]-b.bbox[0])*(b.bbox[3]-b.bbox[1])-(a.bbox[2]-a.bbox[0])*(a.bbox[3]-a.bbox[1])||a.id-b.id);
-    for(const m of visible.slice(0,7))draw(softEdges(chartArt(mapFile(m),keep)),m.bbox,m.id===s.sea?140:115,m.id);
+    // Jiangsu seam between the high-detail Yellow Sea and East China maps.
+    // This cartographic overlay has alpha zero over every protected water cell.
+    if(k>=38&&(s.sea===3||s.sea===4||s.open.includes(3)||s.open.includes(4))){
+      const gap=[112.6,31.55,125.8,36.15],[gx,gy]=xy(gap[0],gap[3]);
+      if(gx<w&&gx+(gap[2]-gap[0])*k>0&&gy<h&&gy+(gap[3]-gap[1])*k>0)
+        draw(chartArt('assets/terrain_detail/jv_chart_jiangsu_link.webp',keep),gap,95,null,'coastfill_jiangsu');
+    }
+    const nativeRegions=new Set();
+    if(k>=53){
+      nativeRegions.add(s.sea);
+      // If a neighbouring chart occupies a significant part of the camera,
+      // retain its original pixels too. Cap the additional full-size canvas.
+      const area=m=>{const [x,y]=xy(m.bbox[0],m.bbox[3]),a=(m.bbox[2]-m.bbox[0])*k,b=(m.bbox[3]-m.bbox[1])*k;
+        return Math.max(0,Math.min(w,x+a)-Math.max(0,x))*Math.max(0,Math.min(h,y+b)-Math.max(0,y));};
+      let more=null,largest=.23*w*h;
+      for(const m of visible){if(m.id===s.sea)continue;const v=area(m);if(v>largest){more=m;largest=v;}}
+      if(more)nativeRegions.add(more.id);
+    }
+    for(const m of visible.slice(0,7))draw(softEdges(chartArt(mapFile(m),keep),nativeRegions.has(m.id)?1800:1024),m.bbox,m.id===s.sea?140:115,m.id);
     for(const z of zones){
       if(!z.ids.some(id=>id===s.sea||s.open.includes(id)))continue;
       const [x,y]=xy(z.bbox[0],z.bbox[3]);
@@ -245,13 +263,14 @@
     ctx.restore();
     }
     // Prepare fine shoreline/region art first while drawing in the original stacking order.
-    if(!portScene)window.JVSEASON?.plan(paintQueue,s.day);
+    if(!portScene){for(const p of paintQueue)p.sharp=!overview&&k>=53&&p.rid===s.sea&&!p.detailKey;window.JVSEASON?.plan(paintQueue,s.day);}
     const outerAlpha=ctx.globalAlpha;
     for(const p of paintQueue){
-      const im=portScene?p.im:window.JVSEASON?.terrain(p.im,p.bbox,s.day,p.rid,p.detailKey)||p.im;
+      const im=portScene?p.im:window.JVSEASON?.terrain(p.im,p.bbox,s.day,p.rid,p.detailKey,p.sharp)||p.im;
       ctx.globalAlpha=p.alpha;crop(im,p.x,p.y,p.w,p.h);
     }
     ctx.globalAlpha=outerAlpha;
+
     trimArt(keep);
     const view={pos:[pos[0],centerLat],scale:k,width:w,height:h,inland:!portScene};
     const native=window.JV;

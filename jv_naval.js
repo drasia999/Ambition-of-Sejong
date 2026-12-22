@@ -907,7 +907,7 @@ function boardAllies(sh){
  add(assigned.cap||(sh.fi===0&&!heroElsewhere?'hero':null),'선장');
  add(assigned.bos,'갑판장');
  for(const id of new Set(Object.values(assigned)))add(id,'전투 동료');
- return out.sort((a,b)=>b.mu-a.mu).slice(0,2).map((a,i)=>({...a,side:'p',ally:true,ix:i,im:img(A0+BOARD_ART+a.sheet+'.webp?v='+(a.sheet==='yisunsin'?418:a.sheet==='choeyeong'?6:5))}));
+ return out.sort((a,b)=>b.mu-a.mu).slice(0,2).map((a,i)=>({...a,side:'p',ally:true,ix:i,im:img(A0+BOARD_ART+a.sheet+'.webp?v='+(a.sheet==='yisunsin'?425:a.sheet==='choeyeong'?6:5))}));
 }
 const UMAX=40;
 function makeUnits(){const bd=B.board;const per=Math.max(5,Math.ceil(Math.max(bd.p.crew,bd.e.crew)/UMAX));bd.per=per;

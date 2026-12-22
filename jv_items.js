@@ -407,7 +407,7 @@ function gearUnit(w){
  const sheet=exact?id:Object.hasOwn(UNIT_BOXES,mapped)?mapped:fallback;
  return {id,exact:sheet===id,sheet,fallback:fallback!==sheet?fallback:null};
 }
-const unitURL=k=>A0+'duel/jv_duel_'+k+'.webp?v='+(k==='yisunsin'?418:k==='choeyeong'?6:5);
+const unitURL=k=>A0+'duel/jv_duel_'+k+'.webp?v='+(k==='yisunsin'?425:k==='choeyeong'?6:5);
 function gearUnitHTML(w){
  const u=gearUnit(w);if(!u.sheet)return '<span class="bunitMissing">유닛 그림 없음</span>';
  const box=UNIT_BOXES[u.sheet].join(' '),url=unitURL(u.sheet);
