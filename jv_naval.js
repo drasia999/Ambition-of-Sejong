@@ -1370,7 +1370,7 @@ function over(res){if(B)B.ships=B.ships.filter(x=>!x.bought&&!x.temp);B.over=res
   for(const e of st.cap){if(Math.random()<.7){const G=J().marketGoods(J().PORTS[0]);goods.push([['비단','후추','은','구리','면포','차','칠기','유황'][Math.random()*8|0],Math.round(rnd(5,20))]);}}}
  if(!keep.length){// 배를 다 잃음 → 작은 배 한 척으로
   keep.push({id:'hyeopseon',hp:.5,posts:{}});crew=Math.max(crew,10);}
- if(window.JVSUP)JVSUP.sync();s.fleet=keep;s.ship=keep[0].id;s.crew=Math.max(1,crew);crewSync();
+ if(window.JVSUP)JVSUP.sync();s.fleet=keep;s.ship=keep[0].id;J().FS();window.JVPOST?.norm();s.crew=Math.max(1,crew);crewSync();
  const wnN=(()=>{let w=mine.reduce((t,m)=>t+wndOf(m),0);const room=J().crewMax(J().FS())-s.crew-(s.wnd||0);w=Math.max(0,Math.min(w,room));s.wnd=(s.wnd||0)+w;return w;})();
  if(res==='lose'){for(const k in s.cargo)delete s.cargo[k];gold=-Math.round(s.gold*.3);}
  // 배가 상한 만큼 짐이 바다에 떨어짐 ★: 잃은 내구 비율(가라앉은 배는 100%) × 0.6
