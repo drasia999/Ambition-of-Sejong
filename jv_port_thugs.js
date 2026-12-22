@@ -20,7 +20,7 @@ function actorArt(a,p,event){
  const v=localArt(p);a.dataset.thugCulture=v.culture;
  if(event?.kind==='recruit'&&event.ally?.sheet){
   const sheet=event.ally.sheet;
-  if(/^[a-z0-9_]+$/.test(sheet)){a.style.setProperty('--thug-art','url("assets/duel/jv_duel_'+sheet+'.webp?v=5")');a.dataset.thugIdentity='recruit';return;}
+  if(/^[a-z0-9_]+$/.test(sheet)){a.style.setProperty('--thug-art','url("assets/duel/jv_duel_'+sheet+'.webp?v='+(sheet==='choeyeong'?6:5)+'")');a.dataset.thugIdentity='recruit';return;}
  }
  a.style.setProperty('--thug-art','url("'+v.actor+'")');
 }
