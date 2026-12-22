@@ -64,14 +64,14 @@ function weather(day,lat=0,region=0,isStorm=false,lon=0){
  }
  return v<c.wet+.085&&Math.abs(lat)>18?'fog':'clear';
 }
-const palettes={spring:[149,173,103],autumn:[197,135,76],wet:[111,155,105],dry:[190,150,94]};
+const palettes={summer:[112,153,95],spring:[149,173,103],autumn:[197,135,76],wet:[111,155,105],dry:[190,150,94]};
 function landStrength(r,g,b){
  // Every shipped chart uses blue/cyan water; retain that artwork exactly.
  // A margin on either color classifier keeps antialiased coast pixels and fills intact.
  return smooth((r-b-9)/28)*smooth((g-b-6)/21);
 }
-function tintPixels(d,[l,bot,r,top],stamp,waterAt,gridData){
- const w=d.width,h=d.height,span=top-bot,a=d.data;
+function tintPixels(d,[l,bot,r,top],stamp,waterAt,gridData,auth=null,texture=null,detail=null){
+ const w=d.width,h=d.height,span=top-bot,a=d.data,v=auth?.data,t=texture?.data,qv=detail?.data;
   const lonSteps=Math.max(1,Math.ceil((r-l)/18));
   const degX=(r-l)/w,degY=span/h;
   const grid=gridData?[gridData.w,gridData.h]:null;
@@ -88,8 +88,8 @@ function tintPixels(d,[l,bot,r,top],stamp,waterAt,gridData){
    for(let q=0;q<lonSteps;q++){
     const ax=(q*w/lonSteps)|0,bx=((q+1)*w/lonSteps)|0;
     const c=climate(stamp*10+5,lat,l+(q+.5)*(r-l)/lonSteps),p=palettes[c.season];
-    if(c.frost<.025&&!p)continue;
-    const intensity=c.arid?0:c.season==='spring'?.12*c.deciduous:c.season==='autumn'?.21*c.deciduous:c.season==='wet'?.05:Math.abs(lat)<7?0:.035;
+    if(c.frost<.025&&!p&&!v&&!t&&!qv)continue;
+    const intensity=c.arid?.025:c.season==='summer'?.075:c.season==='spring'?.12*c.deciduous:c.season==='autumn'?.21*c.deciduous:c.season==='wet'?.05:Math.abs(lat)<7?0:.035;
     for(let x=ax;x<bx;x++){
      const j=(y*w+x)*4,R=a[j],G=a[j+1],B=a[j+2];
      if(a[j+3]<12)continue;
@@ -107,13 +107,42 @@ function tintPixels(d,[l,bot,r,top],stamp,waterAt,gridData){
      a[j]=R+(lift-13-R)*dust+(p?p[0]-R:0)*tint;
      a[j+1]=G+(lift-2-G)*dust+(p?p[1]-G:0)*tint;
      a[j+2]=B+(lift+6-B)*dust+(p?p[2]-B:0)*tint;
+     if(t&&!c.arid&&bright>.24){
+      const tt=texture.width>>1,th=texture.height>>1,idx=c.season==='spring'?0:c.season==='autumn'?2:c.season==='winter'&&c.frost>.18?3:1;
+      const u=((Math.floor(normLon(l+(x+.5)*degX)*21)%tt)+tt)%tt+tt*(idx%2);
+      const b=((Math.floor(lat*21)%th)+th)%th+th*(idx>>1),k=(b*texture.width+u)*4;
+      const mix=land*(idx===3?.16:.095)*(t[k+3]/255);
+      for(let n=0;n<3;n++)a[j+n]+=(t[k+n]-a[j+n])*mix;
+     }
+     if(v&&v[j+3]){
+      const mix=land*.78*(v[j+3]/255);
+      for(let n=0;n<3;n++)a[j+n]+=(v[j+n]-a[j+n])*mix;
+     }
+     // Draw the real ridge shadows and rivers after snow; lightly desaturate
+     // them in a frost zone so topography stays readable in all seasons.
+     if(qv&&qv[j+3]){
+      const mix=land*(qv[j+3]/255),cool=c.frost*.26;
+      const gray=.245*qv[j]+.62*qv[j+1]+.135*qv[j+2];
+      for(let n=0;n<3;n++){
+       const tone=qv[j+n]+(gray+(n-1)*8-qv[j+n])*cool;
+       a[j+n]+=(tone-a[j+n])*mix;
+      }
+     }
     }
    }
   }
 }
 if(typeof window==='undefined'){
  const waterMask=fetch('assets/continuous/planet.bin').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();}).then(b=>b.byteLength===2880*1440/8?new Uint8Array(b):null).catch(()=>null);
- self.onmessage=async({data:{id,image,bbox,stamp,grid}})=>{
+ const textures=new Map();
+ function textureOf(uri){
+  if(!uri)return null;
+  if(!textures.has(uri))textures.set(uri,fetch(uri).then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>createImageBitmap(b)).then(im=>{
+   const c=new OffscreenCanvas(512,512),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,512,512);im.close();return x.getImageData(0,0,512,512);
+  }).catch(()=>null));
+  return textures.get(uri);
+ }
+ self.onmessage=async({data:{id,image,bbox,stamp,grid,overlay,textureURL,terrainOverlay}})=>{
   try{
    const bits=await waterMask, water=bits?(lon,lat)=>{
     const x=Math.floor((normLon(lon)+180)*8),y=Math.max(0,Math.min(1439,Math.floor((90-lat)*8)));
@@ -122,18 +151,20 @@ if(typeof window==='undefined'){
    const c=new OffscreenCanvas(image.width,image.height), cx=c.getContext('2d',{willReadFrequently:true});
    cx.drawImage(image,0,0);image.close();
    const d=cx.getImageData(0,0,c.width,c.height);
-   tintPixels(d,bbox,stamp,water,grid);
+   function bitmapData(bit){if(!bit)return null;cx.clearRect(0,0,c.width,c.height);cx.drawImage(bit,0,0,c.width,c.height);bit.close();return cx.getImageData(0,0,c.width,c.height);}
+   const over=bitmapData(overlay),detail=bitmapData(terrainOverlay);
+   tintPixels(d,bbox,stamp,water,grid,over,await textureOf(textureURL),detail);
    cx.putImageData(d,0,0);
    const result=c.transferToImageBitmap();
    self.postMessage({id,result},[result]);
-  }catch{try{image.close();}catch{}self.postMessage({id,failed:true});}
+  }catch{try{image.close();overlay?.close();terrainOverlay?.close();}catch{}self.postMessage({id,failed:true});}
  };
  return;
 }
 const cache=new WeakMap(), canvases=[];
-let frame=0,built=0,frameAt=0;
+let frame=0,built=0,frameAt=0,wanted=null;
 const compact=matchMedia('(pointer:coarse), (max-width:900px)');
-function beginFrame(){frame++;built=0;frameAt=performance.now();}
+function beginFrame(){frame++;built=0;frameAt=performance.now();wanted=null;}
 function cacheCapacity(){return compact.matches?7:13;}
 compact.addEventListener?.('change',()=>{
  canvases.sort((a,b)=>a.at-b.at);
@@ -172,25 +203,55 @@ function useWorker(){
  }catch{loseWorker();}
  return worker;
 }
-function terrain(im,bbox,day,rid=null){
+const authoredImages=new Map();
+function authoredImage(uri){
+ if(!uri)return null;
+ let rec=authoredImages.get(uri);
+ if(!rec){rec=new Image();rec.decoding='async';rec.src=uri;authoredImages.set(uri,rec);}
+ if(authoredImages.size>18)for(const [old] of authoredImages){if(old!==uri){authoredImages.delete(old);break;}}
+ return rec.complete&&rec.naturalWidth?rec:null;
+}
+let fallbackTexture=null,fallbackTextureIM=null;
+function syncTexture(){
+ if(!manifest.texture)return null;
+ if(fallbackTexture)return fallbackTexture;
+ if(!fallbackTextureIM){fallbackTextureIM=new Image();fallbackTextureIM.src=manifest.texture;}
+ if(fallbackTextureIM.complete&&fallbackTextureIM.naturalWidth){
+  const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(fallbackTextureIM,0,0,512,512);fallbackTexture=x.getImageData(0,0,512,512);
+ }
+ return fallbackTexture;
+}
+function plan(list,day){
+ const sorted=[...list].filter(c=>c.im?.ok).sort((a,b)=>b.priority-a.priority),pick=[];
+ for(const q of sorted){if(!pick.some(x=>x.im===q.im))pick.push(q);if(pick.length>=cacheCapacity())break;}
+ wanted=new Set(pick.map(q=>q.im));
+ for(const p of pick)terrain(p.im,p.bbox,day,p.rid,p.detailKey);
+}
+function terrain(im,bbox,day,rid=null,detailKey=null){
  if(!im?.ok||!bbox||!Number.isFinite(day))return im;
  const [l,bot,r,top]=bbox,entry=cache.get(im),stamp=Math.floor(day/10);
  const planet=window.JVPLANET,mask=planet?.water(0,0)!=null,game=rid!=null&&window.JV?.REG?.[rid]?window.JV:null;
- if(entry?.stamp===stamp&&entry.l===l&&entry.top===top&&entry.mask===mask&&entry.rid===rid&&entry.game===!!game){entry.at=performance.now();entry.frame=frame;return entry.value;}
+ const [lon,lat]=[(l+r)/2,(bot+top)/2],local=climate(day,lat,lon);
+ const cseason=(local.season==='wet'||local.season==='dry')&&!manifest.map?.[rid]?.[local.season]?'summer':local.season;
+ const baseRatio=(im.naturalWidth||im.width)/(im.naturalHeight||im.height);
+ const fit=im=>im&&Math.abs(im.naturalWidth/im.naturalHeight-baseRatio)<.035?im:null;
+ const overlay=fit(authoredImage(manifest.map?.[rid]?.[cseason]));
+ const terrainOverlay=fit(authoredImage(manifest.detail?.[detailKey||(rid!=null?'region_'+rid:r-l>=359?'world':'')]));
+ const src=(overlay?.src||'')+'|'+(terrainOverlay?.src||'');
+ if(entry?.stamp===stamp&&entry.l===l&&entry.top===top&&entry.mask===mask&&entry.rid===rid&&entry.game===!!game&&entry.src===src){entry.at=performance.now();entry.frame=frame;return entry.value;}
+ if(wanted&&!wanted.has(im))return im;
  const active=frame>0;
- const asyncWorker=useWorker();
+ const asyncWorker=useWorker(),textureURL=manifest.texture||null,texture=asyncWorker?null:syncTexture();
+
  // Defer alternate art over a few animation frames on a calendar or camera jump.
  // Do not tear down an image that is already visible this frame.
  if((asyncWorker&&jobs.size>=(compact.matches?1:2))||(active&&(built>=2||(built>0&&performance.now()-frameAt>=14)))){if(entry)entry.frame=frame;return entry?.value||im;}
  if(!entry&&canvases.length>=cacheCapacity()){
-  const older=canvases.filter(v=>v.frame!==frame||!active).sort((a,b)=>a.at-b.at)[0];
+  const older=canvases.filter(v=>!wanted?.has(v.im)&&(v.frame!==frame||!active)).sort((a,b)=>a.at-b.at)[0];
   if(!older)return im;
   discard(older);canvases.splice(canvases.indexOf(older),1);
  }
  // Warm seas and tropical maps need no winter reskin; keep their original washed water.
- const sameHemi=bot*top>0, center=(l+r)/2, span=top-bot;
- const first=climate(stamp*10+5,top,center),last=climate(stamp*10+5,bot,center);
- if(sameHemi&&Math.min(Math.abs(bot),Math.abs(top))<22&&Math.max(Math.abs(bot),Math.abs(top))<23&&first.season===last.season)return im;
  const work=()=>{
   const W=im.naturalWidth||im.width,H=im.naturalHeight||im.height;
   if(!W||!H)return im;
@@ -198,21 +259,23 @@ function terrain(im,bbox,day,rid=null){
   const c=document.createElement('canvas');c.width=w;c.height=h;
   const cx=c.getContext('2d',{willReadFrequently:true});if(!cx)return im;
   cx.drawImage(im,0,0,w,h);const d=cx.getImageData(0,0,w,h),a=d.data;
-  tintPixels(d,bbox,stamp,mask?planet.water:null,game?gridDataFor(rid):null);
+  function imageData(im){if(!im)return null;cx.clearRect(0,0,w,h);cx.drawImage(im,0,0,w,h);return cx.getImageData(0,0,w,h);}
+  tintPixels(d,bbox,stamp,mask?planet.water:null,game?gridDataFor(rid):null,imageData(overlay),texture,imageData(terrainOverlay));
   cx.putImageData(d,0,0);
   // Draw order, coastline, fog and navigation masks are unmodified.
   c.ok=true;return c;
  };
  if(active)built++;
  const rec=entry||{im,value:im,pending:0};
- Object.assign(rec,{stamp,l,top,mask,rid,game:!!game,frame,at:performance.now()});
+ Object.assign(rec,{stamp,l,top,mask,rid,src,game:!!game,frame,at:performance.now()});
  if(!entry){cache.set(im,rec);canvases.push(rec);}
  if(asyncWorker){
   const id=++seq;rec.pending=id;jobs.set(id,rec);
   const grid=game?gridDataFor(rid):null;
-  createImageBitmap(im).then(image=>{
-   if(worker!==asyncWorker||rec.pending!==id||cache.get(im)!==rec){jobs.delete(id);image.close();return;}
-   try{asyncWorker.postMessage({id,image,bbox,stamp,grid},[image]);}catch{image.close();loseWorker();}
+  const bitmap=im=>im?createImageBitmap(im).catch(()=>null):null;
+  Promise.all([createImageBitmap(im),bitmap(overlay),bitmap(terrainOverlay)]).then(([image,over,detail])=>{
+   if(worker!==asyncWorker||rec.pending!==id||cache.get(im)!==rec){jobs.delete(id);image.close();over?.close();detail?.close();return;}
+   try{asyncWorker.postMessage({id,image,bbox,stamp,grid,overlay:over,textureURL,terrainOverlay:detail},[image,over,detail].filter(Boolean));}catch{image.close();over?.close();detail?.close();loseWorker();}
   },loseWorker);
   return rec.value;
  }
@@ -220,31 +283,42 @@ function terrain(im,bbox,day,rid=null){
  dispose(rec.value,im);rec.value=value;return value;
 }
 const names={winter:'겨울',spring:'봄',summer:'여름',autumn:'가을',wet:'우기',dry:'건기'};
-const fullPortArt={
- hanyang:['winter','spring'],
- akamagaseki:['spring','autumn'],
- london:['winter','autumn'],
- calicut:['wet'],
- lisbon:['spring']
-};
-function portArt(day,port,allowFull=true){
- if(!port)return null;
- const lat=Number(port?.lat)||0,lon=normLon(Number(port?.lon)||0);
- const c=climate(day,lat,lon);
- if(c.arid)return null;
- const key=window.JV?.portKey?.(port)||String(port?.en||'').toLowerCase().replace(/[^a-z]/g,'');
- if(allowFull&&fullPortArt[key]?.includes(c.season))return 'assets/season/jv_season_port_'+key+'_'+c.season+'.webp';
- if(c.season==='wet')return 'assets/season/jv_season_tropical_wet.webp';
- if(!['spring','autumn','winter'].includes(c.season))return null;
- if(c.season==='winter'&&c.temperature>8)return null;
- let group='';
- if(lat>=22&&lat<=62&&lon>=95&&lon<=162)group='east_asia';
- else if(lat>=30&&lon<-48&&lon>=-171&&c.season!=='winter')group='north_america';
- else if(lat>=32&&lat<=46&&lon>=-7&&lon<=38&&c.season!=='winter')group='mediterranean';
- else if(lat>=41&&lon>=17&&lon<=53&&c.season!=='spring')group='east_europe';
- else if(lat>=24)group='north_europe';
- else if(lat<=-22)group='south_ocean';
- return group?'assets/season/jv_season_'+group+'_'+c.season+'.webp':null;
+const manifest=window.JVSEASON_ART||{port:{},map:{},hamlet:{}};
+const artwork='assets/season/jv_season_';
+function portKey(port){return String(port?.en||port?.key||'').toLowerCase().replace(/[^a-z]/g,'');}
+const eastKeys=new Set(('hanyang ganghwa haeju gunsan yeongsanpo yeosu jeju busanpo jepo yeompo tsushima hakata hirado bonotsu akamagaseki hyogo sakai matsumae tosaminato easternbeachcove pinewindanchorage naha dengzhou tianjin lushun jiaozhou taicang ningbo zhoushan wenzhou fuzhou quanzhou zhangzhou penghu guangzhou tuenmun qiongzhou').split(' '));
+function eastPort(port){
+ const country=window.JV?.natOf?.(port)||port?.nat;
+ return eastKeys.has(portKey(port))||['조선','일본','명','중국'].includes(country);
 }
-window.JVSEASON={climate,weather,terrain,names,landStrength,portArt,beginFrame,cacheCapacity};
+function portLook(day,port,hamlet=null){
+ if(!port)return null;
+ const lat=Number(port.lat)||0,lon=normLon(Number(port.lon)||0),key=portKey(port);
+ const c=climate(day,lat,lon),m=c.month,localMonth=lat<0?(m+5)%12+1:m;
+ const four=localMonth===12||localMonth<=2?'winter':localMonth<=5?'spring':localMonth<=8?'summer':'autumn';
+ const east=eastPort(port);
+ const season=east?four:c.season;
+ const grade=c.arid?(c.heat>.02?'arid-hot':'arid-cool'):season==='winter'&&c.temperature>8?'winter-mild':season;
+ const label=c.arid?(grade==='arid-hot'?'건기 · 더운 철':'건기 · 선선한 철'):names[season];
+ const hs=hamlet&&manifest.hamlet?.[hamlet],ps=manifest.port?.[key];
+ const artSeason=ps?.includes(grade)?grade:c.arid?(ps?.includes(four)?four:null):(ps?.includes(season)?season:null);
+ let full=hs?.includes(grade)?artwork+'hamlet_'+hamlet+'_'+grade+'.webp':!hamlet&&artSeason?artwork+'port_'+key+'_'+artSeason+'.webp':null;
+ let front=null;
+ if(!c.arid&&season==='wet')front=artwork+'tropical_wet.webp';
+ if(!c.arid&&['spring','autumn','winter'].includes(season)&&grade!=='winter-mild'){
+  const group=east?'east_asia':lat>=30&&lon<-48&&lon>=-171&&season!=='winter'?'north_america':lat>=32&&lat<=46&&lon>=-7&&lon<=38&&season!=='winter'?'mediterranean':lat>=41&&lon>=17&&lon<=53&&season!=='spring'?'east_europe':lat>=22?'north_europe':'south_ocean';
+  front=artwork+group+'_'+season+'.webp';
+ }
+ const polar=Math.abs(lat)>=63||[18,32,33,34].includes(port.region)&&Math.abs(lat)>=48;
+ const med=lat>=29&&lat<44&&lon>=-12&&lon<38&&!!manifest.world?.mediterranean?.length;
+ const australian=lat<0&&lon>=108&&lon<=157&&!!manifest.world?.austral?.length;
+ const family=c.arid?'arid':polar?'polar':season==='wet'||season==='dry'?'tropical':med?'mediterranean':australian?'austral':'temperate';
+ const customary=family==='tropical'?season:season==='wet'||season==='dry'?four:season;
+ if((hamlet||!front||['polar','arid','austral','tropical','mediterranean'].includes(family))&&manifest.world?.[family]?.includes(customary)&&!full)front=artwork+'world_'+family+'_'+customary+'.webp';
+ return {season,grade,label,full,front,east,family,arid:c.arid};
+}
+function portArt(day,port,allowFull=true){
+ const v=portLook(day,port);return v&&((allowFull&&v.full)||v.front)||null;
+}
+window.JVSEASON={climate,weather,terrain,names,landStrength,portArt,portLook,beginFrame,plan,cacheCapacity};
 })();
