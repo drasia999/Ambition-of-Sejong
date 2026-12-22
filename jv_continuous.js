@@ -183,14 +183,16 @@
     const anchorY=h/2+bias,centerLat=pos[1]+(9-pos[1])*blend+bias/k, detail=1-clamp((23-k)/15,0,1);
     const xy=(lon,lat,raw=false)=>[w/2+((raw?lon:unwrap(lon,pos[0]))-pos[0])*k,h/2+(centerLat-lat)*k];
     const keep=new Set();
+    const seasonal=(im,bbox,rid=null)=>!portScene?(window.JVSEASON?.terrain(im,bbox,s.day,rid)||im):im;
     function crop(im,x,y,w0,h0){
       const t=Math.max(0,y), l=Math.max(0,x), bw=Math.min(w,x+w0)-l,bh=Math.min(h,y+h0)-t;
       const iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height;if(bw<=0||bh<=0||!iw||!ih)return;
       const wx=iw/w0,hy=ih/h0;
       ctx.drawImage(im,(l-x)*wx,(t-y)*hy,bw*wx,bh*hy,l,t,bw,bh);
     }
-    function draw(im,bbox){
+    function draw(im,bbox,rid=null){
       if(!im.ok)return;
+      im=seasonal(im,bbox,rid);
       const [a,b,c,d]=bbox,[x,y]=xy(a,d),ww=(c-a)*k,hh=(d-b)*k;
       if(x<w&&x+ww>0&&y<h&&y+hh>0)crop(im,x,y,ww,hh);
     }
@@ -200,7 +202,7 @@
       const mid=Math.floor((pos[0]+30)/360);
       for(let i=mid-1;i<=mid+1;i++){
         const [x,y]=xy(-30+i*360,80,true),ww=360*k,hh=142*k;
-        if(x<w&&x+ww>0)crop(global,x,y,ww,hh);
+        if(x<w&&x+ww>0)crop(seasonal(global,[-30,-62,330,80]),x,y,ww,hh);
       }
     }
     if(detail>.015){
@@ -211,7 +213,7 @@
         const [x,y]=xy(-180+i*45,82-j*38,true),w0=45*k,h0=38*k;
         if(x>=w||x+w0<=0||y>=h||y+h0<=0)continue;
         const t=chartArt('assets/continuous/world/'+((i%8+8)%8)+'_'+j+'.webp',keep);
-        if(t.ok)crop(t,x,y,w0,h0);
+        if(t.ok)crop(seasonal(t,[-180+((i%8+8)%8)*45,44-j*38,-135+((i%8+8)%8)*45,82-j*38]),x,y,w0,h0);
       }
       const reliefRows=[255,255,252,244];
       const strength=clamp((k-16)/10,0,1);
@@ -223,7 +225,7 @@
           const [x,y]=xy(-180+i*45,82-j*38,true),w0=45*k,h0=38*k;
           if(x>=w||x+w0<=0||y>=h||y+h0<=0)continue;
           const tile=chartArt('assets/continuous/relief/'+ti+'_'+j+'.webp',keep);
-          if(tile.ok)crop(tile,x,y,w0,h0);
+          if(tile.ok)crop(seasonal(tile,[-180+ti*45,44-j*38,-135+ti*45,82-j*38]),x,y,w0,h0);
         }
       }
       ctx.globalAlpha=detail;
@@ -232,7 +234,7 @@
       const [x,y]=xy(m.bbox[0],m.bbox[3]);
       return x<w&&y<h&&x+(m.bbox[2]-m.bbox[0])*k>0&&y+(m.bbox[3]-m.bbox[1])*k>0;
     }).sort((a,b)=>(b.bbox[2]-b.bbox[0])*(b.bbox[3]-b.bbox[1])-(a.bbox[2]-a.bbox[0])*(a.bbox[3]-a.bbox[1])||a.id-b.id);
-    for(const m of visible.slice(0,7))draw(softEdges(chartArt(mapFile(m),keep)),m.bbox);
+    for(const m of visible.slice(0,7))draw(softEdges(chartArt(mapFile(m),keep)),m.bbox,m.id);
     for(const z of zones){
       if(!z.ids.some(id=>id===s.sea||s.open.includes(id)))continue;
       const [x,y]=xy(z.bbox[0],z.bbox[3]);

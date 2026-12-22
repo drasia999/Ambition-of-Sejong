@@ -48,25 +48,15 @@ function festival(day,nation,port){
  if(nation==='남인도'&&port?.ko!=='갈레(실론)'&&l&&!l.leap&&(g.month===10||g.month===11)&&((l.month===9&&l.day>=28)||(l.month===10&&l.day===1)))return FEST.diwali;
  return null;
 }
-function season(day,lat){const m=dates(day).g.month;if(Math.abs(lat)<21)return 'tropical';const x=lat<0?(m+5)%12+1:m;return x===12||x<=2?'winter':x<=5?'spring':x<=8?'summer':'autumn';}
-function weather(day,lat=0,region=0,isStorm=false){
- if(isStorm)return 'squall';
- // 4일 기후 구간. 날짜 경계가 기후 조건을 중간에 바꾸지 않도록 첫날을 읽는다.
- const b=Math.floor(day/4),first=b*4,s=season(first,lat);
- // FNV의 가까운 날짜 문자열 상관을 없애 짧은 구간끼리 불필요하게 같은 값이 되지 않게 한다.
- let seed=(hash('port-weather-v2|'+region+'|'+b)*4294967296)>>>0;seed=Math.imul(seed^(seed>>>16),0x7feb352d);seed=Math.imul(seed^(seed>>>15),0x846ca68b);
- const v=((seed^(seed>>>16))>>>0)/4294967296;
- const wet=Math.abs(lat)<26?((dates(first).g.month>=5&&dates(first).g.month<=10)?0.34:0.18):s==='summer'?0.20:s==='winter'?0.22:0.24;
- if(v<wet*.18)return 'squall';
- if(v<wet){if(Math.abs(lat)>44&&s==='winter')return 'snow';return 'rain';}
- if(v<wet+0.10&&Math.abs(lat)>18)return 'fog';
- return 'clear';
+function season(day,lat,lon=0){return window.JVSEASON.climate(day,lat,lon).season;}
+function weather(day,lat=0,region=0,isStorm=false,lon=0){
+ return window.JVSEASON.weather(day,lat,region,isStorm,lon);
 }
 const precipKinds=['rain','squall','snow'];
 // 강수대에 들어가면 최소 3일 동안 이어진다. 게임의 실제 재해와 별개이며
 // 저장/불러오기·타 해역·속도 변경으로 강수대가 사라지지 않는다.
-function visualWeather(s,day,f,lat,region,liveStorm=false){
- const at=day+f, candidate=weather(day,lat,region), old=s.visualWeather;
+function visualWeather(s,day,f,lat,region,liveStorm=false,lon=0){
+ const at=day+f, candidate=weather(day,lat,region,false,lon), old=s.visualWeather;
  const valid=old&&precipKinds.includes(old.kind)&&Number.isFinite(old.start)&&Number.isFinite(old.until)&&old.until>=old.start+3-1e-6&&old.until<=old.start+3.001&&old.start<=at+1;
  let front=valid?old:null;
  const still=front&&at<front.until;
@@ -76,7 +66,13 @@ function visualWeather(s,day,f,lat,region,liveStorm=false){
   }
   return 'squall'; // 실제 폭풍 동안만 강한 표현. 피해는 원래 게임에서만.
  }
- if(still)return front.kind;
+ if(still){
+  // A persistent front changes rain/snow with local temperature, not with the save or region boundary.
+  const temp=window.JVSEASON.climate(day,lat,lon).temperature;
+  if(front.kind==='snow'&&temp>=2)return 'rain';
+  if((front.kind==='rain'||front.kind==='squall')&&temp<-.5&&Math.abs(lat)>27)return 'snow';
+  return front.kind;
+ }
  if(precipKinds.includes(candidate)){
   s.visualWeather={kind:candidate,start:at,until:at+3,storm:false};return candidate;
  }
@@ -124,18 +120,20 @@ function simFraction(s,inPort){
 }
 function readClock(s,inPort=false,p=null){
  const f=simFraction(s,inPort),hour=(6+f*24)%24; // 게임 하루는 새벽 6시부터 시작
- const lat=Number(p?.lat??s.lat)||0,day=Number(s.day)||0;
- return {...solar(hour,lat,day),day,lat,frac:f,lunar:moonPhase(day,f),season:season(day,lat),weather:visualWeather(s,day,f,lat,p?.region??s.sea,!inPort&&typeof stormT==='number'&&stormT>0)};
+ const lat=Number(p?.lat??s.lat)||0,lon=Number(p?.lon??s.lon)||0,day=Number(s.day)||0;
+ return {...solar(hour,lat,day),day,lat,lon,frac:f,lunar:moonPhase(day,f),season:season(day,lat,lon),weather:visualWeather(s,day,f,lat,p?.region??s.sea,!inPort&&typeof stormT==='number'&&stormT>0,lon)};
 }
 const attr=(el,key,v)=>{if(el&&el.dataset[key]!==String(v))el.dataset[key]=String(v);};
 const vari=(el,key,value)=>{value=String(value);if(el&&el.style.getPropertyValue(key)!==value)el.style.setProperty(key,value);};
+let seasonArt=null,portPrecip=null,portPrecipKind='';
+const failedSeasonArt=new Set();
 let panel=null,seaLayer=null,seaSky=null,seaRain=null,portLayer=null,portDecor=null,innerLayer=null,innerDecor=null,innerTarget=null,weatherFrame=0,lastRain=0,weatherKind='clear',rainPoints=[],lastReport=null,fastCut=1,rainStop=null,windSurfStop=null,rainSoundKey='',stormGlow=null,nextLightning=0,stormFlashEnd=0,lastThunder=-Infinity,stormWasLive=false,thunderDue=0,windX=.3;
 const reduced=matchMedia('(prefers-reduced-motion:reduce)');
 function layer(cl,name,host,first=false){const e=document.createElement('div');e.className=cl;e.setAttribute('aria-hidden','true');if(name)e.id=name;if(first)host.prepend(e);else host.append(e);return e;}
 function setLighting(el,c,kind,atten=1){const isPort=kind==='port',d=clamp(c.dark*atten),w=clamp(c.warm*atten),warm=+(w*(isPort?.31:.60)).toFixed(2),dark=+(d*(isPort?.50:.46)).toFixed(2);
  vari(el,'--jv-night',dark);vari(el,'--jv-warm',warm);vari(el,'--jv-weather',c.weather==='squall'?'.15':c.weather==='rain'?'.10':c.weather==='fog'?'.11':'0');
- vari(el,'--jv-season-tint',c.season==='winter'?'.065':c.season==='autumn'?'.047':c.season==='spring'?'.025':'0');
- vari(el,'--jv-season-color',c.season==='winter'?'137,174,212':c.season==='spring'?'159,198,143':'223,172,102');
+ vari(el,'--jv-season-tint',c.season==='winter'?'.075':c.season==='autumn'?'.055':c.season==='spring'?'.040':c.season==='wet'?'.035':c.season==='dry'?'.035':'0');
+ vari(el,'--jv-season-color',c.season==='winter'?'137,174,212':c.season==='spring'?'159,198,143':c.season==='wet'?'132,175,158':'223,172,102');
 }
 function putDecor(el,f,allowed){
  if(!el)return;
@@ -154,6 +152,21 @@ function portPaint(j,s,c,p){
  if(!portDecor||!portDecor.isConnected)portDecor=layer('jv-port-time-decor jv-port-time-full-decor','',panel,true);
  // decoration layer must be above tint, below all menus and clickable scenery button.
  if(portLayer.nextSibling!==portDecor)portLayer.after(portDecor);
+ attr(panel,'jvSeason',c.season);
+ if(!seasonArt?.isConnected){seasonArt=document.createElement('img');seasonArt.className='jv-season-art';seasonArt.alt='';seasonArt.draggable=false;seasonArt.decoding='async';seasonArt.setAttribute('aria-hidden','true');portLayer.before(seasonArt);}
+ let seasonal=real&&full?window.JVSEASON.portArt(c.day,p):null;
+ if(failedSeasonArt.has(seasonal))seasonal=window.JVSEASON.portArt(c.day,p,false);
+ if(failedSeasonArt.has(seasonal))seasonal=null;
+ if(seasonal&&seasonArt.dataset.src!==seasonal){
+  seasonArt.hidden=true;seasonArt.dataset.src=seasonal;
+  attr(seasonArt,'mode',seasonal.includes('/jv_season_port_')?'full':'front');
+  seasonArt.onload=()=>{if(seasonArt.dataset.src===seasonal&&panel.matches('.port.on.pscenic,.port.on.pview'))seasonArt.hidden=false;};
+  seasonArt.onerror=()=>{failedSeasonArt.add(seasonal);seasonArt.hidden=true;};
+  seasonArt.src=seasonal;
+ }
+ if(!seasonal)seasonArt.hidden=true;
+ else if(seasonArt.complete&&seasonArt.naturalWidth)seasonArt.hidden=false;
+ paintPortPrecip(full?c.weather:'clear');
  portLayer.hidden=!real;setLighting(portLayer,c,'port');setLighting(panel,c,'port');
  putDecor(portDecor,f,real&&full&&!!f);
  const view=panel.querySelector('.jv-scenic-view,.jv-supply-paint,.jv-training-scene');
@@ -166,8 +179,23 @@ function portPaint(j,s,c,p){
   putDecor(innerDecor,f,f?.style==='hang'||ground);
  }else clearInner();
 }
+function paintPortPrecip(kind){
+ const on=['rain','squall','snow'].includes(kind);
+ if(!portPrecip?.isConnected){if(!on)return;portPrecip=layer('jv-port-precip','',panel);portPrecipKind='';}
+ portPrecip.hidden=!on;
+ if(portPrecipKind===kind)return;portPrecipKind=kind;
+ portPrecip.replaceChildren();attr(portPrecip,'kind',kind);
+ if(!on)return;
+ const count=kind==='snow'?24:kind==='squall'?34:24;
+ for(let n=0;n<count;n++){
+  const e=document.createElement('i'),seed=hash('port-precip|'+n),sz=.45+hash('size'+n)*.85;
+  e.style.cssText='--px:'+(seed*100).toFixed(2)+'%;--delay:-'+(hash('delay'+n)*9).toFixed(2)+'s;--s:'+sz.toFixed(2)+';--duration:'+((kind==='snow'?5.2:1.25)+(1-sz)*(kind==='snow'?3.3:.65)).toFixed(2)+'s';
+  portPrecip.append(e);
+ }
+}
 function clearPort(){
- if(panel){for(const k of ['jvWeather','jvPhase','jvHour','jvFestival'])delete panel.dataset[k];}
+ if(panel){for(const k of ['jvWeather','jvPhase','jvHour','jvFestival','jvSeason'])delete panel.dataset[k];}
+ if(seasonArt)seasonArt.hidden=true;if(portPrecip)portPrecip.hidden=true;
  if(portLayer)portLayer.hidden=true;if(portDecor)portDecor.hidden=true;clearInner();
 }
 function initRain(){
@@ -186,8 +214,8 @@ function rainLoop(now){
  if(heavy){paintSwells(x,w,h,now,gust);paintGusts(x,w,h,now,gust);}
  for(let i=0;i<rainPoints.length;i++){const a=rainPoints[i];a.y+=dt*(snow?.04:wy)*(a.z*.65+.65);a.x+=dt*(snow?.025:wx)*(1+a.z);
   if(a.y>1.12){a.y=-.08;a.x=frac(a.x+.35);}if(a.x>1.12)a.x=-.10;if(a.x<-.12)a.x=1.10;
-  const px=a.x*w,py=a.y*h;if(!heavy&&i%3!==0)continue;
-  if(snow){x.fillStyle='rgba(235,247,255,'+(.16+a.z*.19)+')';x.beginPath();x.arc(px,py,1+a.z*1.5,0,Math.PI*2);x.fill();}
+  const px=a.x*w,py=a.y*h;if(!heavy&&i%(snow?2:3)!==0)continue;
+  if(snow){x.fillStyle='rgba(235,247,255,'+(.22+a.z*.20)+')';x.beginPath();x.arc(px,py,1+a.z*1.5,0,Math.PI*2);x.fill();}
   else{const dy=heavy?22+a.z*38:12+a.z*15,dx=heavy?(wx/(wy||1))*dy*w/h:3+a.z*4;x.beginPath();x.moveTo(px,py);x.lineTo(px-dx,py-dy);x.strokeStyle='rgba(29,54,76,'+(.16+a.z*(heavy?.3:.17))+')';x.lineWidth=1.65+a.z*.7;x.stroke();x.strokeStyle='rgba(224,242,250,'+(.24+a.z*(heavy?.49:.29))+')';x.lineWidth=.65+a.z*.5;x.stroke();}
  }
  weatherFrame=requestAnimationFrame(rainLoop);
@@ -298,7 +326,7 @@ function seaPaint(c,s){
  // Only the shallow sky band changes brightness; the chart itself stays readable.
  const overview=!!window.JVCONT?.status()?.frame?.overview||document.body.classList.contains('chart-overview');
  seaSky.hidden=overview;attr(seaLayer,'overview',overview?'1':'0');if(!overview)paintSky(c);
- attr(seaLayer,'phase',c.phase);attr(seaLayer,'hour',Math.floor(c.hour));attr(seaLayer,'weather',c.weather);
+ attr(seaLayer,'season',c.season);attr(seaLayer,'phase',c.phase);attr(seaLayer,'hour',Math.floor(c.hour));attr(seaLayer,'weather',c.weather);
  // Keep a readable watch beside the existing date, without another button or
  // altering the moving map, zoom controls, time flow, or save data.
  const date=document.querySelector('#hudL .sea-date')||document.querySelector('#hudL > span');
