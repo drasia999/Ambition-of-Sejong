@@ -224,7 +224,7 @@ body:has(#navw.on .nform) #toast{pointer-events:none}
 #navw .nform-mapspot.btn.main{background:#8a511f;outline:2px solid #f7d683;z-index:1}
 #navw .nform-mapspot img{width:69%;height:100%;left:43%;top:49%}
 #navw .nform-mapspot span{position:absolute;right:3px;bottom:1px;font-size:11px}
-#navw .nform-ships{display:flex;flex-direction:column;gap:3px}#navw .nform-ships .btn{margin:0;padding:2px 5px;text-align:left;min-height:32px}
+#navw .nform-ships{display:flex;flex-direction:column;gap:3px}#navw .nform-shiprow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;align-items:center}#navw .nform-shiprow .pw-person-link{font-size:11px;color:inherit;min-height:32px;text-align:center}#navw .nform-ships .btn{margin:0;padding:2px 5px;text-align:left;min-height:32px}
 #navw .nform-foot{position:sticky;bottom:0;padding:4px 0;background:#f0e2bf;justify-content:flex-end;flex-wrap:wrap;gap:5px;border-top:1px solid #aa8150;z-index:2}
 #navw .nform-reopen{position:absolute;right:8px;bottom:12px;z-index:6}#navw .nform-reopen[hidden]{display:none}
 @media(max-width:600px){#navw .nform{padding:6px 7px 0}#navw .nform-cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -1709,20 +1709,27 @@ function formHull(sh){return `<img src="${A0}ships/jv_ship_${sh.id}_top.webp" al
 function formPreview(id,rows,order){
  return `<span class="nform-chart" aria-hidden="true" style="${formArt(id)}">${formSlots(id,rows).map(([c,r],i)=>`<span class="nform-dot" style="${formStyles(c,r)}">${formHull(rows.find(x=>x.fi===order[i]))}</span>`).join('')}</span>`;
 }
+function formCaptainJobs(prep){
+ return prep.order.map(i=>({i,k:'cap',n:'선장',w:i===0?'hero':S().fleet[i]?.posts?.cap,label:'출전 직책'}));
+}
 function formDraw(){
- const p=B.prep,rows=ships('p'),coords=formSlots(p.id,rows),old=document.querySelector('#nPop .pcard')?.scrollTop||0;
+ const p=B.prep,rows=ships('p'),coords=formSlots(p.id,rows),officers=formCaptainJobs(p),old=document.querySelector('#nPop .pcard')?.scrollTop||0;
  p.hidden=false;scr.querySelector('.nform-reopen').hidden=true;
  const markers=coords.map(([c,r],i)=>{const sh=rows.find(v=>v.fi===p.order[i]);return `<button class="btn sm nform-mapspot ${i===p.pick?'main':''}" data-n="formSlot" data-slot="${i}" style="${formStyles(c,r)}" aria-pressed="${i===p.pick}" aria-label="자리 ${i+1} · ${formShip(sh)}" title="${formShip(sh)}">${formHull(sh)}<span>${sh.fi===0?'⚑':sh.fi+1}</span></button>`;}).join('');
  pop(`<div class="nform"><div class="nform-head"><div><small>⚓ 출전 해도</small><h2>해전 준비 · 진형 배치</h2></div><button class="btn sm" data-n="formHide">닫기</button></div><p><small>진형을 고른 뒤 배를 끌거나 자리 두 곳을 누르면 서로 바뀌어요. 오른쪽이 적 방향이에요.</small></p>
  <div class="nform-cards">${Object.entries(FORM).filter(([id])=>id!=='base').map(([id,v])=>`<button class="btn sm nform-card ${id===p.id?'main':''}" data-n="formShape" data-form="${id}" aria-pressed="${id===p.id}">${formPreview(id,rows,p.order)}<b>${v.name}</b><small>${v.desc}</small></button>`).join('')}</div>
  <small><b>${FORM[p.id].name}</b> · ${rows.length===1?'한 척은 진형 보정 없음':FORM[p.id].desc} · 진형 보정은 2턴 종료까지(이동은 첫 턴만). 빠른 해전에는 적용 안 돼요.</small>
- <div class="nform-layout"><div class="nform-sea nform-chart" style="${formArt(p.id)}" aria-label="아군 시작 배치">${markers}</div><div class="nform-ships">${p.order.map((fi,i)=>`<button class="btn sm ${i===p.pick?'main':''}" data-n="formSlot" data-slot="${i}" aria-pressed="${i===p.pick}">${formShip(rows.find(v=>v.fi===fi))}</button>`).join('')}</div></div>
+ <div class="nform-layout"><div class="nform-sea nform-chart" style="${formArt(p.id)}" aria-label="아군 시작 배치">${markers}</div><div class="nform-ships">${p.order.map((fi,i)=>{
+  const w=officers[i].w,n=w==='hero'?J().HEROES.find(h=>h.id===S().hero)?.ko:window.JVCOMP?.C?.[w]?.ko;
+  return `<div class="nform-shiprow"><button class="btn sm ${i===p.pick?'main':''}" data-n="formSlot" data-slot="${i}" aria-pressed="${i===p.pick}">${formShip(rows.find(v=>v.fi===fi))}</button>${n?`<button type="button" class="pw-person-link" data-n="formCaptain" data-person="${i}" title="선장 인물 정보">${n}</button>`:''}</div>`;
+ }).join('')}</div></div>
  <div class="row nform-foot"><button class="btn" data-n="formCancel">${S().inPort==null?'전투 취소 · 바다로':'전투 취소 · 항구로'}</button><button class="btn" data-n="formShape" data-form="base">기본 배치</button><button class="btn main" data-n="formGo">이 배치로 전투 시작</button></div></div>`);
  const dialog=document.querySelector('#nPop .pcard');dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-label','해전 준비 · 진형 배치');dialog.scrollTop=old;
 }
 function formAction(t){
  const p=B.prep,k=t.dataset.n,rows=ships('p');
  const back=scr.querySelector('.nform-reopen');
+ if(k==='formCaptain'){if(!B.prep)return;const jobs=formCaptainJobs(B.prep),at=Number(t.dataset.person);return window.JVPOST?.openPerson(jobs[at]?.w,{opener:t,jobs,at});}
  if(k==='formOpen'){formDraw();scr.querySelector('[data-n=formHide]')?.focus({preventScroll:true});return;}
  if(k==='formHide'){p.hidden=true;pop('');document.getElementById('nRules').hidden=true;skipButton(true);back.hidden=false;back.focus({preventScroll:true});return;}
  if(p.hidden)return;
