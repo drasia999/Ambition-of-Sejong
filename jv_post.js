@@ -18,10 +18,24 @@ function skillPts(w,k){const s=S();if(w==='hero')return (s.skill||(window.JVCHAR
 function skill(w,k){return Math.floor(skillPts(w,k)/10)+(window.JVITEM?(JVITEM.skB(w)[k]||0):0);} // 계산용 0~100
 function skLv(w,k){const v=Math.floor(skillPts(w,k));return `Lv${Math.min(10,Math.floor(v/100))}`;}
 // 첫 합류 때만 기본 직책을 제안한다. 선실로 보낸 사람을 다시 배정하지 않는다.
+const heroCap=p=>p?.i===0&&p.k==='cap';
+const HERO_CAP_NOTE='주인공은 항상 기함의 선장이에요.';
 function norm(){const s=S();if(!s)return;const fl=s.fleet||[];if(!fl.length)return;const legacy=!!s.fpost||fl.some(f=>!!f.posts);fl.forEach(f=>{f.posts=f.posts||{};});s.fpost=s.fpost||{};
  const ppl=party(),available=new Set(ppl),seen=new Set();
+ const displaced=fl[0].posts.cap,heroOldCap=fl.find((f,i)=>i>0&&f.posts.cap==='hero');
+ for(const f of [...fl,...(Array.isArray(s.dock)?s.dock:[]),...(Array.isArray(s.fl)?s.fl:[]).flatMap(x=>Array.isArray(x.sh)?x.sh:[])]){
+  for(const k of Object.keys(f.posts||{}))if(f.posts[k]==='hero'&&(f!==fl[0]||k!=='cap')){
+   delete f.posts[k];if(f.postLocks?.[k]==='hero')delete f.postLocks[k];
+  }
+ }
+ for(const k of Object.keys(s.fpost))if(s.fpost[k]==='hero')delete s.fpost[k];
+ fl[0].posts.cap='hero';
  const clean=o=>{for(const k in o){const w=o[k];if(!available.has(w)||seen.has(w))delete o[k];else seen.add(w);}};
  fl.forEach(f=>clean(f.posts));clean(s.fpost);
+ if(displaced&&displaced!=='hero'&&available.has(displaced)&&!seen.has(displaced)){
+  const f=heroOldCap||fl.slice(1).find(f=>!f.posts.cap);
+  if(f){f.posts.cap=displaced;seen.add(displaced);}
+ }
  const known=new Set(Array.isArray(s.postKnown)?s.postKnown:legacy?['hero',...(s.party||[]).map(m=>m.id)]:[]);
  for(const w of ppl){if(!known.has(w)&&!seen.has(w)){
    const k=ROLE2KEY[w==='hero'?'선장':(JVCOMP.C[w]||{}).role];
@@ -37,9 +51,9 @@ function norm(){const s=S();if(!s)return;const fl=s.fleet||[];if(!fl.length)retu
  fl.forEach(f=>prune(f.postLocks,f.posts,SLOTS.map(x=>x[0])));prune(s.fpostLocks,s.fpost,FLAG.map(x=>x[0]));
 }
 function locksOf(p,make=false){const s=S(),obj=p.i<0?s:s.fleet?.[p.i],key=p.i<0?'fpostLocks':'postLocks';if(!obj)return null;if(make&&!obj[key])obj[key]={};return obj[key]||null;}
-function isLocked(p){const w=holder(p);return !!(w&&locksOf(p)?.[p.k]===w);}
-function lockButton(i,k,w){const locked=isLocked({i,k});return w?`<button type="button" class="pwlock${locked?' on':''}" data-plock="${i}:${k}" data-pwlock-state="${locked?'closed':'open'}" aria-pressed="${locked}" aria-label="${RN[k]} ${locked?'잠금 해제':'잠금'}" title="${locked?'누르면 잠금 해제':'이 담당자를 자동 분배에서 고정'}">${locked?'🔒':'🔓'}</button>`:'';}
-function toggleLock(i,k){if(blocked())return false;const p={i,k},who=holder(p);if(!who)return false;const l=locksOf(p,true);if(isLocked(p))delete l[k];else l[k]=who;J().autosave();return true;}
+function isLocked(p){if(heroCap(p))return true;const w=holder(p);return !!(w&&locksOf(p)?.[p.k]===w);}
+function lockButton(i,k,w){if(heroCap({i,k}))return `<span class="pwlock on" data-pwlock-state="permanent" title="${HERO_CAP_NOTE}" aria-label="기함 선장 고정" style="pointer-events:none">🔒</span>`;const locked=isLocked({i,k});return w?`<button type="button" class="pwlock${locked?' on':''}" data-plock="${i}:${k}" data-pwlock-state="${locked?'closed':'open'}" aria-pressed="${locked}" aria-label="${RN[k]} ${locked?'잠금 해제':'잠금'}" title="${locked?'누르면 잠금 해제':'이 담당자를 자동 분배에서 고정'}">${locked?'🔒':'🔓'}</button>`:'';}
+function toggleLock(i,k){if(heroCap({i,k})||blocked())return false;const p={i,k},who=holder(p);if(!who)return false;const l=locksOf(p,true);if(isLocked(p))delete l[k];else l[k]=who;J().autosave();return true;}
 function checkLocked(w,to){const from=where(w);return from&&isLocked(from)&&(!to||from.i!==to.i||from.k!==to.k)?RN[from.k]+' 담당자를 옮기려면 먼저 잠금을 해제하세요.':to&&holder(to)!==w&&isLocked(to)?RN[to.k]+' 잠금을 먼저 해제하세요.':'';}
 
 function where(w){const s=S();norm();const fl=s.fleet;for(let i=0;i<fl.length;i++)for(const k in fl[i].posts)if(fl[i].posts[k]===w)return {i,k};for(const k in s.fpost)if(s.fpost[k]===w)return {i:-1,k};return null;}
@@ -47,7 +61,7 @@ function roleOf(w){const pm0=w!=='hero'&&(S().party||[]).find(m=>m.id===w);if(pm
 function baseRole(w){const p=where(w);if(!p)return '선실';return RN[p.k];}
 function shipOf(w){const p=where(w);return p?p.i:null;}
 // 끼우기: 자리 to={i,k} 또는 null(선실). 자리에 사람이 있으면 서로 바꿈
-function put(w,to){const s=S();if(lockP(w)||!s.fleet.length)return false;norm();const from=where(w);const get=p=>p?(p.i<0?s.fpost:s.fleet[p.i].posts)[p.k]:null;const set=(p,v)=>{const o=p.i<0?s.fpost:s.fleet[p.i].posts;if(v)o[p.k]=v;else delete o[p.k];};
+function put(w,to){const s=S();if(lockP(w)||!s.fleet?.length||w==='hero'||heroCap(to))return false;norm();const from=where(w);const get=p=>p?(p.i<0?s.fpost:s.fleet[p.i].posts)[p.k]:null;const set=(p,v)=>{const o=p.i<0?s.fpost:s.fleet[p.i].posts;if(v)o[p.k]=v;else delete o[p.k];};
  const other=to?get(to):null;if(other===w)return true;if(from)set(from,null);if(to)set(to,w);if(other&&from)set(from,other);
  try{J().autosave();}catch(e){}return true;}
 // ---------- 화면 ----------
@@ -179,25 +193,25 @@ function drop(w,ps){if(!ps)return;if(ps==='pool')release(w);else{const [i,k]=ps.
  sel=null;try{J().sfx('ui_click',.6);}catch(e){}draw();}
 // 끌기 (마우스·터치 공통)
 let drag=null;scr.addEventListener('dragstart',e=>e.preventDefault());
-scr.addEventListener('pointerdown',e=>{const c=e.target.closest('.pch');if(modal||!c)return;drag={w:c.dataset.pw,x:e.clientX,y:e.clientY,on:false,g:null};e.preventDefault();});
+scr.addEventListener('pointerdown',e=>{const c=e.target.closest('.pch');if(modal||!c||c.dataset.pw==='hero')return;drag={w:c.dataset.pw,x:e.clientX,y:e.clientY,on:false,g:null};e.preventDefault();});
 window.addEventListener('pointermove',e=>{if(!drag)return;if(!drag.on&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>8){drag.on=true;const g=document.createElement('div');g.id='pghost';g.innerHTML=chip(drag.w);document.body.appendChild(g);drag.g=g;}
  if(drag.on){drag.g.style.left=e.clientX+'px';drag.g.style.top=e.clientY+'px';scr.querySelectorAll('.hot').forEach(x=>x.classList.remove('hot'));const ps=targetAt(e.clientX,e.clientY);if(ps){const t=scr.querySelector(`[data-ps="${ps}"]`);if(t)t.classList.add('hot');}e.preventDefault();}},{passive:false});
 window.addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;if(d.g)d.g.remove();scr.querySelectorAll('.hot').forEach(x=>x.classList.remove('hot'));if(d.on){const ps=targetAt(e.clientX,e.clientY);drop(d.w,ps);sel=null;return;}
  selectChip(d.w);
 });
 window.addEventListener('pointercancel',()=>{if(drag?.g)drag.g.remove();drag=null;scr.querySelectorAll('.hot').forEach(x=>x.classList.remove('hot'));});
-function selectChip(w){sel=sel===w?null:w;scr.querySelectorAll('.pch').forEach(x=>x.classList.toggle('sel',x.dataset.pw===sel));}
+function selectChip(w){if(w==='hero')return;sel=sel===w?null:w;scr.querySelectorAll('.pch').forEach(x=>x.classList.toggle('sel',x.dataset.pw===sel));}
 function leave(){
  const done=back,target=backTarget;
  back=null;backTarget='';closeModal(false);scr.classList.remove('on');
  if(done)done();
  if(target)document.querySelector('#panel.on '+target)?.focus({preventScroll:true});
 }
-function slotClick(el){const ps=el.dataset.ps;if(sel){drop(sel,ps);return;}if(ps==='pool')return;const [i,k]=ps.split(':');showCandidates(+i,k,el);}
+function slotClick(el){const ps=el.dataset.ps;if(sel){drop(sel,ps);return;}if(ps==='pool')return;const [i,k]=ps.split(':');if(heroCap({i:+i,k})){J().toast('🔒 '+HERO_CAP_NOTE);return;}showCandidates(+i,k,el);}
 scr.addEventListener('click',e=>{const t=e.target;
  if(modal){
   if(modal.profile){if(t===modal.profile.el||t.closest('[data-pprofile-close]'))closeProfile();else{const a=t.closest('[data-pprofile-step]');if(a)stepProfile(+a.dataset.pprofileStep);}return;}
-  const mode=t.closest('[data-pmode]');if(mode){const {scope}=modal;showAuto(returnFocus,'',scope,mode.dataset.pmode==='reorder');return;}
+  const mode=t.closest('[data-pmode],[data-pbasis]');if(mode){const {scope,reshuffle,basis}=modal;showAuto(returnFocus,'',scope,mode.dataset.pmode?mode.dataset.pmode==='reorder':reshuffle,mode.dataset.pbasis||basis);return;}
   const p=t.closest('[data-pperson]');if(p){openProfile(p.dataset.pperson,p);return;}
   if(t.closest('[data-pcancel]')||t===modal.el){if(directPreview)leave();else closeModal();return;}
   if(t.closest('[data-pconfirm]')){confirmAuto(t.closest('[data-pconfirm]').dataset.pconfirm==='stay');return;}
@@ -253,8 +267,8 @@ function match(scores){
  for(let j=1;j<=m;j++)if(p[j])out[p[j]-1]=j-1;
  return out;
 }
-function planAuto(scope=null,reshuffle=false){
- const s=S(),fl=s.fleet||[],ppl=party(),jobs=[];
+function planAuto(scope=null,reshuffle=false,basis='stats'){
+ norm();const s=S(),fl=s.fleet||[],ppl=party(),jobs=[];
  fl.forEach((f,i)=>{
   for(const [k,n] of SLOTS)jobs.push({i,k,n,ship:f.k||f.id,was:f.posts?.[k]||null});
   if(i===0)for(const [k,n] of FLAG)jobs.push({i:-1,k,n,ship:f.k||f.id,was:s.fpost?.[k]||null});
@@ -266,6 +280,12 @@ function planAuto(scope=null,reshuffle=false){
  if(reshuffle)for(const j of targets)j.next=null;
  const vacant=targets.slice(0,free.length);
  const scores=vacant.map(j=>free.map(w=>Math.round(pscore(w,j.k)*10000)));
+ if(basis==='signature'){
+  const max=Math.max(1,...scores.flat().map(Math.abs)),bonus=2*max*vacant.length+1;
+  vacant.forEach((j,i)=>free.forEach((w,k)=>{
+   if(window.JVSIG?.matching?.(w,j.k)?.length)scores[i][k]+=bonus;
+  }));
+ }
  match(scores).forEach((c,r)=>vacant[r].next=free[c]);
  return jobs;
 }
@@ -294,18 +314,18 @@ function previewShips(plan,scope){
   return `<section class="pw-preview-ship" data-pvship="${i}"><header><b>${i===0?'⚑ 기함':(i+1)+'번 함선'} · ${esc(hull.ko)}</b><small>${jobs.filter(j=>!!planned(j)).length}/${SLOTS.length}명</small></header><div class="pw-preview-water"><img class="pw-preview-hull" src="${A0}ships/jv_ship_${f.id}_side.webp" alt="${esc(hull.ko)} 옆모습" onerror="this.onerror=null;this.src='${A0}ships/jv_ship_${f.id}_top.webp';this.classList.add('pw-fallback-hull')">${jobs.map(j=>previewPin(j,true)).join('')}</div></section>`;
  }).join('')+(flags.length?`<div class="pw-preview-flag"><b>⚑ 기함 전용 보직</b><div>${flags.map(j=>previewPin(j)).join('')}</div></div>`:'');
 }
-function showAuto(focus,msg='',scope=null,reshuffle=false){
+function showAuto(focus,msg='',scope=null,reshuffle=false,basis='stats'){
  if(blocked())return;
- const plan=planAuto(scope,reshuffle),changes=planChanges(plan),locked=plan.filter(j=>j.selected&&j.locked).length;
+ const plan=planAuto(scope,reshuffle,basis),changes=planChanges(plan),locked=plan.filter(j=>j.selected&&j.locked).length;
  const name=scope==null?'함대 전체 자동 분배':(scope===0?'기함':(scope+1)+'번 배')+' 자동 분배';
  const note=msg||(changes.length?`${changes.length}개 직책이 바뀌어요. ${locked?'잠근 '+locked+'개 직책은 그대로 둬요. ':''}녹색 테두리는 새 배정, 점선 테두리는 해제 예정이에요. 초상화를 누르면 인물 정보를 봐요.`:'바뀌는 직책이 없어요. 초상화를 눌러 현재 인물을 확인할 수 있어요.');
- mountModal(`<h3 id="pwtitle">${name} 미리 보기</h3><div class="pw-preview-mode" role="group" aria-label="자동 분배 방식"><button class="btn sm${!reshuffle?' main':''}" data-pmode="fill" aria-pressed="${!reshuffle}">빈 자리만 채우기</button><button class="btn sm${reshuffle?' main':''}" data-pmode="reorder" aria-pressed="${reshuffle}">잠금 외 다시 배치</button></div><p>${note}</p><div class="pwscroll pw-preview-scroll"><div class="pw-preview-grid" data-scope="${scope==null?'all':'one'}">${previewShips(plan,scope)}</div></div><div class="pwfoot"><button class="btn sm" data-pcancel>${changes.length?'취소':'닫기'}</button>${!directPreview&&changes.length?'<button class="btn sm" data-pconfirm="stay">적용 후 계속 배치</button>':''}${changes.length?'<button class="btn sm main" data-pconfirm="leave">확인하고 돌아가기</button>':''}</div>`,{plan,scope,reshuffle,empty:!changes.length},focus);
+ mountModal(`<h3 id="pwtitle">${name} 미리 보기</h3><div class="pw-preview-mode" role="group" aria-label="자동 분배 방식"><button class="btn sm${!reshuffle?' main':''}" data-pmode="fill" aria-pressed="${!reshuffle}">빈 자리만 채우기</button><button class="btn sm${reshuffle?' main':''}" data-pmode="reorder" aria-pressed="${reshuffle}">잠금 외 다시 배치</button></div><div class="pw-preview-mode" role="group" aria-label="자동 배치 기준"><button class="btn sm${basis==='stats'?' main':''}" data-pbasis="stats" aria-pressed="${basis==='stats'}">능력치 우선</button><button class="btn sm${basis==='signature'?' main':''}" data-pbasis="signature" aria-pressed="${basis==='signature'}">직책 특화기 우선</button></div><p><small>${basis==='signature'?'이 직책에서 사용할 수 있는 특화기를 먼저 살리고, 같은 조건이면 적합도가 높은 쪽을 골라요.':'각 직책의 능력과 숙련을 기준으로 배치해요.'}</small></p><p>${note}</p><div class="pwscroll pw-preview-scroll"><div class="pw-preview-grid" data-scope="${scope==null?'all':'one'}">${previewShips(plan,scope)}</div></div><div class="pwfoot"><button class="btn sm" data-pcancel>${changes.length?'취소':'닫기'}</button>${!directPreview&&changes.length?'<button class="btn sm" data-pconfirm="stay">적용 후 계속 배치</button>':''}${changes.length?'<button class="btn sm main" data-pconfirm="leave">확인하고 돌아가기</button>':''}</div>`,{plan,scope,reshuffle,basis,empty:!changes.length},focus);
  modal.el.querySelector('.pwbox').classList.add('pw-preview-box');
 }
 function confirmAuto(stay){
  if(!modal?.plan||blocked())return;
- const {scope,reshuffle}=modal,plan=planAuto(scope,reshuffle),changes=planChanges(plan);
- if(JSON.stringify(plan)!==JSON.stringify(modal.plan)){showAuto(returnFocus,'함대 구성이 바뀌었어요. 새 미리 보기를 확인해 주세요.',scope,reshuffle);return;}
+ const {scope,reshuffle,basis}=modal,plan=planAuto(scope,reshuffle,basis),changes=planChanges(plan);
+ if(JSON.stringify(plan)!==JSON.stringify(modal.plan)){showAuto(returnFocus,'함대 구성이 바뀌었어요. 새 미리 보기를 확인해 주세요.',scope,reshuffle,basis);return;}
  if(!changes.length){if(directPreview)leave();else closeModal();return;}
  closeModal(false);
  const s=S();
@@ -376,8 +396,8 @@ function lockP(w){const s=S(),lk=combatLock();if(lk)return lk;
  if(w!=='hero'){const m=(s.party||[]).find(x=>x.id===w);if(!m)return '일행이 아니에요';if(m.fl)return `${m.fl}에 위임해 보낸 사람이라 배정할 수 없어요`;if(m.home)return '대기소에 있어요. 먼저 배에 태워야 해요';}return '';}
 function holder(p){const s=S();const o=p.i<0?s.fpost:s.fleet?.[p.i]?.posts;return o?.[p.k]||null;}
 function relTxt(k){return k==='obs'?'관측 특기':`${STN[MS[k]]}·${SKN2[MSK[k]]}`;}
-function assign(w,i,k){const lk=lockP(w);if(lk){J().toast('🔒 '+lk,2600);return false;}const s=S();if(i>=0&&!(s.fleet||[])[i])return false;const ok=i<0?FLAG.some(x=>x[0]===k):SLOTS.some(x=>x[0]===k);if(!ok)return false;
+function assign(w,i,k){if(w==='hero'||heroCap({i,k})){J().toast('🔒 '+HERO_CAP_NOTE);return false;}const lk=lockP(w);if(lk){J().toast('🔒 '+lk,2600);return false;}const s=S();if(i>=0&&!(s.fleet||[])[i])return false;const ok=i<0?FLAG.some(x=>x[0]===k):SLOTS.some(x=>x[0]===k);if(!ok)return false;
  const to={i,k},ho=holder(to),locked=checkLocked(w,to);if(locked){J().toast('🔒 '+locked,2600);return false;}if(!put(w,to))return false;J().toast(`⚓ ${nameOf(w)} → ${roleOf(w)}${ho&&ho!==w?` · ${nameOf(ho)}: ${roleOf(ho)}`:''}`,2600);try{J().FS();}catch(e){}return true;}
-function release(w){const lk=lockP(w);if(lk){J().toast('🔒 '+lk,2600);return false;}const locked=checkLocked(w,null);if(locked){J().toast('🔒 '+locked,2600);return false;}if(!put(w,null))return false;try{J().FS();}catch(e){}J().toast(`⚓ ${nameOf(w)} → 선실`,2000);return true;}
+function release(w){if(w==='hero'){J().toast('🔒 '+HERO_CAP_NOTE);return false;}const lk=lockP(w);if(lk){J().toast('🔒 '+lk,2600);return false;}const locked=checkLocked(w,null);if(locked){J().toast('🔒 '+locked,2600);return false;}if(!put(w,null))return false;try{J().FS();}catch(e){}J().toast(`⚓ ${nameOf(w)} → 선실`,2000);return true;}
 window.JVPOST={assign,release,lockP,combatLock,holder,skill,pscore,open,roleOf,baseRole,shipOf,where,put,norm,planAuto,isLocked,SLOTS,FLAG,LAY,pos};
 })();
