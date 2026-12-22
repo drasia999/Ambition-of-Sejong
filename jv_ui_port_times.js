@@ -279,7 +279,9 @@ function skyArc(el,name,t,visibility=1){
  vari(el,'--'+name+'-opacity',opacity.toFixed(3));
 }
 function paintSky(c){
- const e=seaSky,sky=skyColor(c),upper=blendRGB(sky,c.dark>.5?[6,12,34]:[44,109,161],.42),low=blendRGB(sky,c.dark>.5?[38,65,100]:[233,220,170],.28);
+ const e=seaSky,sky=skyColor(c),night=smooth((c.dark-.40)/.20);
+ const tint=(day,nightColor,amount)=>blendRGB(sky,day.map((v,i)=>v+(nightColor[i]-v)*night),amount);
+ const upper=tint([44,109,161],[6,12,34],.42),low=tint([233,220,170],[38,65,100],.28);
  vari(e,'--sky-top','rgb('+upper.join(',')+')');vari(e,'--sky-low','rgb('+low.join(',')+')');vari(e,'--sky-stars',smooth((c.dark-.52)/.44).toFixed(3));vari(e,'--sky-haze',(1-c.dark*.75).toFixed(2));
  const span=c.set-c.rise;
  let sun=(c.hour-c.rise)/span;if(c.hour<c.rise-3)sun=(c.hour+24-c.rise)/span;

@@ -152,7 +152,7 @@ function loop(t){draw(t||performance.now());raf=requestAnimationFrame(loop);}
 function addFx(o){fxs.push(Object.assign({t0:performance.now(),dur:500,sz:hs,fade:true},o));}
 function addFloat(x,y,s,c){floats.push({x,y,s,c:c||'#fff',t0:performance.now()});}
 // ---------- 화면 ----------
-let scr;
+let scr,formPointerReset=()=>{};
 function ui(){if(scr)return;scr=document.createElement('div');scr.id='navw';scr.className='scr';
  scr.innerHTML=`<style>
 #navw{padding:0;background:#0d2433;z-index:40}#navw canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
@@ -295,30 +295,46 @@ body:has(#navw.on .nform) #toast{pointer-events:none}
  cv.addEventListener('pointerdown',mapDown);cv.addEventListener('pointermove',mapMove);
  for(const type of ['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(type,mapUp);
  cv.addEventListener('wheel',e=>{if(!B||B.over||B.board)return;e.preventDefault();mapZoom(mapZ*Math.exp(-.002*(e.deltaMode?e.deltaY*18:e.deltaY)),mapPoint(e));},{passive:false});
- let press=null;
- scr.addEventListener('pointerdown',e=>{
-  const slot=B?.prep&&!B.prep.hidden?e.target.closest('.nform-mapspot'):null;
+ let press=null,swallowFormClick=false;
+ const contacts=new Set();
+ formPointerReset=(clearContacts=false)=>{
+  const d=press;press=null;
+  if(d){d.ghost?.remove();if(d.slot?.hasPointerCapture(d.id))d.slot.releasePointerCapture(d.id);swallowFormClick=true;}
+  if(clearContacts)contacts.clear();
+ };
+ addEventListener('pointerdown',e=>{
+  if(!B?.prep||e.button!==0||!contacts.size&&!scr.contains(e.target))return;
+  const fresh=!contacts.size;contacts.add(e.pointerId);
+  if(!fresh){formPointerReset();swallowFormClick=true;return;}
+  formPointerReset();swallowFormClick=false;
+  const slot=!B.prep.hidden?e.target.closest('.nform-mapspot'):null;
   press={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false,slot,battle:B};
-  if(slot&&e.button===0)slot.setPointerCapture(e.pointerId);
- });
+  if(slot)slot.setPointerCapture(e.pointerId);
+ },true);
  scr.addEventListener('pointermove',e=>{
   const d=press;if(d?.id!==e.pointerId||d.battle!==B)return;
   if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>8)d.moved=true;
   if(!d.slot||!d.moved)return;
-  if(!d.ghost){d.ghost=d.slot.cloneNode(true);d.ghost.classList.add('nform-dragging');d.ghost.removeAttribute('data-n');d.ghost.setAttribute('aria-hidden','true');scr.appendChild(d.ghost);}
+  if(!d.ghost){
+   d.ghost=d.slot.cloneNode(true);d.ghost.classList.add('nform-dragging');
+   d.ghost.removeAttribute('data-n');d.ghost.removeAttribute('data-slot');d.ghost.tabIndex=-1;d.ghost.setAttribute('aria-hidden','true');scr.appendChild(d.ghost);
+  }
   d.ghost.style.left=e.clientX+'px';d.ghost.style.top=e.clientY+'px';
  });
  const formDrop=e=>{
+  if(e.type!=='lostpointercapture')contacts.delete(e.pointerId);
   const d=press;if(d?.id!==e.pointerId)return;
-  d.ghost?.remove();d.ghost=null;
-  if(e.type!=='pointerup'){if(!d.finished)d.moved=true;return;}d.finished=true;
-  if(!d.slot||!d.moved||d.battle!==B||!B.prep||B.prep.hidden)return;
+  press=null;d.ghost?.remove();
+  if(e.type!=='pointerup'||d.moved)swallowFormClick=true;
+  if(e.type!=='pointerup'||!d.slot||!d.moved||contacts.size||d.battle!==B||!B.prep||B.prep.hidden)return;
   const dest=document.elementFromPoint(e.clientX,e.clientY)?.closest('.nform-mapspot,.nform-ships [data-slot]');
   const from=+d.slot.dataset.slot,to=Number(dest?.dataset.slot);
   if(Number.isInteger(to)&&to!==from){B.prep.pick=from;formAction(dest);}
  };
- for(const type of ['pointerup','pointercancel','lostpointercapture'])scr.addEventListener(type,formDrop);
- scr.addEventListener('click',e=>{if(B?.prep&&e.detail&&press?.moved){press=null;return;}press=null;onBtn(e);});
+ for(const type of ['pointerup','pointercancel'])addEventListener(type,formDrop,true);
+ scr.addEventListener('lostpointercapture',formDrop);
+ addEventListener('blur',()=>formPointerReset(true));
+ scr.addEventListener('click',e=>{if(B?.prep&&e.detail&&(swallowFormClick||contacts.size))return;onBtn(e);});
  scr.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(B?.prep){e.preventDefault();e.stopPropagation();formAction({dataset:{n:B.prep.hidden?'formOpen':'formHide'}});return;}if(B?.lskSelect){e.preventDefault();e.stopPropagation();legendCancel();return;}const cancel=scr.querySelector('#nPop [data-n="popx"], #nPop [data-tac="no"], #nPop [data-skp="no"]');if(cancel){e.preventDefault();e.stopPropagation();cancel.click();}});
  addEventListener('resize',()=>{if(B)layout();});}
 function log(m){const e=document.getElementById('nLog');if(e){e.innerHTML=m;e.style.display=m?'':'none';}}
@@ -479,7 +495,7 @@ async function onBtn(ev){const t=ev.target.closest('[data-n]');if(!t||!B)return;
  if(k==='flee'){sh.gone='fled';sfx('sea_sail',.6);log(`⛵ ${sh.ko} 전장에서 빠져나감`);done(sh);checkEnd();return;}
  if(k==='board'){const es=ships('e').filter(e=>hdist(sh,e)===1).sort((a,b)=>a.crew-b.crew);if(es[0]){await grapple(sh,es[0]);done(sh);}return;}}
 function skipButton(overlay){const t=document.getElementById('nSkip');if(t)t.hidden=overlay||!skipOpen()||!!B.noSkip||busy||!!B.apRun||!!B.auto;}
-function pop(h){skipButton(!!h);const p=document.getElementById('nPop');document.getElementById('nRules').hidden=!!h||!!B?.over;document.getElementById('nAutoOff').hidden=!B?.auto||!!B?.over;p.innerHTML=h?`<div class="npop"><div class="pcard">${h}</div></div>`:'';}
+function pop(h){formPointerReset();skipButton(!!h);const p=document.getElementById('nPop');document.getElementById('nRules').hidden=!!h||!!B?.over;document.getElementById('nAutoOff').hidden=!B?.auto||!!B?.over;p.innerHTML=h?`<div class="npop"><div class="pcard">${h}</div></div>`:'';}
 function done(sh){B.aim=null;sh.acted=true;sh.mp=0;B.reach=null;if(B.sel===sh){const nx=ships('p').find(x=>!x.acted);B.sel=nx||null;B.reach=nx?reach(nx):null;}info();checkEnd();}
 // ---------- 움직임·포격 ----------
 // J 12-19 최무선: 전 함대가 제자리에서 돌아 적을 옆구리에 두고 → 동시 발사 → 원래 자세로 (tg=null이면 되돌림)

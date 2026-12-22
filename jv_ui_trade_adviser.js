@@ -41,6 +41,16 @@ function preview(j,s,p,q){
  try{const v=j.tradeReadyPlan(q);if(v?.routeOK)r={ok:true,low:false,have:v.have,e:{days:v.days},plan:{limited:false,total:v.total},quote:v};else if(v?.reason)r={ok:false,reason:v.reason};}catch(_){}
  routeCache.set(q.i,r);return r;
 }
+const arrivalDay=(day,days)=>day+Math.max(1,Math.ceil(days));
+function resetCaution(g,q,days,which){
+ const j=J(),now=j.marketQuota(g,q),eta=j.marketQuota(g,q,arrivalDay(j.S.day,days));
+ return now.month!==eta.month&&now[which]===0&&eta[which]>0?' 다음 달 1일 갱신을 반영한 예상이에요. 일찍 도착하면 갱신을 기다려야 해요.':'';
+}
+function destinationCheck(j,g,q,mode,fresh){
+ const at=arrivalDay(j.S.day,fresh.days),price=j.priceOf(g,q,at),quota=j.marketQuota(g,q,at);
+ const canTrade=mode==='source'?price.buy>0&&quota.buyRemaining>0:price.sell>0&&quota.sellRemaining>0;
+ return canTrade?'':'도착할 때의 추천 항구 재고나 매입 한도가 달라졌어요. 교역 조언을 다시 확인해 주세요.';
+}
 function candidates(g,p,a,mode){
  const j=J(),s=j.S,day=s.day,now=j.priceOf(g,p,day),inCargo=s.cargo?.[g.n];
  const cost=mode==='buy'?now.buy:Math.max(0,Number(inCargo?.avg)||0);
@@ -61,14 +71,15 @@ function candidates(g,p,a,mode){
   const leg=preview(j,s,p,q);
   if(!leg?.ok||!leg.e||!Number.isFinite(leg.e.days)||leg.low||leg.plan?.limited){if(!firstBlocked&&leg?.reason)firstBlocked=leg.reason;continue;}
   if(Number.isFinite(leg.have)&&leg.have<leg.e.days)continue;viable++;
-  const days=Math.max(1,Math.ceil(leg.e.days)),arrival=day+days;
+  const days=Math.max(1,Math.ceil(leg.e.days)),arrival=arrivalDay(day,days);
   const expected=j.priceOf(g,q,arrival).sell;
   if(!Number.isFinite(expected)||expected<=base)continue;
   let h=7;for(const c of q.ko+'|'+day+'|'+g.n)h=(h*31+c.charCodeAt(0))|0;
   const quoted=a.score>=90?expected:Math.round(expected*(.94+.12*((h>>>0)%1000)/999));
   if(quoted<=base)continue;
   const voyageCost=(leg.plan?.total||0)+(leg.reserve?.cost||0);
-  const supply=mode==='buy'?Math.max(0,Math.min(available,Math.floor(Math.max(0,s.gold-voyageCost)/cost))):j.maxSell(g,q);
+  const demand=j.marketQuota(g,q,arrival).sellRemaining;if(demand<=0)continue;
+  const supply=mode==='buy'?Math.max(0,Math.min(demand,available,Math.floor(Math.max(0,s.gold-voyageCost)/cost))):Math.min(demand,inCargo?.n||0);
   if(mode==='sell'&&supply<=0)continue;
   best.push({q,expected:quoted,actualExpected:expected,days,margin:quoted-base,qty:supply,voyageCost,quote:leg.quote});
  }
@@ -77,26 +88,26 @@ function candidates(g,p,a,mode){
 }
 // Nearby sources are a separate post-purchase conversation. Inventory is
 // checked independently of the player's remaining cargo space or money.
-function purchaseSources(g,p,a,stock){
+function purchaseSources(g,p,a){
  const j=J(),s=j.S;if(!a||a.score<65)return [];
- const pool=j.PORTS.filter(q=>knownMarket(j,s,p,q,a)&&j.marketGoods(q).some(x=>x.n===g.n)&&j.priceOf(g,q,s.day).buy>0&&stock(g,q)>0)
+ const pool=j.PORTS.filter(q=>knownMarket(j,s,p,q,a)&&j.marketGoods(q).some(x=>x.n===g.n))
   .map(q=>({q,d:dist(p,q)})).sort((x,y)=>x.d-y.d).slice(0,12);
  const out=[];
  for(const {q} of pool){
   const leg=preview(j,s,p,q);
   if(!leg?.ok||!leg.quote?.routeOK||!Number.isFinite(leg.e?.days)||leg.have<leg.e.days)continue;
-  const days=Math.max(1,Math.ceil(leg.e.days)),price=j.priceOf(g,q,s.day+days).buy;
-  if(!(price>0))continue;
-  out.push({q,days,price,stock:stock(g,q),quote:leg.quote});
+  const days=Math.max(1,Math.ceil(leg.e.days)),at=arrivalDay(s.day,days),price=j.priceOf(g,q,at).buy;
+  const stock=j.marketQuota(g,q,at).buyRemaining;if(!(price>0)||!stock)continue;
+  out.push({q,days,price,stock,quote:leg.quote});
  }
  return out.sort((x,y)=>x.days-y.days||x.price-y.price||x.q.i-y.q.i).slice(0,a.score>=85?2:1);
 }
-// A filled weekly buying quota changes the comparison entirely: the
+// A filled monthly buying quota changes the comparison entirely: the
 // current port cannot buy any remaining cargo, even if its price is higher.
 function exhaustedSale(g,p,a){
  const j=J(),s=j.S,have=s.cargo?.[g.n]?.n||0,quota=j.marketQuota?.(g,p);
  if(!a||!have||!quota||quota.sellRemaining!==0)return null;
- const pool=j.PORTS.filter(q=>knownMarket(j,s,p,q,a)&&(j.marketQuota(g,q).sellRemaining>0))
+ const pool=j.PORTS.filter(q=>knownMarket(j,s,p,q,a))
   .map(q=>({q,guess:j.priceOf(g,q,s.day).sell,d:dist(p,q)}))
   .filter(x=>x.guess>0).sort((x,y)=>y.guess-x.guess||x.d-y.d);
  // Compare high-priced candidates plus close destinations. Route estimates
@@ -107,7 +118,7 @@ function exhaustedSale(g,p,a){
  for(const {q} of shortlist){
   const leg=preview(j,s,p,q);if(!leg?.ok||!leg.quote?.routeOK||!Number.isFinite(leg.e?.days)||leg.have<leg.e.days)continue;
   const days=Math.max(1,Math.ceil(leg.e.days)),price=j.priceOf(g,q,s.day+days).sell;
-  const room=j.marketQuota(g,q).sellRemaining;if(!(price>0)||!room)continue;
+  const room=j.marketQuota(g,q,arrivalDay(s.day,days)).sellRemaining;if(!(price>0)||!room)continue;
   out.push({q,days,price,room,qty:Math.min(have,room),quote:leg.quote});
  }
  out.sort((x,y)=>y.price-x.price||x.days-y.days||y.qty-x.qty||x.q.i-y.q.i);
@@ -117,8 +128,8 @@ function exhaustedSale(g,p,a){
  const original=particle(g.n,'은','는')+' '+have+'개가 남았어요. '+clean(v.q.ko)+'에서 팔아 보면 좋겠어요.';
  let main=original;
  try{const spoken=window.JVVOICE?.trade?.(a.id,{goods:g.n,port:clean(v.q.ko),mode:'sellQuota',original:main});if(typeof spoken==='string'&&spoken.includes(g.n)&&spoken.includes(clean(v.q.ko)))main=spoken;}catch(_){}
- return {main,sub:'이번 달 이 항구 매입 한도 소진 · 남은 '+have+'개 / '+clean(v.q.ko)+' 예상 판매가 '+ny(v.price),route:'약 '+v.days+'일 항해 · 현재 '+v.room+'개 매입 가능 (최대 '+v.qty+'개 판매) · 도착 시세와 한도는 달라질 수 있어요. 이곳은 '+quota.days+'일 뒤 갱신돼요.',choice:v,
-  validate:()=>{if(!(j.S.cargo?.[g.n]?.n>0))return '판매할 물건이 남아 있지 않아요.';if(j.marketQuota(g,p).sellRemaining>0)return '이 항구의 매입 한도가 갱신됐어요. 시세를 다시 비교해 주세요.';if(j.marketQuota(g,v.q).sellRemaining<=0)return '추천 항구의 매입 한도가 바뀌었어요. 시세를 다시 비교해 주세요.';return '';}};
+ return {main,sub:'이번 달 이 항구 매입 한도 소진 · 남은 '+have+'개 / '+clean(v.q.ko)+' 예상 판매가 '+ny(v.price),route:'약 '+v.days+'일 항해 · 도착 예상 매입 한도 '+v.room+'개 (내 물품 최대 '+v.qty+'개 판매 예상) · 도착 시세와 한도는 달라질 수 있어요. 이곳은 '+quota.days+'일 뒤 갱신돼요.'+resetCaution(g,v.q,v.days,'sellRemaining'),choice:v,
+  validate:fresh=>{if(!(j.S.cargo?.[g.n]?.n>0))return '판매할 물건이 남아 있지 않아요.';if(j.marketQuota(g,p).sellRemaining>0)return '이 항구의 매입 한도가 갱신됐어요. 시세를 다시 비교해 주세요.';return destinationCheck(j,g,v.q,'sell',fresh);}};
 }
 const ny=v=>J().NY(v);
 function line(g,mode,a,p){
@@ -137,7 +148,7 @@ function line(g,mode,a,p){
   const j=J(),s=j.S;
   limit=s.gold<r.cost?' 지금은 돈이 모자라요.':j.cargoUsed()>=j.capOf()?' 짐칸이 가득 찼어요.':!j.maxBuy(g,p,j.priceOf(g,p,s.day))?(j.marketQuota?' 이번 달 재고가 없어요. '+j.marketQuota(g,p).days+'일 뒤 갱신됩니다.':' 오늘은 더 살 수 없어요. 재입고 뒤에 사세요.'):' 항해 후 보급 비용을 고려하면 예산이 부족해요.';
  }
- return {main,sub,route:'약 '+v.days+'일 항해 · 도착 시세는 달라질 수 있어요.'+limit,choice:v};
+ return {main,sub,route:'약 '+v.days+'일 항해 · 도착 시세와 매입 한도는 달라질 수 있어요.'+(v.qty>0?' 최대 '+v.qty+'개 판매 예상.' : '')+resetCaution(g,v.q,v.days,'sellRemaining')+limit,choice:v,validate:fresh=>{const j=J();if(mode==='sell'&&!(j.S.cargo?.[g.n]?.n>0))return '판매할 물건이 남아 있지 않아요.';return destinationCheck(j,g,v.q,'sell',fresh);}};
 }
 function simplePortrait(id,c){
  if(c){
@@ -207,9 +218,9 @@ function scene(info,a,mode,stage,onClose=null){
    if(busy)return;
    if(J().S!==owner||owner.inPort!==origin||J().curTab!=='market'){J().toast('항구 정보가 바뀌었어요. 교역 조언을 다시 열어 주세요.');return;}
    if(window.JVTUT?.guiding?.()){J().toast('튜토리얼 안내를 먼저 마쳐 주세요.');return;}
-   const stop=info.validate?.();if(stop){J().toast(stop);return;}
    const fresh=j.tradeReadyPlan(q);
    if(!fresh.ok){quote=fresh;update();J().toast(fresh.reason||'이 항로에서는 출항할 수 없어요.');return;}
+   const stop=info.validate?.(fresh);if(stop){J().toast(stop);return;}
    // Only an actual change in preparation or route estimate requires new consent.
    if(fresh.token!==quote.token){quote=fresh;quote.reason='준비 비용이나 항로가 바뀌었어요. 새 내용을 확인한 뒤 다시 승낙하세요.';update();return;}
    busy=true;yes.disabled=true;
@@ -238,7 +249,7 @@ function purchased(g,p,n,stock){
  if(!owner||!a||a.score<65||!n||typeof stock!=='function'||window.JVTUT?.guiding?.())return;
  requestAnimationFrame(()=>{
   if(seq!==purchaseSequence||J().S!==owner||owner.inPort!==p.i||J().curTab!=='market')return;
-  let choices;try{choices=purchaseSources(g,p,a,stock);}catch(_){return;}if(!choices.length)return;
+  let choices;try{choices=purchaseSources(g,p,a);}catch(_){return;}if(!choices.length)return;
   window.JVSHOPGRID?.close?.();
   purchaseClose?.();
   const cover=document.createElement('div');cover.className='jv-advice-purchase-cover';
@@ -250,7 +261,7 @@ function purchased(g,p,n,stock){
   const fallback={dataset:{mgridRegion:'east'}};
   function select(v){
    const original=particle(g.n,'은','는')+' '+clean(v.q.ko)+'에서도 팔고 있어요.';let voiced=original;try{const t=window.JVVOICE?.trade?.(a.id,{goods:g.n,port:clean(v.q.ko),mode:'buyNearby',original});if(typeof t==='string'&&t.includes(g.n)&&t.includes(clean(v.q.ko)))voiced=t;}catch(_){}
-   const info={main:voiced,sub:'도착 예상 매입가 '+ny(v.price)+' · 현재 재고 '+v.stock+'개',route:'약 '+v.days+'일 항해 · 도착 시세와 재고는 달라질 수 있어요.',choice:v};
+   const info={main:voiced,sub:'도착 예상 매입가 '+ny(v.price)+' · 도착 예상 재고 '+v.stock+'개',route:'약 '+v.days+'일 항해 · 도착 시세와 재고는 달라질 수 있어요.'+resetCaution(g,v.q,v.days,'buyRemaining'),choice:v,validate:fresh=>destinationCheck(j,g,v.q,'source',fresh)};
    const next=scene(info,a,'source',stage||fallback,close);
    if(choices.length>1){
     const row=document.createElement('div');row.className='jv-advice-source-options';row.setAttribute('aria-label','가까운 매입 후보');
@@ -262,7 +273,7 @@ function purchased(g,p,n,stock){
   select(choices[0]);document.body.append(cover);
  });
 }
-// Show one interruption per cargo/port/week after a successful sale or
+// Show one interruption per cargo/port/month after a successful sale or
 // explicit failed attempt. Detail view continues to offer the advice.
 const quotaSeen=new WeakMap();
 function saleExhausted(g,p,force=false){

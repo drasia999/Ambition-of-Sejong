@@ -462,7 +462,7 @@ body.sea-corners #jv-notice-fly .jv-notice-hide{flex:0 0 32px;min-height:44px}
 <button class="btn sm" id="aVoyageFree" aria-pressed="false">보급·피로 소모 없음: 끔</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.39.94 · 2026-12-22</div>
+<div id="ver">v0.39.95 · 2026-12-22</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -1939,21 +1939,21 @@ function hubFx(p){if(!isHub(p)||!window.JVTR)return 0;return crewOnBoard().some(
  // 기존 기록의 거래일(d)으로 이번 달 사용량을 이어받아요.
 function marketMonth(day=S.day){return monthIdx(Math.max(0,Math.floor(Number(day)||0)));}
 function marketMonthDays(day=S.day){const t=dateOf(day);return new Date(Date.UTC(t.y,t.m,0)).getUTCDate()-t.d+1;}
-function monthlyUsed(o){if(!o||typeof o!=='object')return 0;
+function monthlyUsed(o,at=S.day){if(!o||typeof o!=='object')return 0;
  const day=Number(o.d),month=Number.isInteger(o.m)?o.m:Number.isFinite(day)?marketMonth(day):marketMonth();
- const used=Number(o.u);return month===marketMonth()&&Number.isFinite(used)?Math.max(0,Math.ceil(used)):0;}
+ const used=Number(o.u);return month===marketMonth(at)&&Number.isFinite(used)?Math.max(0,Math.ceil(used)):0;}
 function buyCap(p){return Math.round((50+25*ivl(p,'com'))*fameCap()*(isHub(p)?1.5:1));}
 function gCap(g,p){return Math.round(buyCap(p)*(specOf(p,g)==='spec'?1.5:1));}
-function marketBuyDemand(g,p){const key=p.i+'|'+g.n,cap=marketGoods(p).includes(g)?Math.round(gCap(g,p)*(window.JVLSK?JVLSK.qty():1)):0,used=monthlyUsed(S.stk?.[key]);return {key,used,cap,room:Math.max(0,cap-used)};}
+function marketBuyDemand(g,p,at=S.day){const key=p.i+'|'+g.n,cap=marketGoods(p).includes(g)?Math.round(gCap(g,p)*(window.JVLSK?JVLSK.qty():1)):0,used=monthlyUsed(S.stk?.[key],at);return {key,used,cap,room:Math.max(0,cap-used)};}
 function buyRoom(g,p){return marketBuyDemand(g,p).room;}
 function buyUse(g,p,n){const d=marketBuyDemand(g,p);(S.stk||(S.stk={}))[d.key]={u:d.used+n,d:S.day,m:marketMonth()};}
 function buyN(g,p,pr){const q=S.qty||10;const room=cap(FS())-cargoUsed();const mx=Math.min(tradeLim(p),room,Math.floor(S.gold/pr.buy),buyRoom(g,p));return Math.max(0,q==='max'?mx:Math.min(q,mx));}
 // 판매 한도: 60 + 상업 투자 단계×30, 품목별로 구매 재고와 독립하여 매월 1일 갱신.
 function sellCap(p){return Math.round((60+30*ivl(p,'com'))*fameCap()*(isHub(p)?1.5:1));}
-function sellDemand(g,p){const key=p.i+'|'+g.n,cap=Math.round(sellCap(p)*(window.JVLSK?JVLSK.qty():1)),used=monthlyUsed(S.dem?.[key]);return {key,used,cap,room:Math.max(0,cap-used)};}
+function sellDemand(g,p,at=S.day){const key=p.i+'|'+g.n,cap=Math.round(sellCap(p)*(window.JVLSK?JVLSK.qty():1)),used=monthlyUsed(S.dem?.[key],at);return {key,used,cap,room:Math.max(0,cap-used)};}
 function sellRoom(g,p){return sellDemand(g,p).room;}
 function sellUse(g,p,n,demand=sellDemand(g,p)){(S.dem||(S.dem={}))[demand.key]={u:demand.used+n,d:S.day,m:marketMonth()};}
-function marketQuota(g,p){const b=marketBuyDemand(g,p),s=sellDemand(g,p);return {month:marketMonth(),days:marketMonthDays(),buyRemaining:b.room,buyLimit:b.cap,sellRemaining:s.room,sellLimit:s.cap};}
+function marketQuota(g,p,at=S.day){const b=marketBuyDemand(g,p,at),s=sellDemand(g,p,at);return {month:marketMonth(at),days:marketMonthDays(at),buyRemaining:b.room,buyLimit:b.cap,sellRemaining:s.room,sellLimit:s.cap};}
 function maxBuy(g,p,pr){pr=pr||priceOf(g,p,S.day);if(!pr.buy)return 0;const q=S.qty;S.qty='max';const n=buyN(g,p,pr);S.qty=q;return n;}
 function maxSell(g,p){const q=S.qty;S.qty='max';const n=sellN(g,p);S.qty=q;return n;}
 function tradeQ(kind,name,q){const p=S&&PORTS[S.inPort];if(!p||curTab!=='market'||subT.market==='inv'||window.JVLANG?.locked(p)||(kind!=='buy'&&kind!=='sell')||q!=='max'&&(!Number.isSafeInteger(q)||q<1))return;const state=S,old=state.qty;state.qty=q;try{return kind==='buy'?buyMarketGood(p,FS(),name,null):sellMarketGood(p,name);}finally{state.qty=old;}}
@@ -3924,7 +3924,7 @@ setInterval(()=>{if(worldOn&&$('panel').classList.contains('on')&&$('wcv'))drawW
 window.SFX=SFX;window.JV={tradeReadyPlan,tradeReadyGo,shipMaxHP,canDockHere,drawSharedSeaFog,markVoyageFog,fogVisiblePort:fogPortVis,clearChartMovement,clearOceanPath,stopOceanOrder,finishOcean,enterOceanCoast,oceanDay,voyageUseDay,oceanLegName,knownP,openCoast,lockedCoast,lockedCoastRegion,projectedSeaGate,investmentSeaGate,warnSeaGate,get npcs(){return npcs},GUARD,get flXY(){return flXY},flVis,fleetMax:FLEET_MAX,crewMax,evWait:()=>evBusy()||!!portEvents.live,estWarn,estR,estTxt,estShort,estWho,portMusic,get AU(){return AU},voyEst,hereLL,supDays,marketGoods,marketUnlockTier,portStock,marketQuota,marketMonthDays,awAsk,amRouteLeg,amChart,voyagePreview,voyageLabel,useDay,dateStr,dateOf,priceOf,capOf:()=>cap(FS()),FS,tradeQ,maxBuy,maxSell,calcUI,prot,protInfo,pirOn,softFoes,merchOnly,YARD_REG,route,regAdj,enterRegion,regUnlock,regNext,newDay,FAR,subCheck,autoGo,REG,GOODS,SPEC,specOf,portUI:(...a)=>portUI(...a),portByName,natOf,sfxLoop,sfxHas:n=>!!sfxFind(n),addFB,rkB,fameB,fameT,supCost,shipPrice,shipSell,marketGoods,marketExtra,supMul,hireMul,canBuyShip,PORTS,SHIP,portRevenue,monthIdx,npcList,invOf,invLv,yardBase,tradeFx,priceOf:(...a)=>priceOf(...a),yardGrade,portAff,natOf,goEdge,neighborOf,updEdges,goHunt,sailFree,knownQuestPort:knownP,questPortGate:q=>S.open.includes(q.region)||!!amRouteLeg(amRouteFrom(),q)&&!amGate(amRouteFrom(),q),questBuy:(id)=>buyMarketGood(PORTS[S.inPort],FS(),null,id,true),HEROES,portKey,playBgm,NY,sfx,toast,autosave,get curTab(){return curTab},cargoUsed,cap:()=>cap(FS()),useDayF:()=>useDay(),supMax:()=>supMax(FS()),get cam(){return cam},get keys(){return keys},get S(){return S},set S(v){S=v},PORTS,REG,newGame,stepSea,setTarget,enterPort,portUI,openWorld,windAt,speedFactor,astar,toGrid,fromGrid,isSea,tryLeave,toTitle,load,save,get path(){return path},get scene(){return scene},startSea};
 </script>
 <script src="jv_traits.js?v=3"></script>
-<link rel="stylesheet" href="jv_shopgrid.css?v=8"><link rel="stylesheet" href="jv_ui_shipyard_art.css?v=2"><link rel="stylesheet" href="jv_ui_equipment_art.css?v=3"><link rel="stylesheet" href="jv_ui_journal_art.css?v=2"><link rel="stylesheet" href="jv_ui_extra_art.css?v=2"><link rel="stylesheet" href="jv_ui_scenic_panel.css?v=2"><link rel="stylesheet" href="jv_ui_living_art.css?v=1"><link rel="stylesheet" href="jv_ui_supply_scene.css?v=2"><link rel="stylesheet" href="jv_ui_scene_motion.css?v=1"><link rel="stylesheet" href="jv_ui_market_merchant.css?v=2"><link rel="stylesheet" href="jv_ui_port_boats.css?v=1"><link rel="stylesheet" href="jv_ui_button_type.css?v=1"><link rel="stylesheet" href="jv_ui_save_art.css?v=1"><link rel="stylesheet" href="jv_ui_wood_buttons.css?v=3"><link rel="stylesheet" href="jv_ui_icon_polish.css?v=2"><script src="jv_ui_icon_polish.js?v=2" defer></script><link rel="stylesheet" href="jv_ui_compact_detail.css?v=1"><link rel="stylesheet" href="jv_ui_dock_swap.css?v=1"><link rel="stylesheet" href="jv_ui_indoor_actor.css?v=1"><link rel="stylesheet" href="jv_ui_ambient_life.css?v=1"><script src="jv_ui_ambient_life.js?v=3" defer></script><script src="jv_scene_motion.js?v=1"></script><script src="jv_ui_port_boats.js?v=4" defer></script><script src="jv_shopgrid.js?v=9"></script><script src="jv_signature.js?v=7"></script><script src="jv_duel.js?v=36"></script><script src="jv_naval.js?v=70"></script>
+<link rel="stylesheet" href="jv_shopgrid.css?v=8"><link rel="stylesheet" href="jv_ui_shipyard_art.css?v=2"><link rel="stylesheet" href="jv_ui_equipment_art.css?v=3"><link rel="stylesheet" href="jv_ui_journal_art.css?v=2"><link rel="stylesheet" href="jv_ui_extra_art.css?v=2"><link rel="stylesheet" href="jv_ui_scenic_panel.css?v=2"><link rel="stylesheet" href="jv_ui_living_art.css?v=1"><link rel="stylesheet" href="jv_ui_supply_scene.css?v=2"><link rel="stylesheet" href="jv_ui_scene_motion.css?v=1"><link rel="stylesheet" href="jv_ui_market_merchant.css?v=2"><link rel="stylesheet" href="jv_ui_port_boats.css?v=1"><link rel="stylesheet" href="jv_ui_button_type.css?v=1"><link rel="stylesheet" href="jv_ui_save_art.css?v=1"><link rel="stylesheet" href="jv_ui_wood_buttons.css?v=3"><link rel="stylesheet" href="jv_ui_icon_polish.css?v=2"><script src="jv_ui_icon_polish.js?v=2" defer></script><link rel="stylesheet" href="jv_ui_compact_detail.css?v=1"><link rel="stylesheet" href="jv_ui_dock_swap.css?v=1"><link rel="stylesheet" href="jv_ui_indoor_actor.css?v=1"><link rel="stylesheet" href="jv_ui_ambient_life.css?v=1"><script src="jv_ui_ambient_life.js?v=3" defer></script><script src="jv_scene_motion.js?v=1"></script><script src="jv_ui_port_boats.js?v=4" defer></script><script src="jv_shopgrid.js?v=9"></script><script src="jv_signature.js?v=7"></script><script src="jv_duel.js?v=36"></script><script src="jv_naval.js?v=71"></script>
 <script src="jv_bio_data.js?v=1"></script><script src="jv_bio.js?v=1"></script>
 <script src="jv_help.js?v=17"></script><script src="jv_char.js?v=27"></script><script src="jv_tgain.js?v=18"></script><script src="jv_notice.js?v=1"></script><script src="jv_skill.js?v=11"></script>
 <script src="jv_story.js?v=41"></script><script src="jv_quest.js?v=19"></script><script src="jv_items.js?v=23"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find.js?v=252"></script><script src="jv_supply.js?v=7"></script><script src="jv_supply_villages.js?v=9"></script><script src="jv_comp.js?v=32"></script><script src="jv_post.js?v=28"></script>
@@ -4069,11 +4069,11 @@ d.addEventListener('fullscreenchange',label);d.addEventListener('webkitfullscree
 new MutationObserver(()=>{if(isFS())label();}).observe(d.body,{childList:true,subtree:true});
 })();</script>
 <link rel="stylesheet" href="jv_fullscreen_global.css?v=2"><script src="jv_fullscreen_global.js?v=3"></script><link rel="stylesheet" href="jv_ui_life_reactions.css?v=1"><script src="jv_ui_life_reactions.js?v=1" defer></script>
-<link rel="stylesheet" href="jv_ui_trade_adviser.css?v=5"><script src="jv_ui_trade_adviser.js?v=8" defer></script>
+<link rel="stylesheet" href="jv_ui_trade_adviser.css?v=5"><script src="jv_ui_trade_adviser.js?v=9" defer></script>
 <script src="jv_life_achievements.js?v=1" defer></script>
 <link rel="stylesheet" href="jv_port_thugs.css?v=3"><script src="jv_port_thugs.js?v=4" defer></script>
 <link rel="stylesheet" href="jv_ui_gear_locks.css?v=1">
-<link rel="stylesheet" href="jv_ui_port_times.css?v=7"><script src="jv_ui_port_times.js?v=7"></script>
+<link rel="stylesheet" href="jv_ui_port_times.css?v=7"><script src="jv_ui_port_times.js?v=8"></script>
 <link rel="stylesheet" href="jv_ui_nature_life.css?v=1"><script src="jv_ui_nature_life.js?v=3"></script>
 <link rel="stylesheet" href="jv_ui_harbor_living.css?v=1"><script src="jv_ui_harbor_living.js?v=2"></script>
 <link rel="stylesheet" href="jv_ui_local_actors.css?v=1"><script src="jv_ui_local_actors.js?v=2"></script>
