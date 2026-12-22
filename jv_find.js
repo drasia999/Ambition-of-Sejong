@@ -4453,7 +4453,7 @@ window.JVLANG={paySchedule,LN,AL,NATL,PL,HUB,HL,LX,norm,rawOf,status,here,pfx,lo
 (function(){
 "use strict";
 const J=()=>window.JV;const S=()=>J()&&J().S;
-const MAXF=5,TRIB=90,FUND_MIN=5000,FUND_MAX=49999,CREWC=5,DAYC=.4,PIR=.08,PIRW=.02,SAT=.5; // ★ 편대 5개·상납 90일·지원금 최소·선원 1명 고용비·선원 하루 비용·해적 확률
+const MAXF=5,TRIB=90,FUND_MIN=5000,FUND_MAX=50000,CREWC=5; // 편대당 지원금 원금 상한 5만 냥
 const NAMES=['제2편대','제3편대','제4편대','제5편대','제6편대'];
 const ROLEK=[['편대장','기함 교역상','교역'],['부장(항해)','항해사','항해'],['부장(호위)','갑판장','호위']];
 function st(){const s=S();if(!s.fl)s.fl=[];return s.fl;}
@@ -4472,33 +4472,148 @@ function best(L,i){let b=null,bv=-1;for(const w of L){const v=score(w,i);if(v>bv
 function ports(r){return J().PORTS.filter(p=>p.region===r&&p.kind!=='find');}
 function regsOK(){const s=S();return (s.open||[]).filter(r=>ports(r).length);}
 function slow(f){return Math.min(...f.sh.map(x=>J().SHIP[x.id].spd));}
-function capF(f){return f.sh.reduce((a,x)=>{const s2=J().SHIP[x.id];return a+Math.round(10+s2.cargo*12);},0);}
+function capF(f){return f.sh.reduce((a,x)=>{const sh=J().SHIP[x.id],fit=(S().itm?.bag||[]).reduce((v,b)=>v+(x.k&&b.on?.k===x.k?(window.JVITEM?.IT?.[b.id]?.fx?.cap||0):0),0);return a+Math.round((10+sh.cargo*12)*(1+Math.min(.2,fit)));},0);}
 function crewNeed(sh){return sh.reduce((a,x)=>{const s2=J().SHIP[x.id];return a+Math.ceil((s2.crew*8+4)/3)*2;},0);}
 function warN(f){return f.sh.filter(x=>['군','균'].includes(J().SHIP[x.id].role)).length;}
-function legDays(f,a,b){const R=J().REG,A=R[a],B=R[b];const km=Math.hypot((A.cx-B.cx)*Math.cos((A.cy+B.cy)/2*Math.PI/180),A.cy-B.cy)*111;
- const nav=f.sb[0]?score(f.sb[0],1):50;return Math.max(10,Math.round(8+km/(slow(f)*32)*(1.15-nav/400)));}
-// 한 구간: a 해역 항구에서 사서 b 해역 항구에 팖. 가장 좋은 물건 하나(시장 포화 ×SAT).
-function bestDeal(f,a,b){const day=S().day;let o=null;
- for(const p of ports(a))for(const g of J().marketGoods(p)){const pb=J().priceOf(g,p,day).buy;if(!pb)continue;
-  for(const q of ports(b)){const sl=J().priceOf(g,q,day).sell;const m=sl-pb;if(m<=0)continue;const n=Math.min(capF(f),Math.floor(Math.min(f.fund,f.base)*.9/pb));if(n<=0)continue;const v=m*n;if(!o||v>o.v)o={g:g.n,from:p.ko,to:q.ko,buy:pb,sell:sl,n,v};}}
- return o;}
-function eff(f){return .55+score(f.ld,0)/200+(f.sb[1]?score(f.sb[1],2)/2000:0);} // ★ 0.8~1.1쯤
-function newLeg(f){const a=f.regs[f.li%f.regs.length],b=f.regs[(f.li+1)%f.regs.length];f.leg={a,b,d0:S().day,d1:S().day+legDays(f,a,b),deal:bestDeal(f,a,b)};}
-function log(f,t){f.log.unshift([S().day,t]);f.log.length=Math.min(f.log.length,12);}
-function endLeg(f){const L=f.leg,d=L.deal;let g=0,t;
- if(d){g=Math.round((d.sell-d.buy)*d.n*SAT*eff(f));
-  const pr=Math.max(.02,PIR-PIRW*warN(f)-(f.sb[1]?score(f.sb[1],2)/2500:0));
-  if(Math.random()<pr){const loss=Math.round(d.buy*d.n*(.2+Math.random()*.2));g-=loss;t=`🏴 ${J().REG[L.b].ko.replace(/\s*\(.*\)/,'')} 앞바다에서 해적을 만나 ${J().NY(loss)} 잃음`;}
-  else t=`${d.from}→${d.to} ${d.g} ${d.n}개 ${g>=0?'+':''}${J().NY(g)}`;}
- else t=`${J().REG[L.a].ko.replace(/\s*\(.*\)/,'')}→${J().REG[L.b].ko.replace(/\s*\(.*\)/,'')} 남는 장사 없음`;
- f.fund+=g;f.prof+=g;f.tot+=g;log(f,t);f.li++;newLeg(f);}
-function daily(){const s=S();if(!s||!s.fl||!s.fl.length)return;
- for(const f of s.fl){if(f.st==='wait')continue;if(!f.leg)newLeg(f);const c=Math.round(f.crew*DAYC);f.fund-=c;f.prof-=c;
-  if(f.fund<0){f.fund=0;}
-  if(f.fund<=0&&!f.broke){f.broke=1;log(f,'💸 자금이 바닥나 항구에 묶였어요');J().toast(`🚩 ${f.n}: 자금이 바닥났어요. 지원금을 더 주세요`,3600);}
-  if(f.broke)continue;
-  if(s.day>=f.leg.d1)endLeg(f);
- }}
+// 편대 장부는 플레이어 짐칸/시장 재고와 분리한다. 출항 때 실제 매입, 입항 때 당시 시세로 정산.
+const FQ=.65,FCAP=FUND_MAX;
+const bound=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+const portOf=i=>J().PORTS[i];
+const coord=p=>[p.lon,p.lat];
+const distance=(a,b)=>Math.hypot((((b[0]-a[0]+540)%360)-180)*Math.cos((a[1]+b[1])*Math.PI/360),b[1]-a[1]);
+const wage=f=>Math.max(3,Math.ceil((f.crew||0)*.13+f.sh.length*3));
+function provision(f,p,days){const food=Math.max(1,(f.crew||0)/40)*days,water=food*1.2,rate=Math.max(.25,J().supMul?.(p)??[1,.85,.85,.7,.7,.25][ivl(p,'ind')]??.25);return J().supBill?.(food,water,p,rate)??Math.max(1,Math.ceil((food*2+water*.5)*rate));}
+function escortPower(f){return f.sh.reduce((sum,x)=>{const sh=J().SHIP[x.id];return sum+((sh.guns||0)*5+(sh.hull||0)*1.6)*Math.max(.3,x.hp??1)*(sh.role==='군'?1.2:sh.role==='균'?1:.55);},0);}
+function dangerOf(f,q,days){
+ const danger=(typeof DANGER!=='undefined'?DANGER[q.region]:1)||1;
+ const guard=escortPower(f)+(f.sb[1]?score(f.sb[1],2):50)*1.6;
+ return bound((.04+days*.006)*danger/(1+guard/190),.015,.26);
+}
+function legDays(f,a,b,dist=null){const R=J().REG;if(dist==null)dist=distance([R[a].cx,R[a].cy],[R[b].cx,R[b].cy]);
+ const nav=f.sb[0]?score(f.sb[0],1):50;
+ const speed=(.6+.09*Math.max(1,slow(f)))*bound(.75+nav/250,.8,1.27);
+ return Math.max(2,Math.ceil(2+dist*1.12/speed));}
+function eff(f){return bound((score(f.ld,0)-40)/510,-.035,.105);}
+function squadPrice(f,g,p,day,buy){
+ const raw=priceRaw(g,p,day),v=buy?(raw.buy||Math.round(raw.sell*1.12)):raw.sell;
+ return Math.max(1,Math.round(v*(buy?1-eff(f):1+eff(f))));
+}
+const pathMemo=new Map();
+function squadPath(p,q){
+ if(!p||!q||p.i===q.i||J().amGate?.(p,q))return null;
+ const explicit=J().amRouteLeg?.(p,q),nav=window.JVPLANET;
+ const worldReady=nav?.water(p.lon,p.lat)!=null;
+ const key=p.i+':'+q.i+':'+(worldReady?1:0)+':'+(p.region===q.region?'local':String(explicit?.waypoints?.length||0)+'|'+(S().open||[]).join(',')+'|'+S().tier);
+ if(pathMemo.has(key))return pathMemo.get(key);
+ const memo=o=>{if(pathMemo.size>=180)pathMemo.delete(pathMemo.keys().next().value);pathMemo.set(key,o);return o;};
+ let points=null;
+ if(p.region===q.region){
+  const a=p.dock?.find(x=>x[0]===p.region),b=q.dock?.find(x=>x[0]===p.region);
+  if(a&&b){const at=fromGrid(p.region,a[1]+.5,a[2]+.5),course=autoCourse(p.region,...at,b[1],b[2]);if(course?.pts?.length)points=[at,...course.pts];}
+ }
+ const worldRoute=!points&&worldReady&&(explicit?.waypoints?.length||J().route(p.region,(q.dock||[]).map(x=>x[0]),true));
+ if(worldRoute){
+  points=nav.plan([coord(p),...(explicit?.waypoints||[]).slice(1,-1),coord(q)]);
+ }
+ if(!points?.length)return worldReady&&worldRoute?memo(null):null;
+ const km=[0];for(let i=1;i<points.length;i++)km.push(km[i-1]+distance(points[i-1],points[i]));const d=km.at(-1);
+ return memo({points,km,d});
+}
+function quota(p,g,day,sell,n=0){
+ const s=S(),m=monthKey(day),k=m+'|'+p.i+'|'+(sell?'s':'b')+'|'+g.n;
+ const table=s.flQuotas||{},level=ivl(p,'com');
+ const max=Math.ceil((sell?60+30*level:50+25*level)*FQ*(isHub(p)?1.3:1));
+ if(n>0)(s.flQuotas??={})[k]=(table[k]||0)+n;
+ return Math.max(0,max-(table[k]||0));
+}
+function loads(L){return L?.deals??(L?.deal?[L.deal]:[]);}
+function loadSum(list,key){return list.reduce((sum,x)=>sum+(x[key]||0),0);}
+function loadNames(list){return list.map(x=>x.g+' '+x.n+'개').join(' · ');}
+function account(f){return f.tradeV===1?f:(f.tradeV=1,f.tradeAt=portOf(f.leg?.deal?.fromI)?.i??J().PORTS.find(x=>x.ko===f.leg?.deal?.from)?.i??f.at??ports(f.regs[0])[0]?.i,f.leg=null,f);}
+function nextPlans(f,from,b,probe=false,fund=f.fund,day=S().day){
+ const cap=capF(f),goods=[...new Map(J().marketGoods(from).map(g=>[g.n,g])).values()];
+ const candidates=ports(b).filter(p=>p.i!==from.i&&p.kind!=='find'&&p.kind!=='supply').sort((a,b)=>distance(coord(from),coord(a))-distance(coord(from),coord(b))).slice(0,8);
+ let best=null;const empty=[];
+ for(const q of candidates){
+  const path=squadPath(from,q);if(!path)continue;
+  const days=legDays(f,from.region,q.region,path.d),arrive=day+days,sup=provision(f,from,days),cost=wage(f)*days+sup,risk=dangerOf(f,q,days);
+  if(fund<cost)continue;
+  const plan={a:from.region,b:q.region,fromI:from.i,toI:q.i,d0:day,d1:arrive,points:path.points,km:path.km,days,wage:wage(f),cost,sup,spent:sup,risk,deals:[]};
+  if(!probe)empty.push(plan);
+  const offers=[];
+  for(const g of goods){
+   const buy=squadPrice(f,g,from,day,true),sell=squadPrice(f,g,q,arrive,false);
+   if(!(buy>0&&sell>buy))continue;
+   const limit=Math.min(quota(from,g,day,false),quota(q,g,arrive,true));
+   const margin=sell-buy-risk*sell*.22;
+   if(limit>0&&margin>0)offers.push({g:g.n,buy,sell,limit,margin});
+  }
+  offers.sort((x,y)=>y.margin-x.margin||x.buy-y.buy);
+  let hold=cap,spend=Math.min(FCAP,Math.max(0,fund-cost-Math.ceil(wage(f)*2))),expected=-cost;
+  for(const {g,buy,sell,limit,margin} of offers){
+   const n=Math.min(hold,limit,Math.floor(spend/buy));
+   if(n<1)continue;
+   const paid=n*buy;
+   hold-=n;spend-=paid;expected+=n*margin;
+   plan.deals.push({g,buy,sell,n,paid});
+   if(!hold||plan.deals.length>=4)break;
+  }
+  if(expected>0){const rate=expected/days;if(!best||rate>best.rate)best={...plan,rate};}
+ }
+ if(best||probe)return best;
+ const b2=f.regs[(f.regs.indexOf(b)+1)%f.regs.length];
+ for(const move of empty.sort((a,b)=>a.cost-b.cost).slice(0,3)){
+  const follow=nextPlans(f,portOf(move.toI),b2,true,fund-move.cost,move.d1);
+  if(follow?.rate*follow.days>move.cost*1.18)return move;
+ }
+ return null;
+}
+function bestDeal(f,a,b){const from=portOf(f.tradeAt)??ports(a)[0];const plan=from&&nextPlans(f,from,b),d=loads(plan)[0];return d?{...d,from:from.ko,to:portOf(plan.toI).ko,fromI:plan.fromI,toI:plan.toI}:null;}
+function newLeg(f){
+ account(f);const p=portOf(f.tradeAt);if(!p||!f.regs?.length)return false;
+ const i=f.regs.indexOf(p.region),b=f.regs[(i+1)%f.regs.length];
+ const L=nextPlans(f,p,b);
+ if(!L){
+  f.leg=null;f.nextTradeDay=S().day+3;f.broke=f.fund<wage(f)*3?1:0;
+  if(f.lastWait==null||S().day-f.lastWait>=7){f.lastWait=S().day;log(f,f.broke?'💸 운항비가 모자라 항구에서 기다려요.':'⚓ 이익이 날 교역이나 이어지는 항로가 없어 항구에서 기다려요.');}
+  return false;
+ }
+ for(const d of loads(L)){const g=J().GOODS.find(g=>g.n===d.g);quota(p,g,L.d0,false,d.n);quota(portOf(L.toI),g,L.d1,true,d.n);f.fund-=d.paid;}
+ f.fund-=L.sup;f.broke=0;f.leg=L;return true;
+}
+function log(f,t){(f.log??=[]).unshift([S().day,t]);f.log.length=Math.min(f.log.length,12);}
+function endLeg(f){
+ const L=f.leg,q=portOf(L.toI),day=S().day,list=loads(L),loaded=loadSum(list,'n');
+ const lossCount=loaded&&Math.random()<L.risk?Math.min(loaded,Math.max(1,Math.round(loaded*(.12+Math.random()*.23)))):0;
+ let before=0,allocated=0;
+ const items=list.map(d=>{
+  before+=d.n;
+  const share=Math.round(lossCount*before/loaded),lost=share-allocated;allocated=share;
+  const qty=d.n-lost,g=J().GOODS.find(g=>g.n===d.g),sell=g?squadPrice(f,g,q,day,false):d.sell;
+  return {...d,lost,qty,sell,sale:sell*qty};
+ });
+ const sale=loadSum(items,'sale'),paid=loadSum(items,'paid'),cost=L.spent||0,net=sale-paid-cost;
+ f.fund+=sale;f.prof=(f.prof||0)+net;f.tot=(f.tot||0)+net;f.tradeAt=q.i;
+ f.lastTrade={from:portOf(L.fromI).ko,to:q.ko,items,n:loaded,qty:loaded-lossCount,lost:lossCount,cost,paid,sale,net,days:L.days};
+ const t=f.lastTrade,NY=J().NY;
+ log(f,`${t.from} → ${t.to} (${t.days}일) · ${items.length?items.map(x=>`${x.g} ${x.n}개 매입 ${NY(x.buy)}/개 · ${x.qty}개 판매 ${NY(x.sell)}/개${x.lost?` · ${x.lost}개 잃음`:''}`).join(' / '):'판매할 짐 없이 이동'} · 매입 합계 ${NY(paid)} · 매출 ${NY(sale)} · 운항비 ${NY(cost)} · 순이익 ${net>=0?'+':''}${NY(net)}`);
+ f.leg=null;f.li=(f.li||0)+1;
+}
+function daily(){const s=S();if(!s?.fl?.length)return;
+ const mk=monthKey(s.day);if(s.flQuotaMonth!==mk){s.flQuotaMonth=mk;if(s.flQuotas)for(const k of Object.keys(s.flQuotas))if(+k.split('|')[0]<mk-1)delete s.flQuotas[k];}
+ for(const f of s.fl){
+  if(f.st==='wait'||f.tradeDay===s.day)continue;
+  f.tradeDay=s.day;account(f);
+  if(!f.leg){if(!(f.nextTradeDay>S().day))newLeg(f);continue;}
+  const L=f.leg;if(s.day<=L.d0)continue;
+  const dayCost=Math.min(f.fund,Math.max(0,L.cost-(L.spent||0)),L.wage);
+  f.fund-=dayCost;L.spent=(L.spent||0)+dayCost;
+  if(s.day>=L.d1){endLeg(f);newLeg(f);}
+ }
+}
+function inTransit(f){return f.tradeV===1?loadSum(loads(f.leg),'paid'):0;}
+function reserve(f){return Math.max(wage(f)*3,(f.leg?.cost||0)-(f.leg?.spent||0));}
+function surplus(f){return Math.max(0,Math.min(f.fund-reserve(f),f.fund+inTransit(f)-(f.base||0)));}
 function monthKey(d){const t=J().dateOf(d);return t.y*12+t.m;}
 function pend(){const s=S();if(!Array.isArray(s.flPend))s.flPend=[];return s.flPend;}
 function collect(arrival=false){
@@ -4508,7 +4623,7 @@ function collect(arrival=false){
  for(const x of L){if(!x)continue;const k=x.n+'|'+x.mk;if(seen.has(k))continue;seen.add(k);if(Number.isFinite(x.v))add(x.n,x.v);}
  if(arrival)for(const f of s.fl||[]){
   if(f.st==='wait'||!Number.isFinite(f.fund)||!Number.isFinite(f.base))continue;
-  const v=Math.floor(f.fund-f.base);if(v<=0)continue;
+  const v=Math.floor(surplus(f));if(v<=0)continue;
   f.fund-=v;f.paid=(Number(f.paid)||0)+v;f.last=s.day;add(f.n,v);log(f,`💰 입항 송금 ${J().NY(v)}`);
  }
  const tot=[...by.values()].reduce((a,v)=>a+v,0);if(tot<=0)return 0;
@@ -4550,20 +4665,21 @@ function make(mode){const s=S();if(!D)return;if(D.regs.length<2)return J().toast
  J().toast(`📝 ${n} 편성 완료 — ${J().PORTS[s.inPort].ko}에서 출항을 기다려요. 「🚩 위임하고 출항」을 누르면 떠나요`,3600);J().autosave();win();}
 // 위임하고 출항: 대기 편대만, 한 번만 (두 번 눌러도 다시 떠나지 않음)
 function dispatch(k){const s=S(),f=st()[k];if(!f)return;if(f.st!=='wait')return J().toast(`🚩 ${f.n}는 이미 항해 중이에요`,1800);
- f.st='go';f.li=0;f.dep=s.day;newLeg(f);const L=f.leg,d=L.deal;const where=d?`${d.from} → ${d.to}`:`${J().REG[L.a].ko.replace(/\s*\(.*\)/,'')} → ${J().REG[L.b].ko.replace(/\s*\(.*\)/,'')}`;
- log(f,`⚓ ${f.at!=null&&J().PORTS[f.at]?J().PORTS[f.at].ko:''}에서 출항 · ${where}${d?` · ${d.g} 교역`:''}`);
- J().toast(`🚩 ${f.n} 출항했습니다 — ${nm(f.ld)} 편대장 · ${where} 항해 중${d?` (${d.g} 교역)`:''}`,4200);
+ f.st='go';f.li=0;f.dep=s.day;newLeg(f);const L=f.leg,d=loads(L);const where=L?`${portOf(L.fromI).ko} → ${portOf(L.toI).ko}`:(portOf(f.tradeAt)?.ko||'출발항')+' · 대기';
+ log(f,`⚓ ${f.at!=null&&J().PORTS[f.at]?J().PORTS[f.at].ko:''}에서 ${L?'출항':'위임 후 대기'} · ${where}${d.length?` · ${loadNames(d)} 교역`:''}`);
+ J().toast(`🚩 ${f.n} ${L?'출항했습니다':'위임했습니다'} — ${nm(f.ld)} 편대장 · ${where}${d.length?` (교역품 ${loadSum(d,'n')}개)`:''}`,4200);
  try{window.JV&&JV.sfx&&JV.sfx('fleet_depart',.8);}catch(e){}J().autosave();if(document.querySelector('.flwin'))win();}
 // 지도 위 위치: 이번 구간 출발 항구 → 도착 항구 사이를 날짜(소수)로 나눔. 대기·자금 바닥이면 그 자리
 function pos(f,fd){if(!f||f.st==='wait'||!f.leg)return null;const P=J().PORTS,R=J().REG,L=f.leg,d=L.deal;
  const A=d&&P.find(p=>p.ko===d.from),B=d&&P.find(p=>p.ko===d.to);const a=A?[A.lon,A.lat]:[R[L.a].cx,R[L.a].cy],b=B?[B.lon,B.lat]:[R[L.b].cx,R[L.b].cy];
  const t=f.broke?0:Math.max(0,Math.min(1,(fd-L.d0)/Math.max(1,L.d1-L.d0)));
+ if(L.points?.length>1&&L.km?.length===L.points.length){const k=t*L.km.at(-1);let i=0;while(i<L.km.length-2&&L.km[i+1]<k)i++;const u=bound((k-L.km[i])/Math.max(1e-9,L.km[i+1]-L.km[i]),0,1),p=L.points[i],q=L.points[i+1],l=((q[0]-p[0]+540)%360)-180,lon=((p[0]+l*u+540)%360)-180;return {lon,lat:p[1]+(q[1]-p[1])*u,t,to:L.points.at(-1),from:portOf(L.fromI).ko,dest:portOf(L.toI).ko,left:Math.max(0,Math.ceil(L.d1-fd)),g:loads(L).map(x=>x.g).join(' · ')||null,broke:!!f.broke};}
  return {lon:a[0]+(b[0]-a[0])*t,lat:a[1]+(b[1]-a[1])*t,t,to:b,from:A?A.ko:R[L.a].ko.replace(/\s*\(.*\)/,''),dest:B?B.ko:R[L.b].ko.replace(/\s*\(.*\)/,''),left:Math.max(0,Math.ceil(L.d1-fd)),g:d?d.g:null,broke:!!f.broke};}
 function dock(){const s=S();s.dock=s.dock||[];return s.dock;}
 // 돈 받기 (J 12-18): 'p' 쌓인 이익만 · 'h' 자금 절반 · 'a' 1천만 남기고 전부
-function takeOut(k,m){const s=S(),f=st()[k];if(!f)return;let v=m==='p'?f.fund-f.base:m==='h'?Math.floor(f.fund/2):f.fund-1000;v=Math.max(0,Math.floor(v));if(v<=0)return J().toast('받을 돈이 없어요');
+function takeOut(k,m){const s=S(),f=st()[k];if(!f)return;let v=m==='p'?surplus(f):m==='h'?Math.floor(f.fund/2):f.fund-1000;v=Math.max(0,Math.floor(Math.min(v,f.fund-reserve(f))));if(v<=0)return J().toast('받을 돈이 없어요');
  f.fund-=v;f.paid+=v;s.gold+=v;try{window.JV&&JV.sfx&&JV.sfx('fleet_tribute',.75);}catch(e){}log(f,`💰 받음 ${J().NY(v)}`);J().toast(`🚩 ${f.n}에서 ${J().NY(v)}을 받았어요`,2600);try{J().sfx('port_coins',.7);}catch(e){}if(f.fund<=0&&!f.broke)f.broke=1;J().autosave();win();}
-function outBtns(f){const k=st().indexOf(f),p=Math.max(0,f.fund-f.base);return `<button class="btn sm ${p>0?'main':'dis'}" data-flout="${k}:p">💰 이익 받기 ${J().NY(p)}</button><button class="btn sm" data-flout="${k}:h">💰 절반</button><button class="btn sm" data-flout="${k}:a">💰 1천만 남기고 전부</button>`;}
+function outBtns(f){const k=st().indexOf(f),p=surplus(f);return `<button class="btn sm ${p>0?'main':'dis'}" data-flout="${k}:p">💰 이익 받기 ${J().NY(p)}</button><button class="btn sm" data-flout="${k}:h">💰 절반</button><button class="btn sm" data-flout="${k}:a">💰 1천만 남기고 전부</button>`;}
 // 배 더하기: 함대(기함 말고)나 조선소의 배를 편대로
 function addShipBtns(f){const s=S(),k=st().indexOf(f);if(s.inPort==null)return '';const L=dock().map((x,i)=>`<button class="btn sm" data-fladd="${k}:${i}">⚓→🚩 ${J().SHIP[x.id].ko}</button>`);return L.join('');}
 function addShip(k,i,fromYard){const s=S(),f=st()[k];if(!f||s.inPort==null)return J().toast('배는 항구에서 넣어요');const x=dock()[i];if(!x)return;if(f.sh.length>=5)return J().toast('편대 배는 5척까지예요');
@@ -4658,6 +4774,7 @@ function disband(k){const s=S(),f=st()[k];if(!f)return;if(s.inPort==null)return 
   else{x.at=J().PORTS[s.inPort].ko;dock().push(x);dk++;}
  }J().FS();syncDockTotals(s);if(dk)setTimeout(()=>J().toast(`⚓ 함대가 꽉 차서 ${dk}척은 조선소에 맡겼어요`,3000),1200);
  for(const w of [f.ld,...f.sb]){const m=pm(w);if(m){delete m.fl;delete m.home;}}if(window.JVPOST&&JVPOST.norm)JVPOST.norm();if(window.JVSUP)JVSUP.sync();
+ const buyback=Math.floor(inTransit(f)*.85);if(buyback)f.fund+=buyback;
  s.gold+=f.fund;st().splice(k,1);J().toast(`🚩 ${f.n} 해산 — 배 ${f.sh.length}척·동료 3명이 돌아오고 남은 자금 ${J().NY(f.fund)}을 받았어요`,3800);J().autosave();win();}
 function fundLeft(f){return Math.max(0,FUND_MAX-Math.max(0,Math.ceil(Number(f.base)||0)));}
 function fundButtons(f){const left=fundLeft(f),k=st().indexOf(f);
@@ -4668,7 +4785,7 @@ function fundButtons(f){const left=fundLeft(f),k=st().indexOf(f);
 }
 function addFund(k,v){const s=S(),f=st()[k];if(!f)return;
  if(!Number.isSafeInteger(v)||v<=0||v>fundLeft(f))return J().toast(`편대당 지원금은 총 ${J().NY(FUND_MAX)}까지예요`);
- if(s.gold<v)return J().toast('돈이 모자라요');s.gold-=v;f.fund+=v;f.base+=v;if(f.broke){f.broke=0;newLeg(f);}log(f,`➕ 지원금 ${J().NY(v)}`);J().autosave();win();}
+ if(s.gold<v)return J().toast('돈이 모자라요');s.gold-=v;f.fund+=v;f.base+=v;delete f.nextTradeDay;if(f.broke){f.broke=0;newLeg(f);}log(f,`➕ 지원금 ${J().NY(v)}`);J().autosave();win();}
 // ----- 화면 -----
 function rn(r){return String(r).padStart(2,'0')+' '+J().REG[r].ko.replace(/\s*\(.*\)/,'');}
 function face(w){const c=C()[w];return window.JVRC&&c?JVRC.srcOf(c,w):`assets/portraits/jv_pt_${(c&&c.pt)||w}.webp`;}
@@ -4701,10 +4818,12 @@ function pick(w,i){const ld=w?`<img src="${face(w)}" alt="" onerror="this.style.
 function fleetShips(f){return '<div class="flshipstrip">'+f.sh.map(x=>`<div class="flship"><img src="assets/ships/jv_ship_${x.id}_side.webp" alt="" loading="lazy"><small>${J().SHIP[x.id].ko}</small><small>내구 ${Math.round((x.hp??1)*100)}%</small></div>`).join('')+'</div>';}
 function fleetPeople(f){return '<div class="flpeople">'+[f.ld,...f.sb].map((id,i)=>`<div class="flperson"><img src="${face(id)}" alt="" loading="lazy"><div><small>${ROLEK[i][0]}</small><b>${nm(id)}</b><small>${Math.round(score(id,i))}</small></div></div>`).join('')+'</div>';}
 function info(f){if(f.st==='wait'){const k=st().indexOf(f),P=J().PORTS[f.at];return `<div class="pcard flc"><header class="flcardhead"><b>🚩 ${f.n}</b><span class="tag">⏸ 출항 대기 · 편성 완료</span></header><small>${P?P.ko:''} · 자금 ${J().NY(f.fund)}</small>${fleetShips(f)}${fleetPeople(f)}<p class="flroute">${f.regs.map(rn).join(' ⇄ ')}</p><div class="row" style="gap:4px;flex-wrap:wrap"><button class="btn main" data-fldis="${k}">🚩 위임하고 출항</button>${S().inPort!=null?`<button class="btn sm" data-fld="${k}">해산</button>`:''}</div></div>`;}
- if(!f.leg)newLeg(f);const L=f.leg,dl=Math.max(0,L.d1-S().day);const nt=Math.max(0,TRIB-(S().day-f.last));
- return `<div class="pcard flc"><header class="flcardhead"><b>🚩 ${f.n}</b><small>짐칸 ${capF(f)} · 선원 ${f.crew}명</small></header>${fleetShips(f)}${window.XP?XP(`편대장 ${nm(f.ld)} (교역 ${Math.round(score(f.ld,0))}) · 부장 ${nm(f.sb[0])} (항해 ${Math.round(score(f.sb[0],1))}) · ${nm(f.sb[1])} (호위 ${Math.round(score(f.sb[1],2))})<br>교역 솜씨 ×${eff(f).toFixed(2)} · 선원 ${f.crew}명(하루 ${J().NY(f.crew*DAYC)}) · 군함 ${warN(f)}척<br>자금은 언제든 「💰 받기」로 뽑을 수 있어요. 자금이 줄면 한 번에 사는 양도 줄어요. 항구에 들어오면 처음 지원금은 남기고 이익만 자동 송금해요`):''}
- ${fleetPeople(f)}<div class="flroute"><span>${f.regs.map(rn).join(' ⇄ ')}<br><small>${f.broke?'💸 자금 바닥':`⛵ 항해 중 ${L.deal?L.deal.from+' → '+L.deal.to:rn(L.a)+' → '+rn(L.b)} · ${dl}일 남음`}</small></span></div>
- <div class="flnum"><span>자금 <b>${J().NY(f.fund)}</b></span><span>누적 지원금 ${J().NY(f.base)}</span><span>쌓인 이익 <b>${J().NY(Math.max(0,f.fund-f.base))}</b></span><span>받은 돈 ${J().NY(f.paid)}</span><span>입항 시 이익 자동 송금</span></div>
+ const L=f.leg,dl=Math.max(0,(L?.d1||0)-S().day),d=loads(L),t=f.lastTrade;
+ return `<div class="pcard flc"><header class="flcardhead"><b>🚩 ${f.n}</b><small>짐칸 ${capF(f)} · 선원 ${f.crew}명</small></header>${fleetShips(f)}${window.XP?XP(`편대장 ${nm(f.ld)} (교역 ${Math.round(score(f.ld,0))}) · 부장 ${nm(f.sb[0])} (항해 ${Math.round(score(f.sb[0],1))}) · ${nm(f.sb[1])} (호위 ${Math.round(score(f.sb[1],2))})<br>교역 가격 보정 ${Math.round(eff(f)*100)}% · 하루 운항비 ${J().NY(wage(f))} · 호위력 ${Math.round(escortPower(f))}<br>실제 시세와 편대용 월간 한도로 매입해요. 해적을 만나면 화물을 잃을 수 있어요. 운항비와 지원금 원금을 남기고 입항할 때 남는 이익을 보내요.`):''}
+ ${fleetPeople(f)}<div class="flroute"><span>${f.regs.map(rn).join(' ⇄ ')}<br><small>${L?.fromI!=null?`⛵ ${portOf(L.fromI).ko} → ${portOf(L.toI).ko} · ${dl}일 남음`:f.broke?'💸 운항비 부족':'⚓ 다음 항로 대기'}</small></span></div>
+ ${d.length?`<p><small>📦 ${loadNames(d)} · 총 ${loadSum(d,'n')}개<br>매입 ${J().NY(loadSum(d,'paid'))} · 예상 매출 ${J().NY(d.reduce((sum,x)=>sum+x.sell*x.n,0))} · 예정 운항비 ${J().NY(L.cost)} (보급 ${J().NY(L.sup)} 포함) · 해적 위험 ${Math.round(L.risk*100)}%</small></p>`:''}
+ ${t?`<p><small>최근 결산: 매입 ${J().NY(t.paid)} · 매출 ${J().NY(t.sale)} · 운항비 ${J().NY(t.cost)} · 순이익 ${t.net>=0?'+':''}${J().NY(t.net)}</small></p>`:''}
+ <div class="flnum"><span>자금 <b>${J().NY(f.fund)}</b></span><span>누적 지원금 ${J().NY(f.base)}</span><span>쌓인 이익 <b>${J().NY(surplus(f))}</b></span><span>받은 돈 ${J().NY(f.paid)}</span><span>입항 시 이익 자동 송금</span></div>
  <details data-flledger="${f.n}"><summary><small>📜 장부</small></summary><small>${f.log.map(x=>`${J().dateStr?J().dateStr(x[0]):x[0]} ${x[1]}`).join('<br>')}</small></details>
  <div class="row" style="gap:4px;flex-wrap:wrap">${outBtns(f)}</div><div class="row" style="gap:4px;flex-wrap:wrap">${addShipBtns(f)}${fundButtons(f)}${S().inPort!=null?`<button class="btn sm" data-fld="${st().indexOf(f)}">해산</button>`:''}</div></div>`;}
 function formHTML(){const s=S(),fp=freeP().filter(w=>w!==D.ld&&!D.sb.includes(w));const R=regsOK();

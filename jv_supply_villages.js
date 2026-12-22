@@ -134,7 +134,7 @@
   // 대양을 건너기 위해 따로 싣고 있는 보급도 짐칸을 차지한다.
   const reservedF=(s.auto?.amReserve?.food||0)+(s.oceanReserve?.food||0),reservedW=(s.auto?.amReserve?.water||0)+(s.oceanReserve?.water||0);
   const food=Math.max(0,foodMax-(s.food||0)-reservedF),water=Math.max(0,waterMax-(s.water||0)-reservedW);
-  return {food,water,cost:Math.ceil((food*2+water*.5)*RATE-1e-8)};
+  return {food,water,cost:j.supBill(food,water,null,RATE)};
  }
  function open(v){
   const j=window.JV,s=j?.S;

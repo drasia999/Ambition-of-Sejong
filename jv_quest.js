@@ -71,7 +71,7 @@ function questOffers(p,L=board(p)){const state=boardPageState(p),count=Math.max(
  const n=state.n=Math.max(0,Math.min(state.n,count-1)),pg=(d,label)=>`<button class="btn sm qpage-btn" data-qpage="${d}" aria-label="${label}" ${d<0?n===0?'disabled':'':n===count-1?'disabled':''}>${d<0?'◀':'▶'}</button>`;
  let h=`<section class="gqboard" aria-label="의뢰 게시판"><header class="gqpage"><strong>의뢰 게시판</strong><span class="gqpage-nav">${pg(-1,'이전 의뢰 4개')}<span aria-live="polite">${n+1} / ${count}</span>${pg(1,'다음 의뢰 4개')}</span><small>남은 의뢰 ${L.length}개</small></header><div class="gqgrid">`;
  if(!L.length)h+='<small>이번 달 의뢰는 다 나갔어요. 다음 달에 다시 오세요.</small>';
- for(const q of L.slice(n*BOARD_PAGE_SIZE,(n+1)*BOARD_PAGE_SIZE))h+=`<article class="qoffer qscroll${q.epic?' epic':''}"><div class="qscroll-kind"><b>${KINDN[q.kind]}${q.epic?' ✨에픽':''}</b>${dzTag(q)}</div><h4><button class="qtitle" data-qdetail="${q.id}" aria-label="${q.title} 상세보기">${q.title} <span aria-hidden="true">ⓘ</span></button></h4><small class="qbrief">기한 ${q.days}일<br>💰 ${NY(q.rew.gold||0)}</small><button class="btn sm main qseal" data-qacc="${q.id}" aria-label="${q.title} 의뢰 맡기">맡기</button></article>`;
+ for(const q of L.slice(n*BOARD_PAGE_SIZE,(n+1)*BOARD_PAGE_SIZE))h+=`<article class="qoffer qscroll${q.epic?' epic':''}"><div class="qscroll-kind"><b>${KINDN[q.kind]}${q.epic?' ✨에픽':''}</b>${dzTag(q)}</div><h4><button class="qtitle" data-qdetail="${q.id}" aria-label="${q.title} 상세보기">${q.title} <span aria-hidden="true">ⓘ</span></button></h4><small class="qbrief">기한 ${q.days}일<br>💰 ${NY(q.rew.gold||0)}<br>공로점 +${guildPointValue(q)}점</small><button class="btn sm main qseal" data-qacc="${q.id}" aria-label="${q.title} 의뢰 맡기">맡기</button></article>`;
  return h+'</div></section>';}
 function accept(q){const Q=st();if(Q.act.filter(a=>a.kind!=='story').length>=4)return toast('의뢰는 한 번에 4개까지 맡을 수 있어요');
  const a=JSON.parse(JSON.stringify(q));a.start=today();a.due=a.start+a.days;a.known={};a.state='go';Q.act.push(a);(Q.hist=Q.hist||[]).push(q.id);sfx('ui_page',.7);
@@ -85,6 +85,44 @@ function starterHunt(p){const s=S();if(!s||!p)return;const Q=st();if(Q.starter)r
  const a=Object.assign(q,{start:today(),due:today()+q.days,known:{[p.i]:'t'},state:'go'});Q.act.push(a);(Q.hist=Q.hist||[]).push(q.id);
  setTimeout(()=>{toast(`📜 첫 의뢰 「${a.title}」을 맡았어요<br><small>${p.ko} 앞바다로 나가면 해적선이 보여요. 잡기 쉬운 배 한 척이에요 · 다 이기면 ${p.ko} 조합에 보고</small>`,5200);try{sfx('ui_page',.7);}catch(e){}},1600);J().autosave();}
 // ---------- 보상 ----------
+// 조합 공로점: 고정된 의뢰 조건으로 배정하여 장비 변경이나 임무 반복 보고로 늘릴 수 없다.
+const GUILD_TOKEN_COST=10;
+const GUILD_KINDS=new Set(['deliver','hunt','bounty']);
+function guildPointValue(q){
+ if(!q||!GUILD_KINDS.has(q.kind))return 0;
+ if(q.easy)return 1;
+ if(q.epic)return 5;
+ if(q.kind==='deliver')return q.n>=45||port(q.src)?.region!==port(q.from)?.region?3:2;
+ if(q.kind==='hunt')return q.ships>=2?3:2;
+ return q.route?.length>=3?3:2;
+}
+function guildWallet(Q=st()){
+ if(Q.guildPointV!==1){
+  // 이전 항해일지에서 확인 가능한 의뢰만 기본 공로 2점씩 인정한다.
+  const ledger=Object.create(null);
+  for(const r of [...(Q.completed||[]),...(Q.recent||[])])if(r?.id&&GUILD_KINDS.has(r.kind))ledger[r.id]=r.id.startsWith('qstart_')?1:2;
+  Q.guildPoints=Object.values(ledger).reduce((n,v)=>n+v,0);Q.guildAwarded=ledger;Q.guildSpent=0;Q.guildPointV=1;
+ }
+ Q.guildPoints=Math.max(0,Math.floor(Number(Q.guildPoints)||0));Q.guildAwarded??={};Q.guildSpent??=0;
+ return Q;
+}
+function awardGuild(q,Q=st()){
+ const w=guildWallet(Q),n=guildPointValue(q);
+ if(!n||!q.id||Object.hasOwn(w.guildAwarded,q.id))return 0;
+ w.guildAwarded[q.id]=n;w.guildPoints+=n;return n;
+}
+function guildExchange(all=false){
+ const s=S(),j=J();if(!s||s.inPort==null||j.curTab!=='guild'||!document.querySelector('#panel.port.on .pmain[data-facility="guild"]')||window.JVSTORY?.running)return;
+ const w=guildWallet(),max=Math.floor(w.guildPoints/GUILD_TOKEN_COST),n=all?max:Math.min(1,max);
+ if(!n)return toast('조합 점수 '+GUILD_TOKEN_COST+'점이 필요해요.');
+ const t=s.questToken??={};t.balance??=0;t.earned??={};t.redeemed??={};
+ w.guildPoints-=n*GUILD_TOKEN_COST;w.guildSpent+=n*GUILD_TOKEN_COST;t.balance+=n;
+ j.autosave();sfx('ui_coin',.7);toast('🎟 토큰 '+n+'개 교환 · 조합 점수 '+w.guildPoints+'점 남음',2800);rerender();
+}
+function guildPointsHTML(){
+ const w=guildWallet(),n=Math.floor(w.guildPoints/GUILD_TOKEN_COST),progress=w.guildPoints%GUILD_TOKEN_COST;
+ return `<section class="pcard gq-merit" aria-label="조합 점수 교환"><div><b>조합 공로점 <strong class="gq-point-value">${w.guildPoints}점</strong></b><small>의뢰 성공 1~5점 · 10점마다 토큰 1개 · 모든 항구 조합에서 교환</small><meter min="0" max="10" value="${progress}" aria-label="다음 토큰까지 공로점" style="width:100%"></meter><small>보유 토큰 ${S().questToken?.balance||0}개</small></div><div class="gq-merit-actions"><button class="btn sm main" data-qtoken="one" ${n?'':'disabled'}>🎟 10점 → 토큰 1개</button>${n>1?`<button class="btn sm" data-qtoken="all">최대 ${n}개 교환</button>`:''}</div></section>`;
+}
 const INV_RW=.25;
 function giveRew(q){const s=S(),rw=q.rew||{};const out=[];if(rw.gold){s.gold+=rw.gold;out.push(`💰 ${NY(rw.gold)}`);}
  if(rw.sk&&window.JVSK){for(const k in rw.sk){let n=0;try{n=JVSK.add('hero',k,rw.sk[k]);}catch(e){}out.push(`${JVSK.NM[k]||k} 숙련 ${n>0?'+'+(Math.round(n*10)/10||'<0.1'):JVSK.blocked('hero',k)?'현재 성장 상한 도달':'변화 없음'}`);}try{JVSK.check();}catch(e){}}
@@ -101,7 +139,7 @@ function rememberCompleted(Q,q,where){
  if(!Q.completed.some(x=>x.id&&x.id===r.id))Q.completed.unshift(r);
  Q.recent=[r,...(Q.recent||[])].slice(0,8);
 }
-function finish(q,ok){const Q=st();Q.act=Q.act.filter(a=>a!==q);if(ok){Q.done++;rememberCompleted(Q,q);const t=giveRew(q);sfx('jingle_title',.6);toast(`✅ 의뢰 완료 「${q.title}」<br>${t}`,4200);}else{Q.fail++;S().fameX=(S().fameX||0)-3;toast(`⌛ 의뢰 「${q.title}」 기한이 지나 실패했어요 (상업 명성 −3)`,3200);sfx('ui_wrong',.6);}J().autosave();}
+function finish(q,ok){const Q=st();Q.act=Q.act.filter(a=>a!==q);if(ok){Q.done++;const points=awardGuild(q,Q);rememberCompleted(Q,q);const t=giveRew(q)+(points?' · 조합 공로점 +'+points+'점':'');sfx('jingle_title',.6);toast(`✅ 의뢰 완료 「${q.title}」<br>${t}`,4200);}else{Q.fail++;S().fameX=(S().fameX||0)-3;toast(`⌛ 의뢰 「${q.title}」 기한이 지나 실패했어요 (상업 명성 −3)`,3200);sfx('ui_wrong',.6);}J().autosave();}
 function checkDue(){const Q=st();for(const q of Q.act.slice())if(q.kind!=='story'&&q.due&&today()>q.due&&q.state!=='ret')finish(q,false);}
 // ---------- 수소문 ----------
 const ASK_COST=30;
@@ -209,9 +247,9 @@ function qLine(q){const s=S();let st0='';
  if(q.kind==='bounty')st0=q.state==='ret'?`⛓ 잡았어요 — ${pname(q.from)} 조합으로`:(Object.keys(q.known).filter(k=>q.known[k]).map(k=>`❔ ${pname(+k)}`).join(' · ')||'어디 있는지 아직 몰라요')+` · 생김새: ${q.look}`;
  return `<div class="qcard${q.epic?' epic':''}"><b>${KINDN[q.kind]} ${q.title}</b>${q.state!=='ret'?dzTag(q):''}<small>${pname(q.from)} 조합 · 기한 ${dstr(q.due)} (${left}일 남음)</small><small>${st0}</small></div>`;}
 function canReport(q,p){const s=S();if(q.from!==p.i)return false;if(q.kind==='deliver')return ((s.cargo[q.g]||{}).n||0)>=q.n;return q.state==='ret';}
-function rewTxt(r,q){const a=[];if(r.gold)a.push('💰 '+NY(r.gold));if(q&&q.kind!=='story'&&q.from!=null&&r.gold)a.push('🏦 투자 +'+NY(Math.round(r.gold*INV_RW/100)*100));if(r.sk)for(const k in r.sk)a.push(`${(window.JVSK&&JVSK.NM[k])||k} +${r.sk[k]}`);if(r.fameT)a.push('🏅 +'+r.fameT);if(r.fameB)a.push('⚔ +'+r.fameB);if(r.item)a.push('🎁 장비·아이템');return a.join(' · ');}
+function rewTxt(r,q){const a=[];if(r.gold)a.push('💰 '+NY(r.gold));if(q&&q.kind!=='story'&&q.from!=null&&r.gold)a.push('🏦 투자 +'+NY(Math.round(r.gold*INV_RW/100)*100));if(r.sk)for(const k in r.sk)a.push(`${(window.JVSK&&JVSK.NM[k])||k} +${r.sk[k]}`);if(r.fameT)a.push('🏅 +'+r.fameT);if(r.fameB)a.push('⚔ +'+r.fameB);if(r.item)a.push('🎁 장비·아이템');if(guildPointValue(q))a.push('조합 공로점 +'+guildPointValue(q)+'점');return a.join(' · ');}
 function guildHTML(p){checkDue();const Q=st();const mine=Q.act.filter(q=>q.kind!=='story'&&q.from===p.i);const L=board(p);
- let h=`<div class="pcard"><b>🏛 ${p.ko} 상인 조합 — 의뢰</b>${window.XP?XP('의뢰는 한 번에 4개까지 · 기한 3개월~1년<br>어디로 가야 할지는 <b>주막의 여인</b>에게 수소문하세요<br>의뢰 목록은 달마다 바뀌어요'):''}</div>`;
+ let h=`<div class="pcard"><b>🏛 ${p.ko} 상인 조합 — 의뢰</b>${window.XP?XP('의뢰는 한 번에 4개까지 · 기한 3개월~1년<br>어디로 가야 할지는 <b>주막의 여인</b>에게 수소문하세요<br>의뢰 목록은 달마다 바뀌어요'):''}</div>`+guildPointsHTML();
  for(const q of mine){const rb=(q.kind==='deliver'&&((S().cargo[q.g]||{}).n||0)>=q.n)||q.state==='ret';h+=(rb?qLine(q).replace(/^<div class="qcard/,'<div class="qrb qcard'):qLine(q))+(canReport(q,p)?`<div class="row" style="margin:-4px 0 8px"><button class="btn main" data-qrep="${q.id}">${q.kind==='deliver'?`📦 ${q.g} ${q.n}개 납품하고 보상 받기`:'📜 보고하고 보상 받기'}</button><small>${rewTxt(q.rew,q)}</small></div>`:'');}
  h+=questOffers(p,L);const others=Q.act.filter(q=>q.kind==='story'||q.from!==p.i);if(others.length)h+=`<div class="pcard"><b>📒 맡은 의뢰</b>${others.map(qLine).join('')}</div>`;return h;}
 function closeQuestDetail(){const d=document.querySelector('dialog.jv-qdetail');if(d){if(d.open&&d.close)d.close();d.remove();}}
@@ -225,6 +263,7 @@ function innHTML(p){const Q=st();const act=Q.act.filter(q=>q.kind!=='story'&&q.s
  return h+'</div></div></div>';}
 function rerender(){try{const t=J().curTab;if(S().inPort!=null&&J().portUI)J().portUI(t);}catch(e){}}
 document.addEventListener('click',e=>{const s=S();if(!s||s.inPort==null)return;const p=port(s.inPort);
+ const exchange=e.target.closest('[data-qtoken]');if(exchange){if(!exchange.disabled)guildExchange(exchange.dataset.qtoken==='all');return;}
  if(e.target.closest('[data-qdetail-close]')){closeQuestDetail();return;}
  const detail=e.target.closest('[data-qdetail]');if(detail){const q=board(p).find(x=>x.id===detail.dataset.qdetail);if(q)showQuestDetail(q);return;}
  const nav=e.target.closest('[data-qpage]');if(nav){if(nav.disabled)return;const list=board(p),page=boardPageState(p);page.n=Math.max(0,Math.min(page.n+Number(nav.dataset.qpage),Math.max(0,Math.ceil(list.length/BOARD_PAGE_SIZE)-1)));
@@ -233,7 +272,7 @@ document.addEventListener('click',e=>{const s=S();if(!s||s.inPort==null)return;c
  const k=e.target.closest('[data-qask]');if(k){if(k.classList.contains('dis'))return toast('오늘은 더 들을 얘기가 없대요. 내일 다시 물어보세요');ask(k.dataset.qask,p.i);return;}
  const r=e.target.closest('[data-qrep]');if(r){const q=st().act.find(x=>x.id===r.dataset.qrep);if(!q||!canReport(q,p))return;if(q.kind==='deliver'){const c=s.cargo[q.g];c.n-=q.n;if(c.n<=0)delete s.cargo[q.g];}finish(q,true);rerender();return;}});
 {const css=document.createElement('style');css.textContent=`.gqgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin:6px 0}.qoffer{background:#fffaf0;border:2px solid #b9a77f;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:3px;font-size:14px}.qoffer h4{margin:0;font-size:16px}.qoffer p{margin:0;font-size:13px;line-height:1.35;color:#3a2a1a}.qoffer small{font-size:12px;color:#5a4a36}.qoffer.epic,.qcard.epic{border-color:#9b2d20;background:#fff1e6}
-.qcard{background:#fffaf0;border:1.5px solid #b9a77f;border-radius:6px;padding:5px 8px;margin:6px 0;display:flex;flex-direction:column;gap:1px;font-size:14px}.qcard small{font-size:12px;color:#5a4a36}.qcard.story{border-color:#1f3f66;background:#eef3f8}
+.gq-merit{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border:2px solid #b99043;background:#fff3d6}.gq-merit>div:first-child{flex:1;min-width:145px}.gq-merit small{display:block;font-size:12px;color:#63502f}.gq-point-value{color:#8c5616;margin-left:5px}.gq-merit-actions{display:flex;gap:4px;flex-wrap:wrap}.gq-merit-actions .btn{margin:0;min-height:36px}.qcard{background:#fffaf0;border:1.5px solid #b9a77f;border-radius:6px;padding:5px 8px;margin:6px 0;display:flex;flex-direction:column;gap:1px;font-size:14px}.qcard small{font-size:12px;color:#5a4a36}.qcard.story{border-color:#1f3f66;background:#eef3f8}
 .twcard{display:flex;gap:10px;align-items:flex-start}.twcard img{width:84px;height:112px;object-fit:cover;object-position:top;border-radius:6px;border:2px solid #8a6a40;background:#e8dcc0;flex:none}`;document.head.appendChild(css);}
 // 의뢰 일지 (메뉴·인물 창 등에서)
 function logHTML(){const Q=st();if(!Q.act.length)return '<small>맡은 의뢰가 없어요.</small>';return Q.act.map(qLine).join('');}
