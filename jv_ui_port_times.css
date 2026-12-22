@@ -146,3 +146,17 @@ body:has(.scr.on) .jv-sea-time-layer {display:none!important}
  color:#eff7fc;background:#243a4f;border:1px solid #c5a571;border-radius:4px;
  padding:0 2px;white-space:nowrap;font:700 9px/11px system-ui,sans-serif;letter-spacing:-.5px;
 }
+
+/* Seasonal illustrations and weather stay behind buttons and the scene actors. */
+.jv-season-art,.jv-port-precip{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.jv-season-art{object-fit:cover;object-position:center;user-select:none}
+.jv-season-art[hidden],.jv-port-precip[hidden]{display:none!important}
+.jv-port-precip{overflow:hidden;contain:layout paint style}
+.jv-port-precip i{position:absolute;top:-7%;left:var(--px);opacity:.49;animation:jv-season-fall var(--duration) var(--delay) linear infinite;will-change:transform;height:calc(20px * var(--s));width:1px;background:linear-gradient(transparent,#e6f6ffbd);--drift:10vw;--angle:-13deg}
+.jv-port-precip[data-kind=snow] i{width:calc(4px * var(--s));height:calc(4px * var(--s));border-radius:50%;background:#f4fbffab;--drift:6vw;--angle:0deg}
+.jv-port-precip[data-kind=squall] i{width:1.5px;height:calc(37px * var(--s));--drift:25vw;--angle:-28deg}
+.jv-port-precip[data-kind=squall]{opacity:.85}
+@keyframes jv-season-fall{to{transform:translate(var(--drift),115dvh) rotate(var(--angle))}from{transform:rotate(var(--angle))}}
+html.jv-scene-motion-hidden .jv-port-precip i{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.jv-port-precip{display:none!important}}
+@media(max-aspect-ratio:1/1){.jv-season-art[data-mode=front]{object-fit:contain;object-position:center bottom}}
