@@ -462,7 +462,7 @@ body.sea-corners #jv-notice-fly .jv-notice-hide{flex:0 0 32px;min-height:44px}
 <button class="btn sm" id="aVoyageFree" aria-pressed="false">보급·피로 소모 없음: 끔</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.40.1 · 2026-12-22</div>
+<div id="ver">v0.40.2 · 2026-12-22</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -2371,13 +2371,64 @@ function plainPortText(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;
 // Harbor objective categories are presentation state only, never part of a saved voyage.
 const PORT_TASK_GROUPS=[['story','메인 스토리','story'],['job','의뢰','job'],['mate','인물 퀘스트','mate']];
 let portTaskCategory=null,portTaskOwner=null;
+// A render uses one cheap sea-route estimate per destination; no terrain/path searches.
 function portTaskRows(p,group){
  const cats={story:['story'],job:['quest','court'],mate:['tie','comp']}[group]||[];
- return (window.JVLOG?.items?.()||[]).filter(it=>cats.includes(it.cat)).sort((a,b)=>{
+ const rows=(window.JVLOG?.items?.()||[]).filter(it=>cats.includes(it.cat));
+ if(group==='story')return rows.sort((a,b)=>{
   const score=it=>(it.act?.saga==='main_'+S.hero&&it.act.step===0&&it.state==='go'?200:0)+(it.state==='go'?100:it.state==='wait'?40:it.state==='on'?20:0)+(it.act?.pi===p.i?20:0)+(it.rb?10:0);
   return score(b)-score(a);
  });
+ const memo=new Map(),routes=new Map(),sellers=new Map(),accepted=new Map((S.qs?.act||[]).map(q=>[q.id,q]));
+ const measure=pi=>{
+  if(memo.has(pi))return memo.get(pi);
+  const q=PORTS[pi];let n=Infinity;
+  if(q?.i===p.i)n=0;
+  else if(q&&!amGate(p,q)){
+   const leg=amRouteLeg(p,q);
+   if(fixedExpeditionLeg(leg))n=expeditionEstimate(leg,FS()).days;
+   else if(S.open.includes(q.region)){
+    const targets=q.dock.map(d=>d[0]),key=targets.join(',');
+    if(!routes.has(key))routes.set(key,route(S.sea,targets,true));
+    n=voyEst(p.lon,p.lat,S.sea,q,S.crew,false,routes.get(key))?.estimate??Infinity;
+   }
+  }
+  memo.set(pi,n);return n;
+ };
+ const sale=(port,good)=>port&&marketGoods(port).some(x=>x.n===good);
+ const ranked=rows.flatMap((it,idx)=>{
+  const a=it.act,q=accepted.get(a?.questId);
+  if(it.state!=='go'||it.waitDays>0||!a||(it.cat==='quest'&&(!q||q.due&&q.due<Math.floor(S.day)&&q.state!=='ret')))return [];
+  let dist=Infinity,act=a;
+  if(a.buy){
+   if(sale(p,a.buy))act={...a,pi:p.i,clue:false};
+   else{
+    if(!sellers.has(a.buy))sellers.set(a.buy,PORTS.filter(x=>x.kind!=='find'&&knownP(x)&&sale(x,a.buy)).map(x=>x.i));
+    const original=sale(PORTS[a.pi],a.buy)&&Number.isFinite(measure(a.pi))?a.pi:undefined;
+    const pi=sellers.get(a.buy).reduce((best,pi)=>measure(pi)<measure(best)?pi:best,original);
+    if(pi!=null)act={...a,pi,clue:false};
+    else if(q)act={clue:true,questId:q.id};
+   }
+  }
+  if(act.clue&&!act.buy){
+   if(!q||S.qs?.ask?.[q.id+'|'+p.i]===Math.floor(S.day))return [];
+   act={...act,pi:p.i,tab:'inn',rumor:q.id};
+  }
+  if(act.sea!=null){
+   if(S.open.includes(act.sea)){
+    if(act.sea===S.sea)dist=0;
+    else for(const dest of PORTS)if(dest.region===act.sea&&dest.kind!=='find'&&!window.JVHAMLET?.listed(dest))dist=Math.min(dist,measure(dest.i));
+   }
+  }else{
+   const choices=a.hunt&&q?.near!=null?[q.near]:a.buy||act.clue||!it.go?.length?[act.pi]:[act.pi,...it.go];
+   const pi=a.hunt&&q?.near!=null?q.near:choices.reduce((best,pi)=>measure(pi)<measure(best)?pi:best,act.pi);
+   dist=measure(pi);if(pi!==act.pi)act={...act,pi};
+  }
+  return [{...it,act,dist,idx}];
+ });
+ return ranked.sort((a,b)=>a.dist-b.dist||a.idx-b.idx);
 }
+function portTaskChoice(it){return JSON.stringify([it?.title,it?.act]);}
 function portObjective(p){
  if(portTaskOwner!==S){portTaskOwner=S;portTaskCategory=null;}
  const guided=window.JVTUT?.guiding?.()&&JVTUT.G?.cur?.id;
@@ -2388,7 +2439,7 @@ function portObjective(p){
  const tb=t=>PTABS.find(x=>x[0]===t)?.[1]||'항구';
  const nav=t=>`data-ptask-tab="${t}"`;
  const tabs=PORT_TASK_GROUPS.map(([k,label])=>`<button type="button" class="btn sm port-task-tab" data-ptask-cat="${k}" aria-pressed="${group===k}">${label}</button>`).join('');
- const fallback={story:['이어지는 메인 이야기가 없어요','항해일지에서 이야기 기록을 확인하세요','story'],job:['받은 의뢰가 없어요','이 항구 조합에서 새 의뢰를 고르세요','job'],mate:['진행할 인물 퀘스트가 없어요','항해일지에서 동료 이야기를 확인하세요','mate']};
+ const fallback={story:['이어지는 메인 이야기가 없어요','항해일지에서 이야기 기록을 확인하세요','story'],job:['지금 추천할 의뢰가 없어요','조합에서 의뢰와 진행 조건을 확인하세요','job'],mate:['지금 추천할 인물 퀘스트가 없어요','항해일지에서 동료 이야기를 확인하세요','mate']};
  let title,detail,prep='',attr,label;
  if(q&&group==='mate'){
   const name=JVCOMP.C[q.id].ko,[kind,good,need]=q.acts[0][0].split(':');
@@ -2399,8 +2450,8 @@ function portObjective(p){
   title=it.title;
   detail=[it.goal,loc&&('갈 곳: '+loc)].filter(Boolean).join(' · ');
   prep=it.state==='go'?(it.prep||(!loc?it.note:'')):(it.note||'조건 확인 필요');
-  if(it.state==='go'&&it.act){attr=`data-ptask-go="${group}"`;label=it.rb&&dest?.i===p.i?'보고하기':it.act.clue&&!it.act.buy?'단서 찾기':'임무 진행';}
-  else{attr=`data-ptask-log="${group}"`;label='조건 확인';}
+  if(it.state==='go'&&it.act&&Number.isFinite(it.dist??0)){attr=`data-ptask-go="${group}" data-ptask-choice="${plainPortText(portTaskChoice(it))}"`;label=it.rb&&dest?.i===p.i?'보고하기':it.act.clue&&!it.act.buy?'단서 찾기':'임무 진행';}
+  else{if(it.dist===Infinity)prep='지금 이용할 수 있는 항로를 확인하지 못했어요';attr=`data-ptask-log="${group}"`;label='조건 확인';}
  }else{
   [title,detail]=fallback[group];
   attr=group==='job'?nav('guild'):`data-ptask-log="${group}"`;label=group==='job'?'조합 열기':'일지 보기';
@@ -2517,7 +2568,7 @@ $('panelIn').addEventListener('click',e=>{const t=e.target.closest('button,[data
  if(t.dataset.qty){S.qty=t.dataset.qty==='max'?'max':+t.dataset.qty;sfx('ui_click',.5);return portUI('market');}
  if(t.dataset.ptaskCat&&p){portTaskOwner=S;portTaskCategory=t.dataset.ptaskCat;const card=t.closest('.port-task-card');if(card){card.outerHTML=portObjective(p);$('panelIn').querySelector('[data-ptask-cat="'+portTaskCategory+'"]')?.focus({preventScroll:true});}return;}
  if(t.dataset.ptaskLog){const k=t.dataset.ptaskLog;window.JVLOG?.win(t,({story:'story',job:'job',mate:'mate'})[k]||'all');return;}
- if(t.dataset.ptaskGo&&p){const a=portTaskRows(p,t.dataset.ptaskGo)[0];if(a?.act&&a.state==='go')JVLOG.goAct(a.act,a.title);else if(p)portUI(curTab);return;}
+ if(t.dataset.ptaskGo&&p){const a=portTaskRows(p,t.dataset.ptaskGo)[0];if(a?.act&&a.state==='go'&&t.dataset.ptaskChoice===portTaskChoice(a)&&Number.isFinite(a.dist??0))JVLOG.goAct(a.act,a.title);else if(p)portUI(curTab);return;}
  if(t.dataset.ptaskTab){const tab=t.dataset.ptaskTab;if(tab==='market'){subT.market='base';sfx('port_crowd',.5);}portUI(tab);if(tab==='main')document.querySelector('#panelIn .cq')?.scrollIntoView({block:'nearest'});return;}
  if(t.dataset.cq){if(window.JVCOMP)JVCOMP.act(t.dataset.cq);return;}
  if(t.dataset.redSail){if(S.inPort!=null&&!evBusy()&&!portEvents.live)JVSAGA.onPort(S.inPort);return;}
@@ -2896,7 +2947,7 @@ function drawWorld(c=$('wcv')){if(!c?.isConnected||!S)return;const view=c._view|
  if(!adminMap)window.JVWORLDDIR?.update({state:S,detail:wvDetails,select:wvSelectSea,redraw:drawWorld,depart:wvDepartSea},entries);}
 // ---------- 자동 항해 (★ 수치 확인 전) ----------
 function regAdj(a,b){if(NOADJ.some(([p,q])=>p===a&&q===b||p===b&&q===a))return false;if(FAR.some(f=>f[0]===a&&f[2]===b))return true;const A=REG[a].bbox,B=REG[b].bbox;const dx=Math.max(0,A[0]-B[2],B[0]-A[2]),dy=Math.max(0,A[1]-B[3],B[1]-A[3]);return Math.hypot(dx,dy)<2.5;}
-function route(from,tos){openFinalSeas(S);const open=G.regions.map(r=>r.id).filter(id=>S.open.includes(id));const dist={},prev={};open.forEach(i=>dist[i]=1e9);dist[from]=0;const Q=new Set(open);Q.add(from);dist[from]=0;
+function route(from,tos,readOnly=false){if(!readOnly)openFinalSeas(S);const open=G.regions.map(r=>r.id).filter(id=>S.open.includes(id)||(readOnly&&S.tier>=LAST_SEA_TIER));const dist={},prev={};open.forEach(i=>dist[i]=1e9);dist[from]=0;const Q=new Set(open);Q.add(from);dist[from]=0;
  while(Q.size){let u=null;for(const q of Q)if(u==null||dist[q]<dist[u])u=q;Q.delete(u);if(dist[u]>=1e9)break;if(tos.includes(u)){const r=[u];while(prev[r[0]]!=null)r.unshift(prev[r[0]]);return r;}
   for(const v of open){if(v===u||!Q.has(v)||!regAdj(u,v))continue;const w=Math.hypot((REG[u].cx-REG[v].cx)*REG[u].c,REG[u].cy-REG[v].cy);if(dist[u]+w<dist[v]){dist[v]=dist[u]+w;prev[v]=u;}}}
  return null;}
@@ -2946,7 +2997,7 @@ function estTxt(r){return r.ok?(r.lo===r.hi?`약 ${r.lo}일`:`약 ${r.lo}~${r.hi
 function estShort(r){return r.ok?(r.lo===r.hi?r.lo+'일':r.lo+'~'+r.hi+'일'):'?일';}
 function estWho(r){return r.ok?`<small>🧭 ${r.n} 측량 판단 ${r.sc}</small>${XP('예상 일수는 항해사·측량사 중 측량 판단((지력+측량)/2)이 가장 높은 사람이 알려 줘요.<br>판단이 높을수록 범위가 좁고 정확해요. '+EST_MIN+' 미만이면 알 수 없어요.')}`:`<small>🧭 측량 판단 ${r.sc} — 며칠 걸릴지 가늠할 사람이 없어요</small>${XP('측량 판단 '+EST_MIN+' 이상인 항해사나 측량사를 기함 키·망루에 두면 예상 일수를 알려 줘요.<br>판단 = (지력+측량)/2')}`;}
 function estWarn(r,have){if(!r.ok||have>=r.need)return '';const hard=have<r.lo;return `<p class="warnT navwarn">🧭 <b>${r.n}</b>: 「${hard?`보급이 ${have}일 치뿐입니다. 이 길은 적어도 ${r.lo}일이 걸려요. 이대로 가면 닿지 못합니다!`:`보급이 ${have}일 치입니다. 바람이 나쁘면 ${r.hi}일까지 걸려요. 가는 길에 바닥날 수 있습니다.`}」</p>`;}
-function voyEst(lo,la,rid,q,crew=S.crew,chart=false){const tos=q.dock.map(d=>d[0]);let r=route(rid,tos);if(!r)return null;let pt=[lo,la],dist=0;const ship=FS();
+function voyEst(lo,la,rid,q,crew=S.crew,chart=false,cachedRoute=undefined){const tos=q.dock.map(d=>d[0]);let r=cachedRoute===undefined?route(rid,tos):cachedRoute;if(!r)return null;let pt=[lo,la],dist=0;const ship=FS();
  const legDist=(a,b,rid)=>dd(a,b)/(ship.sailRigs?rigEstimateRatio(ship,windAt(rid,S.day),a,b):1);
  const strait=chart&&gibraltarDestination(q.lon,q.lat,q);
  if(strait&&S.open.includes(strait.rid)){
@@ -2967,7 +3018,7 @@ function voyEst(lo,la,rid,q,crew=S.crew,chart=false){const tos=q.dock.map(d=>d[0
  }
  if(chart&&!S.oceanFree&&!strait&&r.length>1){const chain=coastComponentRoute(rid,lo,la,q),estimate=chain&&coastComponentEstimate(rid,[lo,la],q,chain,crew);if(estimate)return estimate;}
  for(let i=1;i<r.length;i++){const A=REG[r[i-1]],B=REG[r[i]];const m=[(A.cx+B.cx)/2,(A.cy+B.cy)/2];const b1=clampB(A.bbox,...m),b2=clampB(B.bbox,...b1);dist+=legDist(pt,b2,A.id);pt=b2;}
- dist+=legDist(pt,[q.lon,q.lat],r.at(-1));dist*=1.05;const v=degPerDay(ship)*crewF(ship,crew);return {days:Math.max(1,Math.ceil(dist/v)),route:r};}
+ dist+=legDist(pt,[q.lon,q.lat],r.at(-1));dist*=1.05;const v=degPerDay(ship)*crewF(ship,crew);return {days:Math.max(1,Math.ceil(dist/v)),route:r,estimate:dist/v};}
 function farMul(){const ss=(S.fleet||[{id:S.ship}]).map(f=>SHIP[f.id]).filter(Boolean);const t=ss.reduce((a,x)=>a+x.crew,0)||1;return ss.reduce((a,x)=>a+x.crew*(x.far||1),0)/t;}
 function useDay(crew=S.crew){return crew/40*farMul()*(1-(FS().supB||0))*(window.JVTECH?JVTECH.useMul():1)*(window.JVLSK?JVLSK.useMul():1);}
 function voyageUseDay(){return adminVoyageFree()?0:useDay();}
@@ -3944,7 +3995,7 @@ setInterval(()=>{if(worldOn&&$('panel').classList.contains('on')&&$('wcv'))drawW
 window.SFX=SFX;window.JV={tradeReadyPlan,tradeReadyGo,shipMaxHP,canDockHere,drawSharedSeaFog,markVoyageFog,fogVisiblePort:fogPortVis,clearChartMovement,clearOceanPath,stopOceanOrder,finishOcean,enterOceanCoast,oceanDay,voyageUseDay,oceanLegName,knownP,openCoast,lockedCoast,lockedCoastRegion,projectedSeaGate,investmentSeaGate,warnSeaGate,get npcs(){return npcs},GUARD,get flXY(){return flXY},flVis,fleetMax:FLEET_MAX,crewMax,evWait:()=>evBusy()||!!portEvents.live,estWarn,estR,estTxt,estShort,estWho,portMusic,get AU(){return AU},voyEst,hereLL,supDays,marketGoods,marketUnlockTier,portStock,marketQuota,marketMonthDays,awAsk,amRouteLeg,amChart,voyagePreview,voyageLabel,useDay,dateStr,dateOf,priceOf,capOf:()=>cap(FS()),FS,tradeQ,maxBuy,maxSell,calcUI,prot,protInfo,pirOn,softFoes,merchOnly,YARD_REG,route,regAdj,enterRegion,regUnlock,regNext,newDay,FAR,subCheck,autoGo,REG,GOODS,SPEC,specOf,portUI:(...a)=>portUI(...a),portByName,natOf,sfxLoop,sfxHas:n=>!!sfxFind(n),addFB,rkB,fameB,fameT,supCost,shipPrice,shipSell,marketGoods,marketExtra,supMul,hireMul,canBuyShip,PORTS,SHIP,portRevenue,monthIdx,npcList,invOf,invLv,yardBase,tradeFx,priceOf:(...a)=>priceOf(...a),yardGrade,portAff,natOf,goEdge,neighborOf,updEdges,goHunt,sailFree,knownQuestPort:knownP,questPortGate:q=>S.open.includes(q.region)||!!amRouteLeg(amRouteFrom(),q)&&!amGate(amRouteFrom(),q),questBuy:(id)=>buyMarketGood(PORTS[S.inPort],FS(),null,id,true),HEROES,portKey,playBgm,NY,sfx,toast,autosave,get curTab(){return curTab},cargoUsed,cap:()=>cap(FS()),useDayF:()=>useDay(),supMax:()=>supMax(FS()),get cam(){return cam},get keys(){return keys},get S(){return S},set S(v){S=v},PORTS,REG,newGame,stepSea,setTarget,enterPort,portUI,openWorld,windAt,speedFactor,astar,toGrid,fromGrid,isSea,tryLeave,toTitle,load,save,get path(){return path},get scene(){return scene},startSea};
 </script>
 <script src="jv_traits.js?v=3"></script>
-<link rel="stylesheet" href="jv_shopgrid.css?v=8"><link rel="stylesheet" href="jv_ui_shipyard_art.css?v=2"><link rel="stylesheet" href="jv_ui_equipment_art.css?v=3"><link rel="stylesheet" href="jv_ui_journal_art.css?v=2"><link rel="stylesheet" href="jv_ui_extra_art.css?v=2"><link rel="stylesheet" href="jv_ui_scenic_panel.css?v=2"><link rel="stylesheet" href="jv_ui_living_art.css?v=1"><link rel="stylesheet" href="jv_ui_supply_scene.css?v=2"><link rel="stylesheet" href="jv_ui_scene_motion.css?v=1"><link rel="stylesheet" href="jv_ui_market_merchant.css?v=2"><link rel="stylesheet" href="jv_ui_port_boats.css?v=1"><link rel="stylesheet" href="jv_ui_button_type.css?v=1"><link rel="stylesheet" href="jv_ui_save_art.css?v=1"><link rel="stylesheet" href="jv_ui_wood_buttons.css?v=3"><link rel="stylesheet" href="jv_ui_icon_polish.css?v=2"><script src="jv_ui_icon_polish.js?v=2" defer></script><link rel="stylesheet" href="jv_ui_compact_detail.css?v=1"><link rel="stylesheet" href="jv_ui_dock_swap.css?v=1"><link rel="stylesheet" href="jv_ui_indoor_actor.css?v=1"><link rel="stylesheet" href="jv_ui_ambient_life.css?v=1"><script src="jv_ui_ambient_life.js?v=3" defer></script><script src="jv_scene_motion.js?v=1"></script><script src="jv_ui_port_boats.js?v=4" defer></script><script src="jv_shopgrid.js?v=9"></script><script src="jv_signature.js?v=8"></script><script src="jv_duel.js?v=37"></script><script src="jv_naval.js?v=73"></script>
+<link rel="stylesheet" href="jv_shopgrid.css?v=8"><link rel="stylesheet" href="jv_ui_shipyard_art.css?v=2"><link rel="stylesheet" href="jv_ui_equipment_art.css?v=3"><link rel="stylesheet" href="jv_ui_journal_art.css?v=2"><link rel="stylesheet" href="jv_ui_extra_art.css?v=2"><link rel="stylesheet" href="jv_ui_scenic_panel.css?v=2"><link rel="stylesheet" href="jv_ui_living_art.css?v=1"><link rel="stylesheet" href="jv_ui_supply_scene.css?v=2"><link rel="stylesheet" href="jv_ui_scene_motion.css?v=1"><link rel="stylesheet" href="jv_ui_market_merchant.css?v=2"><link rel="stylesheet" href="jv_ui_port_boats.css?v=1"><link rel="stylesheet" href="jv_ui_button_type.css?v=1"><link rel="stylesheet" href="jv_ui_save_art.css?v=1"><link rel="stylesheet" href="jv_ui_wood_buttons.css?v=3"><link rel="stylesheet" href="jv_ui_icon_polish.css?v=2"><script src="jv_ui_icon_polish.js?v=2" defer></script><link rel="stylesheet" href="jv_ui_compact_detail.css?v=1"><link rel="stylesheet" href="jv_ui_dock_swap.css?v=1"><link rel="stylesheet" href="jv_ui_indoor_actor.css?v=1"><link rel="stylesheet" href="jv_ui_ambient_life.css?v=1"><script src="jv_ui_ambient_life.js?v=3" defer></script><script src="jv_scene_motion.js?v=1"></script><script src="jv_ui_port_boats.js?v=4" defer></script><script src="jv_shopgrid.js?v=9"></script><script src="jv_signature.js?v=8"></script><script src="jv_duel.js?v=37"></script><script src="jv_naval.js?v=75"></script>
 <script src="jv_bio_data.js?v=1"></script><script src="jv_bio.js?v=1"></script>
 <script src="jv_help.js?v=21"></script><script src="jv_char.js?v=27"></script><script src="jv_tgain.js?v=18"></script><script src="jv_notice.js?v=1"></script><script src="jv_skill.js?v=11"></script>
 <script src="jv_story.js?v=41"></script><script src="jv_quest.js?v=19"></script><script src="jv_items.js?v=24"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find.js?v=257"></script><script src="jv_supply.js?v=7"></script><script src="jv_supply_villages.js?v=9"></script><script src="jv_comp.js?v=32"></script><script src="jv_post.js?v=28"></script>
