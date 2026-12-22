@@ -241,5 +241,65 @@ scr.addEventListener('click',e=>{const TR=window.JVTR;
  const b=e.target.closest('[data-ct]');if(!b)return;try{sfx('ui_page',.6);}catch(x){}const k=b.dataset.ct;
  if(k==='close'){scr.classList.remove('on');if(back)back();return;}tab=k;draw();});
 function open(t,onBack,w){tab=t||'stat';back=onBack||null;if(w)who=w;draw();document.querySelectorAll('.scr').forEach(x=>x.classList.toggle('on',x===scr));try{sfx('ui_scroll',.6);}catch(x){}}
-window.JVCHAR={open,HSK,hrate};
+// 해전에서는 기존 인물 능력치·숙련 표를 읽기만 하고 배치·장비 조작을 내보내지 않는다.
+const rosterEsc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const rosterCSS=document.createElement('style');
+rosterCSS.textContent=`
+#navw .nroster-open{margin:0 0 0 auto;flex:none;min-height:33px;padding:2px 6px;font-size:11px;white-space:nowrap}
+#nroster{box-sizing:border-box;color:#332719;background:#f3e7cf;border:2px solid #917043;border-radius:12px;width:min(calc(100% - 20px),520px);height:auto;max-height:86dvh;margin:auto;padding:0;overscroll-behavior:contain;box-shadow:0 8px 34px #000a}
+#nroster::backdrop{background:#08111799}
+#nroster .nr-head{position:sticky;z-index:1;top:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 10px;background:#4a3927;color:#ffefd0}
+#nroster .nr-head button{min-height:40px;flex:none}
+#nroster .nr-content{padding:8px 10px 12px}
+#nroster .nr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,105px),1fr));gap:6px}
+#nroster .nr-grid button{display:flex;flex-direction:column;align-items:center;gap:3px;line-height:1.2;margin:0;padding:5px;min-height:86px;overflow-wrap:anywhere;white-space:normal}
+#nroster img.nr-face{display:block;width:42px;height:54px;aspect-ratio:7/9;object-fit:contain;background:#d3bf9c;border:1px solid #a48555;border-radius:3px}
+#nroster .nr-identity{display:flex;align-items:center;gap:10px;margin:7px 0}
+#nroster .nr-identity img.nr-face{width:56px;height:72px}
+#nroster .cgrid2{grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr))}
+#nroster .nr-traits{padding-left:18px}
+`;
+document.head.appendChild(rosterCSS);
+let roster=null;
+function navalRosterButton(sh,bat){
+ return sh.side==='p'&&Number.isInteger(sh.fi)&&sh.fi>=0&&JV.S?.fleet?.[sh.fi]&&!bat.prep&&!bat.over?'<button class="btn sm nroster-open" type="button" data-nroster-open>승선 동료</button>':'';
+}
+function navalRoles(ship){
+ const s=JV.S,i=ship.fi,f=s.fleet[i],roles=window.JVPOST;
+ if(!f||!roles)return [];
+ const valid=w=>w==='hero'||(window.JVCOMP?.C?.[w]&&(s.party||[]).some(m=>m.id===w&&!m.fl&&!m.home));
+ const rows=[];
+ const add=(items,p,flag)=>{for(const [key,label] of items){const w=key==='cap'&&!flag&&i===0?'hero':p?.[key];if(valid(w))rows.push({w,label});}};
+ add(roles.SLOTS,f.posts,false);if(i===0)add(roles.FLAG,s.fpost,true);
+ return rows;
+}
+function rosterPerson(w){
+ const s=JV.S,id=w==='hero'?s.hero:w,c=w==='hero'?JV.HEROES.find(h=>h.id===id):window.JVCOMP?.C?.[w];
+ const alt=w==='hero'?`${A0}portraits/jv_pt_${id}.webp`:window.JVRC?.portraitFallback?.(c,id)||`${A0}portraits/jv_pt_${c?.pt||id}.webp`;
+ const src=w==='hero'?alt:window.JVRC?.srcOf?.(c,id)||alt;
+ return {name:c?.ko||'동료',skill:c?.skill,face:`<img class="nr-face" alt="" src="${rosterEsc(src)}" data-nr-alt="${rosterEsc(alt)}">`};
+}
+function openNavalRoster(){
+ const bat=window.JVNAV?.B,ship=bat?.sel;
+ if(!ship||!navalRosterButton(ship,bat)||!document.querySelector('#navw.on')||bat.board||document.querySelector('#navw #nPop .npop'))return;
+ roster?.close();const roles=navalRoles(ship),name=rosterEsc(ship.ko);
+ const d=document.createElement('dialog');d.id='nroster';d.setAttribute('aria-labelledby','nr-title');
+ const header=t=>`<div class="nr-head"><b id="nr-title">${t}</b><button type="button" class="btn sm" data-nr-close>닫기</button></div>`;
+ const list=()=>{d.innerHTML=header(name+' · 승선 동료')+`<div class="nr-content">${roles.length?'<div class="nr-grid">'+roles.map(({w,label},i)=>{const c=rosterPerson(w);return `<button type="button" class="btn sm" data-nr-i="${i}">${c.face}<b>${rosterEsc(c.name)}</b><small>${rosterEsc(label)}</small></button>`;}).join('')+'</div>':'<p>이 배에 직책을 맡은 동료가 없어요.</p>'}${bat.auto?'<small>창을 보는 동안에도 자동전투는 계속돼요.</small>':''}</div>`;};
+ const show=i=>{const {w,label}=roles[i],c=rosterPerson(w),prev=[who,tab];let stats,traits;
+  try{who=w;tab='stat';stats=body();traits=hero().tr.map(k=>window.JV_TRAITS?.[k]).filter(Boolean);}
+  finally{[who,tab]=prev;}
+  d.innerHTML=header(rosterEsc(c.name)+' · 인물 정보')+`<div class="nr-content"><button type="button" class="btn sm" data-nr-back>← 승선 동료</button><div class="nr-identity">${c.face}<div><b>${rosterEsc(c.name)}</b><br><small>${name} · ${rosterEsc(label)}</small></div></div>${c.skill?`<section class="pcard"><b>고유 능력</b><p>${rosterEsc(c.skill)}</p></section>`:''}${stats}${traits?.length?`<div class="csec">특성</div><ul class="nr-traits">${traits.map(t=>`<li><b>${rosterEsc(t[0])}</b> · ${rosterEsc(t[1])}</li>`).join('')}</ul>`:''}</div>`;
+  d.querySelectorAll('.nr-content button:not([data-nr-back]),.nr-content a,.nr-content input,.nr-content select').forEach(e=>e.remove());d.scrollTop=0;d.querySelector('[data-nr-back]').focus();
+ };
+ list();document.body.append(d);roster=d;let current=-1;
+ d.addEventListener('error',e=>{const im=e.target;if(im.matches?.('img[data-nr-alt]')&&im.dataset.nrAlt){const src=im.dataset.nrAlt;delete im.dataset.nrAlt;if(im.getAttribute('src')!==src)im.src=src;}},true);
+ d.addEventListener('close',()=>{if(roster===d)roster=null;d.remove();document.querySelector('#navw.on [data-nroster-open]')?.focus();},{once:true});
+ d.addEventListener('keydown',e=>e.stopPropagation());
+ d.addEventListener('click',e=>{if(e.target.closest('[data-nr-close]'))d.close();else if(e.target.closest('[data-nr-back]')){list();d.scrollTop=0;d.querySelector(`[data-nr-i="${current}"]`)?.focus();}else if(e.target.closest('[data-nr-i]'))show(current=+e.target.closest('[data-nr-i]').dataset.nrI);});
+ d.showModal();d.querySelector('[data-nr-close]').focus();
+ (function watch(){if(!d.open)return;if(window.JVNAV?.B!==bat||bat.over||bat.board||!document.querySelector('#navw.on'))d.close();else requestAnimationFrame(watch);})();
+}
+document.addEventListener('click',e=>{if(e.target.closest?.('#navw [data-nroster-open]'))openNavalRoster();});
+window.JVCHAR={open,HSK,hrate,navalRosterButton};
 })();
