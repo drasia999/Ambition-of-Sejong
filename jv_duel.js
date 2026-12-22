@@ -54,7 +54,7 @@ function bonus(f){ // 게이지·피해 보너스 합 (특성·아이템) — �
  g.gauge=Math.min(g.gauge,.6);return g;}
 function mk(src,me){const [tong,mu,ji,,che]=src.st;const f={id:src.id,ko:src.ko,me,tong,mu,ji,che,tr:src.tr||[],
  hp:Math.round(60+che*1.2),gauge:0,open:1,sheet:src.sheet,hue:src.hue||0,pt:src.pt,who:src.who||null,faceData:src.faceData||null};f.max=f.hp;f.sig=duelSig(src.signature);f.b=bonus(f);f.gauge=f.b.start;
- f.rate=(0.6+(tong+che)/250)*(1+f.b.gauge);return f;}
+ f.baseRate=(0.6+(tong+che)/250)*(1+f.b.gauge);f.style=Math.max(-.15,Math.min(.15,(mu-ji)/160));f.lastGain=0;rollChargeTempo(f);return f;}
 function duelSig(x){
  const m={riposte:[.55,.8],precision:[.18,.35],resolve:[.25,.45],feint:[.35,.40]};
  if(!x||!Object.hasOwn(m,x.effect)||!x.name)return null;
@@ -65,31 +65,37 @@ const sigAttack=s=>s?.effect==='precision'||s?.effect==='feint';
 const sigHelp=s=>({feint:'막혀도 중단 피해 '+Math.round(s.power*100)+'%',precision:'일반 적중 피해 +'+Math.round(s.power*100)+'%',riposte:'같은 높이 막으면 '+Math.round(s.power*100)+'% 반격',resolve:'일반 피해 −'+Math.round(s.power*100)+'%'})[s.effect];
 const sigText=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 function sigUse(f,e,r){const s=f.sig;if(!s||s.used||!s.armed||s.effect!==e)return 0;s.used=true;s.armed=false;(r.sig||=[]).push(s.name);return s.power;}
-function gain(f,v,kind){let m=f.rate;if(has(f,'chil')&&f.hp<f.max*.3)m*=2;if(kind==='block'&&has(f,'wall'))m*=1.5;f.gauge=Math.min(100,f.gauge+v*m);}
+// 각 인물의 충전 리듬은 시작/필살기 소모 때 독립적으로 정한다. 전설·장비 보정은 유지.
+function rollChargeTempo(f){f.rate=f.training?f.baseRate:f.baseRate*R(.82,1.18);}
+// 맞필살이 상쇄되면 둘의 다음 회복 리듬을 엇갈리게 한다. 어느 쪽이 빠른지는 같은 확률.
+function clashTempo(a,d){if(a.training||d.training){rollChargeTempo(a);rollChargeTempo(d);return;}const fast=Math.random()<.5?a:d,slow=fast===a?d:a;fast.rate=fast.baseRate*R(1.12,1.24);slow.rate=slow.baseRate*R(.76,.88);}
+const HIT_CHARGE={hi:16,mid:19,lo:17},CLASH_CHARGE={hi:4,mid:7,lo:5},GUARD_CHARGE={hi:22,mid:17,lo:19};
+function gain(f,v,kind){let m=f.rate;if(!f.training){m*=R(.88,1.12);if(kind==='attack'||kind==='counter')m*=1+f.style;else if(kind==='block'||kind==='evade')m*=1-f.style;}if(has(f,'chil')&&f.hp<f.max*.3)m*=2;if(kind==='block'&&has(f,'wall'))m*=1.5;const before=f.gauge;f.gauge=Math.min(100,f.gauge+v*m);f.lastGain=(f.lastGain||0)+(f.gauge-before);}
 function dmg(a,d,h){let v=(6+a.mu*.22)*(1+(a.mu-d.mu)/200)*(1+a.b.atk);
  v*=h==='sp'?2.4*(1+a.b.sp):HM[h];v*=a.open;if(!a.pierce)v*=Math.min(1.15,Math.max(.8,1-(d.che-50)*.005));if(d.guard)v*=1-d.guard;return Math.max(1,Math.round(v*R(.9,1.1)));}
 // 한 번 주고받기: 결과만 계산 (화면과 따로 — 자동 시험에도 씀)
-function resolve(a,d,ah,dh){const r={ah,dh,hit:false,dmg:0,cancel:false,blocked:false,tags:[]}; // a.open = 이번 공격 배율
- if(ah==='sp'){a.gauge=0;if(dh==='sp'){d.gauge=0;r.cancel=true;a.open=1;return r;}
+function resolve(a,d,ah,dh){const r={ah,dh,hit:false,dmg:0,cancel:false,blocked:false,tags:[]},training=a.training||d.training; // a.open = 이번 공격 배율
+ a.lastGain=0;d.lastGain=0;
+ if(ah==='sp'){a.gauge=0;rollChargeTempo(a);if(dh==='sp'){d.gauge=0;clashTempo(a,d);r.cancel=true;a.open=1;return r;}
   r.hit=true;r.dmg=dmg(a,d,'sp');}
- else if(dh===ah){r.blocked=true;gain(a,ah==='mid'?10:6);gain(d,14,'block');if(ah==='hi'){d.nextMul=1.25;r.tags.push('빈틈');}}
- else{r.hit=true;r.dmg=dmg(a,d,ah);gain(a,12);if(ah==='lo'){d.nextMul=.8;r.tags.push('휘청');}}
+ else if(dh===ah){r.blocked=true;gain(a,training?(ah==='mid'?10:6):CLASH_CHARGE[ah],'attack');gain(d,training?14:GUARD_CHARGE[ah],'block');if(ah==='hi'){d.nextMul=1.25;r.tags.push('빈틈');}}
+ else{r.hit=true;r.dmg=dmg(a,d,ah);if(training)gain(a,12);if(ah==='lo'){d.nextMul=.8;r.tags.push('휘청');}}
  // 철검의 돌파: 같은 높이 방어를 뚫는 작은 피해. 방어의 기세 상승·빈틈과
  // 반격 가능성은 그대로이며, 일반 적중/필살기에는 추가 효과가 없다.
  if(r.blocked){const scale=sigUse(a,'feint',r);if(scale){
   r.chip=Math.max(1,Math.round(dmg(a,d,'mid')*scale));d.hp=Math.max(0,d.hp-r.chip);
   if(d.hp<=0&&d.endure){d.hp=1;d.endure=0;r.tags.push('버팀');}
  }}
- if(r.hit&&d.evade&&ah!=='sp'&&Math.random()<d.evade){r.hit=false;r.dmg=0;r.tags.push('빗나감');}
+ if(r.hit&&d.evade&&ah!=='sp'&&Math.random()<d.evade){r.hit=false;r.dmg=0;r.tags.push('빗나감');if(!training){gain(a,3,'miss');gain(d,14,'evade');}}
  if(r.hit&&ah!=='sp'){
   const up=sigUse(a,'precision',r),down=sigUse(d,'resolve',r);
   r.dmg=Math.max(1,Math.round(r.dmg*(1+up)*(1-down)));
  }
- if(r.hit){d.hp=Math.max(0,d.hp-r.dmg);if(d.hp<=0&&d.endure){d.hp=1;d.endure=0;r.tags.push('버팀');}gain(d,10);}
+ if(r.hit){d.hp=Math.max(0,d.hp-r.dmg);if(d.hp<=0&&d.endure){d.hp=1;d.endure=0;r.tags.push('버팀');}if(!training&&ah!=='sp')gain(a,HIT_CHARGE[ah],'attack');gain(d,training?10:ah==='sp'?8:6,'hurt');}
  // J 12-19: 반격 — 필살기는 반격 못 함, 쓰러졌으면 못 함, 「막아 내도 반격」은 ctrB
  const ordinary=d.ctr&&ah!=='sp'&&d.hp>0&&(r.hit||(r.blocked&&d.ctrB))&&Math.random()<d.ctr?(d.ctrM||.6):0;
  const signature=r.blocked&&d.hp>0?sigUse(d,'riposte',r):0,scale=Math.max(ordinary,signature);
- if(scale){const o=d.open;d.open=1;const cd=Math.max(1,Math.round(dmg(d,a,'mid')*scale));d.open=o;a.hp=Math.max(0,a.hp-cd);r.ctr=cd;r.tags.push('반격');}
+ if(scale){const o=d.open;d.open=1;const cd=Math.max(1,Math.round(dmg(d,a,'mid')*scale));d.open=o;a.hp=Math.max(0,a.hp-cd);r.ctr=cd;r.tags.push('반격');if(!training)gain(d,5,'counter');}
  a.open=1;return r;}
 function aiPick(me,foe,attacking){ // me = 컴퓨터
  if(attacking){if(me.gauge>=100&&Math.random()<.8)return 'sp';
@@ -223,7 +229,7 @@ function card(f){return `${duelFace(f)}<div style="flex:1;min-width:0"><div clas
 <small class="ds">무력 ${f.mu} · 통솔 ${f.tong} · 체력 ${f.che}</small><small class="ds">${dTr(f)||'1대1 특성 없음'}</small>
 ${f.sig?`<small class="dsig" title="${sigText(f.sig.desc)}"> ${window.JVSIG?.icon(f.sig.effect,20)||'✦ '}${sigText(f.sig.name)} · ${f.sig.used?'이번 차례 사용함':f.sig.armed?'사용 준비':((D?.turn==='p')===sigAttack(f.sig)?'사용 가능':'다음 차례 사용 가능')}</small>`:''}
 <div class="dbar hp" title="생명"><i style="width:${f.hp/f.max*100}%"></i></div><small>생명 ${f.hp}/${f.max}</small>
-<div class="dbar g${f.gauge>=100?' full':''}" title="필살기 게이지"><i style="width:${f.gauge}%"></i></div><small>${f.gauge>=100?'💥 필살 준비!':`필살기 ${Math.floor(f.gauge)}% · 차는 속도 ×${f.rate.toFixed(2)}`}</small></div>`;}
+<div class="dbar g${f.gauge>=100?' full':''}" title="필살기 게이지 · 적중·방어 성공·회피·반격과 개인별 충전 리듬"><i style="width:${f.gauge}%"></i></div><small>${f.gauge>=100?'💥 필살 준비!':`필살기 ${Math.floor(f.gauge)}% ${f.lastGain>=1?'(+'+Math.round(f.lastGain)+') ':''}· 충전 ×${f.rate.toFixed(2)}`}</small></div>`;}
 function dTr(f){return f.tr.filter(k=>TR[k]&&TR[k][1]!=='—').map(k=>TR[k][0]).join(' · ');}
 function draw(){$('dcL').innerHTML=card(D.p);$('dcR').innerHTML=card(D.e);}
 // 투명 여백이 서로 다른 전신 시트 64종: 실제 idle 높이·몸통 가운데·각 자세의 발끝.
@@ -298,6 +304,7 @@ async function play(ch){if(!D||D.busy)return;const battle=D;D.busy=true;$('dBtns
  frame(aEl,a,ah==='sp'?7:4);if(r.cancel)strikePose(dEl,true,true);strikeFx(aEl,ah,r.cancel);
  if(r.cancel){frame(dEl,d,7);snd('melee_clash',1);snd('cannon_hit',.6);num(dEl,'상쇄!','blk');$('dMsg').textContent='💥 필살기끼리 부딪쳐 상쇄!';D.stat.cancel++;}
  else if(r.blocked){frame(dEl,d,1);snd('melee_clash',.9);num(dEl,r.chip?'막음 −'+r.chip:'막음','blk');$('dMsg').textContent=`🛡 ${d.ko}${josa(d.ko)} ${nm(ah)}${josa2(nm(ah))} 막았다!${r.tags.includes('빈틈')?' (빈틈 — 다음 반격 ×1.25)':''}${r.chip?' · 막았지만 '+r.chip+' 피해':''}`;}
+ else if(r.tags.includes('빗나감')){frame(dEl,d,0);snd('melee_clash',.35);num(dEl,'회피!','blk');$('dMsg').textContent=`${d.ko}${josa(d.ko)} 공격을 피했다! · 회피 기세 상승`;}
  else{frame(dEl,d,2);dEl.classList.remove('dshake');void dEl.offsetWidth;dEl.classList.add('dshake');snd(ah==='sp'?'cannon_hit':'melee_spear',1);snd('melee_grunt',.6);num(dEl,'-'+r.dmg);
   $('dMsg').textContent=`${ah==='sp'?'💥 ':''}${nm(ah)} 적중! ${d.ko} −${r.dmg}${dh==='sp'?' (맞필살 헛짚음)':''}${r.tags.includes('휘청')?' (휘청 — 다음 공격 ×0.8)':''}`;}
  draw();await wait(380);if(D!==battle)return;frame(aEl,a,ah==='sp'?7:5);await wait(220);if(D!==battle)return;strikePose(aEl,false);strikePose(dEl,false);frame(aEl,a,0);
@@ -347,14 +354,14 @@ function start(foeId,opt){if(!(opt&&opt.nav)&&window.sceneWait&&window.navOn&&na
  const e=mk({id:fo.id,ko:fo.ko,st:fo.st,tr:fo.tr,sheet:foeSheet,hue:fo.hue,pt:fo.pt,who:fo.who,faceData:fo.faceData},false);
  D={p,e,foeId:fo.id,turn:(p.mu>=e.mu)?'p':'e',rounds:0,stat:{spFinish:0,cancel:0},busy:false,result:null,...(opt||{})};
  // J 12-19 강제 튜토리얼: 내가 먼저, 반격·회피·버팀 없음, 필살기로 반드시 이김
- if(D.tut){D.turn='p';p.gauge=0;e.gauge=0;for(const f of [p,e]){f.ctr=0;f.evade=0;f.endure=0;f.sig=null;}e.guard=0;}
+ if(D.tut){D.turn='p';p.gauge=0;e.gauge=0;for(const f of [p,e]){f.training=true;f.rate=f.baseRate;f.ctr=0;f.evade=0;f.endure=0;f.sig=null;}e.guard=0;}
  const port=JV.PORTS[s.inPort],battle=D;scr.classList.toggle('d-sea-deck',!port);scr.style.backgroundImage=`url(${A0}scene/jv_bg_deck_day.webp)`;if(port&&window.PBG)PBG.url(JV.portKey(port)).then(u=>{if(u&&D===battle)scr.style.backgroundImage=`url(${u})`;}).catch(()=>{});
  frame($('dfL'),p,0);frame($('dfR'),e,0);strikePose($('dfL'),false);strikePose($('dfR'),false);
  document.querySelectorAll('.scr').forEach(x=>x.classList.toggle('on',x===scr));try{JV.playBgm('duel');}catch(err){}
  draw();$('dMsg').textContent=`${fo.ko}: 「${fo.line}」`;$('dHint').textContent='';$('dBtns').innerHTML='';autoBtn();
  setTimeout(()=>{if(!D)return;turnUI();if(D.auto)play(D.auto(D));},D.fast?1:900);}
 function listHTML(){const s=JV.S;const d=s.duel||{win:0,lose:0};const src=DH[s.hero]||DH.haeram;
- return `<div class="pcard"><b>⚔ 겨루기 — 1대1 연습</b><small> 기록 ${d.win}승 ${d.lose}패</small>${window.XP?XP('공격은 상·중·하단이에요.<br>막을 땐 같은 높이로 막으면 피해 0.<br>게이지가 차면 막을 수 없는 필살기!'):''}<div style="height:4px"></div><small style="display:block;margin:-2px 0 6px">내 1대1 특성: ${(s.traits||src.tr).filter(k=>TR[k]&&TR[k][1]!=='—').map(k=>`「${TR[k][0]}」 ${TR[k][1]}`).join(' · ')||'없음'}</small><div class="glist">${FOES.map(f=>`<div class="grow"><div class="gname"><b>${f.ko}</b><small>${f.lv} · 무력 ${f.st[1]} · 체력 ${f.st[4]}${f.tr.length?' · '+f.tr.filter(k=>TR[k]&&TR[k][1]!=='—').map(k=>TR[k][0]).join('·'):''}</small></div><div class="gbtn"><button class="btn sm" data-duel="${f.id}">겨루기</button></div></div>`).join('')}</div></div>`;}
+ return `<div class="pcard"><b>⚔ 겨루기 — 1대1 연습</b><small> 기록 ${d.win}승 ${d.lose}패</small>${window.XP?XP('공격은 상·중·하단이에요.<br>막을 땐 같은 높이로 막으면 피해 0.<br>정확한 방어·공격 적중·회피·반격으로 기세를 모아요. 인물마다 충전 리듬이 다르며 게이지 100에서 필살기를 쓸 수 있어요.'):''}<div style="height:4px"></div><small style="display:block;margin:-2px 0 6px">내 1대1 특성: ${(s.traits||src.tr).filter(k=>TR[k]&&TR[k][1]!=='—').map(k=>`「${TR[k][0]}」 ${TR[k][1]}`).join(' · ')||'없음'}</small><div class="glist">${FOES.map(f=>`<div class="grow"><div class="gname"><b>${f.ko}</b><small>${f.lv} · 무력 ${f.st[1]} · 체력 ${f.st[4]}${f.tr.length?' · '+f.tr.filter(k=>TR[k]&&TR[k][1]!=='—').map(k=>TR[k][0]).join('·'):''}</small></div><div class="gbtn"><button class="btn sm" data-duel="${f.id}">겨루기</button></div></div>`).join('')}</div></div>`;}
 function tutWant(){if(!D||!D.tut||D.busy)return null;if(D.result)return 'back';if(D.turn==='p')return D.p.gauge>=100?'sp':(D.rounds===0?'hi':D.rounds===2?'lo':'mid');return D.pick;}
 function abort(){if(!D)return false;const cb=D.onBack;D=null;scr.classList.remove('on');try{if(cb)cb(false);}catch(e){console.error(e);}return true;}
 window.JVDUEL={localThugArt,localThugCulture,abort,tutWant,subBest,start,listHTML,resolve,mk,aiPick,FOES,DH,TR,bonus,get D(){return D}};

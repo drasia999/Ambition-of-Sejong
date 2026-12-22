@@ -168,8 +168,8 @@ function onPort(pi,only=null){if(!S())return;if(window.JVSTORY&&JVSTORY.running)
    scene(p,[`${p.ko}. 소문을 듣고 찾아왔지만……`,[id,q.kind==='hunt'?`${q.name}요? 여기 바다엔 그런 배가 안 나타났어요. 누가 잘못 들었나 봐요.`:`${q.look}…… 그 사람은 생선 장수 아저씨예요. 찾는 사람이 아닐 거예요.`],[hero+':w','헛걸음했군. 다른 데서 다시 물어봐야겠다.']],chars,()=>{toast('❌ 잘못된 소문이었어요. 다른 주막에서 다시 수소문해 보세요',3000);J().autosave();});return;}
   if(q.kind==='bounty'&&q.state==='go'&&q.route[q.k]===pi&&q.known[pi]==='t'){bountyStep(q,p);return;}
   if(q.kind==='hunt'&&q.state==='go'&&q.near===pi&&q.known?.[pi]==='t')setTimeout(()=>{if(S()?.inPort===pi)toast('⚠ 「'+q.name+'」은 부두 앞바다에 있어요. 항해일지에서 이 의뢰를 누르면 함대까지 가요.',3800);},900);
-   if((q.kind==='bounty'||q.kind==='hunt')&&q.state==='ret'&&q.from===pi){setTimeout(()=>toast(`📜 「${q.title}」 — 조합 탭에서 보고하세요`,2600),900);}
-  if(q.kind==='deliver'&&q.from===pi&&((S().cargo[q.g]||{}).n||0)>=q.n){setTimeout(()=>toast(`📦 ${q.g} ${q.n}개가 있어요 — 조합 탭에서 납품하세요`,2600),900);}}}
+   if((q.kind==='bounty'||q.kind==='hunt')&&q.state==='ret'&&q.from===pi){setTimeout(()=>{if(S()?.inPort===pi&&st().act.some(a=>a.id===q.id)&&!(window._jvGo?.report&&window._jvGo.questId===q.id))toast(`📜 「${q.title}」 — 조합 탭에서 보고하세요`,2600);},900);}
+  if(q.kind==='deliver'&&q.from===pi&&((S().cargo[q.g]||{}).n||0)>=q.n){setTimeout(()=>{if(S()?.inPort===pi&&st().act.some(a=>a.id===q.id)&&!(window._jvGo?.report&&window._jvGo.questId===q.id))toast(`📦 ${q.g} ${q.n}개가 있어요 — 조합 탭에서 납품하세요`,2600);},900);}}}
 function bountyStep(q,p){const hero=S().hero,last=q.k>=q.route.length-1,chars=twChar(p),id='tw_'+twOf(p)[0];
  if(!last){const nx=q.route[q.k+1],tell=Math.random()<.6;q.k++;if(tell)q.known[nx]='t';
   scene(p,[`${p.ko}. ${q.who}가 머물렀다는 여관을 찾았다.`,[id,`${q.look}인 손님이요? 사흘 전에 떠났어요.`],[hero,'어디로 갔소?'],[id,tell?`배 삯을 물어보던데…… ${pname(nx)}로 간다고 했어요.`:'그건 모르겠어요. 다른 주막에서 물어보세요.']],chars,()=>{toast(tell?`🔎 ${q.who}는 ${pname(nx)}로 갔어요`:`🔎 ${q.who}는 이미 떠났어요. 다시 수소문하세요`,3000);J().autosave();});return;}
@@ -247,6 +247,14 @@ function qLine(q){const s=S();let st0='';
  if(q.kind==='bounty')st0=q.state==='ret'?`⛓ 잡았어요 — ${pname(q.from)} 조합으로`:(Object.keys(q.known).filter(k=>q.known[k]).map(k=>`❔ ${pname(+k)}`).join(' · ')||'어디 있는지 아직 몰라요')+` · 생김새: ${q.look}`;
  return `<div class="qcard${q.epic?' epic':''}"><b>${KINDN[q.kind]} ${q.title}</b>${q.state!=='ret'?dzTag(q):''}<small>${pname(q.from)} 조합 · 기한 ${dstr(q.due)} (${left}일 남음)</small><small>${st0}</small></div>`;}
 function canReport(q,p){const s=S();if(q.from!==p.i)return false;if(q.kind==='deliver')return ((s.cargo[q.g]||{}).n||0)>=q.n;return q.state==='ret';}
+// Manual and recommended return trips share one guarded, one-time completion.
+function report(qid,pi=S()?.inPort){
+ const s=S(),p=port(pi);if(!s||!p||s.inPort!==pi)return false;
+ checkDue();const q=st().act.find(x=>x.id===qid);
+ if(!q||!GUILD_KINDS.has(q.kind)||!canReport(q,p))return false;
+ if(q.kind==='deliver'){const c=s.cargo[q.g];if(!c||!(q.n>0)||c.n<q.n)return false;c.n-=q.n;if(c.n<=0)delete s.cargo[q.g];}
+ finish(q,true);return true;
+}
 function rewTxt(r,q){const a=[];if(r.gold)a.push('💰 '+NY(r.gold));if(q&&q.kind!=='story'&&q.from!=null&&r.gold)a.push('🏦 투자 +'+NY(Math.round(r.gold*INV_RW/100)*100));if(r.sk)for(const k in r.sk)a.push(`${(window.JVSK&&JVSK.NM[k])||k} +${r.sk[k]}`);if(r.fameT)a.push('🏅 +'+r.fameT);if(r.fameB)a.push('⚔ +'+r.fameB);if(r.item)a.push('🎁 장비·아이템');if(guildPointValue(q))a.push('조합 공로점 +'+guildPointValue(q)+'점');return a.join(' · ');}
 function guildHTML(p){checkDue();const Q=st();const mine=Q.act.filter(q=>q.kind!=='story'&&q.from===p.i);const L=board(p);
  let h=`<div class="pcard"><b>🏛 ${p.ko} 상인 조합 — 의뢰</b>${window.XP?XP('의뢰는 한 번에 4개까지 · 기한 3개월~1년<br>어디로 가야 할지는 <b>주막의 여인</b>에게 수소문하세요<br>의뢰 목록은 달마다 바뀌어요'):''}</div>`+guildPointsHTML();
@@ -270,11 +278,11 @@ document.addEventListener('click',e=>{const s=S();if(!s||s.inPort==null)return;c
    const holder=nav.closest('.gqboard'),scroller=holder?.closest('.pbody'),top=scroller?.scrollTop;if(holder){holder.outerHTML=questOffers(p,list);if(scroller&&top!=null)scroller.scrollTop=top;}return;}
  const a=e.target.closest('[data-qacc]');if(a){const q=board(p).find(x=>x.id===a.dataset.qacc);if(q){closeQuestDetail();accept(q);rerender();}return;}
  const k=e.target.closest('[data-qask]');if(k){if(k.classList.contains('dis'))return toast('오늘은 더 들을 얘기가 없대요. 내일 다시 물어보세요');ask(k.dataset.qask,p.i);return;}
- const r=e.target.closest('[data-qrep]');if(r){const q=st().act.find(x=>x.id===r.dataset.qrep);if(!q||!canReport(q,p))return;if(q.kind==='deliver'){const c=s.cargo[q.g];c.n-=q.n;if(c.n<=0)delete s.cargo[q.g];}finish(q,true);rerender();return;}});
+ const r=e.target.closest('[data-qrep]');if(r){if(report(r.dataset.qrep,p.i))rerender();return;}});
 {const css=document.createElement('style');css.textContent=`.gqgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin:6px 0}.qoffer{background:#fffaf0;border:2px solid #b9a77f;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:3px;font-size:14px}.qoffer h4{margin:0;font-size:16px}.qoffer p{margin:0;font-size:13px;line-height:1.35;color:#3a2a1a}.qoffer small{font-size:12px;color:#5a4a36}.qoffer.epic,.qcard.epic{border-color:#9b2d20;background:#fff1e6}
 .gq-merit{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border:2px solid #b99043;background:#fff3d6}.gq-merit>div:first-child{flex:1;min-width:145px}.gq-merit small{display:block;font-size:12px;color:#63502f}.gq-point-value{color:#8c5616;margin-left:5px}.gq-merit-actions{display:flex;gap:4px;flex-wrap:wrap}.gq-merit-actions .btn{margin:0;min-height:36px}.qcard{background:#fffaf0;border:1.5px solid #b9a77f;border-radius:6px;padding:5px 8px;margin:6px 0;display:flex;flex-direction:column;gap:1px;font-size:14px}.qcard small{font-size:12px;color:#5a4a36}.qcard.story{border-color:#1f3f66;background:#eef3f8}
 .twcard{display:flex;gap:10px;align-items:flex-start}.twcard img{width:84px;height:112px;object-fit:cover;object-position:top;border-radius:6px;border:2px solid #8a6a40;background:#e8dcc0;flex:none}`;document.head.appendChild(css);}
 // 의뢰 일지 (메뉴·인물 창 등에서)
 function logHTML(){const Q=st();if(!Q.act.length)return '<small>맡은 의뢰가 없어요.</small>';return Q.act.map(qLine).join('');}
-window.JVQ={dzOf,dzTag,starterHunt,board,accept,ask,onPort,guildHTML,innHTML,logHTML,huntFill,huntWin,targets,STORY,TW,twOf,checkDue,st,mkQuest,giveRew};
+window.JVQ={report,dzOf,dzTag,starterHunt,board,accept,ask,onPort,guildHTML,innHTML,logHTML,huntFill,huntWin,targets,STORY,TW,twOf,checkDue,st,mkQuest,giveRew};
 })();
