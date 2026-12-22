@@ -5642,7 +5642,7 @@ window.JVSTARTER={GEAR,SHIPK};
 // 튜토리얼 (v0.33.0, 2026-12-19, J 요청)
 // - 처음 동료 3명이 나눠 가르침: 항해(첫 입항) · 교역(시장 탭) · 해전(첫 해전)
 // - 기능이 처음 열릴 때 그 일을 맡은 동료가 2~3줄 설명
-// - 세 가지를 모두 배우면 보상: 「전설 소환석」 2개 (튜토리얼에서만)
+// - 세 가지를 모두 배우면 보상: 「전설 소환석」 3개와 장비 (튜토리얼에서만)
 //   뽑기 대상 = 전설 등급 중 능력치 합 400 미만 (주인공·적 두목·이미 동료인 사람 제외)
 //   화면엔 이름·초상만, 다시 뽑기 20번(남은 횟수 표시), 끝나면 나온 사람 중 한 명 고르기
 (function(){
@@ -5653,17 +5653,17 @@ const TEACH={haeram:['madoseok','hyeonildo','choiyeon'],akane:['kurobe','oritsu'
 const NAV=0,TRD=1,WAR=2;
 // 수업: key → [누가(0~2), 제목, 줄들]
 const LS={
- nav:[NAV,'⛵ 항해 배우기',['바다에 나가기 전에 「보급」 탭에서 물과 식량을 채워야 해요. 떨어지면 선원이 지쳐요.','「🗺 세계지도」에서 항구를 누르면 며칠 걸리는지 보여 줘요. 그 일수보다 넉넉하게 실으세요.','바다에서는 배를 끌어 움직이고, 항구 가까이 가면 「입항」 단추가 나와요.']],
+ nav:[NAV,'⛵ 항해 배우기',['바다에 나가기 전에 「보급」 탭에서 물과 식량을 채워야 해요. 떨어지면 선원이 지쳐요.','「🗺 세계지도」에서 항구를 누르면 며칠 걸리는지 보여 줘요. 그 일수보다 넉넉하게 실으세요.','조타를 끈 상태에서 해도의 바닷길을 누르면 그쪽으로 가요. 해도를 끄는 건 이동이 아니라 지도 둘러보기예요. 항구 가까이 가면 「입항」이 나와요.']],
  trd:[TRD,'💰 교역 배우기',['싸게 파는 항구에서 사서, 비싸게 사 주는 항구에 파는 게 기본이에요.','값 옆 ▲는 비싸게, ▼는 싸게 사고판다는 뜻이에요. 그 항구 특산품은 특히 싸요.','배 짐칸이 차면 더 못 사요. 짐칸은 큰 배를 사거나 배를 늘려서 넓혀요.']],
- war:[WAR,'⚔ 해전 배우기',['우리 배를 누르고 갈 칸을 누르면 움직여요. 포는 배 옆구리 쪽으로 쏘는 게 가장 세요.','적 배에 붙으면 갈고리를 걸어 백병전을 할 수 있어요. 선원이 많은 쪽이 유리해요.','어려우면 「⚙ 자동」을 눌러도 돼요. 질 것 같으면 가장자리로 빠져 달아날 수 있어요.']],
+ war:[WAR,'⚔ 해전 배우기',['우리 배를 고르고 갈 칸을 누르면 움직여요. 적이 옆구리 쪽에 있을 때 포격이 가장 세요.','적 배 옆에서는 「갈고리」로 백병전을 걸 수 있어요. 보통 한 합만 싸워요.','내·병·사는 배 내구·선원·사기예요. 배들의 행동을 마쳤으면 「턴 종료」을 눌러요.']],
  // 기능이 처음 열릴 때
  guild:[TRD,'📜 조합',['조합에서는 의뢰를 맡을 수 있어요. 한 번에 4개까지예요.','상업은 조합, 공업은 항구, 조선은 조선소의 「투자」에서 올려요. 금액을 골라 누르면 돈이 들어가요. 항구별로 상업·공업·조선에 각각 월 1회 투자하고 매월 1일 다시 투자할 수 있어요.<br>앞선 해역에서 세 투자 단계와 상업·전투 명성 합을 채우면 다음 바다가 열려요. 세 투자는 서로 다른 항구에서 해도 돼요.']],
  market:[TRD,'🏪 시장',['왼쪽 항구 물품을 누르면 사고, 오른쪽 짐칸 물품을 누르면 팔 수 있어요. 1개·10개 또는 계산기로 수량을 정해요.','시장 재고는 항구마다, 품목마다 달라요. 상업 투자가 높아지면 판매하는 교역품 종류가 늘어나고 4단계에서 모든 품목이 열려요. 일부 좋은 명산은 1단계부터 살 수 있어요. 상업 투자와 명성이 높아지면 더 많이 살 수 있고, 특산품과 명의 대항은 양이 더 많아요. 구매와 판매 한도는 각각 따로 계산하고, 게임 달력 매월 1일에 모두 갱신돼요. 시장에서 다음 갱신까지 며칠 남았는지 볼 수 있어요. 짐칸·돈이 부족하면 재고가 남아도 그만큼만 살 수 있어요.','짐칸에서 수익률을 확인하세요. 45% 이상 이익이면 금 테두리가 반짝여요. 평균 매입가가 0인 물건은 수익률이 나오지 않아요.','짐칸 물품 그림을 빠르게 두 번 누르면 해당 항구의 이번 달 판매 한도 안에서 그 물품을 전량 팔아요. 모든 짐을 팔려면 「적재품 전부 팔기」를 누르세요.']],
- supply:[NAV,'🧺 보급',['물·식량은 날마다 줄어요. 위의 「⚡ 자동 보급」으로 물·식량을 가득 채워요.','다친 선원(🩹)도 여기서 치료해요.']],
+ supply:[NAV,'🧺 보급',['물·식량은 날마다 줄어요. 「⚡ 자동 보급」으로 한 번에 채워요. 식량·물을 충분히 살 돈이 있는지 확인하세요.','다친 선원(🩹)도 여기서 치료해요.']],
  yard:[WAR,'⚓ 조선소',['조선소에서 배를 고치고, 새 배를 사거나 팔 수 있어요.','「🔧 전체 수리」를 누르면 모든 배를 한 번에 고쳐요. 싸우기 전에 꼭 고치세요.']],
  inn:[TRD,'🍶 주막',['주막에서는 동료를 만나고 소문을 들어요.','전설 동료를 찾으려면 「사람 소문」에서 소문을 듣고 「명사록」에서 만나는 곳과 영입 조건을 확인하세요. 전투가 필요한 영입은 준비창에서 전력을 비교하고, 준비한 뒤 다시 도전할 수 있어요.']],
  train:[WAR,'🥋 수련소',['수련소에서 돈을 내고 능력치를 올릴 수 있어요.','1대1 겨루기에 나갈 사람은 무력과 체력을 먼저 올리세요.']],
- world:[NAV,'🗺 세계지도',['잠긴 해역을 누르면 필요한 투자 단계와 명성을 확인할 수 있어요.','항구를 누르면 특산품과 보급, 예상 도착일을 볼 수 있어요. 「출항」을 눌러야 출발해요.']],
+ world:[NAV,'🗺 세계지도',['잠긴 해역을 누르면 필요한 투자 단계와 명성을 확인할 수 있어요.','항구를 고르면 특산품과 보급, 예상 도착일을 볼 수 있어요. 항구 안에선 「출항」, 바다에선 「자동이동」으로 항해를 시작해요.']],
  duel:[WAR,'🤺 1대1 겨루기',['상단은 세지만 막히면 빈틈이 생기고, 하단은 약하지만 맞으면 상대가 휘청여요.','필살 막대가 차면 「💥 필살기」를 쓸 수 있어요. 상대가 무엇을 노리는지 아래 글을 보세요.']],
  fleet:[NAV,'🚢 편대',['배가 두 척이 되었어요. 배마다 맡을 동료를 「편대」에서 정할 수 있어요.','선장 자리 동료의 통솔이 높을수록 그 배가 잘 싸워요.']],
  tier:[NAV,'🌊 새 바다',['투자 덕분에 새 바다가 열렸어요.','먼 바다일수록 보급을 넉넉히 싣고, 항해사 말을 잘 들으세요.']]
@@ -5678,6 +5678,7 @@ function teacher(k){const s=S(),L=TEACH[s.hero]||[],i=LS[k][0];const has=id=>win
  if(L[i]&&has(L[i]))return L[i];if(CORE.includes(k)&&(s.day||0)<20)return null;return L.find(has)||null;}
 function img(id){const c=(JVCOMP.C||{})[id];if(!c)return '';const fc=c.fc?` data-fc="${c.fc[0]}:${c.fc[1]}"`:'';let u='';try{u=c.fc?JVRC.srcOf(c):JVRC.srcOf({pt:JVRC.ptOf(id)});}catch(e){}return `<img src="${u}"${fc} alt="">`;}
 const css=`#tutC{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9000;width:min(560px,94vw);display:flex;gap:12px;align-items:flex-start;background:linear-gradient(#f6ecd2,#e9dbb5);border:2px solid #6b4a22;border-radius:12px;box-shadow:0 6px 24px #0008;padding:10px 12px;color:#2b1d0e;font-size:15px;line-height:1.45}
+#tutC{max-height:calc(100dvh - 28px);overflow:auto;box-sizing:border-box}
 #tutC img{width:64px;height:84px;object-fit:cover;border-radius:8px;border:2px solid #6b4a22;flex:none;background:#c9b487}
 #tutC b{display:block;font-size:13px;color:#7a4b12}#tutC .tt{font-weight:700;margin-bottom:2px}#tutC p{margin:2px 0}#tutC button{margin-top:6px;float:right}
 #stoneW{position:fixed;inset:0;z-index:9100;background:#000b;display:flex;align-items:center;justify-content:center}
@@ -5702,9 +5703,9 @@ const css=`#tutC{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);
 #tutStone{position:fixed;right:12px;bottom:88px;z-index:8000;display:none}`;
 const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 let q=[],showing=0;
-function show(k,who){const t=T(),L=LS[k];if(!t||t.d[k]||!who)return;t.d[k]=1;
+function show(k,who){const t=T(),L=LS[k];if(!t||t.d[k]||(!who&&k!=='war'))return;t.d[k]=1;
  const c=JVCOMP.C[who];const d=document.createElement('div');d.id='tutC';showing=1;
- d.innerHTML=`${img(who)}<div><b>${c.ko} · ${c.role||''}</b><div class="tt">${L[1]}</div>${L[2].map(x=>`<p>${x}</p>`).join('')}<button class="btn">알겠어요</button></div>`;
+ d.innerHTML=`${c?img(who):''}<div><b>${c?c.ko+(c.role?' · '+c.role:''):'해전 길잡이'}</b><div class="tt">${L[1]}</div>${L[2].map(x=>`<p>${x}</p>`).join('')}<button class="btn">알겠어요</button></div>`;
  document.body.appendChild(d);try{J().sfx('ui_think',.5);}catch(e){}
  d.querySelector('button').onclick=()=>{d.remove();showing=0;after();try{J().autosave&&J().autosave();}catch(e){}};}
 // 신규 튜토리얼 보상 v3: 장비는 거래 가능한 이 시대의 일반 장비만.
@@ -5771,7 +5772,7 @@ function tick(){const s=S();if(!s||!s.hero||!TEACH[s.hero])return;const t=T();if
  if(guiding())q=q.filter(k=>k==='war'); // 안내 중엔 해전 수업만
  if(!showing&&q.length){q=q.filter(k=>!t.d[k]);
    // 해전·겨루기 수업은 그 화면 위에서, 나머지는 조용할 때. 가르칠 동료가 아직 없으면 기다림.
-   for(const k of q){const who=teacher(k);if(!who)continue;const okNow=k==='war'?nav:k==='duel'?duel:(!nav&&!duel&&!busy());if(okNow){q=q.filter(x=>x!==k);show(k,who);break;}}}
+   for(const k of q){const who=teacher(k);if(!who&&k!=='war')continue;const okNow=k==='war'?nav:k==='duel'?duel:(!nav&&!duel&&!busy());if(okNow){q=q.filter(x=>x!==k);show(k,who);break;}}}
  btn();}
 // 💎 단추
 function btn(){let b=document.getElementById('tutStone');const s=S(),t=s&&T();const on=t&&t.stone>0&&s.inPort!=null&&!(window.navOn&&navOn())&&!(window.duelOn&&duelOn())&&!(window.storyOn&&storyOn());
@@ -5853,10 +5854,10 @@ function buySteps(pf,good,n,bought){const gd=typeof good==='function'?good:()=>g
  C_(pf+'_calc','.shop-market-detail [data-mgrid-act="calc"],.warew [data-wq="calc"]',`${n}개가 필요하니 계산기를 써요. 「🧮 계산기」를 누르세요.`,{done:()=>!!q$('.calcw')||bought()}),
  C_(pf+'_num',()=>{const v=calcVal();return v&&v!==String(n)?'.calcw [data-ck="C"]':`.calcw [data-ck="${n}"]`;},()=>{const v=calcVal();return v&&v!==String(n)?'숫자가 달라요. 「C」를 눌러 지우세요.':`숫자 「${n}」${'013678'.includes(String(n).slice(-1))?'을':'를'} 누르세요.`;},{done:()=>calcVal()===String(n)||bought()}),
  C_(pf+'_buy','.calcw [data-ck="buy"]',`${n}개가 맞아요. 아래 「사기 ${n}개」를 누르세요.`,{done:bought})];}
-function supSteps(){return [
- C_('sup_tab','#panelIn .ptab[data-tab="supply"]','바다에 나가기 전에 보급을 봐요. 「보급」 탭을 누르세요.',{done:()=>domTab()==='supply'||T().g.seen.sup_how}),
- C_('sup_auto','#panelIn [data-sup="auto"]','식량·물이 모자라요. 「⚡ 자동 보급」을 누르면 한 번에 채워요.',{tab:'supply',done:()=>fullNow()||T().g.seen.sup_how}),
- N_('sup_how','바다에서는 날마다 식량과 물이 줄어요. 떨어지면 선원이 지쳐요.<br>「⚡ 자동 보급」을 누르면 모자란 만큼 한 번에 채워요. 지금은 가득 차 있어요.',{sel:'#panelIn [data-sup="auto"]',tab:'supply'})];}
+function supSteps(skip=()=>false){return [
+ C_('sup_tab','#panelIn .ptab[data-tab="supply"]','바다에 나가기 전에 보급을 봐요. 「보급」 탭을 누르세요.',{done:()=>skip()||domTab()==='supply'||T().g.seen.sup_how}),
+ C_('sup_auto','#panelIn [data-sup="auto"]','식량·물이 모자라요. 「⚡ 자동 보급」을 누르면 한 번에 채워요.',{tab:'supply',done:()=>skip()||fullNow()||T().g.seen.sup_how}),
+ N_('sup_how','바다에서는 날마다 식량과 물이 줄어요. 떨어지면 선원이 지쳐요.<br>「⚡ 자동 보급」을 누르면 모자란 만큼 한 번에 채워요. 지금은 가득 차 있어요.',{sel:'#panelIn [data-sup="auto"]',tab:'supply',done:skip})];}
 function travelSteps(q){const pi=PI(q.port);const p=J().PORTS[pi];const s=()=>S();const gone=()=>hasC(q.id)||s().inPort===pi;const away=()=>gone()||s().inPort==null;
  return [
  C_('go_btn_'+pi,'#panelIn #bSailAuto',`이제 가까운 「${q.port}」${jo(q.port,'으로','로')} 가요. 「🧭 자동항해」를 누르세요.`,{pre:()=>{const S0=s();if(!S0.seenPorts.includes(pi)){S0.seenPorts.push(pi);G.opened=q.port;}},done:()=>away()||!!q$('#autoBox [data-awr]')}),
@@ -5875,7 +5876,7 @@ function questSteps(q){const id=q.id,a=q.acts[0][0].split(':'),k0=a[0];const joi
  else if(k0==='trade'){const good=()=>{const t=T();if(t.g.tg)return t.g.tg;const p=J().PORTS[S().inPort];let best=null,bp=1e9;for(const g of J().marketGoods(p)){const pr=J().priceOf(g,p,S().day);if(pr.buy&&pr.buy<bp&&J().maxBuy(g,p,pr)>=5){bp=pr.buy;best=g.n;}}if(best)t.g.tg=best;return best||'';};
   const done=()=>joined()||(S().traded||0)>0;out.push(...buySteps('buy_'+id,good,5,done));
   out.push(C_('do_'+id,cardSel('trade'),`거래를 해 봤어요! 이제 「📦 거래했어요」를 눌러 ${nm}의 이야기를 들어요.`,{tab:q.tab,done:joined}));}
- else if(k0==='full'){out.push(...supSteps());out.push(C_('do_'+id,cardSel('full'),`식량과 물이 가득해요. 「항구」 화면의 「⛵ 가득 채운 배 보여 주기」를 누르세요.`,{tab:q.tab,done:joined}));}
+ else if(k0==='full'){out.push(...supSteps(joined));out.push(C_('do_'+id,cardSel('full'),`식량과 물이 가득해요. 「항구」 화면의 「⛵ 가득 채운 배 보여 주기」를 누르세요.`,{tab:q.tab,done:joined}));}
  else if(k0==='duel'){out.push(C_('do_'+id,cardSel(q.acts[0][0]),`${nm}${jo(nm,'을','를')} 도우려면 1대1로 겨뤄야 해요. 「⚔ 겨루기」를 누르세요.`,{tab:q.tab,done:()=>joined()||(window.duelOn&&duelOn())}));}
  else{const k=()=>{const g=S().gold;const x=q.acts.find(([kk])=>{const b=kk.split(':');return b[0]==='talk'||+b[1]<=g;});return (x||q.acts[0])[0];};
   out.push(C_('do_'+id,()=>cardSel(k()),()=>`${nm}${jo(nm,'이','가')} 기다려요. 반짝이는 단추를 누르세요.`,{tab:q.tab,done:joined}));}
@@ -5886,14 +5887,16 @@ function build(hero){const L=(JVCOMP.Q||{})[hero]||[];const ord=L.filter(q=>!q.n
  st.push(N_('hello','처음 함께 갈 동료 세 명을 모을 때까지 하나씩 안내할게요.<br>반짝이는 곳을 눌러 따라와 주세요.',{done:()=>(S().party||[]).length>=3}));
  for(const q of ord)st.push(...questSteps(q));
  st.push(N_('tour0','동료 세 명이 모두 모였어요! 🎉<br>마지막으로 항구 메뉴를 하나씩 둘러봐요.',{who:()=>teachOf(0)}));
- const X={main:[0,'🏯 항구',['「항구」 화면에는 이 항구 소식, 동료 의뢰, 지금 할 일이 나와요.','이 화면의 「출항 준비」에서 「치료·수리·보급」을 누르면 비용을 먼저 보고 한 번에 정비할 수 있어요.']],save:[0,'💾 저장',['「저장」에서 게임을 저장하고 불러와요.','중요한 일 앞에서는 따로 저장해 두세요.']]};
+ const X={main:[0,'🏯 항구',['「다음 할 일」에서 「메인 스토리」·「의뢰」·「인물 퀘스트」를 골라요. 「임무 진행」이 보이면 목표로 가는 안내를 시작할 수 있어요.','이 화면의 「출항 준비」에서 「치료·수리·보급」을 누르면 비용을 먼저 보고 한 번에 정비할 수 있어요.']],save:[0,'💾 저장',['「저장」에서 게임을 저장하고 불러와요.','중요한 일 앞에서는 따로 저장해 두세요.']]};
  for(const [k] of [['main'],['guild'],['market'],['supply'],['yard'],['world'],['inn'],['train'],['save']]){const L2=X[k]||LS[k];if(!L2)continue;
-  st.push(N_('tour_'+k,`<b>${L2[1]}</b><br>${L2[2].join('<br>')}`,{tab:k,sel:()=>domTab()!==k?null:k==='main'?'#panelIn .pprep':k==='supply'?'#panelIn [data-sup="auto"]':k==='inn'?'#panelIn [data-rcbook]':null,who:()=>teachOf(L2[0]),tabTx:`「${TABKO[k]}」 탭을 누르세요.`}));}
+  st.push(N_('tour_'+k,`<b>${L2[1]}</b><br>${L2[2].join('<br>')}`,{tab:k,sel:()=>domTab()!==k?null:k==='main'?'#panelIn .port-task-card':k==='supply'?'#panelIn [data-sup="auto"]':k==='inn'?'#panelIn [data-rcbook]':null,who:()=>teachOf(L2[0]),tabTx:`「${TABKO[k]}」 탭을 누르세요.`}));
+  if(k==='market')st.push(N_('tour_market_advice','교역상을 직책에 두고 물품 상세를 열면 다른 항구의 시세와 한도를 <b>예상 도착일</b> 기준으로 알려줘요.<br>「승낙 · 출항」을 누르기 전 보급·수리·고용 비용을 확인하세요. 다음 달 1일 전에 도착하면 재고가 아직 갱신되지 않았을 수 있어요.',{tab:'market',who:()=>teachOf(1)}));}
  st.push(N_('tour_sail','「🧭 자동항해」는 가 본 항구를 골라 알아서 가요.<br>옆의 「출항」은 배를 직접 몰고 바다로 나가요.',{sel:'#panelIn .sailbtns',who:()=>teachOf(0)}));
  st.push(N_('tour_helm','바다 오른쪽 아래 「조타」를 누르면 배가 자동으로 앞으로 나아가요.<br>화면의 왼쪽을 누르면 좌현(반시계), 오른쪽을 누르면 우현(시계)으로 돌아요. 길게 누르면 계속 돌고, PC 방향키 ←·→ 또는 A·D도 돼요. PC는 H로 조타를 켤 수 있어요.<br>「조타」를 다시 누르면 해도를 눌러 목적지로 이동해요. 「멈춤」을 누르면 배를 멈춰요.',{who:()=>teachOf(0)}));
  st.push(N_('tour_speed','항해 속도는 바다 오른쪽 아래 「×1」 단추에서 바꿔요.<br>×1은 평소 속도, ×2·×4는 두 배·네 배 빠르게 시간이 흘러요. 보급도 항해 날짜가 지날 때마다 줄어요.',{who:()=>teachOf(0)}));
  st.push(N_('tour_obs','바다는 처음에 안개로 덮여 있어요. 배가 지나가면 둘레 안개가 걷혀요.<br>「⚓ 직책」 화면의 돛대 위 「관측수」 칸에 👁 관측 특기가 있는 동료를 두면 더 멀리 봐서, 안개가 넓게 걷혀요.<br>한 해역의 바다를 70% 열면 그 해역 지도가 모두 열려요.',{who:()=>teachOf(2)}));
  st.push(N_('tour_log','「항해일지」에는 본 이야기, 의뢰, 동료 일이 모여 있어요. 할 일을 잊으면 여기를 보세요.',{sel:'#panelIn [data-jvlog]',who:()=>teachOf(1)}));
+ st.push(N_('tour_battle_ready','자유 항해 중 일반 해전은 시작 전에 <b>진형</b>을 고를 수 있어요. 배를 끌거나 두 자리를 차례로 눌러 서로 바꾸세요. 진형별 장단점은 그림 아래에 나와요.<br>「이 배치로 전투 시작」을 누르면 배치가 적용돼요.',{who:()=>teachOf(2)}));
  st.push(N_('reward',()=> '기초를 모두 배웠어요! 보상으로 <b>💎 전설 소환석 3개</b>를 받았어요. 오른쪽 아래 단추로 서로 다른 전설 동료 세 명을 영입할 수 있어요.'+giftHTML(T()),{sel:'#tutStone',pre:()=>{const t=T();if(reward(t)){try{J().sfx('gear_get',.8);J().autosave();}catch(e){}}btn();},who:()=>teachOf(2)}));
  st.push(N_('end','이제부터는 자유롭게 해 보세요! ⛵<br>어디로 갈지, 무엇을 사고팔지 모두 선장님 마음이에요.',{who:'hero',btn:'자유롭게 시작!'}));
  return st;}
@@ -5901,8 +5904,10 @@ function build(hero){const L=(JVCOMP.Q||{})[hero]||[];const ord=L.filter(q=>!q.n
 const gcss=`#tutHL{position:fixed;z-index:8500;pointer-events:none;border:3px solid #ffd54a;border-radius:10px;box-shadow:0 0 0 9999px #0008,0 0 14px 4px #ffd54a;animation:tutP 1s ease-in-out infinite alternate;display:none}
 #tutHL.nodim{box-shadow:0 0 14px 4px #ffd54a}@keyframes tutP{to{border-color:#fff3b0;box-shadow:0 0 0 9999px #0008,0 0 22px 8px #ffd54a}}#tutHL.nodim{animation:none}
 #tutG{position:fixed;left:50%;transform:translateX(-50%);z-index:8600;width:min(540px,94vw);display:none;gap:10px;align-items:flex-start;background:linear-gradient(#f6ecd2,#e9dbb5);border:2px solid #6b4a22;border-radius:12px;box-shadow:0 6px 24px #000a;padding:9px 12px;color:#2b1d0e;font-size:15px;line-height:1.45}
+#tutG{max-height:calc(100dvh - 16px);overflow:auto;box-sizing:border-box}
 #tutG img{width:54px;height:72px;object-fit:cover;border-radius:7px;border:2px solid #6b4a22;flex:none;background:#c9b487}#tutG .gi{width:44px;height:44px;font-size:30px;line-height:44px;text-align:center;flex:none}
-#tutG b.n{display:block;font-size:13px;color:#7a4b12}#tutG .gt{margin:2px 0}#tutG .gs{font-size:11px;color:#7a6a50}#tutG button{float:right;margin-top:4px}#tutG button[data-gnext]{border:2px solid #ffd54a;box-shadow:0 0 10px 3px #ffd54a;animation:tutB .8s ease-in-out infinite alternate}@keyframes tutB{to{box-shadow:0 0 18px 7px #ffe27a;border-color:#fff3b0;transform:scale(1.06)}}
+#tutG b.n{display:block;font-size:13px;color:#7a4b12}#tutG .gt{margin:2px 0}#tutG .gs{font-size:11px;color:#7a6a50}#tutG button{float:right;margin-top:4px}#tutG button[data-gnext]{border:2px solid #ffd54a;box-shadow:0 0 10px 3px #ffd54a;animation:tutB .8s ease-in-out infinite alternate}@keyframes tutB{to{box-shadow:0 0 18px 7px #ffe27a;border-color:#fff3b0}}
+@media(prefers-reduced-motion:reduce){#tutHL,#tutG button[data-gnext]{animation:none}}
 @media (max-height:460px){#tutG{font-size:13px;padding:5px 9px}#tutG img{width:40px;height:54px}}`;
 {const e=document.createElement('style');e.textContent=gcss;document.head.appendChild(e);}
 const HL=document.createElement('div');HL.id='tutHL';const GC=document.createElement('div');GC.id='tutG';document.body.appendChild(HL);document.body.appendChild(GC);

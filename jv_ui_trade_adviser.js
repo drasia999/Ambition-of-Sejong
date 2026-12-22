@@ -175,7 +175,14 @@ function img(actor,{compact=false}={}){
   if(Array.isArray(c?.fc))body.dataset.fc=c.fc[0]+':'+c.fc[1];
  }
  body.addEventListener('error',()=>{if(body.dataset.fallback)return;body.dataset.fallback='1';body.src=simplePortrait(id,c);parent.classList.remove('bust');parent.classList.add('portrait');},{once:true});
- parent.append(body);return parent;
+ parent.append(body);
+ // Dialogue-sized actors should use their authentic bust when it exists,
+ // not only the small card registration or a hard-coded short name list.
+ if(!compact&&window.JVSTORY?.charImg)Promise.resolve(JVSTORY.charImg(id,'n')).then(pic=>{
+  if(!pic?.tk||!pic.u)return;
+  body.dataset.fallback='';body.src=pic.u;parent.classList.remove('portrait');parent.classList.add('bust');
+ }).catch(()=>{});
+ return parent;
 }
 function scene(info,a,mode,stage,onClose=null){
  const j=J(),s=j.S,h=j.HEROES.find(v=>v.id===s.hero);

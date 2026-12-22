@@ -93,8 +93,9 @@ function face(frame,id){
  if(!id)return;
  const ticket=frame.take;
  const set=u=>{if(!u||frame!==current||frame.take!==ticket)return;im.onerror=()=>{if(frame.take===ticket)im.hidden=true;};im.onload=()=>{if(frame.take===ticket){im.hidden=false; im.classList.remove('come');void im.offsetWidth;im.classList.add('come');}};im.src=u;};
- if(open[id])return set(A+'portraits/jv_pt_'+id+'.webp');
- try{Promise.resolve(window.JVSTORY?.charImg?.(id,'n')).then(pic=>set(pic?.u),()=>{});}catch{}
+ // Opening faces use the same registered actor/bust as story dialogue.
+ const fallback=()=>{if(open[id])set(A+'portraits/jv_pt_'+id+'.webp');};
+ try{Promise.resolve(window.JVSTORY?.charImg?.(id,'n')).then(pic=>pic?.u?set(pic.u):fallback(),fallback);}catch{fallback();}
 }
 function render(frame){
  clearTimeout(frame.timer);
