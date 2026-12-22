@@ -294,9 +294,10 @@ body.sea-corners #hudL .sea-low{color:#ffce93}
 body.sea-corners #hudL .sea-auto{max-width:165px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px}
 body.sea-corners #hudL .sea-auto>span{color:#ffedc4!important}
 body.sea-corners #hudL .sea-pause,body.sea-corners #hudL .xpb{background:transparent;color:#fff5da;border:0;border-radius:7px;min-width:38px;min-height:44px;height:44px;padding:0;margin:0}
+#seaBgmRetry[hidden],#nBgmRetry[hidden]{display:none!important}
 body.sea-corners #hudTL{margin:0;display:inline-flex;flex:0 0 auto;max-width:none;gap:3px;flex-wrap:nowrap;align-items:center;pointer-events:none}
-body.sea-corners #hudTL>.btn:not(#bMenu):not([data-jvlog]):not(#bWorld):not(#bSeaTools){display:none!important}
-body.sea-corners #hudTL [data-jvlog],body.sea-corners #hudTL #bWorld{min-width:44px;font-size:12px;padding:0 7px}
+body.sea-corners #hudTL>.btn:not(#bMenu):not([data-jvlog]):not(#bWorld):not(#bSeaTools):not(#seaBgmRetry){display:none!important}
+body.sea-corners #hudTL [data-jvlog],body.sea-corners #hudTL #bWorld,body.sea-corners #hudTL #seaBgmRetry{min-width:44px;font-size:12px;padding:0 7px}
 body.sea-corners #hudB{inset:auto max(5px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(5px,env(safe-area-inset-left));width:auto;transform:none;pointer-events:none;justify-content:space-between;gap:4px;flex-wrap:nowrap}
 body.sea-corners #hudB .btn,body.sea-corners #hudTL .btn,#mobileSeaDialog .btn{
  margin:0;min-height:44px;min-width:44px;padding:0 7px;font-size:12px;line-height:1.1;white-space:nowrap;pointer-events:auto;border:1px solid #a98d5f;border-radius:9px;
@@ -462,7 +463,7 @@ body.sea-corners #jv-notice-fly .jv-notice-hide{flex:0 0 32px;min-height:44px}
 <button class="btn sm" id="aVoyageFree" aria-pressed="false">보급·피로 소모 없음: 끔</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.40.17 · 2026-12-22</div>
+<div id="ver">v0.40.18 · 2026-12-22</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -864,9 +865,24 @@ let bgmEpoch=0,bgmFade=null;
 function stopBgmFade(){if(bgmFade){clearInterval(bgmFade);bgmFade=null;}}
 function bgmVolume(a,v){a.volume=Math.max(0,Math.min(1,v));a.muted=AU.vol<=0;}
 // iOS 등 재생 권한이 잠긴 경우 다음 사용자 터치에서 같은 오디오 요소로 즉시 재개한다.
-function bgmRetryUI(){const host=document.querySelector('#navw.on:not(.quick-sea) .ntop');if(!host)return;let b=document.getElementById('nBgmRetry');if(!b){b=document.createElement('button');b.id='nBgmRetry';b.type='button';b.className='btn sm';b.textContent='♪ 음악 켜기';b.title='해전 음악을 다시 재생';b.onclick=()=>{if(!AU.unlocked||!AU.bgm)unlockAudio();else bgmTry(AU.bgm);};host.insertBefore(b,host.querySelector('#nRules'));}
- b.hidden=!(AU.vol>0&&window.JVNAV?.B&&!JVNAV.B.over&&(AU.blocked||!AU.unlocked||!AU.bgm));}
-function bgmTry(a){if(!a||AU.bgm!==a||AU.pending||document.hidden)return;const epoch=bgmEpoch;const blocked=e=>{if(epoch===bgmEpoch&&AU.bgm===a&&e?.name==='NotAllowedError'){AU.blocked=true;bgmRetryUI();}};try{const p=a.play();p?.catch(blocked);}catch(e){blocked(e);}}
+function bgmRetryUI(){
+ const nav=document.querySelector('#navw.on:not(.quick-sea) .ntop'),sea=document.querySelector('#hud.on #hudTL');
+ for(const [host,key] of [[nav,'nBgmRetry'],[sea,'seaBgmRetry']]){if(!host)continue;let b=document.getElementById(key);
+  if(!b){b=document.createElement('button');b.id=key;b.type='button';b.className='btn sm';b.textContent='♪ 음악 켜기';b.title='배경음악 다시 재생';b.onclick=()=>{if(AU.vol<=0)return;if(!AU.bgm||AU.bgm.error){AU.unlocked=true;AU.cur=null;playBgm(AU.want);}else{AU.blocked=false;bgmTry(AU.bgm,true);}};}
+  if(b.parentNode!==host)host.appendChild(b);
+  b.hidden=!(AU.vol>0&&(!AU.unlocked||!AU.bgm||AU.blocked||AU.stalled||AU.bgm.error));
+ }
+}
+let bgmPlayRequest=null;
+function bgmTry(a,gesture=false){
+ if(!a||AU.bgm!==a||AU.pending||document.hidden||(!gesture&&AU.blocked))return;
+ if(bgmPlayRequest?.a===a&&bgmPlayRequest.epoch===bgmEpoch&&!gesture)return;
+ const epoch=bgmEpoch,req={a,epoch};bgmPlayRequest=req;
+ const valid=()=>epoch===bgmEpoch&&AU.bgm===a;
+ const finish=()=>{if(bgmPlayRequest===req)bgmPlayRequest=null;};
+ const blocked=e=>{finish();if(valid()&&e?.name==='NotAllowedError'){AU.blocked=true;bgmRetryUI();}};
+ try{bgmVolume(a,AU.vol);const p=a.play();if(p&&typeof p.then==='function')p.then(()=>{finish();if(valid()&&!a.paused){AU.blocked=false;AU.stalled=false;AU.lastProgressAt=performance.now();bgmVolume(a,AU.vol);bgmRetryUI();}},blocked);else finish();}catch(e){blocked(e);}
+}
 function seasonBgmScope(id){
  const s=S,p=s?.inPort!=null?PORTS[s.inPort]:null;
  const special=!s||scene==='title'||!!(!p&&(stormT>0||s.oceanRun))||!!(p&&(id!==portMusic(p)||curTab==='tokens'||curTab==='yard'))||
@@ -885,11 +901,11 @@ function playBgm(id,attempted=[]){
   if(f&&!f.startsWith('pack2:')&&id!=='am_landfall')AU.bgm.loop=!music;
   if(AU.bgm.paused)bgmTry(AU.bgm);return;
  }
- const epoch=++bgmEpoch;stopBgmFade();AU.cur=f;AU.pending=false;AU.blocked=false;const a=AU.player||(AU.player=new Audio());a.preload='auto';a.onloadedmetadata=a.ontimeupdate=a.onended=a.onerror=a.onplaying=a.onseeked=null;a.pause();AU.bgm=null;if(!f||!AU.unlocked){bgmRetryUI();return;}
- AU.bgm=a;bgmVolume(a,0);const active=()=>epoch===bgmEpoch&&AU.bgm===a;
+ const epoch=++bgmEpoch;stopBgmFade();bgmPlayRequest=null;AU.cur=f;AU.pending=false;AU.blocked=false;AU.stalled=false;AU.sourceAt=performance.now();AU.lastProgressAt=AU.sourceAt;AU.lastTime=-1;const a=AU.player||(AU.player=new Audio());a.preload='auto';a.onloadedmetadata=a.ontimeupdate=a.onended=a.onerror=a.onplaying=a.onseeked=null;a.pause();AU.bgm=null;if(!f||!AU.unlocked){bgmRetryUI();return;}
+ AU.bgm=a;bgmVolume(a,AU.vol);const active=()=>epoch===bgmEpoch&&AU.bgm===a;
  const packed=f.startsWith('pack2:'),part=packed?PACK2[f.slice(6)]:null,path=packed?'bgm/jv_bgm_pack2.mp3':`bgm/${f}.mp3`;
- let direct=false,seeked=!packed,faded=false;AU.pending=false;
- const choose=u=>{if(!active())return;AU.pending=false;a.src=u;a.load();bgmTry(a);};
+ let direct=false,seeked=!packed;AU.pending=false;
+ const choose=u=>{if(!active())return;AU.pending=false;AU.sourceAt=AU.lastProgressAt=performance.now();AU.lastTime=-1;bgmPlayRequest=null;a.src=u;bgmTry(a,true);};
  const restart=()=>{if(!active()||!part)return;try{a.currentTime=part[0];seeked=true;}catch(e){}};
  a.loop=!packed&&id!=='am_landfall'&&!music;
  a.onloadedmetadata=()=>{if(!active())return;if(packed)restart();bgmTry(a);};
@@ -899,13 +915,13 @@ function playBgm(id,attempted=[]){
   else if(AU.seasonTicket&&seasonal?.advance(...seasonBgmScope(AU.want),AU.seasonTicket))playBgm(AU.want);
   else if(AU.seasonTicket){try{a.currentTime=0;}catch(e){}bgmTry(a);}
  };
- const audible=()=>{if(!active()||!seeked||a.paused)return;AU.blocked=false;bgmRetryUI();if(!faded){faded=true;fadeIn(a);}};
+ const audible=()=>{if(!active()||!seeked||a.paused)return;AU.blocked=false;AU.stalled=false;AU.lastProgressAt=performance.now();bgmVolume(a,AU.vol);bgmRetryUI();};
  a.onplaying=audible;a.onseeked=audible;
  a.onerror=()=>{if(!active())return;const u=A+path+'?v=1',absolute=new URL(u,location.href).href;
   if(!direct&&a.src!==absolute){direct=true;choose(u);return;}
   if(typeof AU.selectedBgm==='string'&&AU.selectedBgm.startsWith('season_')){const desired=AU.want;seasonal?.unavailable(AU.selectedBgm);playBgm(desired,attempted.concat(AU.selectedBgm));return;}
-  const backup=id==='token_shop'&&S?.inPort!=null?portMusic(PORTS[S.inPort]):TRADE_BGM_FALLBACK[id]||(id==='battle1'?'battle2':id==='battle2'?'battle1':null)||(id==='battle_boss'||NAVAL_NEW_BGM.includes(id)?'battle1':null);
-  if(backup&&backup!==id&&!attempted.includes(backup)){playBgm(backup,attempted.concat(id));return;} // Keep the selected id, so a gesture can retry a temporarily blocked track.
+  const backup=typeof id==='number'?'world':id==='token_shop'&&S?.inPort!=null?portMusic(PORTS[S.inPort]):TRADE_BGM_FALLBACK[id]||(id==='battle1'?'battle2':id==='battle2'?'battle1':null)||(id==='battle_boss'||NAVAL_NEW_BGM.includes(id)?'battle1':null);
+  if(backup&&backup!==id&&!attempted.includes(backup)){playBgm(backup,attempted.concat(id));return;}AU.stalled=true;bgmRetryUI();
  };
  // 공개 서버는 Range 요청을 지원하므로 음악 전체를 미리 받느라 사용자 제스처를 놓치지 않게 한다.
  choose(asrc(path,'?v=1'));bgmRetryUI();
@@ -919,8 +935,23 @@ setInterval(()=>{
 },550);
 function fadeOut(a){stopBgmFade();a.pause();bgmVolume(a,0);}
 function fadeIn(a){stopBgmFade();let v=0;bgmVolume(a,0);bgmFade=setInterval(()=>{v+=0.05;if(AU.bgm!==a){stopBgmFade();return;}bgmVolume(a,Math.min(v,AU.vol));if(v>=AU.vol)stopBgmFade();},60);}
-function unlockAudio(){sfxInit();if(SFX.ctx&&SFX.ctx.state==='suspended')SFX.ctx.resume();if(!AU.unlocked){AU.unlocked=true;AU.cur=null;playBgm(AU.want);}else if(AU.pending)return;else if(AU.bgm?.error){AU.cur=null;playBgm(AU.want);}else if(AU.bgm?.paused)bgmTry(AU.bgm);}
-addEventListener('pointerdown',unlockAudio);addEventListener('click',unlockAudio,true);
+// A playing element can stall without firing an error on mobile. Recover once,
+// and leave an explicit tap target if the browser needs permission again.
+setInterval(()=>{
+ const a=AU.bgm;if(document.hidden||!AU.unlocked||AU.vol<=0||!a||AU.want==null)return;
+ const now=performance.now();if(a.currentTime!==AU.lastTime){AU.lastTime=a.currentTime;AU.lastProgressAt=now;AU.stalled=false;}
+ if(!AU.blocked&&!a.error&&now-AU.lastProgressAt>12000){
+  if(!AU.stalled){AU.stalled=true;bgmPlayRequest=null;
+   if(typeof AU.selectedBgm==='string'&&AU.selectedBgm.startsWith('season_')){const desired=AU.want;window.JVSEASON_BGM?.unavailable(AU.selectedBgm);playBgm(desired,[AU.selectedBgm]);return;}
+   if(a.paused)bgmTry(a);else {try{a.pause();bgmTry(a);}catch(e){}}
+  }
+ }
+ bgmRetryUI();
+},1500);
+function unlockAudio(){sfxInit();if(SFX.ctx&&SFX.ctx.state==='suspended')SFX.ctx.resume();if(!AU.unlocked){AU.unlocked=true;AU.cur=null;playBgm(AU.want);}else if(AU.pending)return;else if(AU.bgm?.error||(!AU.bgm&&AU.want!=null&&!document.querySelector('#opv.on'))){AU.cur=null;playBgm(AU.want);}else if(AU.bgm&&(AU.blocked||AU.bgm.paused||AU.stalled)){AU.blocked=false;bgmTry(AU.bgm,true);}}
+// Safari grants transient playback activation on touch release, not just pointerdown.
+addEventListener('pointerdown',unlockAudio);addEventListener('pointerup',unlockAudio,true);addEventListener('touchend',unlockAudio,{capture:true,passive:true});addEventListener('click',unlockAudio,true);
+addEventListener('pageshow',()=>{if(AU.bgm&&!document.hidden)bgmTry(AU.bgm);});
 document.addEventListener('click',e=>{const b=e.target.closest('.btn,.card');if(b&&!b.dataset.tab)sfx('ui_click',.6);},true);
 // ---------- geo ----------
 function toGrid(rid,lon,lat){const [x0,y0,x1,y1]=REG[rid].bbox;return [(lon-x0)/(x1-x0)*GW,(y1-lat)/(y1-y0)*GH];}
