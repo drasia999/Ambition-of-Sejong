@@ -66,7 +66,7 @@
    J().autosave();paintHUD(s);
   }
   if(nav().water(s.lon,s.lat)===null){
-   pending=request;nav().ready.then(ok=>{if(pending!==request)return;if(ok)start();else{pending=null;if(alive())J().stopOceanOrder('세계 해도를 불러오지 못했어요. 다시 열어 주세요.');}});
+   pending=request;(nav().ensureReady?.(true)||nav().ready).then(ok=>{if(pending!==request)return;if(ok)start();else{pending=null;if(alive())J().stopOceanOrder('세계 해도를 불러오지 못했어요. 다시 항로를 선택해 주세요.');}}).catch(()=>{if(pending!==request)return;pending=null;if(alive())J().stopOceanOrder('세계 해도를 불러오지 못했어요. 다시 항로를 선택해 주세요.');});
   }else start();
   return true;
  }
@@ -163,6 +163,7 @@
   J().clearOceanPath();s.oceanFree=true;s.oceanTarget=path.slice(1);s.oceanTurn=null;return true;
  }
  function tickFree(s,dt,keys,speed,turn,atHeading){
+  if(nav()?.water(s.lon,s.lat)===null){s.spd=0;nav().ensureReady?.();if(Date.now()-lang>8000){lang=Date.now();J().toast('세계 해도를 다시 불러오는 중이에요. 물길이 확인되면 항해를 이어갑니다.',3500);}return true;}
   s.oceanDayAcc=(s.oceanDayAcc||0)+dt;
   while(s.oceanDayAcc>=10){s.oceanDayAcc-=10;hold(s,false,(J().voyageUseDay?.()??J().useDay()));J().oceanDay();if(s.inPort!=null||J().S!==s)return true;}
   if(s.mut){s.spd=0;return true;}
