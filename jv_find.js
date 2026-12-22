@@ -1246,9 +1246,12 @@ function has(id){return window.JVCOMP&&JVCOMP.has(id);}
 function stepOk(x){if(!x)return true;const f=(S().story&&S().story.f)||{};if(x.if&&!f[x.if])return false;if(x.ifnot&&f[x.ifnot])return false;if(x.ifhas&&!has(x.ifhas))return false;if(x.ifnothas&&has(x.ifnothas))return false;return true;}
 function cur(id){const g=st()[id];if(!g||g.done)return null;if(SG[id].pre&&has(SG[id].who)){g.done=1;if(!g.k)g.skip=1;g.other=1;return null;}/* J 12-20: 다른 길로 이미 영입 → 영입 이야기 닫음 */const L=SG[id].steps;while(g.k<L.length&&!stepOk(L[g.k]))g.k++;if(g.k>=L.length){g.done=1;if(SG[id].join&&window.JVTIE)JVTIE.join(id);return null;}return L[g.k];}
 function fame(){return J().fameB();}
+// 첫 이야기는 튜토리얼이 끝나는 즉시 열린다. 기존에 진행한 이야기는 건드리지 않는다.
+function mainFirst(){const s=S(),id='main_'+s?.hero,G=SG[id];if(!s?.tut?.g?.done||G?.hero!==s.hero||!G.steps[0])return;
+ const g=st()[id];if(!g)st()[id]={k:0,t:s.day,...(s.hero==='haeram'?{v2:1}:{})};else if(g.k===0&&!g.done&&g.t>s.day)g.t=s.day;}
 // 동료가 되면 이야기 시작 (매일·입항 때 확인)
-function tick(){const s=S();if(!s)return;for(const id in SG){const G=SG[id];if(st()[id]){const g=st()[id];if(G.pre&&!g.done&&has(G.who)){g.done=1;if(!g.k)g.skip=1;g.other=1;}continue;}if(G.hero){if(s.hero!==G.hero||(window.JVSTORY&&JVSTORY.running)||s.day<5)continue;if(G.start&&!(window.JVTIE&&JVTIE.startOk(G,id)))continue;}else if(G.start){if(G.pre&&has(G.who))continue;if(!(window.JVTIE&&JVTIE.startOk(G,id)))continue;}else if(!has(id))continue;st()[id]={k:0,t:s.day+(G.delay!=null?G.delay:3)};const f=G.steps[0];setTimeout(()=>{if(G.start)try{window.JV&&JV.sfx&&JV.sfx('tie_start',.7);}catch(e){}},1450);setTimeout(()=>J().toast(`${G.how?G.how+' ':'📖 '}「${G.ko}」이 시작됐어요. 첫 행선지: ${f.port||('🌊 '+J().REG[f.sea].ko.split(' ')[0]+' 바다')}`,3600),1500);}}
-function ready(id){const s=S(),g=st()[id],stp=cur(id);if(!stp)return [0,''];if(s.day<g.t)return [0,`${g.t-s.day}일 뒤`];if(stp.need&&stp.need.b&&fame()<stp.need.b)return [0,`전투 명성 ${stp.need.b} 필요`];if(stp.need){const n=stp.need;if(n.tier!=null&&(s.tier||0)<n.tier)return [0,`바다 열기 ${n.tier}단계 필요 (항구 투자로 열려요)`];if(n.tech&&(!window.JVTECH||JVTECH.cnt()<n.tech))return [0,`선진 문물 ${n.tech}가지 도입 필요`];if(n.map&&(s.visited||[]).length<n.map)return [0,`가 본 바다 ${n.map}곳 필요 (지금 ${(s.visited||[]).length})`];if(n.ft&&J().fameT()<n.ft)return [0,`상업 명성 ${n.ft} 필요`];}if(window.JVTIE){const w=JVTIE.need(stp,id);if(w)return [0,w];}if(!SG[id].hero&&!SG[id].start&&!has(id))return [0,`${SG[id].ko.split(' ')[0]} 함께 있어야 해요`];return [1,''];}
+function tick(){const s=S();if(!s)return;mainFirst();for(const id in SG){const G=SG[id];if(st()[id]){const g=st()[id];if(G.pre&&!g.done&&has(G.who)){g.done=1;if(!g.k)g.skip=1;g.other=1;}continue;}if(id==='main_'+s.hero&&s.tut?.g&&!s.tut.g.done)continue;if(G.hero){if(s.hero!==G.hero||(window.JVSTORY&&JVSTORY.running)||s.day<5)continue;if(G.start&&!(window.JVTIE&&JVTIE.startOk(G,id)))continue;}else if(G.start){if(G.pre&&has(G.who))continue;if(!(window.JVTIE&&JVTIE.startOk(G,id)))continue;}else if(!has(id))continue;st()[id]={k:0,t:s.day+(G.delay!=null?G.delay:3)};const f=G.steps[0];setTimeout(()=>{if(G.start)try{window.JV&&JV.sfx&&JV.sfx('tie_start',.7);}catch(e){}},1450);setTimeout(()=>J().toast(`${G.how?G.how+' ':'📖 '}「${G.ko}」이 시작됐어요. 첫 행선지: ${f.port||('🌊 '+J().REG[f.sea].ko.split(' ')[0]+' 바다')}`,3600),1500);}}
+function ready(id){const s=S(),g=st()[id],stp=cur(id);if(!stp)return [0,''];if(id==='main_'+s.hero&&g.k===0&&s.tut?.g&&!s.tut.g.done)return [0,'튜토리얼을 먼저 끝내세요'];if(s.day<g.t)return [0,`${g.t-s.day}일 뒤`];if(stp.need&&stp.need.b&&fame()<stp.need.b)return [0,`전투 명성 ${stp.need.b} 필요`];if(stp.need){const n=stp.need;if(n.tier!=null&&(s.tier||0)<n.tier)return [0,`바다 열기 ${n.tier}단계 필요 (항구 투자로 열려요)`];if(n.tech&&(!window.JVTECH||JVTECH.cnt()<n.tech))return [0,`선진 문물 ${n.tech}가지 도입 필요`];if(n.map&&(s.visited||[]).length<n.map)return [0,`가 본 바다 ${n.map}곳 필요 (지금 ${(s.visited||[]).length})`];if(n.ft&&J().fameT()<n.ft)return [0,`상업 명성 ${n.ft} 필요`];}if(window.JVTIE){const w=JVTIE.need(stp,id);if(w)return [0,w];}if(!SG[id].hero&&!SG[id].start&&!has(id))return [0,`${SG[id].ko.split(' ')[0]} 함께 있어야 해요`];return [1,''];}
 const XCH={};function chars(){const C=JVCOMP.C,o=Object.assign({},XCH);for(const id in SG)if(C[id])o[id]={ko:C[id].ko};return o;}
 function openReg(L){const s=S();const n=[];for(const r of L||[])if(!s.open.includes(r)){s.open.push(r);n.push(String(r).padStart(2,'0')+' '+J().REG[r].ko.split(' ')[0]);}return n;}
 // '?id' = 그 동료가 함께 있을 때만 나오는 대사, 'H' = 주인공. 선택지 안(r)도 같이 바꿈
@@ -1288,12 +1291,12 @@ function line(){const s=S();if(!s||!s.sg)return '';const L=[];for(const id in SG
 function seaTick(only=null){const s=S();unstick();if(!s||busy||s.inPort!=null||(window.JVSTORY&&JVSTORY.running)||J().scene!=='sea')return;for(const id in SG){if(only!=null&&id!==only)continue;const stp=cur(id);if(!stp||stp.sea==null||stp.sea!==s.sea)continue;const [ok]=ready(id);if(!ok)continue;busy=1;busyT=Date.now();const L=[{title:stp.t,sub:`${SG[id].ko} · ${st()[id].k+1}/${SG[id].steps.length} · ${J().REG[stp.sea].ko.split(' ')[0]}`}].concat(lines(stp.s));
  if(!window.JVSTORY){busy=0;return advance(id,null);}JVSTORY.dyn({bg:'sea_talk',bgm:'event_tense',s:L},chars(),()=>{busy=0;advance(id,null);});return;}}
 setInterval(()=>{try{tick();seaTick();}catch(e){}},5000);
-window.JVSAGA={XCH,lines,seaTick,openReg,SG,st,tick,onPort,targets,line,ready,cur,advance,scene,has,stepOk,dbg:()=>({busy,busyT:Date.now()-busyT})};
+window.JVSAGA={XCH,lines,mainFirst,seaTick,openReg,SG,st,tick,onPort,targets,line,ready,cur,advance,scene,has,stepOk,dbg:()=>({busy,busyT:Date.now()-busyT})};
 })();
 // ---------- J 12-18: 이야기 타이머 칩 + 설명 창 ----------
 (function(){
 const J=()=>window.JV,S=()=>J()&&J().S,V=()=>window.JVSAGA,SG=window.JVSAGA.SG,st=(...a)=>V().st(...a),cur=(...a)=>V().cur(...a),ready=(...a)=>V().ready(...a);
-function list(){const s=S();if(!s||!s.sg)return[];const out=[];for(const id in SG){const g=st()[id],stp=cur(id);if(!g||!stp)continue;const [ok,why]=ready(id);
+function list(){const s=S();V().mainFirst();if(!s||!s.sg)return[];const out=[];for(const id in SG){const g=st()[id],stp=cur(id);if(!g||!stp)continue;const [ok,why]=ready(id);
   const wait=Math.max(0,Math.ceil(g.t-s.day));out.push({id,ko:SG[id].ko,stp,ok,why,wait,where:stp.port||(stp.sea?(J().REG[stp.sea]||{}).ko:''),k:g.k,n:SG[id].steps.length});}return out;}
 function chip(){const L=list();if(!L.length)return '';const r=L.find(x=>x.ok);let t;
  if(r)t=`📖 지금 ${r.where}`;else{const w=L.filter(x=>x.wait>0).sort((a,b)=>a.wait-b.wait)[0];t=w?`📖 ${w.wait}일 뒤`:'📖 조건 필요';}
@@ -1781,7 +1784,7 @@ function mig(){const s=S();if(!s||!s.sg)return;const g=s.sg.main_haeram;if(!g)re
  if(!g.v2){if(g.done){g.k=ix('c5_workshop')+1;delete g.done;}else g.k=Math.max(0,ix(OLD[g.k]||'c1_rumor'));g.v2=1;}
  if(g.k>ST.length)g.k=ST.length;
  for(let i=0;i<Math.min(g.k,ST.length);i++){const e=ST[i].rw&&ST[i].rw.euro;if(e)euroOpen(e);}}
-const _on=JVSAGA.onPort;JVSAGA.onPort=function(pi){try{mig();}catch(e){}return _on(pi);};
+const _on=JVSAGA.onPort;JVSAGA.onPort=function(pi,only){try{mig();}catch(e){}return _on(pi,only);};
 setInterval(()=>{try{mig();}catch(e){}},1500);
 JVSAGA.hrMig=mig;JVSAGA.EU_OPEN=()=>{try{return JSON.parse(localStorage.getItem('jv_euro_open')||'{}');}catch(e){return {};}};
 })();
@@ -5898,7 +5901,7 @@ function build(hero){const L=(JVCOMP.Q||{})[hero]||[];const ord=L.filter(q=>!q.n
  st.push(N_('tour_log','「항해일지」에는 본 이야기, 의뢰, 동료 일이 모여 있어요. 할 일을 잊으면 여기를 보세요.',{sel:'#panelIn [data-jvlog]',who:()=>teachOf(1)}));
  st.push(N_('tour_battle_ready','자유 항해 중 일반 해전은 시작 전에 <b>진형</b>을 고를 수 있어요. 배를 끌거나 두 자리를 차례로 눌러 서로 바꾸세요. 진형별 장단점은 그림 아래에 나와요.<br>「이 배치로 전투 시작」을 누르면 배치가 적용되고, 「전투 취소」를 누르면 싸우지 않고 돌아가요.',{who:()=>teachOf(2)}));
  st.push(N_('reward',()=> '기초를 모두 배웠어요! 보상으로 <b>💎 전설 소환석 3개</b>를 받았어요. 오른쪽 아래 단추로 서로 다른 전설 동료 세 명을 영입할 수 있어요.'+giftHTML(T()),{sel:'#tutStone',pre:()=>{const t=T();if(reward(t)){try{J().sfx('gear_get',.8);J().autosave();}catch(e){}}btn();},who:()=>teachOf(2)}));
- st.push(N_('end','이제부터는 자유롭게 해 보세요! ⛵<br>어디로 갈지, 무엇을 사고팔지 모두 선장님 마음이에요.',{who:'hero',btn:'자유롭게 시작!'}));
+ st.push(N_('end',()=>{const first=window.JVSAGA?.SG?.['main_'+hero]?.steps[0];return '이제부터는 자유롭게 항해할 수 있어요! ⛵'+(first?.port?'<br>첫 이야기: <b>'+first.port+' · '+first.t+'</b><br>항구의 「다음 할 일 → 메인 스토리」에서 「임무 진행」을 누르세요.':'');},{who:'hero',btn:'자유롭게 시작!'}));
  return st;}
 // 화면
 const gcss=`#tutHL{position:fixed;z-index:8500;pointer-events:none;border:3px solid #ffd54a;border-radius:10px;box-shadow:0 0 0 9999px #0008,0 0 14px 4px #ffd54a;animation:tutP 1s ease-in-out infinite alternate;display:none}
@@ -5933,7 +5936,7 @@ function gtick(){if(window.JVCINE?.isPlaying?.()){if(G)G.mode=null;hideG();calmT
  if(window.duelOn&&duelOn()){const D=JVDUEL.D;G.mode='wait';const k=D&&D.tut?JVDUEL.tutWant():null;const el=k&&q$(`#dBtns [data-d="${k}"]`);
   if(el&&!(window.storyOn&&storyOn())){G.mode='show';G.el=el;G.noclick=false;G.cur=null;hl(el,true);card(s.cqDuel||null,duelTx(k,D),'',el);}else hideG();return;}
  let cur=null;for(const st of G.steps){if(g.seen[st.id])continue;let d=false;try{d=!!(st.done&&st.done());}catch(e){}if(d)continue;cur=st;break;}
- if(!cur){g.done=1;['nav','trd'].concat(['guild','market','supply','yard','inn','train','world','duel']).forEach(k=>t.d[k]=1);hideG();G.mode=null;try{J().autosave();}catch(e){}return;}
+ if(!cur){g.done=1;['nav','trd'].concat(['guild','market','supply','yard','inn','train','world','duel']).forEach(k=>t.d[k]=1);hideG();G.mode=null;window.JVSAGA?.mainFirst?.();try{J().autosave();if(s.inPort!=null&&['view','main'].includes(J().curTab))J().portUI(J().curTab);}catch(e){}return;}
  if(G.cur?.id!==cur.id){G.cur=cur;G.since=Date.now();G.idle=0;G.poked=0;G.miss=0;GC._k='';try{cur.pre&&cur.pre();}catch(e){}G.scrolled=0;}else G.cur=cur;
  let el=null,tx=typeof cur.tx==='function'?cur.tx():cur.tx;
  if(cur.sel){const sl=typeof cur.sel==='function'?cur.sel():cur.sel;el=q$(sl);}
