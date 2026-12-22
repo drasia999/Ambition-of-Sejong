@@ -120,7 +120,7 @@ function zhengShipMark(sh,x,y,t){
  cx.save();cx.globalAlpha=.8;cx.strokeStyle=c;cx.lineWidth=2*devicePixelRatio;
  if(pulse>0&&!zcgMotion.matches){cx.globalAlpha=pulse*.63;hexPath(x,y,hs*(.72+(1-pulse)*.35));cx.stroke();cx.globalAlpha=.9;}
  const top=y-hs*.83;cx.font=`800 ${fs}px sans-serif`;cx.textAlign='center';cx.textBaseline='middle';cx.lineWidth=3*devicePixelRatio;cx.strokeStyle='#211613';cx.lineJoin='round';
- const mark=ally?'갈고리 100%':'백병 힘 ½';cx.strokeText(mark,x,top);cx.fillStyle=c;cx.fillText(mark,x,top);cx.restore();
+ const mark=ally?'갈고리 확률 ×2':'백병 힘 75%';cx.strokeText(mark,x,top);cx.fillStyle=c;cx.fillText(mark,x,top);cx.restore();
 }
 function draw(t){if(!B)return;cx.setTransform(1,0,0,1,0,0);
  if(B.fleetBoard?.length){scr.classList.add('nboard-live','nfleet-board');drawFleetBoard(t);return;}scr.classList.remove('nfleet-board');
@@ -304,19 +304,19 @@ body:has(#navw.on .nform) #toast{pointer-events:none}
  #navw .ninfo .ns-effects{font-size:10px}
 }
 
-#navw #nZcgCut{position:absolute;inset:0;z-index:14;display:grid;place-items:center;background:#100c09d9;pointer-events:none}
+#navw #nZcgCut{position:absolute;inset:0;z-index:14;display:grid;place-items:center;pointer-events:none}
 #navw #nZcgCut[hidden],#navw #nZcgState[hidden],#navw.nboard-live #nZcgState{display:none}
-#navw #nZcgCut figure{position:relative;margin:0;width:min(98%,calc(100dvh * 1.78),1080px);aspect-ratio:16/9;border-block:1px solid #e9b764;background:#1c2529;overflow:hidden}
-#navw #nZcgCut img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-#navw #nZcgCut figcaption{position:absolute;inset:auto 0 0;padding:22px 16px 10px;color:#ffe9b3;text-shadow:0 2px 4px black;text-align:center;background:linear-gradient(transparent,#130d09ee 70%)}
-#navw #nZcgCut b{display:block;font:800 clamp(17px,4.5vmin,41px)/1.18 serif;letter-spacing:.06em}
-#navw #nZcgCut small{display:block;font-size:clamp(10px,2.2vmin,17px);margin-top:3px;color:#fff0cc}
+#navw #nZcgCut figure{position:relative;margin:0;width:min(94vw,590px);height:clamp(92px,16vh,113px);border:1px solid #d5ad66;background:#211818;box-shadow:0 4px 24px #000a;overflow:hidden}
+#navw #nZcgCut img{position:absolute;inset:0;width:39%;height:100%;object-fit:cover;object-position:28% 45%}
+#navw #nZcgCut figcaption{position:absolute;inset:0 0 0 38%;display:flex;flex-direction:column;justify-content:center;padding:4px 9px;color:#ffe9b3;text-shadow:0 1px 3px black;text-align:left;background:linear-gradient(90deg,#211818cc,#211818)}
+#navw #nZcgCut b{display:block;font:800 clamp(13px,2.6vmin,19px)/1.18 serif;letter-spacing:.06em}
+#navw #nZcgCut small{display:block;font-size:clamp(11px,2.4vmin,15px);margin-top:3px;color:#fff0cc;line-height:1.25}
 #navw #nZcgState{position:absolute;z-index:5;top:clamp(42px,7vh,53px);left:max(10px,env(safe-area-inset-left));max-width:calc(100% - 153px);border:1px solid #d3a657;border-radius:5px;background:#2c1714ed;color:#ffecc1;padding:5px 8px;font-size:clamp(10px,2.7vmin,13px);line-height:1.3;box-shadow:0 2px 8px #0007;pointer-events:none}
 #navw #nZcgState strong{color:#ffd181}
-@media (max-width:420px){#navw #nZcgState{top:max(130px,16vh);font-size:10px;padding:4px 6px;max-width:204px}#navw #nZcgCut figure{width:100%;aspect-ratio:4/3}}
+@media (max-width:420px){#navw #nZcgState{top:max(130px,16vh);font-size:10px;padding:4px 6px;max-width:204px}}
 #navw.nfleet-board .ntop{visibility:hidden;pointer-events:none}
 #navw.nboard-live #nLegend,#navw.nboard-live #nLog,#navw.nboard-live .nbar{visibility:hidden;pointer-events:none}
-</style><canvas></canvas><div id="nZcgState" role="status" aria-live="polite" hidden><strong>초토대장군의 깃발</strong> <b></b><br>우리 갈고리 100% · 적 백병 힘 ½</div><div id="nZcgCut" hidden><figure><img alt=""><figcaption><b>초토대장군의 깃발</b><small>정성공 · 우리 갈고리 100% / 적 백병 힘 절반 · 2턴</small></figcaption></figure></div><div class="ntop"><b>⚔ 해전</b><span id="nTurn"></span><span class="sp"></span><button id="nAutoOff" class="btn sm" data-n="auto" type="button" hidden>⏸ 자동전투 끄기</button><button id="nSkip" class="btn sm" data-n="skip" type="button" title="전력을 비교하고 결과만 봐요" hidden>⏩ 해전 스킵</button><button id="nRules" class="btn sm" data-n="rules" type="button">규칙</button></div><aside class="nlegend" id="nLegend" aria-label="함대 전설 기술" hidden><div id="nLegendGauge"></div><button class="btn sm" data-n="lsk" id="nLegendBtn" type="button">⭐ 전설 기술</button></aside><div class="nlog" id="nLog"></div><div id="nSigNotice" aria-live="polite" hidden></div><div class="nbar"><div class="ninfo" id="nInfo"></div><div class="nbtns" id="nBtns"></div></div><button class="btn sm main nform-reopen" data-n="formOpen" hidden>진형 배치 다시 열기</button><div id="nPop"></div>`;
+</style><canvas></canvas><div id="nZcgState" role="status" aria-live="polite" hidden><strong>초토대장군의 깃발</strong> <b></b><br>우리 갈고리 확률 ×2 · 적 백병 힘 75%</div><div id="nZcgCut" hidden><figure><img alt=""><figcaption><b>초토대장군의 깃발</b><small>정성공 · 우리 갈고리 확률 ×2 / 적 백병 힘 75% · 2턴</small></figcaption></figure></div><div class="ntop"><b>⚔ 해전</b><span id="nTurn"></span><span class="sp"></span><button id="nAutoOff" class="btn sm" data-n="auto" type="button" hidden>⏸ 자동전투 끄기</button><button id="nSkip" class="btn sm" data-n="skip" type="button" title="전력을 비교하고 결과만 봐요" hidden>⏩ 해전 스킵</button><button id="nRules" class="btn sm" data-n="rules" type="button">규칙</button></div><aside class="nlegend" id="nLegend" aria-label="함대 전설 기술" hidden><div id="nLegendGauge"></div><button class="btn sm" data-n="lsk" id="nLegendBtn" type="button">⭐ 전설 기술</button></aside><div class="nlog" id="nLog"></div><div id="nSigNotice" aria-live="polite" hidden></div><div class="nbar"><div class="ninfo" id="nInfo"></div><div class="nbtns" id="nBtns"></div></div><button class="btn sm main nform-reopen" data-n="formOpen" hidden>진형 배치 다시 열기</button><div id="nPop"></div>`;
  document.body.appendChild(scr);cv=scr.querySelector('canvas');cx=cv.getContext('2d');
  cv.addEventListener('pointerdown',mapDown);cv.addEventListener('pointermove',mapMove);
  for(const type of ['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(type,mapUp);
@@ -434,7 +434,7 @@ function info(){const sh=B.sel;const e=document.getElementById('nInfo');if(!e)re
  const stat=(lab,value,idx,extra='')=>`<div class="ns-metric"><i aria-hidden="true" class="ns-icon ${extra}" style="--pos:${idx}%"></i><span><small>${lab}</small><b>${value}</b></span></div>`;
  e.dataset.side=sh.side;
  const gauge=(kind,label,full,value,ratio)=>`<div class="ns-gauge" data-kind="${kind}" title="${full} ${value}"><strong aria-hidden="true">${label}</strong><b>${value}</b><meter aria-label="${full}" min="0" max="1" value="${ratio}"></meter></div>`;
- const effects=[PATK[wpOf(sh).p]||'',trOf(sh).ko?`✦ ${trOf(sh).ko}(${trOf(sh).d})`:'',sh.smokeT>=B.turn?'연막':'',sh.shieldT>=B.turn?'방패':'',sh.fire?'불':'',zcgLeft()?(sh.side==='p'?'깃발: 갈고리 100%':'깃발: 백병 힘 절반'):''].filter(Boolean);
+ const effects=[PATK[wpOf(sh).p]||'',trOf(sh).ko?`✦ ${trOf(sh).ko}(${trOf(sh).d})`:'',sh.smokeT>=B.turn?'연막':'',sh.shieldT>=B.turn?'방패':'',sh.fire?'불':'',zcgLeft()?(sh.side==='p'?'깃발: 갈고리 확률 ×2':'깃발: 백병 힘 75%'):''].filter(Boolean);
  e.innerHTML=`<div class="ns-head"><span class="ns-side">${sh.side==='p'?'아군':'적군'}</span><b>${sh.ko}</b>${sh.capt?`<small title="${sh.capt}">· ${sh.capt}</small>`:''}${window.JVCHAR?.navalRosterButton?.(sh,B)||''}</div>
  <div class="ns-gauges">${gauge('hp','내','내구',Math.ceil(sh.hp)+'/'+sh.hpMax,navalRatio(sh.hp,sh.hpMax))}${gauge('crew','병','선원',sh.crew+'/'+sh.crewMax+'명',navalRatio(sh.crew,sh.crewMax))}${gauge('mor','사','사기',Math.round(navalMorale(sh))+'%',navalMorale(sh)/100)}</div>
  <div class="ns-readouts">${stat('부상병',wndOf(sh)+'명',100,'heal')}${stat('화포',sh.guns,46.6667)}${stat('사거리',rangeOf(sh)+'칸 ('+arcTxt+')',40)}${sh.side==='p'?stat('이동',sh.mp+'칸 남음',33.3333):''}</div>
@@ -498,8 +498,8 @@ async function onBtn(ev){const t=ev.target.closest('[data-n]');if(!t||!B)return;
  if(k==='auto'&&B.auto){B.auto=false;B.autoOffT=B.turn;log('⏸ 자동 전투를 껐어요. 지금 하던 동작이 끝나면 직접 명령할 수 있어요');info();return;}
  if(k==='lsk'){if(B.lskSelect){if(B.lskSelect!=='casting')legendCancel();}else{B.lskSelect='queued';drawLegend();tryLegend();}return;}
  if(['lskup','lskdown','lskapply','lskoff'].includes(k)){if(B.lskSelect!=='list'||B.lskRun||busy)return;
-  if(k==='lskapply'){B.lskOrder=priorityOrder(B.lskDraft);B.lskOrderOn=true;legendCancel();return;}
-  if(k==='lskoff'){B.lskOrderOn=false;B.lskOrder=[];legendCancel();return;}
+  if(k==='lskapply'){setLegendOrder(true,priorityOrder(B.lskDraft));legendCancel();return;}
+  if(k==='lskoff'){setLegendOrder(false,priorityOrder(B.lskOrder));legendCancel();return;}
   const q=B.lskDraft,i=q.indexOf(t.dataset.k),j=i+(k==='lskup'?-1:1);if(i>=0&&j>=0&&j<q.length){[q[i],q[j]]=[q[j],q[i]];lskPop();}return;
  }
  if(k==='lskship'){if(B.lskSelect!=='list'||busy||B.apRun||B.phase!=='p')return;const a=lskShip(t.dataset.k);if(!a)return;legendSelectShip(a);lskPop();info();return;}
@@ -752,7 +752,7 @@ function unitSet(side,sh){let k;
 }
 // 갈고리 걸기 ★ (J 12-16): 붙기 전에 갈고리를 던져 걸려야 백병전. 확률 55% + (백병 숙련 − 적 항해)/20 + 선원 많으면 +10%, 적이 더 빠르면 −10% (15~90%)
 function sigHook(a,b){return !B.lskRun&&!B.lskBd&&hdist(a,b)===1&&!trOf(b).hookImm&&sigOf(a,'hook');}
-function hookChance(a,b){if(sigHook(a,b)||a.side==='p'&&B.zcgT>=B.turn)return 1;const am=a.side==='p'?(a.melSk||400):a.mel,bn=b.side==='p'?(b.nav||300):(b.nav||300);let c=.55+(am-bn)/2000+(a.crew>b.crew?.1:0)-((b.s.spd||0)>(a.s.spd||0)?.1:0)+(trOf(a).hookAtk||0)-(trOf(b).hookDef||0)+(roleOf(a)?.hook||0);if(trOf(b).hookImm)return 0;if(b.side==='p'&&B.yuanT>=B.turn)return 0;return Math.max(.1,Math.min(.9,c));}
+function hookChance(a,b){if(sigHook(a,b))return 1;const am=a.side==='p'?(a.melSk||400):a.mel,bn=b.side==='p'?(b.nav||300):(b.nav||300);let c=.55+(am-bn)/2000+(a.crew>b.crew?.1:0)-((b.s.spd||0)>(a.s.spd||0)?.1:0)+(trOf(a).hookAtk||0)-(trOf(b).hookDef||0)+(roleOf(a)?.hook||0);if(trOf(b).hookImm)return 0;if(b.side==='p'&&B.yuanT>=B.turn)return 0;const ordinary=Math.max(.1,Math.min(.9,c));return a.side==='p'&&B.zcgT>=B.turn?Math.min(1,ordinary*2):ordinary;}
 async function grapple(a,b,auto){busy=true;const special=sigHook(a,b),ch=hookChance(a,b),ok=(B&&B.sure)||Math.random()<ch;if(special)sigUse(a,special);const [x1,y1]=px(a.q,a.r),[x2,y2]=px(b.q,b.r);
  B.rope={x1,y1,x2,y2,t0:performance.now(),ok};sfx('naval_grapple',.8);log(`🪝 ${a.side==='p'?'우리가':'적이'} 갈고리를 던져요… (걸릴 확률 ${Math.round(ch*100)}%)`);
  await sleep(700);if(!ok){B.rope.cut=performance.now();sfx('naval_rope_snap',.7);log(a.side==='p'?'🪝 갈고리가 빗나갔어요! 이번 차례는 끝':'🪝 적의 갈고리를 쳐냈어요!');await sleep(600);B.rope=null;busy=false;return false;}
@@ -870,7 +870,7 @@ function offOf(sh){const s=S(),side=sh.side;if(side==='e'){const c=sh.cap||{};if
 function offMul(o){return Math.max(.7,1+(o.cap.mu-60)/150+(o.cap.tong-60)/300+(o.bos.mu-50)/180+((o.bos.che||50)-50)/400-(o.bos.gen?.05:0));}// ★ v0.6.1 무력 크게
 function morMul(m){return .6+Math.max(0,m)/100*.6;}
 function powerOf(sh,mul,bd=B.board){const sk=(sh.side==='p'?(sh.melSk||400):sh.mel);const o=bd&&bd.off?bd.off[sh.side]:offOf(sh);const mor=bd&&bd.mor?bd.mor[sh.side]:60;
- const ib=sh.side==='p'&&window.JVITEM?1+JVITEM.melB(bd&&bd.foeBA):1;const tb=sh.side==='p'&&window.JVTECH?JVTECH.melMul():1;return sh.crew*(.6+sk/1000*.8)*offMul(o)*morMul(mor)*ib*tb*deckMul(sh)*(mul||1)*(bd?.p===sh?(bd.sigMul||1)*(!B.lskRun&&!B.lskBd?formMod(sh,'mel'):1):1)*(sh.side==='p'&&B.yuanT>=B.turn?1.5:1)*(sh.side==='e'&&B.zcgT>=B.turn?.5:1)*(sh.side==='p'&&B.starT>=B.turn?1.5:1)*atkM(sh);}
+ const ib=sh.side==='p'&&window.JVITEM?1+JVITEM.melB(bd&&bd.foeBA):1;const tb=sh.side==='p'&&window.JVTECH?JVTECH.melMul():1;return sh.crew*(.6+sk/1000*.8)*offMul(o)*morMul(mor)*ib*tb*deckMul(sh)*(mul||1)*(bd?.p===sh?(bd.sigMul||1)*(!B.lskRun&&!B.lskBd?formMod(sh,'mel'):1):1)*(sh.side==='p'&&B.yuanT>=B.turn?1.5:1)*(sh.side==='e'&&B.zcgT>=B.turn?.75:1)*(sh.side==='p'&&B.starT>=B.turn?1.5:1)*atkM(sh);}
 
 // ---------- 척준경 「홀로 적진에」 연출 (J 12-19) ----------
 function animTo(sh,x2,y2,ms){return new Promise(res=>{const [x1,y1]=sh.anim||px(sh.q,sh.r);if(B.fast||!ms){sh.anim=[x2,y2];return res();}const a0=sh.ang!=null?sh.ang:sh.f*60;const th=Math.atan2(y2-y1,x2-x1)*180/Math.PI+90;const d=((th-a0+540)%360)-180;const t0=performance.now();
@@ -1303,7 +1303,7 @@ const NBI={};function navBar(x,y,w,h,f,kind,side){if(!(w>2&&h>1))return;const r=
   // 눈금 4칸
   cx.fillStyle='rgba(0,0,0,.28)';for(let i=1;i<4;i++)cx.fillRect(x+w*i/4,y+h*.2,Math.max(1,devicePixelRatio*.8),h*.6);cx.restore();}
  cx.restore();}
-function lskCut(t,who,id){if(B.fast)return 0;if(window.JVCUT&&id){if(t.vo)try{J().sfx(t.vo,1);}catch(e){}return JVCUT.show(id,who,t,JVCUT.has(id)?2300:1850);}if(!t.line&&!t.d)return 0;let d=document.getElementById('lskcut');if(!d){d=document.createElement('div');d.id='lskcut';document.body.appendChild(d);const st=document.createElement('style');st.textContent='#lskcut{position:fixed;left:0;right:0;top:32%;height:28%;z-index:9500;display:none;align-items:center;justify-content:center;flex-direction:column;background:linear-gradient(100deg,#0000 0,#5a0d0de6 12%,#8a1a12f0 50%,#5a0d0de6 88%,#0000 100%);color:#ffe9b0;text-shadow:0 2px 6px #000;pointer-events:none;animation:lskIn .35s ease-out}#lskcut b{font-size:clamp(20px,4.2vw,44px);letter-spacing:.08em}#lskcut i{font-style:normal;font-size:clamp(14px,2.4vw,26px);margin-top:6px}#lskcut small{opacity:.8;margin-top:4px}@keyframes lskIn{from{transform:translateX(-60%) skewX(-12deg);opacity:0}to{transform:none;opacity:1}}';document.head.appendChild(st);}
+function lskCut(t,who,id){if(B.fast)return 0;if(window.JVCUT&&id){if(FOC_SUP.has(id)){sfx('wpn_flag',.56);return JVCUT.show(id,who,{...t,mini:true},1060);}if(t.vo)try{J().sfx(t.vo,1);}catch(e){}return JVCUT.show(id,who,t,JVCUT.has(id)?2300:1850);}if(!t.line&&!t.d)return 0;let d=document.getElementById('lskcut');if(!d){d=document.createElement('div');d.id='lskcut';document.body.appendChild(d);const st=document.createElement('style');st.textContent='#lskcut{position:fixed;left:0;right:0;top:32%;height:28%;z-index:9500;display:none;align-items:center;justify-content:center;flex-direction:column;background:linear-gradient(100deg,#0000 0,#5a0d0de6 12%,#8a1a12f0 50%,#5a0d0de6 88%,#0000 100%);color:#ffe9b0;text-shadow:0 2px 6px #000;pointer-events:none;animation:lskIn .35s ease-out}#lskcut b{font-size:clamp(20px,4.2vw,44px);letter-spacing:.08em}#lskcut i{font-style:normal;font-size:clamp(14px,2.4vw,26px);margin-top:6px}#lskcut small{opacity:.8;margin-top:4px}@keyframes lskIn{from{transform:translateX(-60%) skewX(-12deg);opacity:0}to{transform:none;opacity:1}}';document.head.appendChild(st);}
  d.innerHTML=`<small>${who}</small><b>${t.ic} ${t.ko}</b>${t.line?`<i>「${t.line}」</i>`:''}<small>${t.d||''}</small>`;d.style.display='flex';d.style.animation='none';void d.offsetWidth;d.style.animation='';if(t.vo)try{J().sfx(t.vo,1);}catch(e){}setTimeout(()=>{d.style.display='none';},2100);return 2100;}
 /* J 12-19: 상위 전설 스킬 장면 그림(JVCUT 'sc_'+id) — 효과가 벌어지는 순간 2.2초 */
 function lskScene(id){if(!B||B.fast||!window.JVCUT||!JVCUT.has('sc_'+id))return 0;const t=LT()[id]||{};try{sfx2('sc_'+id,'wpn_flag');}catch(e){}return JVCUT.show('sc_'+id,JVLSK.nm(id),{ic:t.ic,ko:t.ko,line:t.sl||''},2200)+150;}
@@ -1313,12 +1313,12 @@ async function zhengRally(t){
  if(!B.fast){
   const cut=scr.querySelector('#nZcgCut'),el=cut.querySelector('img');
   el.src=ZCG_ART;cut.hidden=false;
-  const voiced=t.vo&&J().sfxHas?.(t.vo);sfx(voiced?t.vo:'wpn_flag',.87);
-  try{await sleep(voiced?2850:2100);}finally{if(B===encounter)cut.hidden=true;}
+  sfx('wpn_flag',.7);
+  try{await sleep(1060);}finally{if(B===encounter)cut.hidden=true;}
  }
  if(B!==encounter||B.over)return;
  B.zcgT=B.turn+1;B.zcgFlash=performance.now();info();
- if(!B.fast){sfx2('sc_zhengchenggong','town_courtdrum');
+ if(!B.fast){
   if(!zcgMotion.matches)for(const sh of [...ships('p'),...ships('e')]){const [x,y]=px(sh.q,sh.r);emo(x-hs*.45,y,'🚩',.83,1250);}
  }
 }
@@ -1326,7 +1326,7 @@ const SC_OWN={yisunsin:1,choemuseon:1,cheokjungyeong:1};
 function lskBanner(id){const t=LT()[id];const a=lskShip(id);const [x,y]=a?px(a.q,a.r):[W/2,H/2];emo(x,y-hs*.5,'⭐',1.4,1400);addFloat(x,y-hs*.9,`${JVLSK.nm(id)} 「${t.ko}」!`,'#ffe27a');sfx2('wpn_flag','town_courtdrum');}
 // 전설·주인공 스킬은 빗나가지 않음 (J 12-19): 쓰는 동안 B.sure → 포격·박격·갈고리 반드시 맞음
 async function lskUse(id,tg){if(!B||B.lskRun||B.board)return false;const encounter=B;B.lskRun=1;B.sure=1;try{return await lskUse0(id,tg);}finally{if(B===encounter){B.sure=0;B.lskRun=0;}}}
-async function lskUse0(id,tg){const t=LT()[id];const why=lskOk(id,true);if(why){toast(why);return false;}if(t.tg&&!lskTargets(id).includes(tg))return false;const a=lskShip(id);busy=true;if(!FOC_SUP.has(id))B.lskTurn=B.turn;B.lskU=B.lskU||{};B.lskU[id]=(B.lskU[id]||0)+1;if(FOC_SUP.has(id)){B.lskReady??={};B.lskReady[id]=B.turn+SUPPORT_SPAN[id]+2;}else B.focus=Math.max(0,fcOf()-fcMax(id));/* J 12-19: 모든 액티브 스킬은 컷인이 완전히 사라진 뒤 시작 */const encounter=B;if(id!=='zhengchenggong'){const cw=lskCut(t,JVLSK.nm(id),id);await sleep(cw?cw+150:0);if(B!==encounter||B.over)return true;lskBanner(id);await sleep(B.fast?0:450);if(!SC_OWN[id])await sleep(lskScene(id));if(B!==encounter||B.over)return true;}
+async function lskUse0(id,tg){const t=LT()[id];const why=lskOk(id,true);if(why){toast(why);return false;}if(t.tg&&!lskTargets(id).includes(tg))return false;const a=lskShip(id);busy=true;if(!FOC_SUP.has(id))B.lskTurn=B.turn;B.lskU=B.lskU||{};B.lskU[id]=(B.lskU[id]||0)+1;if(FOC_SUP.has(id)){B.lskReady??={};B.lskReady[id]=B.turn+SUPPORT_SPAN[id]+2;}else B.focus=Math.max(0,fcOf()-fcMax(id));/* J 12-19: 모든 액티브 스킬은 컷인이 완전히 사라진 뒤 시작 */const encounter=B;if(id!=='zhengchenggong'){const cw=lskCut(t,JVLSK.nm(id),id);await sleep(cw?cw+(FOC_SUP.has(id)?0:150):0);if(B!==encounter||B.over)return true;if(!FOC_SUP.has(id)){lskBanner(id);await sleep(B.fast?0:450);if(!SC_OWN[id])await sleep(lskScene(id));if(B!==encounter||B.over)return true;}}
  const E=ships('e'),P=ships('p');let msg='';
  try{
  if(id==='yisunsin'){/* J 12-19: 전 함대가 적 배 1척씩 맡아 붙고 백병전. 우리 힘 ×1.5, 선원이 적보다 적으면 차이에 비례해 더 ★ */
@@ -1357,7 +1357,7 @@ async function lskUse0(id,tg){const t=LT()[id];const why=lskOk(id,true);if(why){
  else if(id==='yeongaesomun'){B.nextPm=1.8;busy=false;await board(a,tg,B.auto);if(!B)return true;busy=true;let k=0;if(B&&!B.over&&alive(a)&&a.side==='p'&&(!alive(tg)||tg.side==='p')){const t2=ships('e').filter(e=>hdist(a,e)<=3).sort((u,v)=>hdist(a,u)-hdist(a,v))[0];if(t2){const [ax,ay]=px(a.q,a.r);emo(ax,ay,'🗡',1.2,900);log('🗡 다섯 자루 칼 — 다음 배로 건너가요');B.nextPm=1.5;busy=false;await board(a,t2,B.auto);if(!B)return true;busy=true;k=1;}}if(B){a.acted=true;a.mp=0;}msg=k?'두 척에 잇달아 백병전':'';}
  else if(id==='choeyeong'){B.nextPm=2;B.cyB=1;busy=false;await board(a,tg,B.auto);if(!B)return true;busy=true;B.cyB=0;a.acted=true;a.mp=0;msg='';}
  else if(id==='qijiguang'){B.yuanT=B.turn+2;const sh=a;log('🛡 원앙진 — 3턴 동안 백병전 힘 +50%, 적 갈고리가 안 걸려요');busy=false;await board(sh,tg,B.auto);if(!B)return true;busy=true;sh.acted=true;sh.mp=0;msg='';}
- else if(id==='zhengchenggong'){await zhengRally(t);if(B!==encounter||B.over)return true;msg='2턴 동안 적 백병전 힘 절반, 우리 갈고리는 반드시 걸려요';}
+ else if(id==='zhengchenggong'){await zhengRally(t);if(B!==encounter||B.over)return true;msg='2턴 동안 적 백병전 힘 75%, 우리 갈고리 성공 확률 ×2';}
  else if(id==='murakami'){B.muraT=B.turn+2;for(const x of P)if(!x.acted)x.mp+=2;if(B.sel)B.reach=reach(B.sel);msg='3턴 동안 우리 이동 +2, 적 이동 −1';}
  else if(id==='kukiyoshitaka'){B.ironT=B.turn+2;for(const x of P){const [sx,sy]=px(x.q,x.r);emo(sx,sy,'⛓',.9,1000);}msg='3턴 동안 우리 배가 받는 포격 피해 −60%';}
  else if(id==='turgutreis'){const L=P.filter(x=>x.acted);for(const x of L){x.acted=false;x.turned=0;x.mp=mpOf(x);}B.sel=L[0]||B.sel;if(B.sel)B.reach=reach(B.sel);msg=`${L.length}척이 한 번 더 움직여요`;}
@@ -1451,6 +1451,47 @@ async function legendCast(id,tg){
  battle.lskSelect='casting';battle.aim=null;pop('');drawLegend();
  try{await lskUse(id,tg);}finally{if(B===battle){battle.lskSelect=null;legendResume();}}
 }
+// 필살 우선순위는 이 항해의 저장 데이터에만 들어간다.
+function savedLegendOrder(s=S()){
+ const x=s?.navalLegendOrder,valid=id=>typeof id==='string'&&Object.hasOwn(LT(),id)&&LT()[id].k==='b'&&!FOC_SUP.has(id);
+ return {enabled:x?.enabled===true,ids:Array.isArray(x?.ids)?[...new Set(x.ids.filter(valid))]:[]};
+}
+function setLegendOrder(enabled,ids){
+ const s=S(),prev=savedLegendOrder(s);
+ const ordered=[...new Set(ids)],present=new Set(ordered),next=ordered.slice();
+ // 잠시 함대에서 빠진 인물은 저장 목록의 자리를 잃지 않는다.
+ const merged=prev.ids.map(id=>present.has(id)?next.shift():id).concat(next);
+ s.navalLegendOrder={enabled,ids:merged};
+ if(B){B.lskOrder=s.navalLegendOrder.ids.slice();B.lskOrderOn=enabled;}
+}
+function openLegendSettings(){
+ const s=S();if(!s||B||document.querySelector('#jvLegendSettings[open]'))return;
+ const active=document.activeElement,{enabled,ids}=savedLegendOrder(s),avail=lskList().filter(id=>!FOC_SUP.has(id));
+ const draft=[...ids.filter(id=>avail.includes(id)),...avail.filter(id=>!ids.includes(id))];
+ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+ const dlg=document.createElement('dialog');dlg.className='jvh-dialog';dlg.id='jvLegendSettings';dlg.setAttribute('aria-labelledby','jvLegendSettingsTitle');
+ dlg.style.cssText='width:min(520px,calc(100% - 22px));max-height:86dvh;box-sizing:border-box;border:2px solid #aa8751;border-radius:10px;background:#f5ead4;color:#372a1d;padding:10px;overscroll-behavior:contain';
+ let on=enabled;
+ function draw(){
+  const top=dlg.scrollTop;
+  dlg.innerHTML=`<header style="position:sticky;top:-10px;display:flex;align-items:center;justify-content:space-between;gap:8px;background:#f5ead4;z-index:2"><b id="jvLegendSettingsTitle">필살기 사용 순서</b><button class="btn sm" type="button" data-lsp-close>닫기</button></header><p>공격형 필살기만 정해요. 해전에서는 쓸 수 있는 앞 순서부터 발동해요. 지원형과 항해 기술은 그대로예요.</p>
+   <label style="display:block"><input type="checkbox" data-lsp-on ${on?'checked':''}> 이 순서로 자동 사용</label>
+   <ol style="padding-left:24px">${draft.map((id,i)=>{const t=LT()[id],w=t.hero?'hero':id,fi=(s.fleet||[]).findIndex(f=>Object.values(f.posts||{}).includes(w)),ship=fi>=0?s.fleet[fi]:t.hero||Object.values(s.fpost||{}).includes(w)?s.fleet?.[0]:null;
+    return `<li class="pcard" style="margin-top:6px;padding:5px 7px"><b>${esc(JVLSK.nm(id))} · ${esc(t.ko)}</b><br><small>${ship?esc(J().SHIP?.[ship.id]?.ko||'배치된 배'):'미배치 · 직책을 맡으면 사용 가능'}</small><div class="row" style="justify-content:flex-end;gap:5px"><button type="button" class="btn sm" data-lsp-move="${i}:-1" ${i===0?'disabled':''}>↑ 올리기</button><button type="button" class="btn sm" data-lsp-move="${i}:1" ${i===draft.length-1?'disabled':''}>↓ 내리기</button></div></li>`;}).join('')}</ol>
+   ${draft.length?'':'<p>지금 정할 수 있는 공격형 필살기가 없어요. 앞으로 얻는 필살기는 목록 뒤에 추가돼요.</p>'}<button class="btn main" type="button" data-lsp-save>기본 순서 저장</button>`;
+  dlg.scrollTop=top;
+ }
+ dlg.addEventListener('close',()=>{dlg.remove();if(active?.isConnected)active.focus();},{once:true});
+ dlg.addEventListener('keydown',e=>e.stopPropagation());
+ dlg.addEventListener('change',e=>{if(e.target.matches('[data-lsp-on]'))on=e.target.checked;});
+ dlg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.hasAttribute('data-lsp-close'))return dlg.close();
+  if(b.hasAttribute('data-lsp-save')){if(S()!==s||B)return dlg.close();setLegendOrder(on,draft);if(typeof autosave==='function')autosave();dlg.close();toast('필살기 기본 순서를 저장했어요');return;}
+  if(b.dataset.lspMove){const [i,n]=b.dataset.lspMove.split(':').map(Number),j=i+n;if(j<0||j>=draft.length)return;[draft[i],draft[j]]=[draft[j],draft[i]];draw();const next=dlg.querySelector(`[data-lsp-move="${j}:${n}"]:not([disabled])`)||dlg.querySelector(`[data-lsp-move="${j}:${-n}"]:not([disabled])`);next?.focus();}
+ });
+ draw();document.body.append(dlg);dlg.showModal();
+}
+document.addEventListener('click',e=>{if(e.target.closest('[data-legend-settings]'))openLegendSettings();});
 function priorityOrder(pref){
  const L=lskList().filter(id=>!FOC_SUP.has(id)&&lskShip(id));
  return [...new Set([...(pref||[]).filter(id=>L.includes(id)),...L])];
@@ -1686,14 +1727,14 @@ function formAction(t){
   if(p.pick===-1)p.pick=x;else{[p.order[x],p.order[p.pick]]=[p.order[p.pick],p.order[x]];p.pick=-1;}formDraw();document.querySelector(`[data-slot="${x}"]`)?.focus({preventScroll:true});}
 }
 function prepareBattle(opt){
- const s=S(),_ns=skipLock(opt);
+ const s=S(),_ns=skipLock(opt),pref=savedLegendOrder(s);
  J().FS();crewSync();
  const w=J().windAt(s.sea,s.day);const wd=Math.round((((w.to-90)%360)+360)%360/60)%6;
- B={captureTier:captureFleetTier(s.fleet),noSkip:_ns,enemyStarts:opt.first==='e',c0:s.crew,ships:[],turn:1,phase:'p',wind:wd,sel:null,reach:null,fast:!!opt.fast,auto:false,over:null,st:{shots:0,hits:0,sunk:0,cap:[],boarded:[],board:0,melee:0}};
+ B={lskOrder:pref.ids,lskOrderOn:pref.enabled,captureTier:captureFleetTier(s.fleet),noSkip:_ns,enemyStarts:opt.first==='e',c0:s.crew,ships:[],turn:1,phase:'p',wind:wd,sel:null,reach:null,fast:!!opt.fast,auto:false,over:null,st:{shots:0,hits:0,sunk:0,cap:[],boarded:[],board:0,melee:0}};
  // 우리 함대
  const hs0=s.fleet;const heroSt=(window.JVDUEL&&JVDUEL.DH[s.hero])?JVDUEL.DH[s.hero].st:[70,70,70,70,70];
  const skH=s.skill||{};
- hs0.forEach((f,i)=>{const m=mkShip(f.id,'p',{fi:i});m.sig=window.JVSIG?.forShip(s,i)||[];if(window.JVITEM){const X=JVITEM.shipFx(i).fx;m.hpMax=J().shipMaxHP(m.s,X.hull);m.crewMax=Math.round(m.crewMax*(1+X.crew));m.rngB=X.rng;m.accB=X.acc;m.relB=X.rel;}if(window.JVSTAT)m.accB=(m.accB||0)+JVSTAT.accAdd(i);if(window.JVTECH){m.accB=(m.accB||0)+JVTECH.accAdd();m.relB=(m.relB||0)+JVTECH.relAdd();}m.crew=f.crewCount||0;if(!m.crew)m.gone='uncrewed';m.hp=Math.max(1,Math.round(m.hpMax*(f.hp==null?1:f.hp)));m.hp0=m.hp;
+ hs0.forEach((f,i)=>{const m=mkShip(f.id,'p',{fi:i});const spd=J().shipSpeedGrade?.(f,i,s);if(Number.isFinite(spd)&&spd!==m.s.spd)m.s={...m.s,spd};m.sig=window.JVSIG?.forShip(s,i)||[];if(window.JVITEM){const X=JVITEM.shipFx(i).fx;m.hpMax=J().shipMaxHP(m.s,X.hull);m.crewMax=Math.round(m.crewMax*(1+X.crew));m.rngB=X.rng;m.accB=X.acc;m.relB=X.rel;}if(window.JVSTAT)m.accB=(m.accB||0)+JVSTAT.accAdd(i);if(window.JVTECH){m.accB=(m.accB||0)+JVTECH.accAdd();m.relB=(m.relB||0)+JVTECH.relAdd();}m.crew=f.crewCount||0;if(!m.crew)m.gone='uncrewed';m.hp=Math.max(1,Math.round(m.hpMax*(f.hp==null?1:f.hp)));m.hp0=m.hp;
   m.gunSk=Math.max(skH.gun||100,300);m.melSk=Math.max(skH.mel||100,300);m.nav=skH.nav||200;m.rep=skH.rep||200;m.cap={tong:heroSt[0],mu:heroSt[1]};if(i===0)m.capt=(J().HEROES.find(h=>h.id===s.hero)||{}).ko;
   const r=2+i*1.2|0;const c=1;const ax=offToAx(c,Math.min(ROWS-1,1+i*2));m.q=ax.q;m.r=ax.r;m.f=0;B.ships.push(m);});
  (opt.foes||[{id:'kobaya'}]).forEach((o,i)=>{const m=mkShip(o.id,'e',o);m.flag=o.flag||'blackanchor';if(o.crew)m.crew=o.crew;const ax=offToAx(COLS-2,Math.min(ROWS-1,1+i*2));m.q=ax.q;m.r=ax.r;m.f=3;B.ships.push(m);});
@@ -1736,7 +1777,7 @@ function navalBattleMusic(){
  if(battleBgmBag.length>1&&battleBgmBag[0]===lastBattleBgm){const j=1+Math.floor(Math.random()*(battleBgmBag.length-1));[battleBgmBag[0],battleBgmBag[j]]=[battleBgmBag[j],battleBgmBag[0]];}
  lastBattleBgm=battleBgmBag.shift();battleBgmPlayed.add(lastBattleBgm);return lastBattleBgm;
 }
-function start(opt){if(window.sceneWait&&!(B&&!B.over)&&(storyOn()||duelOn()))return sceneWait(()=>storyOn()||duelOn(),()=>start(opt));ui();try{window.closePops&&closePops();}catch(e){}img(`${A0}fx/jv_fx_grapple.webp`);img(`${A0}fx/jv_fx_dragonfire.webp`);opt=opt||{};if(J().S.party?.some(m=>m.id==='zhengchenggong'&&!m.fl&&!m.home))img(ZCG_ART);scr.querySelector('#nZcgCut').hidden=true;scr.querySelector('#nZcgState').hidden=true;if(!opt.fast)BOARD_SCENES.forEach(boardSceneImage);const s=S();onDoneCb=opt.onDone||null;
+function start(opt){if(window.sceneWait&&!(B&&!B.over)&&(storyOn()||duelOn()))return sceneWait(()=>storyOn()||duelOn(),()=>start(opt));ui();try{window.closePops&&closePops();}catch(e){}img(`${A0}fx/jv_fx_grapple.webp`);img(`${A0}fx/jv_fx_dragonfire.webp`);opt=opt||{};if(!opt.fast){lskList().forEach(id=>window.JVCUT?.warm?.(id));if(lskList().includes('zhengchenggong'))img(ZCG_ART);}scr.querySelector('#nZcgCut').hidden=true;scr.querySelector('#nZcgState').hidden=true;if(!opt.fast)BOARD_SCENES.forEach(boardSceneImage);const s=S();onDoneCb=opt.onDone||null;
  const notice=document.getElementById('nSigNotice');if(notice){clearTimeout(notice._t);notice.hidden=true;}mapReset();scr.querySelector('.nform-reopen').hidden=true;prepareBattle(opt);if(!opt.fast)ships('p').forEach(boardAllies);scr.classList.remove('quick-sea','nboard-live','nfleet-board');scr.classList.add('on');layout();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
  B.bgm=opt.bgm||navalBattleMusic();try{J().playBgm(B.bgm);}catch(e){}
  B.sel=ships('p')[0];if(!B.sel){over('lose');return B;}
