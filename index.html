@@ -462,7 +462,7 @@ body.sea-corners #jv-notice-fly .jv-notice-hide{flex:0 0 32px;min-height:44px}
 <button class="btn sm" id="aVoyageFree" aria-pressed="false">보급·피로 소모 없음: 끔</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.40.8 · 2026-12-22</div>
+<div id="ver">v0.40.9 · 2026-12-22</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -2146,9 +2146,9 @@ function crewHireRows(p){
  <div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-top:4px">${!room?'<small>정원이 찼어요</small>':!maxBuy?'<small>고용비가 모자라요</small>':`<label>고용 인원 <input data-crew-n="${i}" type="number" inputmode="numeric" style="font:inherit;width:3.5em" min="1" max="${maxBuy}" value="1"></label><button type="button" class="btn sm" data-crew-max="${i}">가능한 만큼</button><button type="button" class="btn sm main" data-crew-hire="${i}">1명 고용 −${NY(Math.ceil(amount))}</button><small>빈자리 ${room}명 · 고용 가능 ${maxBuy}명</small>`}</div><div style="margin-top:4px"><button class="btn sm" data-crew-dismiss="${i}"${f.crewCount<=1?' disabled':''}>선원 내리기</button>${f.crewCount<=1?' <small>이 배에 1명은 남겨야 해요.</small>':''}</div></div>`;}).join('')}</div></section>`;
 }
 // 80%는 함대 합계가 아닌 배별 정원 기준이며, 이미 탄 선원은 그대로 둔다.
-function crew80Rows(){
+function crew80Rows(goal=80){
  return S.fleet.map((f,i)=>{
-  const max=crewShipMax(i),before=f.crewCount??0,want=Math.max(before,Math.ceil(max*4/5));
+  const max=crewShipMax(i),before=f.crewCount??0,want=Math.max(before,goal===100?max:Math.ceil(max*4/5));
   return {i,id:f.id,max,before,want,need:want-before};
  });
 }
@@ -2164,6 +2164,25 @@ function hireCrew80(p){
  S.crew+=n;S.gold-=cost;S.hireN=null;autosave();
  sfx('crew_hire',.7);
  toast(`선원 ${n}명을 ${NY(cost)}에 고용했어요 · ${n===want?'모든 배 80% 이상':`돈이 모자라 배별 80%까지 ${want-n}명 남았어요`}`,n<want?3200:2200);
+ return portUI('supply');
+}
+function crewFullQuote(p){
+ const rows=crew80Rows(100),n=rows.reduce((sum,r)=>sum+r.need,0);
+ return {rows,n,cost:Math.ceil(n*5*hireMul(p))};
+}
+function crewFullButton(p){
+ const {n,cost}=crewFullQuote(p),lack=Math.max(0,cost-S.gold);
+ return `<span style="display:inline-flex;gap:4px;flex-wrap:wrap;align-items:center"><button type="button" class="btn sm main" data-sup="crew100" title="각 배를 정원까지 채워요. 식량·물·수리·치료는 따로 해요." ${!n||lack?'disabled':''}>👥 선원 전부 충원${n?` · ${n}명 −${NY(cost)}`:''}</button>${lack?`<small class="warnT">고용비 ${NY(lack)} 부족</small>`:!n?'<small>모든 배 정원 충족</small>':''}</span>`;
+}
+function hireCrewFull(p){
+ if(!p||S.inPort!==p.i||curTab!=='supply'||fleetLock())return;
+ crewSync();
+ const {rows,n,cost}=crewFullQuote(p);
+ if(!n)return toast('모든 배에 선원이 가득해요.');
+ if(S.gold<cost)return toast(`고용비가 ${NY(cost-S.gold)} 모자라 충원하지 않았어요.`);
+ rows.forEach(({i,want})=>{S.fleet[i].crewCount=want;});
+ S.crew=rows.reduce((sum,r)=>sum+r.want,0);S.gold-=cost;S.hireN=null;autosave();
+ sfx('crew_hire',.7);toast(`선원 ${n}명을 ${NY(cost)}에 고용했어요. 모든 배가 정원을 채웠어요.`);
  return portUI('supply');
 }
 function crewAffordable(room,per){
@@ -2518,7 +2537,7 @@ function portUI(tab){tab=tab||'main';if(tab==='scenic'&&window.JVTUT?.guiding?.(
    <div class="gbtn">${(()=>{const bn=pr.buy?buyN(g,p,pr):0,sn=have?sellN(g,p):0;const bWhy=!pr.buy?'여기선 안 팖':(bn?'−'+NY(bn*pr.buy)+' · 남은 '+buyRoom(g,p):(!buyRoom(g,p)?'다 팔림 · '+marketMonthDays()+'일 뒤 갱신':cap(FS())-cargoUsed()<=0?'짐칸 가득':(S.gold<pr.buy?'돈 모자람':'더 못 삼')));return `<button class="btn sm gb${bn?'':' dis'}" data-buy="${n}">사기 ${bn}개<small>${bWhy}</small></button><button class="btn sm gs${sn?'':' dis'}" data-sell="${n}">팔기 ${sn}개<small>${sn?'+'+NY(sn*pr.sell):(have&&!sellRoom(g,p)?'더 안 삼 · '+marketMonthDays()+'일 뒤 갱신':'가진 것 없음')}</small></button><button class="btn sm gb ga${pr.buy&&maxBuy(g,p,pr)?'':' dis'}" data-buyall="${n}">전부<br>사기<small>${pr.buy?maxBuy(g,p,pr)+'개':'—'}</small></button><button class="btn sm gs ga${have&&maxSell(g,p)?'':' dis'}" data-sellall="${n}">전부<br>팔기<small>${have?maxSell(g,p)+'개':'—'}</small></button><button class="btn sm gc" data-calc="${n}" title="개수 직접 넣기">🧮</button>`;})()}</div></div>`;}
   h+='</div></div>';}}
  if(tab==='supply'){const need=Math.max(0,supMax(ship)-S.food),needW=Math.max(0,supMax(ship)-S.water),hire=crewMax(ship)-S.crew;const sc=supCost(ship);
-  h+=`<div class="pcard" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px"><button class="btn main ${sc.nf<1&&sc.nw<1&&!crewShort(ship)?'dis':''}" data-sup="auto">⚡ 자동 보급 (${crewShort(ship)?'선원 최소·':''}식량·물) ${sc.c+crewCost(crewShort(ship))?NY(sc.c+crewCost(crewShort(ship))):'공짜'}</button>${sc.k<1?`<small>⚒ 공업 투자로 ${sc.k?Math.round((1-sc.k)*100)+'% 싸게':'공짜'}</small>`:''}${(()=>{const m=mntPlan();return m.items.length?`<button class="btn sm main" data-mnt="open">🛠 일괄 정비 −${NY(m.total)}</button>`:'';})()}<button class="btn sm${S.autoSup?' main':''}" data-sup="autotog">${S.autoSup?'☑':'☐'} 항구에 들어오면 자동 보급</button></div><div class="glist">
+  h+=`<div class="pcard" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px"><button class="btn main ${sc.nf<1&&sc.nw<1&&!crewShort(ship)?'dis':''}" data-sup="auto">⚡ 자동 보급 (${crewShort(ship)?'선원 최소·':''}식량·물) ${sc.c+crewCost(crewShort(ship))?NY(sc.c+crewCost(crewShort(ship))):'공짜'}</button>${sc.k<1?`<small>⚒ 공업 투자로 ${sc.k?Math.round((1-sc.k)*100)+'% 싸게':'공짜'}</small>`:''}${(()=>{const m=mntPlan();return m.items.length?`<button class="btn sm main" data-mnt="open">🛠 일괄 정비 −${NY(m.total)}</button>`:'';})()}${crewFullButton(p)}<button class="btn sm${S.autoSup?' main':''}" data-sup="autotog">${S.autoSup?'☑':'☐'} 항구에 들어오면 자동 보급</button></div><div class="glist">
   ${window.JVSUP?JVSUP.html(p):`  <div class="grow"><div class="gname"><b>식량</b><small>${S.food.toFixed(0)}/${supMax(ship)}섬</small></div>${bar(S.food,supMax(ship))}<div class="gbtn"><button class="btn sm ${need<1?'dis':''}" data-sup="food">채우기 ${NY(Math.ceil(need*2*supMul(p)))}</button></div></div>
   <div class="grow"><div class="gname"><b>물</b><small>${S.water.toFixed(0)}/${supMax(ship)}통</small></div>${bar(S.water,supMax(ship))}<div class="gbtn"><button class="btn sm ${needW<1?'dis':''}" data-sup="water">채우기 ${NY(Math.ceil(needW*.5*supMul(p)))}</button></div></div>`}
   <div class="grow"><div class="gname"><b>선원</b><small${S.crew<crewMin(ship)?' class="warnT"':''}>${S.crew}/${crewMax(ship)}명 (최소 ${crewMin(ship)})</small></div>${bar(S.crew,crewMax(ship))}</div>${(()=>{const mx=Math.max(0,hire);let n=S.hireN==null?Math.min(mx,Math.max(crewShort(ship),0)):S.hireN;n=Math.max(0,Math.min(mx,n));S.hireN=n;const c=Math.ceil(n*5*hireMul(p));return `<div class="hirebox"><span>고용할 선원</span><button class="btn sm" data-hn="-10">−10</button><button class="btn sm" data-hn="-1">−1</button><b class="hn">${n}명</b><button class="btn sm" data-hn="1">+1</button><button class="btn sm" data-hn="10">+10</button><button class="btn sm" data-hn="min">최소까지</button><button class="btn sm" data-hn="max">가득</button><button class="btn sm main ${n<1||S.gold<c?'dis':''}" data-sup="crew">${n}명 고용 −${NY(c)}</button><button class="btn sm main ${crew80Rows().every(r=>r.need===0)?'dis':''}" data-sup="crew80" title="각 배가 정원의 80%에 이르도록 고용해요">👥 각 배 80%까지 채우기</button><small>1명 ${NY(Math.ceil(5*hireMul(p)))} · 남은 자리 ${mx}명</small></div>`;})()}</div>${wndRow(ship)}${crewHireRows(p)}`;}
@@ -2597,6 +2616,7 @@ $('panelIn').addEventListener('click',e=>{const t=e.target.closest('button,[data
   if(k==='autotog'){S.autoSup=!S.autoSup;toast(S.autoSup?'이제 항구에 들어오면 식량·물을 자동으로 채워요':'자동 보급을 껐어요');sfx('ui_click',.6);}
   if(k==='heal'){if(!wndHeal(ship))toast((S.wnd||0)<1?'치료할 부상병이 없어요':crewMax(ship)<=S.crew?'배에 빈자리가 없어요':'돈이 모자라요');return portUI('supply');}
   if(k==='crew80')return hireCrew80(p);
+  if(k==='crew100')return hireCrewFull(p);
   if(k==='crew'){const n=Math.max(0,Math.min(crewMax(ship)-S.crew,S.hireN||0));if(n<1)return toast('고용할 수를 먼저 정해 주세요');const c=Math.ceil(n*5*hireMul(p));if(S.gold<c)return toast('돈이 모자라요');S.gold-=c;S.crew+=n;S.hireN=null;sfx('crew_hire',.7);toast(`선원 ${n}명을 ${NY(c)}에 고용했어요 · ${S.crew}/${crewMax(ship)}명`);}return portUI(k==='crew'||k==='food'||k==='water'?'supply':curTab);}
  if(t.dataset.inv){const [k,a]=t.dataset.inv.split(':');const amt=+a;const no=canInvest(p);if(no)return toast(no);if(!INV_K.some(x=>x[0]===k)||!Number.isSafeInteger(amt)||amt<=0)return;if(amt>invRoom(p,k)){toast(invRoom(p,k)===0?`이번 달 투자는 끝났어요. 다음 달 1일(${marketMonthDays()}일 뒤)에 다시 투자할 수 있어요.`:`이번 달 투자 한도는 ${NY(invRoom(p,k))}예요.`);sfx('ui_wrong',.6);return;}if(S.gold<amt){toast('돈이 모자라요');sfx('ui_wrong',.6);return;}
   {if(!S.invDay)S.invDay={};const kk=p.ko+'|'+k;S.invDay[kk]={d:S.day,a:amt};}if(!S.inv)S.inv={};const o=S.inv[p.ko]=S.inv[p.ko]||{com:0,ind:0,ship:0};setTimeout(()=>regUnlock(),300);const l0=invLv(o[k]),g0=yardGrade(p);const before=Math.min(30,Math.floor((o.com+o.ind+o.ship)/5000));const amt2=Math.round(amt*(1+fameInv()));S.gold-=amt;o[k]+=amt2;const after=Math.min(30,Math.floor((o.com+o.ind+o.ship)/5000));if(after>before)addAff(p,after-before);
@@ -4090,7 +4110,7 @@ window.SFX=SFX;window.JV={tradeReadyPlan,tradeReadyGo,shipMaxHP,canDockHere,draw
 <script src="jv_traits.js?v=3"></script>
 <link rel="stylesheet" href="jv_shopgrid.css?v=8"><link rel="stylesheet" href="jv_ui_shipyard_art.css?v=2"><link rel="stylesheet" href="jv_ui_equipment_art.css?v=3"><link rel="stylesheet" href="jv_ui_journal_art.css?v=2"><link rel="stylesheet" href="jv_ui_extra_art.css?v=2"><link rel="stylesheet" href="jv_ui_scenic_panel.css?v=2"><link rel="stylesheet" href="jv_ui_living_art.css?v=1"><link rel="stylesheet" href="jv_ui_supply_scene.css?v=2"><link rel="stylesheet" href="jv_ui_scene_motion.css?v=1"><link rel="stylesheet" href="jv_ui_market_merchant.css?v=2"><link rel="stylesheet" href="jv_ui_port_boats.css?v=1"><link rel="stylesheet" href="jv_ui_button_type.css?v=1"><link rel="stylesheet" href="jv_ui_save_art.css?v=1"><link rel="stylesheet" href="jv_ui_wood_buttons.css?v=3"><link rel="stylesheet" href="jv_ui_icon_polish.css?v=2"><script src="jv_ui_icon_polish.js?v=2" defer></script><link rel="stylesheet" href="jv_ui_compact_detail.css?v=1"><link rel="stylesheet" href="jv_ui_dock_swap.css?v=1"><link rel="stylesheet" href="jv_ui_indoor_actor.css?v=1"><link rel="stylesheet" href="jv_ui_ambient_life.css?v=1"><script src="jv_ui_ambient_life.js?v=3" defer></script><script src="jv_scene_motion.js?v=1"></script><script src="jv_ui_port_boats.js?v=4" defer></script><script src="jv_shopgrid.js?v=9"></script><script src="jv_signature.js?v=8"></script><script src="jv_duel.js?v=38"></script><script src="jv_naval.js?v=80"></script>
 <script src="jv_bio_data.js?v=1"></script><script src="jv_bio.js?v=1"></script>
-<script src="jv_help.js?v=23"></script><script src="jv_char.js?v=27"></script><script src="jv_tgain.js?v=18"></script><script src="jv_notice.js?v=1"></script><script src="jv_skill.js?v=11"></script>
+<script src="jv_help.js?v=24"></script><script src="jv_char.js?v=27"></script><script src="jv_tgain.js?v=18"></script><script src="jv_notice.js?v=1"></script><script src="jv_skill.js?v=11"></script>
 <script src="jv_story.js?v=41"></script><script src="jv_quest.js?v=19"></script><script src="jv_items.js?v=24"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find.js?v=259"></script><script src="jv_supply.js?v=7"></script><script src="jv_supply_villages.js?v=9"></script><script src="jv_comp.js?v=32"></script><script src="jv_post.js?v=29"></script>
 <script src="jv_token_catalog.js?v=8"></script><script src="jv_quest_tokens.js?v=6"></script>
 <script src="jv_am_story.js?v=1"></script><script src="jv_am_trade.js?v=2"></script><script src="jv_am_recruits.js?v=4"></script>
@@ -4233,7 +4253,7 @@ d.addEventListener('fullscreenchange',label);d.addEventListener('webkitfullscree
 new MutationObserver(()=>{if(isFS())label();}).observe(d.body,{childList:true,subtree:true});
 })();</script>
 <link rel="stylesheet" href="jv_fullscreen_global.css?v=2"><script src="jv_fullscreen_global.js?v=3"></script><link rel="stylesheet" href="jv_ui_life_reactions.css?v=1"><script src="jv_ui_life_reactions.js?v=1" defer></script>
-<link rel="stylesheet" href="jv_ui_trade_adviser.css?v=5"><script src="jv_ui_trade_adviser.js?v=10" defer></script>
+<link rel="stylesheet" href="jv_ui_trade_adviser.css?v=6"><script src="jv_ui_trade_adviser.js?v=11" defer></script>
 <script src="jv_life_achievements.js?v=1" defer></script>
 <link rel="stylesheet" href="jv_port_thugs.css?v=3"><script src="jv_port_thugs.js?v=4" defer></script>
 <link rel="stylesheet" href="jv_ui_gear_locks.css?v=1">
