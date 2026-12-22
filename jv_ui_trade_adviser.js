@@ -257,8 +257,9 @@ function purchased(g,p,n,stock){
  requestAnimationFrame(()=>{
   if(seq!==purchaseSequence||J().S!==owner||owner.inPort!==p.i||J().curTab!=='market')return;
   let choices;try{choices=purchaseSources(g,p,a);}catch(_){return;}if(!choices.length)return;
-  window.JVSHOPGRID?.close?.();
-  purchaseClose?.();
+  function openOffer(){
+   if(seq!==purchaseSequence||J().S!==owner||owner.inPort!==p.i||J().curTab!=='market')return;
+   window.JVSHOPGRID?.close?.();purchaseClose?.();
   const cover=document.createElement('div');cover.className='jv-advice-purchase-cover';
   cover.setAttribute('role','dialog');cover.setAttribute('aria-modal','true');cover.setAttribute('aria-label','가까운 매입 항구 추천');
   const close=()=>{cover.remove();document.removeEventListener('keydown',key,true);if(purchaseClose===close)purchaseClose=null;};purchaseClose=close;
@@ -278,6 +279,19 @@ function purchased(g,p,n,stock){
    cover.replaceChildren(next);
   }
   select(choices[0]);document.body.append(cover);
+  }
+  // The stock and cargo shelves remain usable. A new recommendation is a
+  // compact optional action in the market footer, not a forced dialogue.
+  const host=document.querySelector('#panel.port.on .pmain[data-facility="market"] .pfoot > span:first-child');
+  if(!host)return;
+  host.querySelector('.jv-purchase-hint')?.remove();
+  const v=choices[0],hint=document.createElement('button');hint.type='button';hint.className='btn sm jv-purchase-hint';
+  hint.dataset.purchaseAdvice='1';hint.textContent=clean(v.q.ko)+'도 판매 · 갈까요?';
+  hint.title=g.n+' · '+clean(v.q.ko)+' · 약 '+v.days+'일 · 도착 예상 '+ny(v.price)+' · 구매를 계속해도 돼요.';
+  hint.setAttribute('aria-label',hint.title+' 교역 조언 보기');
+  hint.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();openOffer();});
+  host.append(hint);
+
  });
 }
 // Show one interruption per cargo/port/month after a successful sale or

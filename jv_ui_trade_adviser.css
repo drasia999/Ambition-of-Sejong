@@ -156,3 +156,9 @@
  .jv-advice-purchase-cover .jv-market-advice-speech{max-height:none}
  .jv-advice-source-options button{min-height:44px}
 }
+
+/* Optional nearby-source advice never covers either commerce grid. */
+#panel.port .pmain[data-facility="market"] .pfoot > span:first-child{min-width:0;display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+#panel.port .pfoot .jv-purchase-hint{max-width:100%;min-width:0;white-space:normal;text-align:center;font-size:12px;line-height:1.2;margin:0;min-height:33px;color:#ffe7a5;background:url('assets/ui/jv_ui_btn_main.webp') center/100% 100% no-repeat}
+@media (pointer:coarse){#panel.port .pfoot .jv-purchase-hint{min-height:40px}}
+@media (max-width:679px) and (orientation:portrait){#panel.port .pfoot:has(.jv-purchase-hint)>span:first-child{flex:1 1 100%;justify-content:flex-end}}
