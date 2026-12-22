@@ -5,14 +5,28 @@
   let bitmap=null;
   const norm=x=>((x+180)%360+360)%360-180;
   const dx=(a,b)=>norm(b-a);
-  const ready=fetch('assets/continuous/planet.bin').then(r=>{
-    if(!r.ok)throw Error('world water '+r.status);
-    return r.arrayBuffer();
-  }).then(b=>{
-    if(b.byteLength!==W*H/8)throw Error('world water size');
-    bitmap=new Uint8Array(b);
-    return true;
-  }).catch(()=>false);
+  let ready=null, loading=false, lastAttempt=0;
+  function ensureReady(force=false){
+    if(bitmap)return Promise.resolve(true);
+    if(loading)return ready;
+    if(!force&&ready&&Date.now()-lastAttempt<8000)return ready;
+    loading=true;lastAttempt=Date.now();
+    const load=async()=>{
+      for(let i=0;i<2;i++){
+        const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),12000);
+        try{
+          const r=await fetch('assets/continuous/planet.bin',{signal:ctl.signal,cache:i?'reload':'default'});
+          if(!r.ok)throw Error('world water '+r.status);
+          const b=await r.arrayBuffer();
+          if(b.byteLength!==W*H/8)throw Error('world water size');
+          bitmap=new Uint8Array(b);return true;
+        }catch(_){}finally{clearTimeout(timer);}
+      }
+      return false;
+    };
+    ready=load().finally(()=>{loading=false;});return ready;
+  }
+  ensureReady(true);
   function water(lon,lat){
     if(!bitmap)return null;
     if(!Number.isFinite(lon)||!Number.isFinite(lat)||lat < -90||lat > 90)return false;
@@ -150,5 +164,5 @@
     if(!same(raw.at(-1),out.at(-1)))out.push(raw.at(-1));
     return out.length>1?out:null;
   }
-  window.JVPLANET={ready,water,waterLine:(a,b)=>bitmap?line(a,b):null,plan};
+  window.JVPLANET={get ready(){return ready;},ensureReady,get loading(){return loading;},water,waterLine:(a,b)=>bitmap?line(a,b):null,plan};
 })();

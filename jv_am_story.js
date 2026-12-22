@@ -63,9 +63,12 @@ function onArrival(p,{silent=false}={}){
  return first;
 }
 let crossing=null;
+function crossingActive(s){return !!(crossing?.s===s&&dialog?.box?.isConnected);}
+function cancelCrossing(){if(!crossing)return;crossing=null;close();}
 function onCrossing(from,to,leg,resume){
  if(!leg||leg.id!=='am_west'||!raw().started||raw().gale)return false;
- if(crossing)return true;
+ if(crossingActive(S()))return true;
+ if(crossing)cancelCrossing();
  crossing={resume,s:S()};
  panel('바람이 바뀌기 전','<p>앞에 비구름이 보여요. 돛을 줄이면 배를 지킬 수 있어요. 가까운 길을 택하면 선체가 파도를 맞아요.</p>',[['wait','돛 줄이기 · 시간이 조금 더 걸림'],['short','가까운 길 · 기함 내구 −8%p']]);
  return true;
@@ -129,5 +132,5 @@ document.addEventListener('keydown',e=>{
  if(e.shiftKey&&document.activeElement===a[0]){e.preventDefault();a.at(-1).focus();}
  else if(!e.shiftKey&&document.activeElement===a.at(-1)){e.preventDefault();a[0].focus();}
 },true);
-window.JVAM={state,onArrival,onDeparture,onBarter,onCrossing,routeGate,trigger,render,story,journal,completed,playEffect,portId:id};
+window.JVAM={crossingActive,cancelCrossing,state,onArrival,onDeparture,onBarter,onCrossing,routeGate,trigger,render,story,journal,completed,playEffect,portId:id};
 })();
