@@ -463,7 +463,7 @@ body.sea-corners #jv-notice-fly .jv-notice-hide{flex:0 0 32px;min-height:44px}
 <button class="btn sm" id="aVoyageFree" aria-pressed="false">보급·피로 소모 없음: 끔</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.40.24 · 2026-12-22</div>
+<div id="ver">v0.40.25 · 2026-12-23</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -1386,7 +1386,7 @@ function stopVoyageForBattle(){if(helmOwner)helmOff();path=null;target=null;S.au
 function startSeaBattle(opt,trip){const state=S;stopVoyageForBattle();JVNAV.start({...opt,onDone:(res,rr)=>{if(S===state)navDone(res,rr,trip);}});}
 function quickSeaBattle(opt,trip){
  const state=S;cancelChart();stopVoyageForBattle();
- return JVNAV.quickSea({...opt,onDone:(res,rr)=>{if(S===state)navDone(res,rr,trip);}});
+ return JVNAV.quickSea({...opt,onDone:(res,rr)=>{if(S===state){opt.onResolved?.(res);navDone(res,rr,trip);}}});
 }
 function seaSkipPrompt(panel,opt,confirm){
  const html=JVNAV.seaSkipPreview(opt);if(!html)return;
@@ -1409,6 +1409,35 @@ function serviceBattleVoyage(){const ask=battleVoyage;if(!ask)return false;
  ask.el=el;document.body.appendChild(el);el.querySelector('[data-voyage=stay]').focus();return true;}
 function merchantFleet(){const L=S.fleet||[];return L.length>0&&!L.some(f=>SHIP[f.id]?.role==='군')&&L.filter(f=>SHIP[f.id]?.role==='상').length>=Math.ceil(L.length*2/3);}
 function normalRaid(n){return !n||window.JVPIRWARD?.generic(n)===true;}
+const BA_REL_GOOD=60;
+function blackAnchorPirate(n){return n?.k==='p'&&n.nat==='검은 닻'&&!n.qid&&!npcCap(n).fam;}
+function baRelation(){
+ const r=S?.blackAnchorRel,v=Math.max(0,Math.min(100,Math.floor(Number(r?.v)||0)));
+ return Math.max(0,v-10*Math.floor(Math.max(0,(S?.day||0)-(Number(r?.day)||0))/45));
+}
+function baFriendly(n){return baRelation()>=BA_REL_GOOD&&blackAnchorPirate(n);}
+function baChange(delta){
+ const v=baRelation(),next=Math.max(0,Math.min(100,v+delta));
+ if(delta>0){S.blackAnchorRel={v:next,day:S.day};}
+ else if(next!==v){const last=Number(S.blackAnchorRel?.day)||0;S.blackAnchorRel={v:next,day:last+45*Math.floor(Math.max(0,S.day-last)/45)};}
+ return next-v;
+}
+function baHit(n){
+ if(!blackAnchorPirate(n))return;
+ n.paid=0;
+ const change=baChange(-40);if(change)toast('🏴 검은 닻 관계 '+change+' · '+baRelation()+'/100',2500);
+}
+function baInfo(n=null,detail=false){
+ if(n&&!blackAnchorPirate(n))return '';
+ const v=baRelation(),good=v>=BA_REL_GOOD;
+ return `<p><small>🏴 검은 닻 관계 <b>${v}/100 · ${good?'양호':v?'개선 중':'중립'}</b>${good?' · 일반 함대가 먼저 쫓아오지 않아요.':` · ${BA_REL_GOOD-v} 더 오르면 먼저 쫓아오지 않아요.`}${detail?'<br>상납 +20 · 먼저 공격 −40 · 마지막 상납 후 45일마다 −10. 의뢰·이야기·이름난 해적은 따로 움직여요.':''}</small></p>`;
+}
+function baPay(n,cost){
+ if(S.gold<cost||n?.paid>S.day)return null;
+ S.gold-=cost;
+ if(n){n.paid=S.day+30;n.chase=0;n.chAnnounced=false;npcTgt(n);}
+ return blackAnchorPirate(n)?baChange(20):0;
+}
 function pirateGrace(n){if(!(Number(S.pirPass?.[S.sea])>S.day))return false;if(n?.k==='p'&&!n.cap)npcCap(n);return normalRaid(n);}
 function tradeCrew(k){
  const hand=(S.party||[]).filter(m=>!m.home&&!m.fl&&window.JVCOMP?.C?.[m.id]);
@@ -1452,14 +1481,14 @@ function piratePassDays(n,days){
  if(!normalRaid(n)||!merchantFleet())return;
  const p=S.pirPass??={};p[S.sea]=Math.max(p[S.sea]||0,S.day+days);
 }
-let encNpc=null;function encounter(force,npc){if(!window.JVNAV||JVNAV.B||document.querySelector('.encw')||S.inPort!=null)return;if(helmOwner)helmOff();const trip=captureBattleVoyage();encNpc=npc||null;const raw=npc?famFoes(npc,npc.foes):mkFoes(S.sea,null,1);const foes=raidFoes(raw,npc),opt=pirateOptions(foes,npc),{tc,esc,enemy:es}=opt;path=null;target=null;S.auto=null;
+let encNpc=null;function encounter(force,npc){if(baFriendly(npc)||!window.JVNAV||JVNAV.B||document.querySelector('.encw')||S.inPort!=null)return;if(helmOwner)helmOff();const trip=captureBattleVoyage();encNpc=npc||null;const raw=npc?famFoes(npc,npc.foes):mkFoes(S.sea,null,1);const foes=raidFoes(raw,npc),opt=pirateOptions(foes,npc),{tc,esc,enemy:es}=opt;path=null;target=null;S.auto=null;
  sfx('ui_warn');sfx('melee_drum',.6);
  const firstOnMiss=opt.trading&&opt.nav.v>=53?'p':'e';
  const risk=JVNAV.seaRiskHTML({foes},esc,firstOnMiss);
  const list=foes.map(f=>SHIP[f.id].ko).join(', ');
- document.body.insertAdjacentHTML('beforeend',`<div class="awask encw" role="dialog" aria-modal="true" aria-label="해적과 마주쳤어요"><div class="pcard" style="max-height:90vh;overflow:auto"><b style="font-size:19px">${flagHTML('검은 닻','#111',26)} 검은 닻 깃발!</b><p>수평선 너머에서 <b>${list}</b> ${foes.length}척이 다가와요. 앞장선 배에는 「${foes[0].capt}」가 타고 있어요.</p><p><small>우리 함대 ${S.fleet.length}척 · 선원 ${S.crew}명 · 속도 ${FS().spd} / 적 가장 빠른 배 ${es}</small></p>${risk}<div class="row" style="justify-content:center;gap:6px;flex-wrap:wrap"><button class="btn main" data-enc="fight">⚔ 맞서 싸운다</button>${JVNAV.skipLock()||npc?.qid?'':'<button class="btn" data-enc="skip">⏩ 해전 스킵</button>'}<button class="btn" data-enc="run">⛵ 달아난다 (약 ${Math.round(esc*100)}%)</button><button class="btn ${S.gold<tc?'dis':''}" data-enc="pay">💰 상납금 ${NY(tc)} 내고 보낸다</button></div><p style="text-align:center"><small>상납금을 내면 이 함대는 30일 동안 우리를 건드리지 않아요.${opt.trading?` 이 해역의 다른 일반 해적도 2일간 추격하지 않아요.<br>⚓ ${opt.nav.name}의 항해 판단 · 💬 ${opt.dip.name}의 협상으로 상납금 ${Math.round(opt.cut*100)}% 절감`:""}</small></p></div></div>`);
+ document.body.insertAdjacentHTML('beforeend',`<div class="awask encw" role="dialog" aria-modal="true" aria-label="해적과 마주쳤어요"><div class="pcard" style="max-height:90vh;overflow:auto"><b style="font-size:19px">${flagHTML('검은 닻','#111',26)} 검은 닻 깃발!</b><p>수평선 너머에서 <b>${list}</b> ${foes.length}척이 다가와요. 앞장선 배에는 「${foes[0].capt}」가 타고 있어요.</p><p><small>우리 함대 ${S.fleet.length}척 · 선원 ${S.crew}명 · 속도 ${FS().spd} / 적 가장 빠른 배 ${es}</small></p>${risk}${baInfo(npc||{k:'x'})}<div class="row" style="justify-content:center;gap:6px;flex-wrap:wrap"><button class="btn main" data-enc="fight">⚔ 맞서 싸운다</button>${JVNAV.skipLock()||npc?.qid?'':'<button class="btn" data-enc="skip">⏩ 해전 스킵</button>'}<button class="btn" data-enc="run">⛵ 달아난다 (약 ${Math.round(esc*100)}%)</button><button class="btn ${S.gold<tc?'dis':''}" data-enc="pay">💰 상납금 ${NY(tc)} 내고 보낸다</button></div><p style="text-align:center"><small>상납금을 내면 이 함대는 30일 동안 우리를 건드리지 않아요.${opt.trading?` 이 해역의 다른 일반 해적도 2일간 추격하지 않아요.<br>⚓ ${opt.nav.name}의 항해 판단 · 💬 ${opt.dip.name}의 협상으로 상납금 ${Math.round(opt.cut*100)}% 절감`:""}</small></p></div></div>`);
  const go=(first,miss=false)=>{document.querySelector('.encw')?.remove();startSeaBattle({foes,first,noSkip:npc?.qid?'의뢰의 결전은 직접 싸워야 해요':null,title:miss?(first==='e'?'⚠ 달아나지 못했어요! 적이 먼저 움직여요':`⚠ 추격을 끊지 못했지만 ${opt.nav.name}이 먼저 움직일 틈을 만들었어요`):'⚔ 검은 닻 함대와 맞섰어요!'},trip);};
- document.querySelector('.encw').addEventListener('click',e=>{const t=e.target.closest('[data-enc]');if(!t)return;if(t.dataset.enc==='skip'){const opts={foes,first:'p'};seaSkipPrompt(t.closest('.encw'),opts,()=>quickSeaBattle(opts,trip));return;}if(t.dataset.enc==='pay'){if(S.gold<tc)return toast('돈이 모자라요');S.gold-=tc;piratePassDays(encNpc,2);if(encNpc){encNpc.paid=S.day+30;encNpc.chase=0;npcTgt(encNpc);}encNpc=null;document.querySelector('.encw')?.remove();toast(`💰 상납금 ${NY(tc)}을 건넸어요. 검은 닻이 물러가요`,2600);sfx('town_coins');updHud();if(trip)battleVoyage={...trip,state:S,ready:true};autosave();return;}if(t.dataset.enc==='fight')go('p');else if(Math.random()<esc){piratePassDays(encNpc,2);document.querySelector('.encw')?.remove();if(encNpc){encNpc.cool=S.day+4;encNpc.chase=0;npcTgt(encNpc);}encNpc=null;toast('⛵ 바람을 잘 받아 따돌렸어요!',2200);sfx('sea_sail');addFB(-3,'싸움을 피해 달아남');if(trip)battleVoyage={...trip,state:S,ready:true};autosave();}else go(firstOnMiss,true);});}
+ document.querySelector('.encw').addEventListener('click',e=>{const t=e.target.closest('[data-enc]');if(!t)return;if(t.dataset.enc==='skip'){const opts={foes,first:'p'};seaSkipPrompt(t.closest('.encw'),opts,()=>quickSeaBattle(opts,trip));return;}if(t.dataset.enc==='pay'){const gain=baPay(encNpc,tc);if(gain===null)return toast('돈이 모자라거나 이미 상납했어요');piratePassDays(encNpc,2);encNpc=null;document.querySelector('.encw')?.remove();toast(`💰 상납금 ${NY(tc)}을 건넸어요. 검은 닻이 물러가요${gain?' · 관계 +'+gain:''}`,2600);sfx('town_coins');updHud();if(trip)battleVoyage={...trip,state:S,ready:true};autosave();return;}if(t.dataset.enc==='fight')go('p');else if(Math.random()<esc){piratePassDays(encNpc,2);document.querySelector('.encw')?.remove();if(encNpc){encNpc.cool=S.day+4;encNpc.chase=0;npcTgt(encNpc);}encNpc=null;toast('⛵ 바람을 잘 받아 따돌렸어요!',2200);sfx('sea_sail');addFB(-3,'싸움을 피해 달아남');if(trip)battleVoyage={...trip,state:S,ready:true};autosave();}else go(firstOnMiss,true);});}
 function navDone(res,rr,trip){playBgm(S.sea);FS();const state=S,npc=encNpc,hasPrisoners=res==='win'&&window.JVRC&&JVRC.prisoners;if(encNpc){if(res==='win'&&encNpc.qid&&window.JVQ)JVQ.huntWin(encNpc.qid);const i=npcs.indexOf(encNpc);if(res==='win'&&i>=0)npcs.splice(i,1);else{encNpc.cool=Math.max(encNpc.cool||0,S.day+(res==='cancelled'?1:5));encNpc.chase=0;npcTgt(encNpc);}encNpc=null;}if(res==='cancelled'){battleVoyage=trip&&scene==='sea'&&S.inPort==null?{...trip,state,ready:true}:null;toast('전투를 시작하지 않고 바다로 돌아왔어요.',2200);updHud();return;}fameCheck();if(res==='lose'){const n=nearSeenPort();if(n){const {q,days}=n;S.day+=days;toDock(q);enterPort(q.i,true);setTimeout(()=>toast(`💀 지고 나서 ${days}일 만에 ${q.ko}에 겨우 닿았어요`,3200),500);}}const ask=trip&&scene==='sea'&&S.inPort==null?{...trip,state,ready:!hasPrisoners}:null;battleVoyage=ask;
  if(hasPrisoners)setTimeout(()=>{try{if(S===state&&scene==='sea'&&S.inPort==null)JVRC.prisoners(npc,rr);}finally{if(ask)ask.ready=true;}},400);updHud();autosave();}
 function repairCost(f){const sh=SHIP[f.id];return Math.max(0,Math.ceil((1-(f.hp==null?1:f.hp))*shipPrice(sh)*.12/10)*10);}
@@ -1494,7 +1523,7 @@ function fameUI(){const ft=fameT(),fb=fameB(),r=fameRk(),rb=rkB(),p=famePart();d
  document.body.insertAdjacentHTML('beforeend',`<div class="awask famew"><div class="pcard" style="max-width:min(860px,94vw);max-height:90vh;overflow:auto"><b style="font-size:19px">🏅 명성</b> <small>상업 명성과 전투 명성은 따로 쌓여요</small>
  <div class="famecols">${sec(FAME,ft,r,'💰','상업 명성',`🧭 탐험 ${p.exp} (해역 ×15 · 항구 ×4 · 발견 ×3) · 💰 교역 ${p.trd} (거래 1만 냥마다 1)${p.etc?` · ✨ 특별 ${p.etc}`:''}<br>항구에서 값·한도·투자에 이득`)}
  ${sec(FAMEB,fb,rb,'⚔','전투 명성',`해전 이김 +10 · 져도 +2 · 달아나면 −3 · 나포 +3 · 격침 +1 · 1대1 이김 +3(져도 +1) · 상선 습격 +10<br>이름이 날수록 더 센 검은 닻이 나와요. 지금: <b>${['약한 무리 (상선 1~2척)','상선 2~4척 무리','상선 중심 3~4척','상선 중심 3~5척'][pTier()]}</b>${fame()<PIRATE_FAME&&!S.pirTest?` · 아직 먼저 덤비지 않음 (명성 합 ${PIRATE_FAME}부터 쫓아옴, 우리가 거는 건 됨)`:''}`)}</div>
- <div class="row" style="justify-content:center"><button class="btn main" data-famex>닫기</button></div></div></div>`);
+ ${baInfo(null,true)}<div class="row" style="justify-content:center"><button class="btn main" data-famex>닫기</button></div></div></div>`);
  document.querySelector('.famew').addEventListener('click',e=>{if(e.target.closest('[data-famex]')||e.target.classList.contains('famew'))document.querySelector('.famew').remove();});}
 // 바다 열기 (★ v0.9.7): 명성 합(상업+전투)이 문턱을 넘으면 이웃 바다가 열림. 주인공 본 이야기는 더 일찍 엶. 16 신대륙은 사건으로만
 const REG_OPEN=[[6,60],[7,120],[8,200],[17,250],[9,300],[10,400],[20,450,9],[19,500],[11,520],[21,600,11],[18,600,17],[12,700],[13,900],[14,1150],[15,1150],[22,1200,14],[23,0,16],[24,0,16],[25,0,16,[18,19]],[26,0,19,25]];
@@ -1658,10 +1687,10 @@ function npcFill(init){if(!S||S.inPort!=null)return;if(npcR!==S.sea){npcs=[];npc
  // J(12-16): 명성이 어느 정도 될 때까지 해적은 바다에 안 보임 ★ 명성 250(쫓기 시작하는 값과 같음)
  const pOk=true; // J 12-16: 해적은 처음부터 보임. 다만 명성 합 PIRATE_FAME 전에는 먼저 시비를 걸지 않음(npcSee) — 우리가 거는 건 됨if(npcs._t!==pTier()){npcs._t=pTier();npcs._w.p=npcWant(S.sea).p;npcs=Object.assign(npcs.filter(n=>n.k!=='p'||n.chase||n.qid),{_w:npcs._w,_t:npcs._t});}if(!pOk&&npcs.some(n=>n.k==='p'))npcs=Object.assign(npcs.filter(n=>n.k!=='p'),{_w:npcs._w,_t:npcs._t});
  while(pOk&&npcs.filter(n=>n.k==='p'&&!n.qid).length<npcs._w.p){const n=npcNew('p',!init);if(!n)break;npcs.push(n);}guardFill();if(window.JVQ)JVQ.huntFill();}
-function npcSee(n){if(n.k==='p'&&window.JVLSK&&JVLSK.noPir())return false;if(n.k!=='p'||n.paid>S.day||n.cool>S.day||pirateGrace(n))return false;if(fame()<PIRATE_FAME&&!S.pirTest)return false;const t=pTier();if(window.JVPIRWARD){npcCap(n);if(JVPIRWARD.decision(n,fleetPow((n.foes||[]).map(o=>o.id),.7),fleetPow((S.fleet||[]).map(x=>x.id),1))){n.flee=1;return false;}}else if(rkB()>=4&&fleetPow(n.foes.map(o=>o.id),.7)<fleetPow((S.fleet||[]).map(x=>x.id),1)*.6){n.flee=1;return false;}if(t>=3)return true;const pr=[.25,.5,.8][t];return n.seeRoll===S.day?n.seeOk:(n.seeRoll=S.day,n.seeOk=Math.random()<pr);}
+function npcSee(n){if(n.k==='p'&&window.JVLSK&&JVLSK.noPir())return false;if(n.k!=='p'||n.paid>S.day||n.cool>S.day||baFriendly(n)||pirateGrace(n))return false;if(fame()<PIRATE_FAME&&!S.pirTest)return false;const t=pTier();if(window.JVPIRWARD){npcCap(n);if(JVPIRWARD.decision(n,fleetPow((n.foes||[]).map(o=>o.id),.7),fleetPow((S.fleet||[]).map(x=>x.id),1))){n.flee=1;return false;}}else if(rkB()>=4&&fleetPow(n.foes.map(o=>o.id),.7)<fleetPow((S.fleet||[]).map(x=>x.id),1)*.6){n.flee=1;return false;}if(t>=3)return true;const pr=[.25,.5,.8][t];return n.seeRoll===S.day?n.seeOk:(n.seeRoll=S.day,n.seeOk=Math.random()<pr);}
 function npcStep(dt){if(!S||S.inPort!=null||!npcs.length)return;const rid=S.sea,H=regH(rid),me=[S.lon,S.lat],sight=H*.2,touch=H*.028,c=REG[rid].c;
  for(const n of npcs.slice()){if(n.qid||!npcs.includes(n))continue;const d=ddR(rid,[n.lon,n.lat],me);n.flee=0;if(n.k==='g'){guardStep(n,dt);}
-  if(n.k==='p'){if(n.guard)continue;if(n.chase&&pirateGrace(n)){n.chase=0;n.chAnnounced=false;npcTgt(n);}
+  if(n.k==='p'){if(n.guard)continue;if(n.chase&&(baFriendly(n)||pirateGrace(n))){n.chase=0;n.chAnnounced=false;n.chT=0;n.rt=0;npcTgt(n);}
    if(d<sight&&npcSee(n)){if(!n.chase){n.chase=1;n.chT=0;n.chAnnounced=false;}if(!n.chAnnounced&&npcVisible(n)){n.chAnnounced=true;toast(`🏴 검은 닻 ${SHIP[n.id].ko}${n.foes.length>1?` 외 ${n.foes.length-1}척`:''}이 우리를 보고 쫓아와요!`,2600);sfx('ui_warn');}n.tgt=me;n.chT+=dt;}
    else if(n.chase&&(d>sight*1.6||n.chT>40)){n.chase=0;npcTgt(n);if(n.chAnnounced)toast('🏴 검은 닻을 따돌렸어요',1800);n.chAnnounced=false;}
    if(n.flee||(rkB()>=4&&d<sight&&!n.chase)){if(n.flee){if(n.chase){n.chase=0;n.rt=0;n.wp=null;}if(npcVisible(n))window.JVPIRWARD?.notify(n);const a=Math.atan2((n.lon-S.lon)*c,n.lat-S.lat);n.tgt=[n.lon+Math.sin(a)*H*.3/c,n.lat+Math.cos(a)*H*.3];}}
@@ -1754,7 +1783,7 @@ function npcNear(n){return ddR(S.sea,[n.lon,n.lat],[S.lon,S.lat])<regH(S.sea)*.1
 function npcPort(n){const ps=rPorts(S.sea);let b=null,bd=1e9;for(const p of ps){const d=ddR(S.sea,[p.lon,p.lat],[n.lon,n.lat]);if(d<bd){bd=d;b=p;}}return b||PORTS[S.seenPorts[0]];}
 function npcRumor(n){const p=npcPort(n),R=[];const g=GOODS.filter(x=>x.o.includes(S.sea));
  if(g.length){const x=g[Math.random()*g.length|0];let hi=null,hv=0;for(const q of PORTS){if(q.kind==='find'||!S.open.includes(q.region))continue;const v=priceRaw(x,q,S.day).sell;if(v>hv){hv=v;hi=q;}}if(hi)R.push(`"${x.n}${josa(x.n,'은','는').slice(x.n.length)} 이 바다에선 흔하지만, ${hi.ko} 쪽에선 ${NY(hv)}쯤 쳐준다더군."`);}
- const pc=npcs.filter(m=>m.k==='p').length;R.push(pc?`"이 바다에 검은 닻 배가 ${pc}척쯤 어슬렁거려. ${fame()>=250?'자네처럼 이름난 배는 노릴 거야.':'작은 배는 거들떠보지도 않지만.'}"`:'"요즘 이 바다는 조용해."');
+ const pc=npcs.filter(m=>m.k==='p').length;R.push(pc?`"이 바다에 검은 닻 배가 ${pc}척쯤 어슬렁거려. ${baRelation()>=BA_REL_GOOD?'상납 약속을 지킨 배라면 그냥 보내더군.':fame()>=250?'자네처럼 이름난 배는 노릴 거야.':'작은 배는 거들떠보지도 않지만.'}"`:'"요즘 이 바다는 조용해."');
  const w=windAt(S.sea,S.day+30);R.push(`"다음 달엔 ${arrowOf(w.from)}이 분다네.${w.storm?' 폭풍 철이니 조심하게.':''}"`);
  if(n.port)R.push(`"우리는 ${n.port}${josaRo(n.port)} 가는 길이오."`);
  if(fameRk()>=2)R.push(`"${S.hero==='akane'?'붉은 돛':'그 배'} 이야기는 들었소. ${FAME[fameRk()][1]}이라지?"`);if(rkB()>=2)R.push(`"검은 닻 놈들이 ${FAMEB[rkB()][1]} 이름을 꺼내며 이를 갈더군."`);
@@ -1804,7 +1833,8 @@ const NAT_HI={'조선':'조선 배구려. 반갑소. 어디까지 가시오?','�
 function capHi(n){const EU=['포르투갈','카스티야','한자','잉글랜드','베네치아','제노바','아라곤'];if(EURO_IDS.includes(S.hero)){if(EU.includes(n.nat))return '같은 서쪽 바다 사람이군. 어디까지 가시오?';if(NAT_HI[n.nat])return '(손짓을 섞어 가며) 서쪽 끝에서 온 배는 처음 보오. 말이 통하는 사람이 있소?';}if(NAT_HI[n.nat])return NAT_HI[n.nat];if(EU.includes(n.nat))return S.hero==='lin'?'(라틴 말과 아랍 말을 섞어서) 동양 배를 여기서 보다니! 말이 통해서 다행이오.':'(손짓을 섞어 가며) 동양 배를 여기서 보다니! 우리 배에 아랍 말 하는 사람이 있으니 그걸로 이야기합시다.';return '평안하시오. 먼 동쪽에서 온 배는 처음 보오.';}
 function seaTalk(n,priorTrip=null){if(!window.JVSTORY){return null;}const cap=npcCap(n);const hero=S.hero,ht=HERO_TALK[hero]||HERO_TALK.haeram,pir=n.k==='p';
  const key='npc_cap';const chars={[key]:{ko:cap.ko,pt:cap.pt,alt:cap.alt||[]}};const steps=[];const rum=npcRumor(n).replace(/<[^>]+>/g,'').replace(/[⬆⬇⬅➡↗↘↙↖]\uFE0F?\s*/g,'').replace(/^"|"$/g,'');
- if(pir){const say=(n.say0=rkB()<2?'흥, 작은 배는 건드릴 가치도 없지. 그냥 지나가라.':`${FAMEB[rkB()][1]}이라고? 배에 실은 걸 반만 내놓으면 목숨은 살려 주지.`);
+ if(pir&&baFriendly(n)){const say='상납 약속은 지킨다. 이 바다는 그냥 지나가시오.';steps.push('검은 닻 함대가 거리를 두고 나란히 항해한다.',[key,say]);n.say=`"${say}"`;}
+ else if(pir){const say=(n.say0=rkB()<2?'흥, 작은 배는 건드릴 가치도 없지. 그냥 지나가라.':`${FAMEB[rkB()][1]}이라고? 배에 실은 걸 반만 내놓으면 목숨은 살려 주지.`);
   steps.push('검은 닻 배가 뱃머리를 돌려 다가온다. 갑판에 무기를 든 자들이 늘어섰다.');if(cap.fam)steps.push([key,cap.l]);steps.push([key,say],[hero+':a',ht.pir]);
   if(rkB()>=2)steps.push([key,'말이 많군. 낼 거냐, 싸울 거냐?']);else steps.push([key,'(코웃음) 마음대로 해라.']);n.say=`"${say}"`;}
  else if(n.talked){steps.push([key,rum],[hero,ht.ok]);n.say=`"${rum}"`;}
@@ -1820,8 +1850,8 @@ function shipMenu(n,priorTrip=null){if(!npcVisible(n))return;if(n.guard){toast('
   body=`<p><small>바다 위 거래는 ${p.ko} 시세 기준 · 살 때 +15% · 팔 때 −15% · 배마다 물건 20개까지</small></p>${rows.join('')||'<p>사고팔 물건이 없어요</p>'}<div class="row" style="justify-content:center"><button class="btn" data-sm="back">← 돌아가기</button></div>`;}
  else{const foes=near&&pir?famFoes(n,n.foes):null;
   const risk=foes&&window.JVNAV?(JVNAV.seaRiskHTML({foes:raidFoes(foes,n)})||''):'';
-  body=`${n.say?`<p class="smsay">${n.say}</p>`:''}${near?'':`<p class="warnT">멀리 있어요. 다가가야 말을 걸거나 싸울 수 있어요.</p>`}${risk}
-  <div class="row" style="justify-content:center;gap:6px;flex-wrap:wrap">${near?`<button class="btn" data-sm="talk">💬 대화</button>${pir?`<button class="btn ${S.gold<tributeCost(n.foes)?'dis':''}" data-sm="pay">💰 상납금 ${NY(tributeCost(n.foes))}</button>`:`<button class="btn" data-sm="trade">💱 교역</button>`}${!pir&&npcCap(n).fam&&n.talked&&window.JVRC&&JVRC.seaBtn?JVRC.seaBtn(npcCap(n).pt):''}<button class="btn ${pir?'main':''}" data-sm="fight">⚔ ${pir?'공격':'습격'}</button>${pir&&!n.qid&&!JVNAV.skipLock()?'<button class="btn" data-sm="skip">⏩ 해전 스킵</button>':''}`:`<button class="btn main" data-sm="go">🧭 다가가기</button>`}<button class="btn" data-sm="x">닫기</button></div>
+  body=`${n.say?`<p class="smsay">${n.say}</p>`:''}${near?'':`<p class="warnT">멀리 있어요. 다가가야 말을 걸거나 싸울 수 있어요.</p>`}${risk}${baInfo(n,true)}
+  <div class="row" style="justify-content:center;gap:6px;flex-wrap:wrap">${near?`<button class="btn" data-sm="talk">💬 대화</button>${pir?(n.paid>S.day?`<small>이 함대와 휴전 ${n.paid-S.day}일 남음</small>`:`<button class="btn ${S.gold<tributeCost(n.foes)?'dis':''}" data-sm="pay">💰 상납금 ${NY(tributeCost(n.foes))}</button>`):`<button class="btn" data-sm="trade">💱 교역</button>`}${!pir&&npcCap(n).fam&&n.talked&&window.JVRC&&JVRC.seaBtn?JVRC.seaBtn(npcCap(n).pt):''}<button class="btn ${pir?'main':''}" data-sm="fight">⚔ ${pir?'공격':'습격'}</button>${pir&&!n.qid&&!JVNAV.skipLock()?'<button class="btn" data-sm="skip">⏩ 해전 스킵</button>':''}`:`<button class="btn main" data-sm="go">🧭 다가가기</button>`}<button class="btn" data-sm="x">닫기</button></div>
   ${!pir&&near?'<p><small>상선을 습격하면 명성 −30, 그 나라 항구 호감 −10 ★</small></p>':''}`;}
  document.body.insertAdjacentHTML('beforeend',`<div class="awask smenu"><div class="pcard" style="max-width:460px;max-height:90vh;overflow:auto"><div class="smhd">${window.JVCOMP?`<img class="smcap" src="${A}portraits/jv_pt_${npcCap(n).pt}.webp" onerror="${(npcCap(n).alt||[]).length?`this.onerror=null;this.src='${A}portraits/jv_pt_${npcCap(n).alt[0]}.webp'`:`this.style.display='none'`}">`:''}${flagHTML(n.nat,fl,22)}<b>${pir?'🏴 '+(n.qname||'검은 닻'):n.nat+' 상선'}</b> <small>${list}${pir?` ${n.foes.length}척`:''}</small>${window.JVCOMP?`<br><small>선장: ${npcCap(n).ko}${npcCap(n).fam?' ⭐':''}</small>`:''}</div>${body}</div></div>`);
  const w=document.querySelector('.smenu');let pressed=null;w.addEventListener('pointerdown',e=>{pressed=e.target.closest('[data-sm]')||e.target;},true);w.addEventListener('click',e=>{const pick=e.target.closest('[data-sm]')||e.target,valid=!e.detail||pressed===pick;pressed=null;if(!valid)return;if(e.target===w||!npcVisible(n))return w.remove();const t=e.target.closest('[data-sm]');if(!t||t.classList.contains('dis'))return;const k=t.dataset.sm;if(k==='fight'&&(!npcNear(n)||!npcs.includes(n)||n.qid&&!matchHunt(n)))return w.remove();sfx('ui_click',.5);
@@ -1833,9 +1863,9 @@ function shipMenu(n,priorTrip=null){if(!npcVisible(n))return;if(n.guard){toast('
    if(k==='buy'){const b=Math.round(pr.buy*1.15),st=n.stock[g.n]??20,q=Math.min(10,st,cap(FS())-cargoUsed(),Math.floor(S.gold/b));if(q<=0)return;S.gold-=q*b;const c=S.cargo[g.n]||{n:0,avg:0};c.avg=Math.round((c.avg*c.n+b*q)/(c.n+q));c.n+=q;S.cargo[g.n]=c;n.stock[g.n]=st-q;S.tradeVol=(S.tradeVol||0)+q*b;toast(`${g.n} ${q}개를 ${NY(q*b)}에 샀어요`,1600);}
    else{const c=S.cargo[g.n];const v=Math.round(pr.sell*.85),q=Math.min(10,c?c.n:0);if(q<=0)return;S.gold+=q*v;c.n-=q;if(!c.n)delete S.cargo[g.n];S.tradeVol=(S.tradeVol||0)+q*v;toast(`${g.n} ${q}개를 ${NY(q*v)}에 팔았어요`,1600);}
    sfx('town_coins',.6);updHud();return shipMenu(n,priorTrip);}
-  if(k==='pay'){const tc=tributeCost(n.foes);if(S.gold<tc)return;S.gold-=tc;n.paid=S.day+30;n.chase=0;npcTgt(n);w.remove();toast(`💰 상납금 ${NY(tc)}을 건넸어요. 30일 동안 건드리지 않아요`,2400);sfx('town_coins');updHud();return;}
-  if(k==='skip'&&pir&&near&&!n.qid){const trip=captureBattleVoyage()||priorTrip;let foes=famFoes(n,n.foes);foes=raidFoes(foes,n);const opts={foes,first:'p'};return seaSkipPrompt(w,opts,()=>{encNpc=n;quickSeaBattle(opts,trip);});}
-  if(k==='fight'){const trip=captureBattleVoyage()||priorTrip;w.remove();encNpc=n;let foes=n.foes,onBegin;
+  if(k==='pay'){if(!npcNear(n)||!npcs.includes(n)||n.guard)return w.remove();const tc=tributeCost(n.foes),gain=baPay(n,tc);if(gain===null)return;w.remove();toast(`💰 상납금 ${NY(tc)}을 건넸어요. 30일 동안 건드리지 않아요${gain?' · 관계 +'+gain:''}`,2400);sfx('town_coins');updHud();autosave();return;}
+  if(k==='skip'&&pir&&near&&!n.qid){const trip=captureBattleVoyage()||priorTrip;let foes=famFoes(n,n.foes);foes=raidFoes(foes,n);const opts={foes,first:'p',onResolved:res=>{if(res==='win'||res==='lose')baHit(n);}};return seaSkipPrompt(w,opts,()=>{if(!npcNear(n)||!npcs.includes(n))return;encNpc=n;quickSeaBattle(opts,trip);});}
+  if(k==='fight'){const trip=captureBattleVoyage()||priorTrip;w.remove();encNpc=n;let foes=n.foes,onBegin=pir?()=>baHit(n):null;
    if(!pir){const sh2=SHIP[n.id];foes=[{id:n.id,crew:Math.round((sh2.crew*8+4)*4*.55),gun:150+Math.random()*120|0,mel:200+Math.random()*120|0,cap:{tong:40,mu:40},capt:`${n.nat} 상선 선장`,pt:npcCap(n).pt,duelSheet:window.JVRC?(s=>/(_f$|^n_tavern_)/.test(npcCap(n).pt)?(JVRC.womanSheetForNation(n.nat,S.sea)):s==='gen_euro'?'gen_euro_captain':s)(JVRC.duelSheetForNation(n.nat,S.sea)):'gen_euro_captain',flag:FLAGK[n.nat]&&FLAG_HAVE.has(FLAGK[n.nat])?FLAGK[n.nat]:null,unit:window.JVRC?.nationCulture?.(n.nat,S.sea)||'euro'}];
     onBegin=()=>{S.fameX=(S.fameX||0)-30;S.fameBX=(S.fameBX||0)+10;for(const p of PORTS)if(natOf(p)===n.nat)addAff(p,-10);toast(`⚠ ${n.nat} 상선을 습격해요! 상업 명성 −30 · 전투 명성 +10 · ${n.nat} 항구 호감 −10`,2600);};}
    foes=famFoes(n,foes);if(pir)foes=raidFoes(foes,n);
