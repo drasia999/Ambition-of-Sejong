@@ -5,11 +5,12 @@
 #panel.port.on.pview[data-jv-phase]::before {background:linear-gradient(90deg,#14202c80 0,#14202c00 24%)}
 .jv-port-time-layer,.jv-port-time-inner,.jv-port-time-decor,.jv-sea-time-layer {
   position:absolute;inset:0;pointer-events:none;overflow:hidden;
-  --jv-night:0;--jv-warm:0;--jv-weather:0;--jv-season-tint:0;--jv-season-color:223,172,102;
+  --jv-night:0;--jv-warm:0;--jv-weather:0;--jv-view-light:0;--jv-season-tint:0;--jv-season-color:223,172,102;
 }
 .jv-port-time-layer[hidden],.jv-port-time-decor[hidden],.jv-sea-time-layer[hidden],.jv-sea-rain[hidden]{display:none!important}
 .jv-port-time-layer,.jv-port-time-inner {
   background:
+    linear-gradient(180deg,rgba(255,246,226,var(--jv-view-light,0)),rgba(255,246,226,var(--jv-view-light,0))),
     linear-gradient(154deg,rgba(224,127,59,var(--jv-warm)),transparent 76%),
     linear-gradient(180deg,rgba(9,25,63,var(--jv-night)),rgba(11,24,47,var(--jv-night))),
     linear-gradient(160deg,rgba(108,141,151,var(--jv-weather)),transparent),

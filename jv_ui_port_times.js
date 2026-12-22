@@ -130,8 +130,9 @@ const failedSeasonArt=new Set();
 let panel=null,seaLayer=null,seaSky=null,seaRain=null,portLayer=null,portDecor=null,innerLayer=null,innerDecor=null,innerTarget=null,weatherFrame=0,lastRain=0,weatherKind='clear',rainPoints=[],lastReport=null,fastCut=1,rainStop=null,windSurfStop=null,rainSoundKey='',stormGlow=null,nextLightning=0,stormFlashEnd=0,lastThunder=-Infinity,stormWasLive=false,thunderDue=0,windX=.3;
 const reduced=matchMedia('(prefers-reduced-motion:reduce)');
 function layer(cl,name,host,first=false){const e=document.createElement('div');e.className=cl;e.setAttribute('aria-hidden','true');if(name)e.id=name;if(first)host.prepend(e);else host.append(e);return e;}
-function setLighting(el,c,kind,atten=1){const isPort=kind==='port',d=clamp(c.dark*atten),w=clamp(c.warm*atten),warm=+(w*(isPort?.31:.60)).toFixed(2),dark=+(d*(isPort?.50:.46)).toFixed(2);
- vari(el,'--jv-night',dark);vari(el,'--jv-warm',warm);vari(el,'--jv-weather',c.weather==='squall'?'.15':c.weather==='rain'?'.10':c.weather==='fog'?'.11':'0');
+function setLighting(el,c,kind,atten=1,scenic=false){const isPort=kind==='port',d=clamp(c.dark*atten),w=clamp(c.warm*atten),warm=+(w*(isPort?.31:.60)).toFixed(2),dark=+(d*(isPort?.50:.46)).toFixed(2);
+ const weather=c.weather==='squall'?.15:c.weather==='rain'?.10:c.weather==='fog'?.11:0;
+ vari(el,'--jv-night',dark);vari(el,'--jv-warm',warm);vari(el,'--jv-weather',+(weather*(scenic?.62:1)).toFixed(2));vari(el,'--jv-view-light',scenic?+(0.025+Math.max(c.dark,c.warm)*.025).toFixed(3):0);
  vari(el,'--jv-season-tint',c.season==='winter'?'.075':c.season==='autumn'?'.055':c.season==='spring'?'.040':c.season==='wet'?'.035':c.season==='dry'?'.035':'0');
  vari(el,'--jv-season-color',c.season==='winter'?'137,174,212':c.season==='spring'?'159,198,143':c.season==='wet'?'132,175,158':'223,172,102');
 }
@@ -176,7 +177,7 @@ function portPaint(j,s,c,p){
  const opener=panel.querySelector('.port-scenic-open');
  if(opener&&opener.dataset.seasonLabel!==look.label){attr(opener,'seasonLabel',look.label);opener.title=p.ko+' · '+look.label;}
  paintPortPrecip(full?c.weather:'clear');
- portLayer.hidden=!real&&!baseArt&&!chosen;setLighting(portLayer,c,'port');setLighting(panel,c,'port');
+ portLayer.hidden=!real&&!baseArt&&!chosen;const viewLight=full?.30:1;setLighting(portLayer,c,'port',viewLight,full);setLighting(panel,c,'port',viewLight,full);
  putDecor(portDecor,f,real&&full&&!!f);
  const view=panel.querySelector('.jv-scenic-view,.jv-supply-paint,.jv-training-scene');
  const facility=view?.closest('.pmain')?.dataset.facility;
