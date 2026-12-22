@@ -735,7 +735,7 @@ async function board(a,b,auto,hookSkill=null){// a가 b에 붙음
  B.board.allies=Q?[]:boardAllies(p);
  if(extra&&!single)log(`✦ ${extra.who} · ${extra.name}: 싸울 선원이 남으면 다음 합을 이어 가요`);
  makeUnits();let res=null;if(!Q)stopMel=sfxLoop('naval_melee_mass',.55);
- for(let round=1;!res;round++){const bd=B.board,sp=bd.sp;bd.round=round;bd.phase='fight';bd.loss=null;bd.t0=performance.now();
+ for(let round=1;!res;round++){const bd=B.board,sp=bd.sp;bd.round=round;bd.phase='fight';bd.loss=null;bd.visual=boardVisual(bd,powerOf(p,bd.pm),powerOf(e,bd.em));bd.t0=performance.now();
   const encounter=B,active=()=>B===encounter&&B.board===bd&&!B.over;
   if(!Q)sfx('melee_cry',.6);
   // 실제로 칼이 닿은 뒤에만 도전한다. 한 합 만에 끝나는 전투에도 기회가 있다.
@@ -862,27 +862,81 @@ function unitsFall(){const bd=B.board;for(const side of ['p','e']){const sh=side
 const RT={charge:650,impact:2900,clear:3800};// 한 합 타임라인(ms)
 function bdGeom(){const w=Math.min(W*.9,H*1.7),h=Math.min(H*.66,w*.5),x0=(W-w)/2,y0=(H-h)/2-H*.03;return {w,h,x0,y0};}
 const boardEase=k=>{k=Math.min(1,Math.max(0,k));return k*k*(3-2*k);};
+function boardVisual(bd,pp,ep){
+ const pn=Math.max(0,bd.p.crew),en=Math.max(0,bd.e.crew);
+ if(!pn||!en)return {kind:'line',side:null};
+ const large=pn>=en?'p':'e',small=large==='p'?'e':'p';
+ const ratio=Math.max(pn,en)/Math.min(pn,en),sp=small==='p'?pp:ep,lp=large==='p'?pp:ep;
+ // 소수가 총 백병 전력까지 우세한 경우, 단순 인원수보다 실제 교전 전력을 반영.
+ if(ratio>=1.3&&sp>=lp*1.25&&sp>0)return {kind:'break',side:small};
+ if(ratio>=1.35&&lp>=sp)return {kind:'ring',side:large};
+ return {kind:'line',side:null};
+}
 function boardActor(u,G,bd,el,fight,sz){
- const {x0,y0,w,h}=G,sg=u.side==='p'?1:-1,fl=u.side==='p'?0:1,lane=(u.lane+.5)/u.lanes;
- const home=(u.rear?.063:.205)-Math.min(u.rank,6)*(u.rear?.019:.024);
- const dst=(u.rear?.205:u.ally?.471:u.rank===0?.466:.413-Math.min(u.rank-1,6)*.033);
- const ends=y0+h*(.625+lane*.285+((u.jy??.5)-.5)*.026),base=ends+h*(u.rank%2)*.018;
- const k=boardEase((el-u.rank*30)/(RT.charge-u.rank*19)),fade=boardEase((el-RT.impact)/(RT.clear-RT.impact));
+ const {x0,y0,w,h}=G,sg=u.side==='p'?1:-1,fl=u.side==='p'?0:1;
+ const lane=(u.lane+.5)/Math.max(1,u.lanes),jitter=((u.jy??.5)-.5)*.026;
+ const wing=lane<.5?-1:1,mode=bd.visual||{kind:'line',side:null},adv=mode.side===u.side;
+ const order=Math.min(u.rank,6);
+ const home=u.rear?Math.max(.042,.125-order*.027):u.ally?.265:.188-order*.020;
+ let dst=u.rear?home:u.ally?.495:u.rank===0?.435:.393-Math.min(u.rank-1,6)*.032;
+ let lineY=.625+lane*.285+jitter;
+ const baseY=u.rear?.625+lane*.285+jitter:lineY+(u.rank%2)*.018;
+ const t=Math.max(0,el-RT.charge);
+ const push=boardEase(t/(RT.impact-RT.charge-240));
+ let bend=0,advance=0,face=sg,withdraw=0;
+ if(!u.rear&&mode.kind==='ring'){
+  if(adv){
+   // 추가 대열은 두 날개를 펼쳐 적 전열의 옆·뒤를 향한다.
+   const wrap=!u.ally&&(u.rank>0)&&(u.lane===0||u.lane===u.lanes-1||u.rank>=2);
+   if(wrap){
+    dst=.47+Math.min(u.rank,4)*.015;advance=.10+Math.min(u.rank,4)*.009;
+    const wideY=wing<0?.61+order*.012:.925-order*.011;
+    bend=wideY-lineY;withdraw=1;
+   }else if(u.ally){dst=.50;lineY=.724+u.ix*.088;}
+   else if(!u.rank){dst=.463;}
+  }else{
+   dst=u.ally?.469:Math.max(.34,.432-order*.025);
+   lineY=.766+(lane-.5)*.16+jitter;
+  }
+ }
+ if(!u.rear&&mode.kind==='break'){
+  if(adv){
+   // 소수 정예가 중앙으로 모이고 선봉부터 상대 대열을 통과한다.
+   dst=u.ally?.505:u.rank===0?.475:.422-order*.024;
+   advance=u.ally?.155:u.rank===0?.116:.085;
+   lineY=.766+(lane-.5)*.155+jitter+(u.ally?(u.ix===0?-.027:.028):0);
+  }else{
+   dst=u.ally?.45:Math.max(.30,.43-order*.027);
+   const edge=wing<0?.637:.900;
+   bend=(edge-lineY)*.72;advance=-.085;withdraw=1;
+  }
+ }
+ if(u.ally&&!u.rear&&mode.kind==='line')lineY=.728+u.ix*.090;
+ const ends=y0+h*lineY,base=y0+h*(u.ally&&!u.rear?.727+u.ix*.090:baseY);
+ const k=u.rear?0:boardEase((el-u.rank*30)/(RT.charge-u.rank*19)),fade=boardEase((el-RT.impact)/(RT.clear-RT.impact));
  const dead=u.dead&&(u.dead<bd.round||!fight||el>=RT.impact);
  const fell=dead&&u.dead===bd.round&&fight&&el<RT.impact+205;
  let x=x0+w*(fl+sg*home),y=base,f=0,shot=-1;
- if(dead){x=x0+w*(fl+sg*dst);y=ends;f=fell?7:8;if(fell)x-=sg*sz*.10;}
- else if(fight&&el<RT.charge){x+=sg*w*(dst-home)*k;y+=(ends-base)*k;f=u.ally?3:1+Math.floor(el/112+u.lane)%2;}
+ if(dead){x=x0+w*(fl+sg*(dst+advance));y=ends+bend*h;f=fell?7:8;if(fell)x-=sg*sz*.10;}
+ else if(fight&&el<RT.charge&&!u.rear){x+=sg*w*(dst-home)*k;y+=(ends-base)*k;f=u.ally?3:1+Math.floor(el/112+u.lane)%2;}
  else if(fight&&el<RT.impact){
-  const tick=Math.max(0,el-RT.charge-u.lane*67-u.rank*31);
+  // 사수는 출발할 때부터 사격·장전 자세만 취하며 위치를 바꾸지 않는다.
+  const tick=Math.max(0,el-(u.rear?0:RT.charge)-u.lane*67-u.rank*31);
   const beat=Math.floor(tick/142+(u.rear?0:u.side==='e'?3:0))%8;
   f=(u.rear?[3,3,4,5,5,0,0,0]:u.ally?[3,4,5,1,1,1,2,0]:[3,4,5,6,6,6,0,0])[beat];
   if(u.rear){const age=tick%1136-284;if(age>=0&&age<380)shot=age/380;}
-  x=x0+w*(fl+sg*dst)+(u.rear?0:sg*sz*(f===4?.19:f===3?-.06:0));y=ends;
- }else if(fight){
-  x=x0+w*(fl+sg*(dst+(home-dst)*fade));y=ends+(base-ends)*fade;f=fade<1?(u.ally?2:1+Math.floor(el/130)%2):0;
+  else{
+   const phase=withdraw&&push>.2&&push<.78;
+   if(phase&&!u.ally)f=advance>0?1+Math.floor(el/112)%2:6;
+   x=x0+w*(fl+sg*(dst+advance*push))+sg*sz*(f===4?.14:f===3?-.06:0);
+   y=ends+bend*h*push;
+   if(mode.kind==='ring'&&adv&&advance>0&&push>.80)face=-sg;
+  }
+ }else if(fight&&!u.rear){
+  x=x0+w*(fl+sg*(dst+advance+(home-dst-advance)*fade));y=ends+bend*h+(base-ends-bend*h)*fade;
+  f=fade<1?(u.ally?2:1+Math.floor(el/130)%2):0;
  }
- return {u,x,y,f,dead,shot,sg};
+ return {u,x,y,f,dead,shot,sg:face};
 }
 function boardArrow(x,y,tx,ty,p){
  const X=x+(tx-x)*p,Y=y+(ty-y)*p-Math.sin(p*Math.PI)*Math.abs(tx-x)*.21;
@@ -892,9 +946,9 @@ function boardArrow(x,y,tx,ty,p){
 }
 function drawBoardPeople(bd,G,el,fight){
  const {x0,y0,w,h}=G,d=devicePixelRatio,sz=Math.min(h*.185,w*.095);
- for(const a of bd.allies||[])if(a.ready===undefined&&(!fight||el>180||a.im.ok))a.ready=!!(a.im.ok&&a.im.naturalWidth>=9&&a.im.naturalWidth%9===0);
+ for(const a of bd.allies||[])if(!a.ready&&a.im.ok)a.ready=!!(a.im.naturalWidth>=9&&a.im.naturalWidth%9===0);
  const people=bd.units.concat((bd.p.crew>0&&bd.phase!=='rout_p'?bd.allies:[]).filter(a=>a.ready)).map(u=>boardActor(u,G,bd,el,fight,sz))
-  .sort((a,b)=>(b.dead?1:0)-(a.dead?1:0)||a.y-b.y||(a.u.ally?1:0)-(b.u.ally?1:0));
+  .sort((a,b)=>(b.dead?1:0)-(a.dead?1:0)||(a.u.ally?1:0)-(b.u.ally?1:0)||a.y-b.y);
  cx.save();cx.beginPath();cx.rect(x0+2,y0+h*.254,w-4,h*.742);cx.clip();
  for(const {u,x,y,f,dead,sg} of people){
   const im=u.ally?u.im:img(`${A0}units/jv_unit_${u.sheet}.webp?v=4`);
@@ -907,7 +961,7 @@ function drawBoardPeople(bd,G,el,fight){
   if(u.ally)cx.filter='saturate(.90)';
   cx.drawImage(im,f*cw,0,cw,ih,-size/2,-size*(u.ally?.96:.90),size,size);cx.restore();
  }
- for(const {x,y,shot,sg} of people)if(shot>=0)boardArrow(x+sg*sz*.24,y-sz*.51,x+sg*w*.30,y-sz*.25,shot);
+ for(const {x,y,shot,sg} of people)if(shot>=0)boardArrow(x+sg*sz*.24,y-sz*.51,x+sg*w*.46,y-sz*.25,shot);
  if(fight&&el>=RT.charge&&el<RT.impact)for(const {u,x,y,f,sg} of people){
   if(u.rear||u.rank||f!==4)continue;
   const X=x+sg*sz*.32,Y=y-sz*.45;
