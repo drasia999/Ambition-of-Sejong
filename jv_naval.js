@@ -499,8 +499,8 @@ async function onBtn(ev){const t=ev.target.closest('[data-n]');if(!t||!B)return;
  if(k==='lsk'){if(B.lskSelect){if(B.lskSelect!=='casting')legendCancel();}else{B.lskSelect='queued';drawLegend();tryLegend();}return;}
  if(['lskup','lskdown','lskapply','lskoff'].includes(k)){if(B.lskSelect!=='list'||B.lskRun||busy)return;
   if(k==='lskapply'){setLegendOrder(true,priorityOrder(B.lskDraft));legendCancel();return;}
-  if(k==='lskoff'){setLegendOrder(false,priorityOrder(B.lskOrder));legendCancel();return;}
-  const q=B.lskDraft,i=q.indexOf(t.dataset.k),j=i+(k==='lskup'?-1:1);if(i>=0&&j>=0&&j<q.length){[q[i],q[j]]=[q[j],q[i]];lskPop();}return;
+  if(k==='lskoff'){setLegendOrder(false,B.lskDraft);legendCancel();return;}
+  const q=B.lskDraft,i=q.indexOf(t.dataset.k),j=i+(k==='lskup'?-1:1);if(i>=0&&j>=0&&j<q.length){[q[i],q[j]]=[q[j],q[i]];setLegendOrder(B.lskOrderOn===true,q);lskPop();}return;
  }
  if(k==='lskship'){if(B.lskSelect!=='list'||busy||B.apRun||B.phase!=='p')return;const a=lskShip(t.dataset.k);if(!a)return;legendSelectShip(a);lskPop();info();return;}
  if(k==='lskuse'){if(B.lskSelect!=='list'||busy||B.apRun||B.phase!=='p')return;const id=t.dataset.k,T0=LT()[id],why=lskOk(id,true);if(why||!T0||!FOC_SUP.has(id))return;if(T0.tg){pop('');B.lskSelect='target';B.aim='L:'+id;toast(`${T0.ic} ${T0.ko} — 주황 점선 적을 누르세요`);info();return;}await legendCast(id);return;}
@@ -1462,7 +1462,14 @@ function setLegendOrder(enabled,ids){
  // 잠시 함대에서 빠진 인물은 저장 목록의 자리를 잃지 않는다.
  const merged=prev.ids.map(id=>present.has(id)?next.shift():id).concat(next);
  s.navalLegendOrder={enabled,ids:merged};
- if(B){B.lskOrder=s.navalLegendOrder.ids.slice();B.lskOrderOn=enabled;}
+ if(B){
+  B.lskOrder=s.navalLegendOrder.ids.slice();B.lskOrderOn=enabled;
+  // 교전 중 함대 상태는 건드리지 않고 이 탭 자동 저장의 설정만 갱신한다.
+  try{
+   const key=typeof currentAutoKey==='string'?currentAutoKey:null,raw=key&&localStorage.getItem(key),checkpoint=raw&&JSON.parse(raw);
+   if(checkpoint?.hero===s.hero){checkpoint.navalLegendOrder=s.navalLegendOrder;localStorage.setItem(key,JSON.stringify(checkpoint));}
+  }catch(e){/* 전투 종료 자동 저장에서 다시 반영 */}
+ }else J().autosave?.();
 }
 function openLegendSettings(){
  const s=S();if(!s||B||document.querySelector('#jvLegendSettings[open]'))return;
@@ -1474,7 +1481,7 @@ function openLegendSettings(){
  let on=enabled;
  function draw(){
   const top=dlg.scrollTop;
-  dlg.innerHTML=`<header style="position:sticky;top:-10px;display:flex;align-items:center;justify-content:space-between;gap:8px;background:#f5ead4;z-index:2"><b id="jvLegendSettingsTitle">필살기 사용 순서</b><button class="btn sm" type="button" data-lsp-close>닫기</button></header><p>공격형 필살기만 정해요. 해전에서는 쓸 수 있는 앞 순서부터 발동해요. 지원형과 항해 기술은 그대로예요.</p>
+  dlg.innerHTML=`<header style="position:sticky;top:-10px;display:flex;align-items:center;justify-content:space-between;gap:8px;background:#f5ead4;z-index:2"><b id="jvLegendSettingsTitle">필살기 사용 순서</b><button class="btn sm" type="button" data-lsp-close>닫기</button></header><p>공격형 필살기 순서는 옮기는 즉시 저장돼요. 자동 사용을 켜면 해전에서 쓸 수 있는 앞 순서부터 발동해요. 지원형과 항해 기술은 그대로예요.</p>
    <label style="display:block"><input type="checkbox" data-lsp-on ${on?'checked':''}> 이 순서로 자동 사용</label>
    <ol style="padding-left:24px">${draft.map((id,i)=>{const t=LT()[id],w=t.hero?'hero':id,fi=(s.fleet||[]).findIndex(f=>Object.values(f.posts||{}).includes(w)),ship=fi>=0?s.fleet[fi]:t.hero||Object.values(s.fpost||{}).includes(w)?s.fleet?.[0]:null;
     return `<li class="pcard" style="margin-top:6px;padding:5px 7px"><b>${esc(JVLSK.nm(id))} · ${esc(t.ko)}</b><br><small>${ship?esc(J().SHIP?.[ship.id]?.ko||'배치된 배'):'미배치 · 직책을 맡으면 사용 가능'}</small><div class="row" style="justify-content:flex-end;gap:5px"><button type="button" class="btn sm" data-lsp-move="${i}:-1" ${i===0?'disabled':''}>↑ 올리기</button><button type="button" class="btn sm" data-lsp-move="${i}:1" ${i===draft.length-1?'disabled':''}>↓ 내리기</button></div></li>`;}).join('')}</ol>
@@ -1483,11 +1490,11 @@ function openLegendSettings(){
  }
  dlg.addEventListener('close',()=>{dlg.remove();if(active?.isConnected)active.focus();},{once:true});
  dlg.addEventListener('keydown',e=>e.stopPropagation());
- dlg.addEventListener('change',e=>{if(e.target.matches('[data-lsp-on]'))on=e.target.checked;});
+ dlg.addEventListener('change',e=>{if(e.target.matches('[data-lsp-on]')&&S()===s&&!B){on=e.target.checked;setLegendOrder(on,draft);}});
  dlg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.hasAttribute('data-lsp-close'))return dlg.close();
-  if(b.hasAttribute('data-lsp-save')){if(S()!==s||B)return dlg.close();setLegendOrder(on,draft);if(typeof autosave==='function')autosave();dlg.close();toast('필살기 기본 순서를 저장했어요');return;}
-  if(b.dataset.lspMove){const [i,n]=b.dataset.lspMove.split(':').map(Number),j=i+n;if(j<0||j>=draft.length)return;[draft[i],draft[j]]=[draft[j],draft[i]];draw();const next=dlg.querySelector(`[data-lsp-move="${j}:${n}"]:not([disabled])`)||dlg.querySelector(`[data-lsp-move="${j}:${-n}"]:not([disabled])`);next?.focus();}
+  if(b.hasAttribute('data-lsp-save')){if(S()!==s||B)return dlg.close();setLegendOrder(on,draft);dlg.close();toast('필살기 기본 순서를 저장했어요');return;}
+  if(b.dataset.lspMove){const [i,n]=b.dataset.lspMove.split(':').map(Number),j=i+n;if(j<0||j>=draft.length)return;if(S()!==s||B)return;[draft[i],draft[j]]=[draft[j],draft[i]];setLegendOrder(on,draft);draw();const next=dlg.querySelector(`[data-lsp-move="${j}:${n}"]:not([disabled])`)||dlg.querySelector(`[data-lsp-move="${j}:${-n}"]:not([disabled])`);next?.focus();}
  });
  draw();document.body.append(dlg);dlg.showModal();
 }
@@ -1536,8 +1543,8 @@ function lskPop(){
  const status=id=>lskOk(id)||'사용 가능';
  const item=(id,i)=>{const t=LT()[id],a=lskShip(id),used=!!B.lskU?.[id],why=status(id);return `<div class="lsk-priority-item"><div><b>${i+1}. ${t.ic} ${JVLSK.nm(id)} · ${t.ko}</b> <small>${a?.ko||'미배치'} · ${used?'사용 완료':why}</small><details><summary>효과</summary><small>${t.d}</small></details></div><div class="row"><button class="btn sm" data-n="lskup" data-k="${id}" aria-label="${JVLSK.nm(id)} 순서 올리기" ${i===0?'disabled':''}>↑</button><button class="btn sm" data-n="lskdown" data-k="${id}" aria-label="${JVLSK.nm(id)} 순서 내리기" ${i===A.length-1?'disabled':''}>↓</button></div></div>`;};
  const support=id=>{const t=LT()[id],a=lskShip(id),why=lskOk(id);return `<div class="lsk-priority-item"><div><b>${t.ic} ${t.ko}</b> <small>${JVLSK.nm(id)} · ${a?.ko||'미배치'}</small><small>${t.d}</small><small>${why||'게이지 소모 없음'}</small></div>${why?'':B.sel!==a?`<button class="btn sm" data-n="lskship" data-k="${id}">${a.ko} 선택</button>`:`<button class="btn sm main" data-n="lskuse" data-k="${id}">쓰기</button>`}</div>`;};
- pop(`<b>⭐ 필살 사용 순서</b><small style="display:block">공격형은 인물별 해전당 1회 · 한 턴에 하나 · 게이지 100 소모. 조건을 만족하는 앞 순서부터 자동으로 발동해요.</small>${A.length?fcBar(null,1):''}
- ${A.length?`<div class="lsk-priority-list">${A.map(item).join('')}</div><div class="row" style="justify-content:center;flex-wrap:wrap;gap:5px"><button class="btn main" data-n="lskapply">이 순서로 자동 사용</button>${B.lskOrderOn?'<button class="btn sm" data-n="lskoff">예약 해제</button>':''}</div>`:'<small>탑승한 공격형 필살 보유자가 없어요.</small>'}
+ pop(`<b>⭐ 필살 사용 순서</b><small style="display:block">공격형은 인물별 해전당 1회 · 한 턴에 하나 · 게이지 100 소모. 순서는 옮기는 즉시 저장돼요. 자동 사용을 켜면 조건을 만족하는 앞 순서부터 발동해요.</small>${A.length?fcBar(null,1):''}
+ ${A.length?`<div class="lsk-priority-list">${A.map(item).join('')}</div><div class="row" style="justify-content:center;flex-wrap:wrap;gap:5px"><button class="btn main" data-n="lskapply">자동 사용 켜기</button>${B.lskOrderOn?'<button class="btn sm" data-n="lskoff">예약 해제</button>':''}</div>`:'<small>탑승한 공격형 필살 보유자가 없어요.</small>'}
  ${P.length?`<hr><b>지원형 · 게이지 소모 없음</b><small style="display:block">효과 종료 후 두 턴을 기다리면 다시 사용할 수 있어요.</small>${P.map(support).join('')}`:''}<div class="row" style="justify-content:center;margin-top:6px"><button class="btn sm" data-n="popx">닫기</button></div>`);
  const card=document.querySelector('#nPop .pcard');if(card){card.scrollTop=old;card.setAttribute('role','dialog');card.setAttribute('aria-label','필살 사용 순서');}
 }
