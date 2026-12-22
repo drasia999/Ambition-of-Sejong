@@ -148,7 +148,7 @@ function draw(t){if(!B)return;cx.setTransform(1,0,0,1,0,0);
  const wx=W-hs*1.6,wy=H*.09+hs*.4;cx.save();cx.translate(wx,wy);cx.fillStyle='rgba(0,0,0,.35)';cx.beginPath();cx.arc(0,0,hs*.75,0,7);cx.fill();cx.rotate(B.wind*60*Math.PI/180);cx.strokeStyle='#e8f4ff';cx.lineWidth=3;cx.beginPath();cx.moveTo(-hs*.5,0);cx.lineTo(hs*.5,0);cx.lineTo(hs*.25,-hs*.22);cx.moveTo(hs*.5,0);cx.lineTo(hs*.25,hs*.22);cx.stroke();cx.restore();
  cx.font=`bold ${Math.round(hs*.32)}px sans-serif`;cx.textAlign='center';cx.fillStyle='#e8f4ff';cx.fillText('바람',wx,wy+hs*1.05);
  scr.classList.toggle('nboard-live',!!(B.board?.units&&B.board.sp));if(B.board)drawBoard(t);const moraleMeter=document.querySelector('#nInfo .ns-gauge[data-kind=mor]');if(moraleMeter&&B.sel){const m=navalMorale(B.sel),v=Math.round(m)+'%';if(moraleMeter.querySelector('meter').value!==m/100){moraleMeter.querySelector('meter').value=m/100;moraleMeter.querySelector('b').textContent=v;moraleMeter.title='사기 '+v;}}}
-function loop(t){draw(t||performance.now());raf=requestAnimationFrame(loop);}
+function loop(t){draw(t||performance.now());if(B?.lskOrderOn&&!B.auto)tryOrderedLegend();raf=requestAnimationFrame(loop);}
 function addFx(o){fxs.push(Object.assign({t0:performance.now(),dur:500,sz:hs,fade:true},o));}
 function addFloat(x,y,s,c){floats.push({x,y,s,c:c||'#fff',t0:performance.now()});}
 // ---------- 화면 ----------
@@ -227,6 +227,7 @@ body:has(#navw.on .nform) #toast{pointer-events:none}
 #navw .nsigrow{display:flex;align-items:center;justify-content:space-between;gap:6px}#navw .nsigrow button{flex:none}#nSigNotice{position:absolute;top:72px;left:8px;z-index:4;pointer-events:none;background:#14202ce8;color:#ffe4a0;border:1px solid #c9a86a;border-radius:6px;padding:4px 9px;display:flex;align-items:center;gap:7px;max-width:48%;box-shadow:0 2px 9px #0008}#nSigNotice[hidden]{display:none}#nSigNotice img{width:38px;height:46px;object-fit:cover;border-radius:4px}#nSigNotice span{display:flex;flex-direction:column;font-size:13px}#navw .nlog{position:absolute;left:50%;transform:translateX(-50%);top:34px;background:#14202cd8;color:#fff4dc;padding:3px 12px;border-radius:6px;font-size:14px;max-width:80%;text-align:center;pointer-events:none}
 #navw .npop{position:absolute;inset:0;background:#0009;display:flex;align-items:center;justify-content:center;z-index:5}
 #navw .npop .pcard{max-width:520px;width:92%;max-height:90%;overflow:auto}
+#navw .lsk-priority-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;border-bottom:1px solid #aa8a55;padding:6px 1px}#navw .lsk-priority-item small{display:block}#navw .lsk-priority-item details summary{font-size:12px;cursor:pointer}#navw .lsk-priority-item .row{flex-wrap:nowrap;gap:4px}#navw .lsk-priority-item .btn{min-width:35px;min-height:36px}
 #navw .npop:has(.nclash-duel){align-items:flex-start;padding-top:clamp(34px,9vh,80px);background:#0002}
 #navw .npop .pcard:has(.nclash-duel){width:min(470px,92%);padding:8px 12px;background:#f4e6c9f7;border-color:#b78c47}
 #navw .nclash-duel small{display:block;margin:3px 0 5px;color:#66512d}#navw .nclash-duel .row{justify-content:center;gap:5px;flex-wrap:wrap}#navw .nclash-duel .btn{min-height:36px}
@@ -473,8 +474,13 @@ async function onBtn(ev){const t=ev.target.closest('[data-n]');if(!t||!B)return;
  if(k==='melAuto'){B.melAuto=!B.melAuto;log(B.melAuto?'🤖 1:1 자동을 켰어요. 붙으면 1대1 여부를 알아서 정하고 1대1도 자동으로 싸워요':'⏸ 1:1 자동을 껐어요. 다음 백병부터 직접 골라요');info();return;}
  if(k==='auto'&&B.auto){B.auto=false;B.autoOffT=B.turn;log('⏸ 자동 전투를 껐어요. 지금 하던 동작이 끝나면 직접 명령할 수 있어요');info();return;}
  if(k==='lsk'){if(B.lskSelect){if(B.lskSelect!=='casting')legendCancel();}else{B.lskSelect='queued';drawLegend();tryLegend();}return;}
+ if(['lskup','lskdown','lskapply','lskoff'].includes(k)){if(B.lskSelect!=='list'||B.lskRun||busy)return;
+  if(k==='lskapply'){B.lskOrder=priorityOrder(B.lskDraft);B.lskOrderOn=true;legendCancel();return;}
+  if(k==='lskoff'){B.lskOrderOn=false;B.lskOrder=[];legendCancel();return;}
+  const q=B.lskDraft,i=q.indexOf(t.dataset.k),j=i+(k==='lskup'?-1:1);if(i>=0&&j>=0&&j<q.length){[q[i],q[j]]=[q[j],q[i]];lskPop();}return;
+ }
  if(k==='lskship'){if(B.lskSelect!=='list'||busy||B.apRun||B.phase!=='p')return;const a=lskShip(t.dataset.k);if(!a)return;legendSelectShip(a);lskPop();info();return;}
- if(k==='lskuse'){if(B.lskSelect!=='list'||busy||B.apRun||B.phase!=='p')return;const id=t.dataset.k,T0=LT()[id],why=lskOk(id,true);if(why||!T0)return;if(T0.tg){pop('');B.lskSelect='target';B.aim='L:'+id;toast(`${T0.ic} ${T0.ko} — 주황 점선 적을 누르세요`);info();return;}await legendCast(id);return;}
+ if(k==='lskuse'){if(B.lskSelect!=='list'||busy||B.apRun||B.phase!=='p')return;const id=t.dataset.k,T0=LT()[id],why=lskOk(id,true);if(why||!T0||!FOC_SUP.has(id))return;if(T0.tg){pop('');B.lskSelect='target';B.aim='L:'+id;toast(`${T0.ic} ${T0.ko} — 주황 점선 적을 누르세요`);info();return;}await legendCast(id);return;}
  if(busy||B.apRun||B.auto||B.lskSelect||B.phase!=='p')return;const sh=B.sel;
  if(t.dataset.why)return toast(t.dataset.why);
  if(k==='end'){B.sel=null;B.reach=null;await enemyPhase();return;}
@@ -1151,7 +1157,7 @@ function fcMax(id){return FOC.big;}
 function fcOf(id){return B?Math.min(FOC.store,B.focus||0):0;}
 function fcDamage(a,b,hp,crew,basic=false){
  if(!B||B.over||B.lskRun||B.lskBd||!a||!b||a.side===b.side||a.temp||a.bought||b.temp||b.bought||!(hp>0||crew>0)||!window.JVLSK)return;
- if(!lskList().some(id=>!FOC_SUP.has(id)&&lskShip(id)))return;
+ if(!lskList().some(id=>!FOC_SUP.has(id)&&!B.lskU?.[id]&&lskShip(id)))return;
  if(B.fcRound?.t!==B.turn)B.fcRound={t:B.turn,p:0,e:0,basic:0};
  const r=B.fcRound;
  const norm=Math.max(0,hp)/Math.max(1,b.hpMax)+Math.max(0,crew)/Math.max(1,b.crewMax);
@@ -1164,12 +1170,13 @@ function fcDamage(a,b,hp,crew,basic=false){
  B.focus=Math.min(FOC.store,(B.focus||0)+n);
 }
 function skillCadenceWhy(id){
+ if(!FOC_SUP.has(id)&&B.lskU?.[id])return '이번 해전에서 사용 완료 (전투당 1회)';
  if(!FOC_SUP.has(id)&&B.lskTurn===B.turn)return '이번 턴에 공격형 전설 기술을 이미 썼어요';
  if(FOC_SUP.has(id)){const t=B.lskReady?.[id]||0;if(B.turn<t)return `재사용 대기 · ${t}턴부터 가능`;return '';}
  if(B.turn===1)return '공격형 기술은 첫 턴에 쓸 수 없어요';
  const n=fcOf(id),m=fcMax(id);return n<m?`${m} 필요 · 지금 ${n} · 일반 포격이나 백병전으로 채워요`:'';
 }
-function fcBar(id,big){if(FOC_SUP.has(id)){const t=B.lskReady?.[id]||0;return ` <small class="fcm">${t>B.turn?`${t}턴부터`:lskOk(id)?'조건 필요':'지원 · 준비'}</small>`;}const v=fcOf(),m=FOC.store,ready=v>=FOC.big;
+function fcBar(id,big){if(FOC_SUP.has(id)){const t=B.lskReady?.[id]||0;return ` <small class="fcm">${t>B.turn?`${t}턴부터`:lskOk(id)?'조건 필요':'게이지 무료 · 준비'}</small>`;}const v=fcOf(),m=FOC.store,ready=v>=FOC.big;
  const percent=Math.round(v/m*100);
  return `<span class="fcg${v>=m?' full':ready?' charge':''}${big?' big':''}" role="meter" aria-valuemin="0" aria-valuemax="${m}" aria-valuenow="${v}" aria-label="필살 게이지 ${v}/${m}" title="필살 게이지 ${v}/${m} · 공격형은 100 소모"><i style="width:${percent}%"></i><u style="left:50%" aria-hidden="true"></u><b>${v}/${m}</b></span>`;}
 {const c=document.createElement('style');c.textContent='.fcg{position:relative;display:inline-block;vertical-align:middle;width:64px;height:16px;border-radius:5px;background:#1b2a4a;border:1px solid #0d1630;overflow:hidden;margin-left:4px}.fcg.big{width:100%;height:22px;margin:4px 0}.fcg i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#59d8be,#208785)}.fcg.charge i{background:linear-gradient(#f5d276,#9e611e)}.fcg.full i{background:linear-gradient(#fff4ba,#e2b23c 55%,#aa702a)}.fcg.full{border-color:#f6d77a;box-shadow:0 0 0 1px #f6d77a}.fcg u{position:absolute;top:0;bottom:0;width:1px;background:#0d163088}.fcg b{position:relative;display:block;text-align:center;font-size:11px;line-height:16px;color:#fff;text-shadow:0 1px 2px #000;white-space:nowrap}.fcg.big b{font-size:13px;line-height:22px}.fcm{color:#7a4a12;font-weight:700}.yscards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px;margin:6px 0;max-height:52vh;overflow:auto}.yscard{border:1.5px solid #b9a77f;border-radius:7px;background:#fffaf0;padding:5px 7px;font-size:13px;line-height:1.45}.yscard.w{border-color:#2a7a3a;background:#effaf0}.yscard.l{border-color:#9b2d20;background:#fff0ec}.yscard.i{opacity:.75;border-style:dashed}.yscard b.r{float:right}';document.head.appendChild(c);}
@@ -1301,30 +1308,80 @@ function drawLegend(){
  btn.classList.toggle('is-ready',ready);
  if(g.innerHTML!==html)g.innerHTML=html;
  btn.textContent=stage==='queued'?'예약 취소':stage==='target'?'대상 선택 취소':stage==='list'?'선택 닫기':stage==='casting'?'기술 사용 중':'필살';
- btn.disabled=stage==='casting';btn.title=stage==='queued'?'아군이 조작할 수 있는 시점에 열려요':'전설 기술을 열거나 닫아요';
+ btn.disabled=stage==='casting';btn.title=stage==='queued'?'아군이 조작할 수 있는 시점에 열려요':B.lskOrderOn?'필살 사용 순서 예약 중':'필살 우선순위 설정과 지원 기술';
 }
 function tryLegend(){
  if(!B||B.lskSelect!=='queued'||B.over||B.phase!=='p'||(B.enemyStarts&&B.turn===1)||busy||B.apRun||B.board||B.lskRun||document.querySelector('#nPop .npop'))return false;
  if(!lskList().some(id=>lskShip(id))){legendCancel();return false;}
- B.lskSelect='list';B.aim=null;lskPop();drawLegend();btns();return true;
+ B.lskSelect='list';B.lskDraft=priorityOrder(B.lskOrder);B.aim=null;lskPop();drawLegend();btns();return true;
 }
 function legendResume(){if(!B||B.over)return;info();if(B.auto&&B.phase==='p'&&!B.apRun&&!B.lskSelect)void autoPlayer();}
 function legendCancel(){
  if(!B||!B.lskSelect||B.lskSelect==='casting')return;
- const was=B.lskSelect;B.lskSelect=null;
+ const was=B.lskSelect;B.lskSelect=null;B.lskDraft=null;
  if(was==='list')pop('');if(was==='target')B.aim=null;
  legendResume();
 }
 async function legendCast(id,tg){
  const battle=B;if(!battle||busy||battle.apRun||!['list','target'].includes(battle.lskSelect))return;
- const why=lskOk(id,true);if(why){toast(why);return;}if(LT()[id]?.tg&&!lskTargets(id).includes(tg))return;
+ const why=lskOk(id,true);if(why){toast(why);return;}if(!FOC_SUP.has(id))return;if(LT()[id]?.tg&&!lskTargets(id).includes(tg))return;
  battle.lskSelect='casting';battle.aim=null;pop('');drawLegend();
  try{await lskUse(id,tg);}finally{if(B===battle){battle.lskSelect=null;legendResume();}}
 }
-function lskPop(){const L=window.JVLSK?JVLSK.has('b'):[];if(!L.length)return;pop(`<b>⭐ 전설 스킬</b> <small>장수가 탄 배에서만 사용 · 공격형: 첫 턴 이후 게이지 100 소모 · 최대 200 저장 · 지원형: 처음부터 사용 가능, 효과 종료 뒤 두 턴 대기 · 공격형만 한 턴에 하나</small>${L.some(id=>!FOC_SUP.has(id))?fcBar(null,1):''}${L.map(id=>{const t=LT()[id],a=lskShip(id),why=lskOk(id);return `<div style="margin:6px 0;padding:6px;border-bottom:1px dashed #c9b88f"><b>${t.ic} ${t.ko}</b> <small>${JVLSK.nm(id)} · ${a?a.ko+' · ':''}${FOC_SUP.has(id)?'지원형':'공격형 100'}</small>${FOC_SUP.has(id)?fcBar(id,1):''}<br><small>${t.d}</small><br>${why?`<small style="color:#9b2d20">${why}</small>`:B.sel!==a?`<button class="btn sm" data-n="lskship" data-k="${id}">${a.ko} 선택</button>`:`<button class="btn sm main" data-n="lskuse" data-k="${id}">쓰기</button>`}</div>`;}).join('')}<div class="row" style="justify-content:center"><button class="btn" data-n="popx">닫기</button></div>`);}
+function priorityOrder(pref){
+ const L=lskList().filter(id=>!FOC_SUP.has(id)&&lskShip(id));
+ return [...new Set([...(pref||[]).filter(id=>L.includes(id)),...L])];
+}
+function orderCandidate(){
+ if(!B?.lskOrderOn||fcOf()<FOC.big||B.turn===1||B.lskTurn===B.turn)return null;
+ for(const id of priorityOrder(B.lskOrder)){
+  if(lskOk(id))continue;const a=lskShip(id),t=LT()[id];
+  let tg=null;
+  if(t.tg){
+   const list=lskTargets(id);
+   if(!list.length)continue;
+   if(id==='choeyeong')tg=list.slice().sort((u,v)=>v.crew-u.crew)[0];
+   else if(id==='h_lin')tg=list.slice().sort((u,v)=>v.hp-u.hp)[0];
+   else if(id==='h_akane'||id==='yeongaesomun')tg=list.slice().sort((u,v)=>u.crew-v.crew)[0];
+   else if(id==='qijiguang')tg=list.slice().sort((u,v)=>powerOf(u)-powerOf(v))[0];
+   else tg=list.slice().sort((u,v)=>u.hp-v.hp)[0];
+  }
+  return {id,a,tg};
+ }
+ return null;
+}
+async function castOrderedLegend(manual){
+ const battle=B;if(!battle||battle.lskOrderBusy)return false;
+ const choice=orderCandidate();if(!choice)return false;
+ battle.lskOrderBusy=true;const prior=battle.sel;
+ if(manual){battle.lskSelect='casting';drawLegend();btns();}
+ try{legendSelectShip(choice.a);return await lskUse(choice.id,choice.tg);}
+ finally{if(B===battle){battle.lskOrderBusy=false;if(manual){battle.lskSelect=null;if(prior&&alive(prior)&&!prior.acted)legendSelectShip(prior);if(!battle.over)legendResume();}}}
+}
+function tryOrderedLegend(){
+ if(!B||B.over||B.auto||B.fast||B.prep||B.phase!=='p'||B.apRun||B.board||B.lskRun||B.lskOrderBusy||B.lskSelect||B.aim||busy||!B.lskOrderOn||fcOf()<FOC.big||B.lskTurn===B.turn||B.turn===1||document.querySelector('#nPop .npop'))return;
+ // 프레임마다 후보를 반복 검사하지 않고 안전한 조작 시점에서만 확인.
+ const now=performance.now();if(now-(B.lskOrderCheck||0)<350)return;B.lskOrderCheck=now;
+ void castOrderedLegend(true).catch(e=>console.error(e));
+}
+function lskPop(){
+ const L=lskList(),A=priorityOrder(B.lskDraft),P=L.filter(id=>FOC_SUP.has(id));
+ if(!L.length)return;
+ const old=document.querySelector('#nPop .pcard')?.scrollTop||0;
+ B.lskDraft=A;
+ const status=id=>lskOk(id)||'사용 가능';
+ const item=(id,i)=>{const t=LT()[id],a=lskShip(id),used=!!B.lskU?.[id],why=status(id);return `<div class="lsk-priority-item"><div><b>${i+1}. ${t.ic} ${JVLSK.nm(id)} · ${t.ko}</b> <small>${a?.ko||'미배치'} · ${used?'사용 완료':why}</small><details><summary>효과</summary><small>${t.d}</small></details></div><div class="row"><button class="btn sm" data-n="lskup" data-k="${id}" aria-label="${JVLSK.nm(id)} 순서 올리기" ${i===0?'disabled':''}>↑</button><button class="btn sm" data-n="lskdown" data-k="${id}" aria-label="${JVLSK.nm(id)} 순서 내리기" ${i===A.length-1?'disabled':''}>↓</button></div></div>`;};
+ const support=id=>{const t=LT()[id],a=lskShip(id),why=lskOk(id);return `<div class="lsk-priority-item"><div><b>${t.ic} ${t.ko}</b> <small>${JVLSK.nm(id)} · ${a?.ko||'미배치'}</small><small>${t.d}</small><small>${why||'게이지 소모 없음'}</small></div>${why?'':B.sel!==a?`<button class="btn sm" data-n="lskship" data-k="${id}">${a.ko} 선택</button>`:`<button class="btn sm main" data-n="lskuse" data-k="${id}">쓰기</button>`}</div>`;};
+ pop(`<b>⭐ 필살 사용 순서</b><small style="display:block">공격형은 인물별 해전당 1회 · 한 턴에 하나 · 게이지 100 소모. 조건을 만족하는 앞 순서부터 자동으로 발동해요.</small>${A.length?fcBar(null,1):''}
+ ${A.length?`<div class="lsk-priority-list">${A.map(item).join('')}</div><div class="row" style="justify-content:center;flex-wrap:wrap;gap:5px"><button class="btn main" data-n="lskapply">이 순서로 자동 사용</button>${B.lskOrderOn?'<button class="btn sm" data-n="lskoff">예약 해제</button>':''}</div>`:'<small>탑승한 공격형 필살 보유자가 없어요.</small>'}
+ ${P.length?`<hr><b>지원형 · 게이지 소모 없음</b><small style="display:block">효과 종료 후 두 턴을 기다리면 다시 사용할 수 있어요.</small>${P.map(support).join('')}`:''}<div class="row" style="justify-content:center;margin-top:6px"><button class="btn sm" data-n="popx">닫기</button></div>`);
+ const card=document.querySelector('#nPop .pcard');if(card){card.scrollTop=old;card.setAttribute('role','dialog');card.setAttribute('aria-label','필살 사용 순서');}
+}
 // 자동 전투: 조건 맞으면 씀 ★
-async function lskAuto(){if(!window.JVLSK||!B||B.over)return;const P=ships('p'),E=ships('e');if(!E.length)return;
- for(const id of lskList()){if(B.lskSelect||B.apRun&&!B.auto)return;if(lskOk(id))continue;const a=lskShip(id);let tg=null,go=false;
+async function lskAuto(){if(!window.JVLSK||!B||B.over)return;
+ if(B.lskOrderOn){await castOrderedLegend(false);if(!B||B.over||B.lskSelect)return;}
+ const P=ships('p'),E=ships('e');if(!E.length)return;
+ for(const id of lskList()){if(B.lskSelect||B.apRun&&!B.auto)return;if(B.lskOrderOn&&!FOC_SUP.has(id)||lskOk(id))continue;const a=lskShip(id);let tg=null,go=false;
   if(id==='yisunsin')go=E.length>0&&!P.some(autoFragile)&&P.reduce((n,x)=>n+x.crew,0)>=E.reduce((n,x)=>n+x.crew,0)*.6;
   else if(id==='choemuseon'){go=P.filter(x=>!x.acted).length>=2&&P.every(x=>!x.acted);tg=E.slice().sort((u,v)=>u.hp-v.hp)[0];}
   else if(id==='cheokjungyeong')go=E.some(e=>!e.noCap)&&E.length>=1;
@@ -1567,7 +1624,7 @@ function start(opt){if(window.sceneWait&&!(B&&!B.over)&&(storyOn()||duelOn()))re
  if(!opt.fast&&!guided){B.prep={id:'base',order:ships('p').map(x=>x.fi),pick:-1,begin};info();formDraw();document.querySelector('#nPop [data-n=formShape]')?.focus({preventScroll:true});}
  else begin();
  return B;}
-const RULES=`• <b>출전 진형</b>: 시작 전에 배치와 자리를 고를 수 있어요. 진형 보정은 2턴 종료까지(이동은 첫 턴만)이며, 한 척과 빠른 해전에는 적용 안 돼요.<br>• <b>전장 확대</b>: 두 손가락을 대각선으로도 벌리거나 모을 수 있어요. 확대 후에는 끌어서 이동해요. PC는 마우스 휠을 써요.<br>• <b>⭐ 전설 스킬</b>: 공격형은 첫 턴 이후에 사용하며, 일반 포격과 백병전으로 피해를 주면 게이지가 차요. 최대 200까지 모으고 쓸 때 100을 소모해요. 지원형은 처음부터 쓸 수 있고, 효과가 끝난 뒤 두 턴을 기다려요. 공격형은 한 턴에 하나만 쓰고, 지원형은 공격형과 별개예요.<br>• <b>배마다 무기가 달라요</b>: 사격 방식(2연사 명중 +8% · 3연사 · 5연속 발 수 +15% · 전열 일제 사격 두 번), 특수 무기 버튼(몇 턴에 한 번, 버튼에 남은 턴), 고유 특성(배 정보 ✦). 군·균 배는 🔥 화공선을 한 판에 1번 띄울 수 있어요. 적도 자기 배 무기를 써요.<br>
+const RULES=`• <b>출전 진형</b>: 시작 전에 배치와 자리를 고를 수 있어요. 진형 보정은 2턴 종료까지(이동은 첫 턴만)이며, 한 척과 빠른 해전에는 적용 안 돼요.<br>• <b>전장 확대</b>: 두 손가락을 대각선으로도 벌리거나 모을 수 있어요. 확대 후에는 끌어서 이동해요. PC는 마우스 휠을 써요.<br>• <b>⭐ 전설 스킬</b>: 공격형은 첫 턴 이후에 사용하며, 일반 포격과 백병전으로 피해를 주면 게이지가 차요. 최대 200까지 모으고 쓸 때 100을 소모해요. 지원형은 처음부터 쓸 수 있고, 효과가 끝난 뒤 두 턴을 기다려요. 공격형은 인물마다 해전당 1회, 한 턴에 하나만 써요. 필살 버튼에서 사용 순서를 정하고 예약하면 조건을 만족하는 공격형부터 자동으로 발동해요. 지원형은 게이지 없이 반복 사용해요.<br>• <b>배마다 무기가 달라요</b>: 사격 방식(2연사 명중 +8% · 3연사 · 5연속 발 수 +15% · 전열 일제 사격 두 번), 특수 무기 버튼(몇 턴에 한 번, 버튼에 남은 턴), 고유 특성(배 정보 ✦). 군·균 배는 🔥 화공선을 한 판에 1번 띄울 수 있어요. 적도 자기 배 무기를 써요.<br>
 • 차례마다 우리 배를 하나씩 골라 <b>이동 → 행동 1번</b>(포격 · 갈고리 · 수리 · 대기 · 이탈).<br>
 • <b>이동</b>: 앞으로 1칸 = 1, 60° 돌기 = 1. 이동 칸 = 2 + 속도÷3, 바람을 등지면 +1, 맞바람이면 −1(맞바람 7 이상은 손해 없음). 선회 7 이상인 배는 차례마다 한 번 공짜로 돎. 항해 숙련 Lv6 이상 +1.<br>
 • <b>포격</b>: 화포는 <b>옆구리</b>로 쏨. 이물 쪽은 1/3만, 고물 쪽은 못 쏨(거북선·열두 척은 사방). 사거리 2칸 + 화포 4 이상 +1, 8 이상 +1. 명중은 포술 숙련·거리로 정해짐.<br>
