@@ -96,9 +96,9 @@ function found(p,sv,by){if(!p||gotOk(p))return false;const s=S(),d=st(),r=p.r;co
  const goods=Object.entries(s.cargo||{}).map(([name,x])=>({name,qty:(Number(x?.n)||0)-(cargoBefore.get(name)||0)})).filter(x=>x.qty>0);if(goods.length)(d.artGoods??={})[p.id]=goods;
  // 해역 다 모음
  const all=FP.filter(q=>q.r===r&&!q.geo);if(!p.geo&&all.length&&d.reg[r]==null&&all.every(q=>d.got[q.id]!=null)){d.reg[r]=s.day;const g=3000*sc|0;s.gold+=g;s.fameX+=40;out.push(`<b>🏆 ${J().REG[r].ko.split(' ')[0]} 발견록 완성! 명성 +40 · ${J().NY(g)}</b>`);if(window.JVSK)JVSK.add('hero','sur',60);}
- J().sfx(/legend|relic|ttr/.test(p.k)?'jingle_legend':'jingle_discover',.8);J().sfx(p.k==='pearls'?'explore_pearl':p.k==='mapfrag'?'explore_mapunroll':p.k==='ruins'||p.k==='stele'?'explore_stonedoor':'explore_chest',.6);
+ if(by)discoverySound(p);
  const note=window.JVNOTICE;if(note)note.record('find',p.n,[...(by?[by]:[]),KN[p.k][0],p.d,...out.map(note.plain)]);
- if(by)J().toast(`🔍 ${by}: ${p.n} 발견 · 항해 알림에서 확인`,3500);else showDiscovery(p,out,{fresh:true,items,goods});try{J().autosave();}catch(e){}return true;}
+ if(by)J().toast(`🔍 ${by}: ${p.n} 발견 · 항해 알림에서 확인`,3500);else if(!showDiscovery(p,out,{fresh:true,items,goods}))discoverySound(p);try{J().autosave();}catch(e){}return true;}
 
 // 유적 그림: 해역마다 한 판(jv_lm_rNN.webp, 1200×800 그림을 가로로 이어 붙임). 없으면 공용 그림
 function bgOf(p){const base=`url(${A0}find/jv_find_${IMG[p.k]}.webp)`;if(p.geo&&p.art)return `background-image:url(${A0}find/${p.art}.webp),${base}`;if(p.k!=='landmark')return `background-image:${base}`;const L=FP.filter(q=>q.r===p.r&&q.k==='landmark'&&!q.geo),n=L.length,i=L.indexOf(p);
@@ -131,6 +131,12 @@ dialog.fd-discovery::backdrop{background:#081117ce}
 @media(min-width:660px) and (max-height:470px){dialog.fd-discovery.jvh-dialog[open]{display:grid;grid-template-columns:minmax(0,1.68fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}.fd-discovery .fd-vhead{grid-column:1/-1}.fd-discovery .fd-vcanvas{height:auto;max-height:calc(94dvh - 70px);aspect-ratio:16/9;align-self:center}.fd-discovery .fd-vbody{overflow:auto;max-height:calc(94dvh - 70px);border-inline-start:1px solid #b8924655}}
 `;document.head.append(css);
 }
+function discoverySound(p){
+ const K=p.k,g=J();
+ g.sfx(/legend|relic|ttr/.test(K)?'jingle_legend':'jingle_discover',.63);
+ const chest=FDISC_HAUL.has(K)&&K!=='pearls',key=K==='pearls'?'explore_pearl':K==='mapfrag'?'explore_mapunroll':K==='ruins'||K==='stele'?'explore_stonedoor':chest?g.sfxHas?.('impact_haul')?'impact_haul':'explore_chest':null;
+ if(key)g.sfx(key,chest?.77:.62);
+}
 function showDiscovery(p,out=[],opt={}){
  const old=document.querySelector('.fd-discovery');if(old?.open)old.close();else old?.remove();
  fdiscStyle();const k=KN[p.k],v=document.createElement('dialog');v.className='fd-discovery jvh-dialog';v.setAttribute('aria-labelledby','fd-discovery-title');
@@ -139,19 +145,23 @@ function showDiscovery(p,out=[],opt={}){
  v.innerHTML=`<header class="fd-vhead"><div><div class="fd-vlabel">${opt.fresh?'새 발견':'발견록'} · ${k[1]} ${p.geo?'지리 명승지':k[0]}</div><h2 id="fd-discovery-title">${fdEsc(p.n)}</h2></div><button type="button" class="btn main fd-vclose" autofocus aria-label="발견 닫기">닫기</button></header><div class="fd-vcanvas" role="img" aria-label="${fdEsc(p.n)} 그림" style="${bgOf(p)}"><img class="fd-vposter" hidden alt=""><img class="fd-vmotion" hidden alt=""><button type="button" class="btn main" data-fd-skip hidden>연출 건너뛰기</button></div><div class="fd-vbody"><p>${fdEsc(p.d)}</p>${items?'<div class="fd-vloot" aria-label="실제 얻은 물건">'+items+'</div>':''}${out.length?'<div class="fdout">'+out.map(t=>'<div>'+t+'</div>').join('')+'</div>':''}${geo?`<p><small>지리 명승지 업적 ${geo.found}/${geo.total}${geo.next?' · 다음 보상 '+geo.next+'곳':' · 전부 발견'}</small></p>`:''}</div>`;
  const close=v.querySelector('.fd-vclose'),skip=v.querySelector('[data-fd-skip]'),frame=v.querySelector('.fd-vmotion'),poster=v.querySelector('.fd-vposter');let timer,active=true;
  if(p.art){poster.onload=()=>{poster.hidden=false;};poster.onerror=()=>{poster.hidden=true;};poster.src=A0+'find/'+p.art+'.webp';}
- const stop=()=>{active=false;clearInterval(timer);frame.hidden=skip.hidden=true;};
- close.onclick=()=>v.close();skip.onclick=()=>{stop();close.focus();};
+ let played=false;const hitCue=()=>{if(!opt.fresh||played||!v.open)return;played=true;discoverySound(p);};
+ let cueTimer;const stop=()=>{active=false;clearTimeout(cueTimer);clearInterval(timer);frame.hidden=skip.hidden=true;};
+ close.onclick=()=>v.close();skip.onclick=()=>{hitCue();stop();close.focus();};
  v.addEventListener('close',()=>{stop();v.remove();},{once:true});v.addEventListener('click',e=>{if(e.target===v)v.close();});
  document.body.append(v);try{v.showModal();}catch(_){v.remove();return false;}
  const mode=p.k==='landmark'?'wonder':FDISC_HAUL.has(p.k)?'haul':null;
  if(opt.fresh&&mode&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+  cueTimer=setTimeout(hitCue,1250); // 느린 이미지 로딩 시에도 발견 피드백은 울려요.
   const crew=['gileanes','niccolo','graceomalley'].includes(S()?.hero)?'west_':'';
   const urls=Array.from({length:4},(_,i)=>A0+'find/jv_discovery_'+crew+mode+'_'+i+'.webp');
   Promise.all(urls.map(src=>new Promise(resolve=>{const img=new Image();img.onload=()=>resolve(true);img.onerror=()=>resolve(false);img.src=src;}))).then(ok=>{
-   if(!active||!v.open||!ok.every(Boolean)||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;let i=0;frame.src=urls[i];frame.hidden=skip.hidden=false;
-   timer=setInterval(()=>{if(!v.open||!v.isConnected||++i>=urls.length){stop();return;}frame.src=urls[i];},530);
+   if(!active||!v.open)return;
+   if(!ok.every(Boolean)||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){hitCue();return;}
+   let i=0;frame.src=urls[i];frame.hidden=skip.hidden=false;
+   timer=setInterval(()=>{if(!v.open||!v.isConnected||++i>=urls.length){stop();return;}frame.src=urls[i];if(i===1)hitCue();},530);
   });
- }
+ }else hitCue();
  return true;
 }
 document.addEventListener('click',e=>{const t=e.target.closest('[data-fdx]');if(t){document.querySelector('.fdw')?.remove();return;}
@@ -6001,7 +6011,7 @@ function openStone(){const t=T();if(!t||t.stone<1||document.getElementById('ston
  if(!t.gacha)t.gacha={left:MAXR,seen:[],cur:null};const g=t.gacha;g.seen=g.seen.filter(id=>P.includes(id));if(g.cur&&!P.includes(g.cur))g.cur=null;if(g.left<=0&&!g.seen.length){g.left=MAXR;g.cur=null;}
  const w=document.createElement('div');w.id='stoneW';document.body.appendChild(w);
  const nm=id=>JVCOMP.C[id].ko;
- function roll(){if(g.left<=0)return;const rest=P.filter(id=>id!==g.cur);const id=rest[Math.floor(Math.random()*rest.length)]||P[0];g.cur=id;g.left--;if(!g.seen.includes(id))g.seen.push(id);try{J().sfx('tide_summon',.7)||J().sfx('gear_get',.7);}catch(e){}draw();}
+ function roll(){if(g.left<=0)return;const rest=P.filter(id=>id!==g.cur);const id=rest[Math.floor(Math.random()*rest.length)]||P[0];g.cur=id;g.left--;if(!g.seen.includes(id))g.seen.push(id);try{J().sfx(J().sfxHas?.('tt_summon')?'tt_summon':'gear_get',.52);}catch(e){}draw();}
  let pick=null;
  function draw(){const done=g.left<=0;
   w.innerHTML=`<div class="box"><h3>💎 전설 소환석 · ${t.stone}개 남음</h3><div style="font-size:13px">나올 수 있는 전설 ${P.length}명 중 한 명이 동료로 와요. 결과가 마음에 안 들면 다시 뽑을 수 있어요. 다시 뽑기를 다 쓰면, 지금까지 나온 사람 중에서 골라요.</div>
@@ -6013,7 +6023,7 @@ function openStone(){const t=T();if(!t||t.stone<1||document.getElementById('ston
   <div class="pool">${P.map(id=>`<div class="${g.seen.includes(id)?'seen':''}">${img(id)}<br>${nm(id)}</div>`).join('')}</div></div>`;}
  function take(id){if(!id||!P.includes(id)||JVCOMP.has(id)||t.stone<1)return;const old=t.used||[];t.stone--;t.gacha=null;t.used=old.concat(id);if(!JVCOMP.joinImmediate(id,70,'소환석')){t.stone++;t.gacha=g;t.used=old;return;}w.remove();btn();try{J().autosave&&J().autosave();}catch(e){}}
  w.onclick=e=>{const x=e.target.closest('[data-x]'),p=e.target.closest('[data-p]');if(p){pick=p.dataset.p;draw();return;}if(!x)return;const k=x.dataset.x;
-  if(k==='close'){w.remove();try{J().autosave&&J().autosave();}catch(e){}}else if(k==='roll'){if(!g.cur){g.cur=null;const id=P[Math.floor(Math.random()*P.length)];g.cur=id;if(!g.seen.includes(id))g.seen.push(id);try{J().sfx('tide_summon',.7);}catch(e){}draw();}else roll();}
+  if(k==='close'){w.remove();try{J().autosave&&J().autosave();}catch(e){}}else if(k==='roll'){if(!g.cur){g.cur=null;const id=P[Math.floor(Math.random()*P.length)];g.cur=id;if(!g.seen.includes(id))g.seen.push(id);try{J().sfx(J().sfxHas?.('tt_summon')?'tt_summon':'gear_get',.52);}catch(e){}draw();}else roll();}
   else if(k==='take')take(g.cur);else if(k==='takep')take(pick);};
  draw();}
 setInterval(()=>{try{tick();}catch(e){}},800);
