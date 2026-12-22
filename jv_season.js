@@ -67,14 +67,27 @@ function weather(day,lat=0,region=0,isStorm=false,lon=0){
 // This registered picture matches the original Joseon chart's geographic crop.
 const JOSEON=[119.26,32.25,135.74,39.75],FOREST='assets/terrain_detail/jv_vegetation_joseon.webp';
 const overlapsJoseon=b=>b[0]<JOSEON[2]&&b[2]>JOSEON[0]&&b[1]<JOSEON[3]&&b[3]>JOSEON[1];
+const EAST_PLANTS='assets/terrain_detail/jv_vegetation_east_asia.webp';
+const overlapsEast=b=>b[0]<139&&b[2]>91&&b[1]<42&&b[3]>-9;
+const mirror=(v,n)=>{const x=((v%(n*2))+n*2)%(n*2);return x<n?x:2*n-x-1;};
+// Each quartet of the ink atlas is a different local flora/land use. The
+// original coastline, engraved rivers, elevation and harbor icons remain.
+function eastBiome(lon,lat){
+ if(lon>126.8&&lon<139&&lat>30&&lat<36.8)return 0;
+ if(lon>113&&lon<124.8&&lat>=29&&lat<42)return 1;
+ if(lon>104&&lon<127.5&&lat>=18&&lat<33)return 2;
+ if(lon>91.5&&lon<134.5&&lat>-8.5&&lat<21)return 3;
+ return -1;
+}
 const palettes={summer:[112,153,95],spring:[149,173,103],autumn:[197,135,76],wet:[111,155,105],dry:[190,150,94]};
 function landStrength(r,g,b){
  // Every shipped chart uses blue/cyan water; retain that artwork exactly.
  // A margin on either color classifier keeps antialiased coast pixels and fills intact.
  return smooth((r-b-9)/28)*smooth((g-b-6)/21);
 }
-function tintPixels(d,[l,bot,r,top],stamp,waterAt,gridData,auth=null,texture=null,detail=null,forest=null){
- const w=d.width,h=d.height,span=top-bot,a=d.data,v=auth?.data,t=texture?.data,qv=detail?.data,fv=forest?.data;
+const loadChartBiome=()=>globalThis.JVCHARTBIOME?.load(true);
+function tintPixels(d,[l,bot,r,top],stamp,waterAt,gridData,auth=null,texture=null,detail=null,forest=null,east=null,ecoCoverage=null){
+ const w=d.width,h=d.height,span=top-bot,a=d.data,v=auth?.data,t=texture?.data,qv=detail?.data,fv=forest?.data,ev=east?.data;
   const lonSteps=Math.max(1,Math.ceil((r-l)/18));
   const degX=(r-l)/w,degY=span/h;
   const grid=gridData?[gridData.w,gridData.h]:null;
@@ -83,6 +96,8 @@ function tintPixels(d,[l,bot,r,top],stamp,waterAt,gridData,auth=null,texture=nul
   const cols=waterAt?new Uint16Array(w):null,waterRow=waterAt?new Uint8Array(2880):null;
   if(cols)for(let x=0;x<w;x++)cols[x]=Math.floor((normLon(l+(x+.5)*degX)+180)*8);
   const gridX=grid?Array.from({length:w},(_,x)=>((x+.5)*grid[0]/w)|0):null;
+  const biomeFX=ecoCoverage?globalThis.JVCHARTBIOME:null;
+  const bioLon=biomeFX?Float32Array.from({length:w},(_,x)=>normLon(l+(x+.5)*degX)):null;
   let lastCellY=-1;
   for(let y=0;y<h;y++){
    const lat=top-(y+.5)*degY,gy=grid?((y+.5)*grid[1]/h)|0:0;
@@ -91,10 +106,10 @@ function tintPixels(d,[l,bot,r,top],stamp,waterAt,gridData,auth=null,texture=nul
    for(let q=0;q<lonSteps;q++){
     const ax=(q*w/lonSteps)|0,bx=((q+1)*w/lonSteps)|0;
     const c=climate(stamp*10+5,lat,l+(q+.5)*(r-l)/lonSteps),p=palettes[c.season];
-    if(c.frost<.025&&!p&&!v&&!t&&!qv&&!fv)continue;
+    if(c.frost<.025&&!p&&!v&&!t&&!qv&&!biomeFX&&!fv&&!ev)continue;
     const intensity=c.arid?.025:c.season==='summer'?.075:c.season==='spring'?.12*c.deciduous:c.season==='autumn'?.21*c.deciduous:c.season==='wet'?.05:Math.abs(lat)<7?0:.035;
     for(let x=ax;x<bx;x++){
-     const j=(y*w+x)*4;let R=a[j],G=a[j+1],B=a[j+2],grove=0;
+     const j=(y*w+x)*4;let R=a[j],G=a[j+1],B=a[j+2],grove=0,biome=0,worldCover=0;
      if(a[j+3]<12)continue;
      const land=landStrength(R,G,B);if(land<.015)continue;
      if(waterRow){
@@ -109,6 +124,13 @@ function tintPixels(d,[l,bot,r,top],stamp,waterAt,gridData,auth=null,texture=nul
       const mainland=fx>.315&&fx<.66&&fy<.74;
       const jeju=fx>.408&&fx<.478&&fy>.78&&fy<.875;
       if(mainland||jeju){
+       // Restore the warm underpaint to a green field tone without obscuring
+       // the original ink ridges, farm strokes, or the cool river channels.
+       const seasonFall=c.season==='autumn', spring=c.season==='spring';
+       const field=land*smooth((R-G+16)/55)*smooth((G-58)/76)*(1-c.frost*.92)*(.46+.12*smooth((fy-.20)/.38));
+       R+=((seasonFall?161:spring?143:129)-R)*field;
+       G+=((seasonFall?150:spring?165:161)-G)*field;
+       B+=((seasonFall?86:94)-B)*field;
        const k=(Math.min(forest.height-1,(fy*forest.height)|0)*forest.width+Math.min(forest.width-1,(fx*forest.width)|0))*4;
        const rr=fv[k],gg=fv[k+1],bb=fv[k+2];
        grove=land*smooth((gg-rr+21)/27)*smooth((gg-bb-17)/29);
@@ -117,6 +139,40 @@ function tintPixels(d,[l,bot,r,top],stamp,waterAt,gridData,auth=null,texture=nul
        R+=(rr+(fall?34:early?7:0)-R)*mix;
        G+=(gg+(fall?-14:early?8:0)-G)*mix;
        B+=(bb+(fall?-3:early?6:0)-B)*mix;
+      }
+     }
+     if(ev&&grove<.6){
+      const lon=normLon(l+(x+.5)*degX),bank=eastBiome(lon,lat);
+      if(bank>=0){
+       const tw=east.width>>1,th=east.height>>1,tx=mirror(Math.floor((lon-90)*157),tw)+tw*(bank%2);
+       const ty=mirror(Math.floor((lat+11)*173),th)+th*(bank>>1);
+       const i=(ty*east.width+tx)*4,er=ev[i],eg=ev[i+1],eb=ev[i+2];
+       const climateBlend=bank===3?smooth((lat+8.5)/2)*smooth((21-lat)/2):bank===1?smooth((42-lat)/3):1;
+       // Don't paint the illustrated atlas rivers as new rivers. Protect
+       // the original route ink, strongly green terrain and dark ridge detail.
+       const earth=smooth((R-G+13)/43)*smooth((G-45)/55),pigment=smooth((eg-eb-9)/19);
+       biome=climateBlend*land*earth*pigment*(1-grove)*(1-c.frost*.84);
+       const autumn=c.season==='autumn'&&bank<3,wet=c.season==='wet'&&bank===3;
+       const mix=biome*(bank===3?.73:.61);
+       R+=(er+(autumn?25:wet?-3:0)-R)*mix;
+       G+=(eg+(autumn?-8:wet?12:bank===3?5:9)-G)*mix;
+       B+=(eb+(wet?7:3)-B)*mix;
+      }
+     }
+     if(biomeFX&&!grove&&!(ev&&eastBiome(bioLon[x],lat)>=0)){
+      const lon=bioLon[x],tk=biomeFX.klass(ecoCoverage,lon,lat), amount=biomeFX.influence(lon,lat,tk);
+      if(amount>.012){
+       const q=biomeFX.idx(ecoCoverage,lon,lat,tk);
+       if(q>=0){
+        const lum=.245*R+.62*G+.135*B, warm=smooth((R-G+11)/73);
+        const woodland=tk<=6||tk===14;
+        const cover=land*amount*(.32+.68*warm)*(1-c.frost*.64)*smooth((lum-55)/44)*(1-smooth((lum-215)/42)*.72);
+        const lift=(lum-128)*.47+20, fall=c.season==='autumn'&&tk===4, early=c.season==='spring';
+        worldCover=woodland?cover:cover*.16;
+        R+=(ecoCoverage.art[q]+lift+(fall?28:woodland?-8:0)-R)*cover;
+        G+=(ecoCoverage.art[q+1]+lift+(fall?-9:woodland?12:early?6:0)-G)*cover;
+        B+=(ecoCoverage.art[q+2]+lift+(fall?-5:woodland?3:0)-B)*cover;
+       }
       }
      }
      const bright=(.245*R+.62*G+.135*B)/255;
@@ -135,19 +191,20 @@ function tintPixels(d,[l,bot,r,top],stamp,waterAt,gridData,auth=null,texture=nul
       for(let n=0;n<3;n++)a[j+n]+=(t[k+n]-a[j+n])*mix;
      }
      if(v&&v[j+3]){
-      const mix=land*.78*(v[j+3]/255)*(1-grove*(c.season==='winter'?.06:.6));
+      const mix=land*.78*(v[j+3]/255)*(1-grove*(c.season==='winter'?.06:.6))*(1-biome*.55);
       for(let n=0;n<3;n++)a[j+n]+=(v[j+n]-a[j+n])*mix;
      }
      // Draw the real ridge shadows and rivers after snow; lightly desaturate
      // them in a frost zone so topography stays readable in all seasons.
      if(qv&&qv[j+3]){
-      const mix=land*(qv[j+3]/255),cool=c.frost*.26;
+      const river=qv[j+2]>qv[j]+11&&qv[j+1]>qv[j]+9; const mix=land*(qv[j+3]/255)*(river?1:.59*(1-worldCover*.36)),cool=c.frost*.26;
       const gray=.245*qv[j]+.62*qv[j+1]+.135*qv[j+2];
       for(let n=0;n<3;n++){
        let tone=qv[j+n]+(gray+(n-1)*8-qv[j+n])*cool;
        // Keep shaded ridges legible; remove the warm bare-earth cast only
        // where the registered scene actually has woodland.
        tone+=grove*(1-c.frost)*(c.season==='autumn'?[-5,-2,1][n]:[-14,4,-3][n]);
+       tone+=biome*(n===0?-15:n===1?7:0);
        a[j+n]+=(tone-a[j+n])*mix;
       }
      }
@@ -156,6 +213,8 @@ function tintPixels(d,[l,bot,r,top],stamp,waterAt,gridData,auth=null,texture=nul
   }
 }
 if(typeof window==='undefined'){
+ try{importScripts('jv_chart_biome.js?v=1');}catch{}
+ try{importScripts('jv_chart_detail.js?v=2');}catch{}
  const waterMask=fetch('assets/continuous/planet.bin').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();}).then(b=>b.byteLength===2880*1440/8?new Uint8Array(b):null).catch(()=>null);
  const textures=new Map();
  function textureOf(uri){
@@ -165,15 +224,14 @@ if(typeof window==='undefined'){
   }).catch(()=>null));
   return textures.get(uri);
  }
- let green=null;
- function greenery(b){
-  if(!overlapsJoseon(b))return null;
-  if(!green)green=fetch(FOREST).then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>createImageBitmap(b)).then(im=>{
+ const nature=new Map();
+ function landscape(uri){
+  if(!nature.has(uri))nature.set(uri,fetch(uri).then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>createImageBitmap(b)).then(im=>{
    const c=new OffscreenCanvas(im.width,im.height),x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);im.close();return x.getImageData(0,0,c.width,c.height);
-  }).catch(()=>null);
-  return green;
+  }).catch(()=>null));
+  return nature.get(uri);
  }
- self.onmessage=async({data:{id,image,bbox,stamp,grid,overlay,textureURL,terrainOverlay}})=>{
+ self.onmessage=async({data:{id,image,bbox,stamp,grid,overlay,textureURL,terrainOverlay,sharp}})=>{
   try{
    const bits=await waterMask, water=bits?(lon,lat)=>{
     const x=Math.floor((normLon(lon)+180)*8),y=Math.max(0,Math.min(1439,Math.floor((90-lat)*8)));
@@ -183,10 +241,21 @@ if(typeof window==='undefined'){
    cx.drawImage(image,0,0);image.close();
    const d=cx.getImageData(0,0,c.width,c.height);
    function bitmapData(bit){if(!bit)return null;cx.clearRect(0,0,c.width,c.height);cx.drawImage(bit,0,0,c.width,c.height);bit.close();return cx.getImageData(0,0,c.width,c.height);}
-   const over=bitmapData(overlay),detail=bitmapData(terrainOverlay);
-   tintPixels(d,bbox,stamp,water,grid,over,await textureOf(textureURL),detail,await greenery(bbox));
+   const over=bitmapData(overlay),detail=bitmapData(terrainOverlay),eco=await loadChartBiome();
+   tintPixels(d,bbox,stamp,water,grid,over,await textureOf(textureURL),detail,overlapsJoseon(bbox)?await landscape(FOREST):null,overlapsEast(bbox)?await landscape(EAST_PLANTS):null,eco);
    cx.putImageData(d,0,0);
-   const result=c.transferToImageBitmap();
+   let target=c;
+   // The single detailed region is built off-thread, cached, then drawn once.
+   if(sharp&&globalThis.JVCHARTDETAIL&&grid&&water&&eco){
+    const j=globalThis.JVCHARTDETAIL,art=await j.load(true);
+    if(art){
+     const f=j.upscale(c.width,c.height);
+     target=new OffscreenCanvas(Math.round(c.width*f),Math.round(c.height*f));
+     const tx=target.getContext('2d');tx.drawImage(c,0,0,target.width,target.height);
+     j.paint(tx,d,bbox,stamp,water,grid,eco,climate,art);
+    }
+   }
+   const result=target.transferToImageBitmap();
    self.postMessage({id,result},[result]);
   }catch{try{image.close();overlay?.close();terrainOverlay?.close();}catch{}self.postMessage({id,failed:true});}
  };
@@ -207,7 +276,7 @@ function gridDataFor(rid){
  const j=window.JV,r=j?.REG?.[rid];if(!r)return null;
  const d=j.toGrid(rid,r.bbox[2],r.bbox[1]),w=Math.round(d[0]),h=Math.round(d[1]),bits=new Uint8Array(w*h);
  for(let y=0;y<h;y++)for(let x=0;x<w;x++)bits[y*w+x]=j.isSea(rid,x,y)?1:0;
- g={w,h,bits};gridMasks.set(rid,g);return g;
+ g={w,h,bits,ports:(j.PORTS||[]).filter(p=>p.region===rid&&p.kind!=='find').map(p=>[p.lon,p.lat])};gridMasks.set(rid,g);return g;
 }
 const workerURL=document.currentScript?.src;
 let worker=null,workerBroken=false,seq=0;const jobs=new Map();
@@ -256,18 +325,17 @@ function plan(list,day){
  const sorted=[...list].filter(c=>c.im?.ok).sort((a,b)=>b.priority-a.priority),pick=[];
  for(const q of sorted){if(!pick.some(x=>x.im===q.im))pick.push(q);if(pick.length>=cacheCapacity())break;}
  wanted=new Set(pick.map(q=>q.im));
- for(const p of pick)terrain(p.im,p.bbox,day,p.rid,p.detailKey);
+ for(const p of pick)terrain(p.im,p.bbox,day,p.rid,p.detailKey,p.sharp);
 }
-let mainForest=null;
-function syncForest(b){
- if(!overlapsJoseon(b))return null;
- if(mainForest)return mainForest;
- const im=authoredImage(FOREST);if(!im)return null;
+const mainPlants=new Map();
+function syncPlants(uri){
+ if(mainPlants.has(uri))return mainPlants.get(uri);
+ const im=authoredImage(uri);if(!im)return null;
  const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;
- const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);mainForest=x.getImageData(0,0,c.width,c.height);
- return mainForest;
+ const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
+ const data=x.getImageData(0,0,c.width,c.height);mainPlants.set(uri,data);return data;
 }
-function terrain(im,bbox,day,rid=null,detailKey=null){
+function terrain(im,bbox,day,rid=null,detailKey=null,sharp=false){
  if(!im?.ok||!bbox||!Number.isFinite(day))return im;
  const [l,bot,r,top]=bbox,entry=cache.get(im),stamp=Math.floor(day/10);
  const planet=window.JVPLANET,mask=planet?.water(0,0)!=null,game=rid!=null&&window.JV?.REG?.[rid]?window.JV:null;
@@ -277,8 +345,10 @@ function terrain(im,bbox,day,rid=null,detailKey=null){
  const fit=im=>im&&Math.abs(im.naturalWidth/im.naturalHeight-baseRatio)<.035?im:null;
  const overlay=fit(authoredImage(manifest.map?.[rid]?.[cseason]));
  const terrainOverlay=fit(authoredImage(manifest.detail?.[detailKey||(rid!=null?'region_'+rid:r-l>=359?'world':'')]));
- const asyncWorker=useWorker(),forest=asyncWorker?null:syncForest(bbox);
- const src=(overlay?.src||'')+'|'+(terrainOverlay?.src||'')+(forest?'|forest':'');
+ const asyncWorker=useWorker(),forest=!asyncWorker&&overlapsJoseon(bbox)?syncPlants(FOREST):null,east=!asyncWorker&&overlapsEast(bbox)?syncPlants(EAST_PLANTS):null;
+ const biome=useWorker()?null:globalThis.JVCHARTBIOME?.ready();
+ const art=sharp&&biome?globalThis.JVCHARTDETAIL?.ready():null;
+ const src=(overlay?.src||'')+'|'+(terrainOverlay?.src||'')+(biome?'|biome':'')+(forest?'|forest':'')+(east?'|east':'')+(sharp?'|sharp':'')+(art?'|sharp-fallback':'');
  if(entry?.stamp===stamp&&entry.l===l&&entry.top===top&&entry.mask===mask&&entry.rid===rid&&entry.game===!!game&&entry.src===src){entry.at=performance.now();entry.frame=frame;return entry.value;}
  if(wanted&&!wanted.has(im))return im;
  const active=frame>0;
@@ -301,8 +371,9 @@ function terrain(im,bbox,day,rid=null,detailKey=null){
   const cx=c.getContext('2d',{willReadFrequently:true});if(!cx)return im;
   cx.drawImage(im,0,0,w,h);const d=cx.getImageData(0,0,w,h),a=d.data;
   function imageData(im){if(!im)return null;cx.clearRect(0,0,w,h);cx.drawImage(im,0,0,w,h);return cx.getImageData(0,0,w,h);}
-  tintPixels(d,bbox,stamp,mask?planet.water:null,game?gridDataFor(rid):null,imageData(overlay),texture,imageData(terrainOverlay),forest);
+  tintPixels(d,bbox,stamp,mask?planet.water:null,game?gridDataFor(rid):null,imageData(overlay),texture,imageData(terrainOverlay),forest,east,biome);
   cx.putImageData(d,0,0);
+  if(art&&mask&&game)globalThis.JVCHARTDETAIL.paint(cx,d,bbox,stamp,planet.water,gridDataFor(rid),biome,climate,art);
   // Draw order, coastline, fog and navigation masks are unmodified.
   c.ok=true;return c;
  };
@@ -316,7 +387,7 @@ function terrain(im,bbox,day,rid=null,detailKey=null){
   const bitmap=im=>im?createImageBitmap(im).catch(()=>null):null;
   Promise.all([createImageBitmap(im),bitmap(overlay),bitmap(terrainOverlay)]).then(([image,over,detail])=>{
    if(worker!==asyncWorker||rec.pending!==id||cache.get(im)!==rec){jobs.delete(id);image.close();over?.close();detail?.close();return;}
-   try{asyncWorker.postMessage({id,image,bbox,stamp,grid,overlay:over,textureURL,terrainOverlay:detail},[image,over,detail].filter(Boolean));}catch{image.close();over?.close();detail?.close();loseWorker();}
+   try{asyncWorker.postMessage({id,image,bbox,stamp,grid,overlay:over,textureURL,terrainOverlay:detail,sharp},[image,over,detail].filter(Boolean));}catch{image.close();over?.close();detail?.close();loseWorker();}
   },loseWorker);
   return rec.value;
  }
