@@ -1319,13 +1319,31 @@ function openReg(L){const s=S();const n=[];for(const r of L||[])if(!s.open.inclu
 function lines(L){const h=S().hero;const out=[];for(const x of L){if(Array.isArray(x)){let k=x[0];if(k[0]==='?'){k=k.slice(1);if(!has(k.split(':')[0]))continue;}if(k.split(':')[0]==='H')k=h+(k.includes(':')?':'+k.split(':')[1]:'');out.push([k,x[1]]);}else if(x&&x.ch)out.push(Object.assign({},x,{ch:x.ch.map(c=>Object.assign({},c,{r:c.r?lines(c.r):c.r}))}));else out.push(x);}return out;}
 function bgPort(p){const k='port_'+J().portKey(p);if(!JVSTORY.BG[k])JVSTORY.BG[k]=['ports/jv_port_'+J().portKey(p),'brightness(.85)'];return k;}
 function scene(p,L,done,id){if(!window.JVSTORY){J().toast(L.filter(x=>typeof x==='string').join('<br>'),4000);return done();}JVSTORY.dyn({bg:bgPort(p),bgm:id&&/^tie_/.test(id)?'bond':id&&/^tt_/.test(id)?'tide_summon':'event_tense',s:L},chars(),done);}
+// Story rewards must use the same shipyard storage as purchased ships.
+function storyShipDock(state,id,at){
+ const f={id,hp:1,posts:{},crewCount:0,food:0,water:0,at};
+ (state.dock??=[]).push(f);return f;
+}
+function restoreStoryShips(state){
+ if(!Array.isArray(state?.sgShip)||!state.sgShip.length)return 0;
+ let restored=0;const unresolved=[];
+ for(const id of state.sgShip){
+  if(typeof id!=='string'||!J().SHIP[id]){unresolved.push(id);continue;}
+  const story=Object.values(SG).find(g=>g.steps.some(x=>x.rw?.ship===id));
+  const at=story?.steps.find(x=>x.rw?.ship===id)?.port||J().PORTS[state.inPort]?.ko;
+  // The old queue is explicit proof of an unclaimed reward; never infer
+  // ownership merely from a finished story (a ship could have been lost).
+  storyShipDock(state,id,at);restored++;
+ }
+ state.sgShip=unresolved;return restored;
+}
 function reward(id,rw){const s=S();const t=[];if(rw.gold){s.gold+=rw.gold;t.push(`💰 ${J().NY(rw.gold)}`);}
  if(rw.fb){s.fameBX=(s.fameBX||0)+rw.fb;t.push(`⚔ 전투 명성 +${rw.fb}`);}if(rw.ft){s.fameX=(s.fameX||0)+rw.ft;t.push(`🏅 상업 명성 +${rw.ft}`);}
  const m=(s.party||[]).find(x=>x.id===SG[id].who);if(m&&rw.aff){m.aff=Math.min(100,(m.aff||60)+rw.aff);t.push(`💗 ${JVCOMP.C[m.id].ko} 호감 +${rw.aff}`);}else if(!m&&rw.aff&&SG[id].who&&window.JVRC&&JVRC.addFa){JVRC.addFa(SG[id].who,rw.aff*3);t.push(`💞 ${JVCOMP.C[SG[id].who].ko} 친분 +${rw.aff*3}`);}
  if(window.JVTIE){const x=JVTIE.reward(id,rw);if(x)t.push(x);}
  if(rw.sk&&m&&window.JVSK){let raised=0;for(const a in rw.sk)raised+=JVSK.addPoints(m.id,a,rw.sk[a]);t.push(raised>0?'📈 숙련 상승':'📈 숙련 성장 상한 도달');}
  if(rw.escort&&J().prot&&J().prot()&&!s.fleet.some(f=>f.escort)){if(s.fleet.length>=5)s.fleet.pop();s.fleet.push({id:rw.escort,hp:1,posts:{},escort:1});try{J().FS&&J().FS();}catch(e){}t.push(`⛵ 세종이 보낸 호위선 「${J().SHIP[rw.escort].ko}」`);}
- if(rw.ship&&(window.JVQTOKEN?.storyShipAllowed(rw.ship)??true)){const sh=J().SHIP[rw.ship];if(s.fleet.length<5){s.fleet.push({id:rw.ship,hp:1,posts:{}});t.push(`⛵ 전설의 배 「${sh?sh.ko:rw.ship}」`);}else{s.sgShip=(s.sgShip||[]).concat(rw.ship);t.push(`⛵ 「${sh?sh.ko:rw.ship}」 — 함대가 꽉 차서 조선소에 맡겼어요(빈자리가 나면 항구에서 받아요)`);}}
+ if(rw.ship&&(window.JVQTOKEN?.storyShipAllowed(rw.ship)??true)){const sh=J().SHIP[rw.ship];if(s.fleet.length<(J().fleetMax||5)){s.fleet.push({id:rw.ship,hp:1,posts:{},crewCount:0,food:0,water:0});t.push(`⛵ 전설의 배 「${sh?sh.ko:rw.ship}」`);}else{const at=J().PORTS[s.inPort]?.ko||SG[id].steps.find(x=>x.rw?.ship===rw.ship)?.port;storyShipDock(s,rw.ship,at);t.push(`⛵ 「${sh?sh.ko:rw.ship}」 — 조선소 「맡긴 배」에서 함대로 옮기거나 교체하세요.`);}}
  if(rw.it&&window.JVITEM){const got=[];for(const [iid,q,eq] of rw.it){const x=JVITEM.give(iid,q||0,true);if(!x)continue;got.push(JVITEM.IT[iid].ko||iid);try{const t=JVITEM.IT[iid];if(eq==='hero'){const e=JVITEM.eqOf('hero');if(!e[t.slot])JVITEM.equip(x.u,'hero');}else if(eq==='ship'){JVITEM.equip(x.u,0);}}catch(e){}}if(got.length){try{J().sfx('gear_get',.8);}catch(e){}}if(got.length)t.push('🎁 '+got.join(' · ')+(rw.it.some(r=>r[2])?' (바로 끼웠어요)':''));}
  if(rw.hg){s.hgrow=(s.hgrow||[0,0,0,0,0]).map((v,i)=>v+(rw.hg[i]||0));t.push('💪 '+(rw.note||'주인공 능력치 +'));}else if(rw.note)t.push(rw.note);
  if(rw.open){const n=openReg(rw.open);if(n.length){t.push('🌊 새 바다: '+n.join(', '));try{J().sfx('jingle_discover',.7);}catch(e){}}}
@@ -1343,7 +1361,7 @@ let busy=0,busyT=0;
 function unstick(){if(busy&&Date.now()-busyT>15000&&!(window.JVSTORY&&JVSTORY.running)&&!(window.navOn&&navOn())&&!(window.duelOn&&duelOn())&&!((window._scnQ||[]).length)&&!window._scnP)busy=0;}
 function onPort(pi,only=null){const s=S();unstick();if(!s||busy||document.querySelector('.jv-recruit-prep'))return;tick();if(window.JVSTORY&&JVSTORY.running){setTimeout(()=>{if(S().inPort===pi)onPort(pi,only);},900);return;}
  const p=J().PORTS[pi];
- if(s.sgShip&&s.sgShip.length&&s.fleet.length<5){const id=s.sgShip.shift();s.fleet.push({id,hp:1,posts:{}});J().toast(`⛵ 맡겨 둔 「${J().SHIP[id].ko}」이 함대에 들어왔어요`,3000);}
+ if(restoreStoryShips(s))J().autosave();
  for(const id in SG){if(only!=null&&id!==only)continue;const stp=cur(id);if(!stp||stp.port!==p.ko)continue;const [ok,why]=ready(id);if(!ok){if(why)setTimeout(()=>J().toast(`📖 「${SG[id].ko}」 ${stp.t}: ${why}`,2600),400);continue;}
   busy=1;busyT=Date.now();const L=[{title:stp.t,sub:/^main_/.test(id)?`${SG[id].ko} · ${p.ko}`:`${SG[id].ko} · ${st()[id].k+1}/${SG[id].steps.length} · ${p.ko}`}].concat(lines(stp.s));
   scene(p,L,()=>{busy=0;if(stp.fight&&window.JVNAV)fight(id,p,stp);else if(stp.duel&&window.JVTIE)JVTIE.duel(id,p,stp);else advance(id,p);},id);return id+':'+st()[id].k;}}
@@ -1352,7 +1370,7 @@ function line(){const s=S();if(!s||!s.sg)return '';const L=[];for(const id in SG
 function seaTick(only=null){const s=S();unstick();if(!s||busy||s.inPort!=null||(window.JVSTORY&&JVSTORY.running)||J().scene!=='sea')return;for(const id in SG){if(only!=null&&id!==only)continue;const stp=cur(id);if(!stp||stp.sea==null||stp.sea!==s.sea)continue;const [ok]=ready(id);if(!ok)continue;busy=1;busyT=Date.now();const L=[{title:stp.t,sub:`${SG[id].ko} · ${st()[id].k+1}/${SG[id].steps.length} · ${J().REG[stp.sea].ko.split(' ')[0]}`}].concat(lines(stp.s));
  if(!window.JVSTORY){busy=0;return advance(id,null);}JVSTORY.dyn({bg:'sea_talk',bgm:'event_tense',s:L},chars(),()=>{busy=0;advance(id,null);});return;}}
 setInterval(()=>{try{tick();seaTick();}catch(e){}},5000);
-window.JVSAGA={XCH,lines,mainFirst,seaTick,openReg,SG,st,tick,onPort,targets,line,ready,cur,advance,scene,has,stepOk,dbg:()=>({busy,busyT:Date.now()-busyT})};
+window.JVSAGA={restoreStoryShips,XCH,lines,mainFirst,seaTick,openReg,SG,st,tick,onPort,targets,line,ready,cur,advance,scene,has,stepOk,dbg:()=>({busy,busyT:Date.now()-busyT})};
 })();
 // ---------- J 12-18: 이야기 타이머 칩 + 설명 창 ----------
 (function(){
