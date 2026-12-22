@@ -944,7 +944,8 @@ function boardActor(u,G,bd,el,fight,sz){
  const lane=(u.lane+.5)/Math.max(1,u.lanes),jitter=((u.jy??.5)-.5)*.026;
  const wing=lane<.5?-1:1,mode=bd.visual||{kind:'line',side:null},adv=mode.side===u.side;
  const order=Math.min(u.rank,6);
- const home=u.rear?Math.max(.042,.125-order*.027):u.ally?.265:.188-order*.020;
+ const leadGap=u.ally&&u.ix===1?-.041:0;
+ const home=u.rear?Math.max(.042,.125-order*.027):u.ally?.265+leadGap:.188-order*.020;
  let dst=u.rear?home:u.ally?.495:u.rank===0?.435:.393-Math.min(u.rank-1,6)*.032;
  let lineY=.625+lane*.285+jitter;
  const baseY=u.rear?.625+lane*.285+jitter:lineY+(u.rank%2)*.018;
@@ -978,8 +979,8 @@ function boardActor(u,G,bd,el,fight,sz){
    bend=(edge-lineY)*.72;advance=-.085;withdraw=1;
   }
  }
- if(u.ally&&!u.rear&&mode.kind==='line')lineY=.728+u.ix*.090;
- const ends=y0+h*lineY,base=y0+h*(u.ally&&!u.rear?.727+u.ix*.090:baseY);
+ if(u.ally&&!u.rear){dst+=leadGap;if(mode.kind==='line')lineY=.720+u.ix*.115;}
+ const ends=y0+h*lineY,base=y0+h*(u.ally&&!u.rear?.720+u.ix*.115:baseY);
  const k=u.rear?0:boardEase((el-u.rank*30)/(RT.charge-u.rank*19)),fade=boardEase((el-RT.impact)/(RT.clear-RT.impact));
  const dead=u.dead&&(u.dead<bd.round||!fight||el>=RT.impact);
  const fell=dead&&u.dead===bd.round&&fight&&el<RT.impact+205;
@@ -1021,12 +1022,18 @@ function drawBoardPeople(bd,G,el,fight){
   const im=u.ally?u.im:img(`${A0}units/jv_unit_${u.sheet}.webp?v=4`);
   if(!im.ok)continue;
   const ih=im.naturalHeight,cw=im.naturalWidth/9;
-  // 공통 발판과 크기. 전신 시트는 투명 여백 차이만 흡수한다.
-  const size=sz*(u.ally?.91:1);
-  cx.save();cx.translate(x,y);cx.scale(sg,1);cx.globalAlpha=dead?.84:1;
-  if(!dead){cx.fillStyle='#160f1563';cx.beginPath();cx.ellipse(0,-size*.015,size*.20,size*.037,0,0,7);cx.fill();}
+  // Unit body height, not the size of the transparent tile or the weapon.
+  // Duel and crew sheets keep one equal human height on their deck.
+  const art=window.JVUNITART?.metrics(u.ally?'duel':'units',u.sheet);
+  const height=sz*.86,scale=height/(art?.[0]||ih*.84),anchor=art?.[1]??cw/2,foot=art?.[2]?.[f]??ih*.91;
+  const [l,t,r,b]=art?.[3]?.[f]||[0,0,cw,ih];
+  const left=sg>0?anchor-l:r-anchor,right=sg>0?r-anchor:anchor-l;
+  const px=Math.max(x0+3+left*scale,Math.min(x,x0+w-3-right*scale));
+  const py=Math.max(y0+h*.254+2+(foot-t)*scale,Math.min(y,y0+h*.996-2-(b-foot)*scale));
+  cx.save();cx.translate(px,py);cx.scale(sg,1);cx.globalAlpha=dead?.84:1;
+  if(!dead){cx.fillStyle='#160f1563';cx.beginPath();cx.ellipse(0,-height*.015,height*.23,height*.042,0,0,7);cx.fill();}
   if(u.ally)cx.filter='saturate(.90)';
-  cx.drawImage(im,f*cw,0,cw,ih,-size/2,-size*(u.ally?.96:.90),size,size);cx.restore();
+  cx.drawImage(im,f*cw,0,cw,ih,-anchor*scale,-foot*scale,cw*scale,ih*scale);cx.restore();
  }
  for(const {x,y,shot,sg} of people)if(shot>=0)boardArrow(x+sg*sz*.24,y-sz*.51,x+sg*w*.46,y-sz*.25,shot);
  if(fight&&el>=RT.charge&&el<RT.impact)for(const {u,x,y,f,sg} of people){
