@@ -1273,7 +1273,7 @@ function fight(id,p,stp,confirmed=false){const s=S();if(!confirmed&&SG[id]?.pre&
  if(hero){foes[0]={...foes[0],capt:hero.ko,pt:who,duelWho:who,duelSheet:JVRC.dsheet(who),flag:who,...(st?{cap:{st,tong:st[0],mu:st[1]}}:{})};}
  else if(/검은 닻 두목/.test(stp.fight.title||'')){foes[0]={...foes[0],capt:'검은 닻 두목',pt:'ba_boss',duelSheet:'ba_boss',unit:'ba'};}
  if(J().softFoes)foes=J().softFoes(foes);/* J 12-18: 뉴비 보호 모드면 70% */
- JVNAV.start({foes,first:'p',title:stp.fight.title,bgm:'battle_boss',noSkip:'이야기 속 결전이라 직접 싸워야 해요',fast:!!window.SAGA_FAST,onDone:(res,r)=>{try{J().playBgm(s.sea);}catch(e){}if(res==='win'){if(window.JVRC&&JVRC.prisoners)setTimeout(()=>JVRC.prisoners(null,r),300);advance(id,p);}else{J().toast(`📖 ${stp.t} — 이번엔 물러났어요. 배를 고치고 다시 ${p.ko}에 들면 또 싸울 수 있어요`,4200);try{J().portUI('main');}catch(e){}}}});}
+ JVNAV.start({foes,first:'p',title:stp.fight.title,bgm:'battle_boss',noSkip:'이야기 속 결전이라 직접 싸워야 해요',fast:!!window.SAGA_FAST,onDone:(res,r)=>{try{J().playBgm(res==='cancelled'?(J().portMusic?.(p)||s.sea):s.sea);}catch(e){}if(res==='win'){if(window.JVRC&&JVRC.prisoners)setTimeout(()=>JVRC.prisoners(null,r),300);advance(id,p);}else if(res==='cancelled'){J().toast('전투를 시작하지 않았어요. 같은 임무에 다시 도전할 수 있어요.',2600);try{J().portUI('main');}catch(e){}}else{J().toast(`📖 ${stp.t} — 이번엔 물러났어요. 배를 고치고 다시 ${p.ko}에 들면 또 싸울 수 있어요`,4200);try{J().portUI('main');}catch(e){}}}});}
 let busy=0,busyT=0;
 // v0.32.0: 장면이 끊겨 끝 콜백을 못 받으면 busy가 1로 남아 모든 이야기가 멈춤 → 15초 넘게 아무 장면도 없으면 풀기
 function unstick(){if(busy&&Date.now()-busyT>15000&&!(window.JVSTORY&&JVSTORY.running)&&!(window.navOn&&navOn())&&!(window.duelOn&&duelOn())&&!((window._scnQ||[]).length)&&!window._scnP)busy=0;}
@@ -5766,13 +5766,13 @@ function tick(){const s=S();if(!s||!s.hero||!TEACH[s.hero])return;const t=T();if
  const inPort=s.inPort!=null,nav=window.navOn&&navOn(),duel=window.duelOn&&duelOn();
  if(inPort&&!nav&&!duel)want('nav');
  const tab=J().curTab;if(inPort&&tab&&tab!==lastTab){if(tab==='market'){want('trd');want('market');}else if(LS[tab])want(tab);}lastTab=inPort?tab:'';
- if(nav)want('war');if(duel)want('duel');
+ if(nav&&!window.JVNAV?.B?.prep)want('war');if(duel)want('duel');
  const fl=(s.fleet||[]).length;if(lastFleet!=null&&fl>=2&&lastFleet<2)want('fleet');lastFleet=fl;
  const tr=s.tier||0;if(lastTier!=null&&tr>lastTier)want('tier');lastTier=tr;
  if(guiding())q=q.filter(k=>k==='war'); // 안내 중엔 해전 수업만
  if(!showing&&q.length){q=q.filter(k=>!t.d[k]);
    // 해전·겨루기 수업은 그 화면 위에서, 나머지는 조용할 때. 가르칠 동료가 아직 없으면 기다림.
-   for(const k of q){const who=teacher(k);if(!who&&k!=='war')continue;const okNow=k==='war'?nav:k==='duel'?duel:(!nav&&!duel&&!busy());if(okNow){q=q.filter(x=>x!==k);show(k,who);break;}}}
+   for(const k of q){const who=teacher(k);if(!who&&k!=='war')continue;const okNow=k==='war'?nav&&!window.JVNAV?.B?.prep:k==='duel'?duel:(!nav&&!duel&&!busy());if(okNow){q=q.filter(x=>x!==k);show(k,who);break;}}}
  btn();}
 // 💎 단추
 function btn(){let b=document.getElementById('tutStone');const s=S(),t=s&&T();const on=t&&t.stone>0&&s.inPort!=null&&!(window.navOn&&navOn())&&!(window.duelOn&&duelOn())&&!(window.storyOn&&storyOn());
@@ -5896,7 +5896,7 @@ function build(hero){const L=(JVCOMP.Q||{})[hero]||[];const ord=L.filter(q=>!q.n
  st.push(N_('tour_speed','항해 속도는 바다 오른쪽 아래 「×1」 단추에서 바꿔요.<br>×1은 평소 속도, ×2·×4는 두 배·네 배 빠르게 시간이 흘러요. 보급도 항해 날짜가 지날 때마다 줄어요.',{who:()=>teachOf(0)}));
  st.push(N_('tour_obs','바다는 처음에 안개로 덮여 있어요. 배가 지나가면 둘레 안개가 걷혀요.<br>「⚓ 직책」 화면의 돛대 위 「관측수」 칸에 👁 관측 특기가 있는 동료를 두면 더 멀리 봐서, 안개가 넓게 걷혀요.<br>한 해역의 바다를 70% 열면 그 해역 지도가 모두 열려요.',{who:()=>teachOf(2)}));
  st.push(N_('tour_log','「항해일지」에는 본 이야기, 의뢰, 동료 일이 모여 있어요. 할 일을 잊으면 여기를 보세요.',{sel:'#panelIn [data-jvlog]',who:()=>teachOf(1)}));
- st.push(N_('tour_battle_ready','자유 항해 중 일반 해전은 시작 전에 <b>진형</b>을 고를 수 있어요. 배를 끌거나 두 자리를 차례로 눌러 서로 바꾸세요. 진형별 장단점은 그림 아래에 나와요.<br>「이 배치로 전투 시작」을 누르면 배치가 적용돼요.',{who:()=>teachOf(2)}));
+ st.push(N_('tour_battle_ready','자유 항해 중 일반 해전은 시작 전에 <b>진형</b>을 고를 수 있어요. 배를 끌거나 두 자리를 차례로 눌러 서로 바꾸세요. 진형별 장단점은 그림 아래에 나와요.<br>「이 배치로 전투 시작」을 누르면 배치가 적용되고, 「전투 취소」를 누르면 싸우지 않고 돌아가요.',{who:()=>teachOf(2)}));
  st.push(N_('reward',()=> '기초를 모두 배웠어요! 보상으로 <b>💎 전설 소환석 3개</b>를 받았어요. 오른쪽 아래 단추로 서로 다른 전설 동료 세 명을 영입할 수 있어요.'+giftHTML(T()),{sel:'#tutStone',pre:()=>{const t=T();if(reward(t)){try{J().sfx('gear_get',.8);J().autosave();}catch(e){}}btn();},who:()=>teachOf(2)}));
  st.push(N_('end','이제부터는 자유롭게 해 보세요! ⛵<br>어디로 갈지, 무엇을 사고팔지 모두 선장님 마음이에요.',{who:'hero',btn:'자유롭게 시작!'}));
  return st;}

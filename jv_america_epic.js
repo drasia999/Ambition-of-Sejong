@@ -111,7 +111,8 @@ function battle(i,p,origin){
     if(res==='win'){
      const next=finishRescue(i,p,'battle');
      waitForPort(p);j().toast?.('피란선을 구했어요. '+(next?.ko||'사구 만')+'에서 마지막 회의를 열어요.',4500);
-    }else{waitForPort(p);j().toast?.('봉쇄선을 넘지 못했어요. 다시 도전하거나 전투 없이 피란선을 옮길 수 있어요.',4500);}
+    }else if(res==='cancelled'){waitForPort(p);j().toast?.('전투를 시작하지 않았어요. 준비한 뒤 다시 도전할 수 있어요.',2600);}
+    else{waitForPort(p);j().toast?.('봉쇄선을 넘지 못했어요. 다시 도전하거나 전투 없이 피란선을 옮길 수 있어요.',4500);}
    }});
  }catch(e){fightPending=null;waitForPort(p);j().toast?.('해전을 열 수 없어요. 다른 구조 방법을 고를 수 있어요.');console.error(e);}
 }

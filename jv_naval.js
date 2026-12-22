@@ -215,7 +215,7 @@ body:has(#navw.on .nform) #toast{pointer-events:none}
 #navw .nform-mapspot img{width:69%;height:100%;left:43%;top:49%}
 #navw .nform-mapspot span{position:absolute;right:3px;bottom:1px;font-size:11px}
 #navw .nform-ships{display:flex;flex-direction:column;gap:3px}#navw .nform-ships .btn{margin:0;padding:2px 5px;text-align:left;min-height:32px}
-#navw .nform-foot{position:sticky;bottom:0;padding:4px 0;background:#f0e2bf;justify-content:flex-end;gap:5px;border-top:1px solid #aa8150;z-index:2}
+#navw .nform-foot{position:sticky;bottom:0;padding:4px 0;background:#f0e2bf;justify-content:flex-end;flex-wrap:wrap;gap:5px;border-top:1px solid #aa8150;z-index:2}
 #navw .nform-reopen{position:absolute;right:8px;bottom:12px;z-index:6}#navw .nform-reopen[hidden]{display:none}
 @media(max-width:600px){#navw .nform{padding:6px 7px 0}#navw .nform-cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-height:440px) and (min-width:601px){#navw .nform-chart{aspect-ratio:1.3}#navw .nform-sea{max-height:124px}}
@@ -1312,7 +1312,7 @@ function formDraw(){
  <div class="nform-cards">${Object.entries(FORM).filter(([id])=>id!=='base').map(([id,v])=>`<button class="btn sm nform-card ${id===p.id?'main':''}" data-n="formShape" data-form="${id}" aria-pressed="${id===p.id}">${formPreview(id,rows,p.order)}<b>${v.name}</b><small>${v.desc}</small></button>`).join('')}</div>
  <small><b>${FORM[p.id].name}</b> · ${rows.length===1?'한 척은 진형 보정 없음':FORM[p.id].desc} · 진형 보정은 2턴 종료까지(이동은 첫 턴만). 빠른 해전에는 적용 안 돼요.</small>
  <div class="nform-layout"><div class="nform-sea nform-chart" style="${formArt(p.id)}" aria-label="아군 시작 배치">${markers}</div><div class="nform-ships">${p.order.map((fi,i)=>`<button class="btn sm ${i===p.pick?'main':''}" data-n="formSlot" data-slot="${i}" aria-pressed="${i===p.pick}">${formShip(rows.find(v=>v.fi===fi))}</button>`).join('')}</div></div>
- <div class="row nform-foot"><button class="btn" data-n="formShape" data-form="base">기본 배치</button><button class="btn main" data-n="formGo">이 배치로 전투 시작</button></div></div>`);
+ <div class="row nform-foot"><button class="btn" data-n="formCancel">${S().inPort==null?'전투 취소 · 바다로':'전투 취소 · 항구로'}</button><button class="btn" data-n="formShape" data-form="base">기본 배치</button><button class="btn main" data-n="formGo">이 배치로 전투 시작</button></div></div>`);
  const dialog=document.querySelector('#nPop .pcard');dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-label','해전 준비 · 진형 배치');dialog.scrollTop=old;
 }
 function formAction(t){
@@ -1321,6 +1321,12 @@ function formAction(t){
  if(k==='formOpen'){formDraw();scr.querySelector('[data-n=formHide]')?.focus({preventScroll:true});return;}
  if(k==='formHide'){p.hidden=true;pop('');document.getElementById('nRules').hidden=true;skipButton(true);back.hidden=false;back.focus({preventScroll:true});return;}
  if(p.hidden)return;
+ if(k==='formCancel'){
+  const state=S(),cb=onDoneCb;onDoneCb=null;formPointerReset(true);back.hidden=true;
+  cancelAnimationFrame(raf);raf=0;busy=false;B=null;scr.classList.remove('on','quick-sea');pop('');
+  if(cb)cb('cancelled',{});else {J().playBgm(state.inPort==null?state.sea:J().portMusic?.(J().PORTS[state.inPort])||state.sea);toast('전투를 시작하지 않았어요.',2200);}
+  return;
+ }
  if(k==='formGo'){back.hidden=true;
   formSlots(p.id,rows).forEach(([c,r],i)=>Object.assign(rows.find(x=>x.fi===p.order[i]),offToAx(c,r)));
   B.formation={id:p.id,count:rows.length};B.prep=null;for(const x of rows)x.mp=mpOf(x);p.begin();return;
@@ -1384,7 +1390,7 @@ function start(opt){if(window.sceneWait&&!(B&&!B.over)&&(storyOn()||duelOn()))re
  const notice=document.getElementById('nSigNotice');if(notice){clearTimeout(notice._t);notice.hidden=true;}mapReset();scr.querySelector('.nform-reopen').hidden=true;prepareBattle(opt);scr.classList.remove('quick-sea');scr.classList.add('on');layout();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
  B.bgm=opt.bgm||navalBattleMusic();try{J().playBgm(B.bgm);}catch(e){}
  B.sel=ships('p')[0];if(!B.sel){over('lose');return B;}
- const battle=B,begin=()=>{if(B!==battle||B.over)return;B.reach=reach(B.sel);info();log(opt.title||'⚔ 적 함대와 맞섰어요!');pop('');
+ const battle=B,begin=()=>{if(B!==battle||B.over)return;opt.onBegin?.();B.reach=reach(B.sel);info();log(opt.title||'⚔ 적 함대와 맞섰어요!');pop('');
   if(opt.first==='e'){B.sel=null;B.reach=null;B.phase='e';info();setTimeout(()=>{if(B===battle&&!B.over)enemyPhase();},600);}
  };
  const guided=S()?.tut?.g&&!S().tut.g.done;
