@@ -23,16 +23,32 @@ function grant(key,id){
 const FIND_KINDS=new Set(['ruins','stele','wreck','cave','cache','relic','ttr','legend']);
 function awardFind(p){
  const s=S(),day=s?.fd?.got?.[p?.id];
- if(!p?.id||!FIND_KINDS.has(p.k)||!Number.isFinite(day)||day<0||day>s.day)return '';
+ if(!p?.id||!(FIND_KINDS.has(p.k)||(p.geo&&p.k==='landmark'))||!Number.isFinite(day)||day<0||day>s.day)return '';
  const t=store(),key='find:'+p.id;
  if(own(t.earned,key))return '';
  t.earned[key]=1;t.balance++;
  return '🎟 토큰 +1';
 }
+function geoProgress(){
+ const s=S(),L=(window.JVFIND?.FP||[]).filter(p=>p.geo&&p.k==='landmark');
+ const found=L.filter(p=>{const day=s?.fd?.got?.[p.id];return Number.isFinite(day)&&day>=0&&day<=s.day;}).length;
+ return {found,total:L.length,next:[8,16,24,32].find(x=>x>found&&x<=L.length)||0};
+}
+function awardGeo(){
+ if(!S())return '';
+ const {found,total}=geoProgress(),t=store(),levels=[];
+ for(const n of [8,16,24,32]){
+  const k='geo-milestone:'+n;
+  if(n>total||n>found||own(t.earned,k))continue;
+  t.earned[k]=2;t.balance+=2;levels.push(n);
+ }
+ return levels.length?`🏔 지리 명승지 업적 ${levels.join('·')}곳 · 🎟 토큰 +${levels.length*2}`:'';
+}
 function legacyFind(){
  const s=S();if(!s?.fd?.got||!window.JVFIND?.FP)return 0;
  let n=0;
  for(const p of JVFIND.FP)if(awardFind(p))n++;
+ if(awardGeo())n++;
  return n;
 }
 function eligibleSaga(id,g){return !!(g&&(g.who||g.hero&&id.startsWith('main_'))&&g.steps?.length&&!g.system);}
@@ -227,5 +243,5 @@ css.textContent=`
 @media(max-width:450px){.qt-tab b{font-size:12px}.qt-heading h3{font-size:17px}}
 `;
 document.head.append(css);
-window.JVQTOKEN={grant,awardFind,awardSaga,storyShipAllowed,card,available,tab};
+window.JVQTOKEN={grant,awardFind,awardGeo,geoProgress,awardSaga,storyShipAllowed,card,available,tab};
 })();

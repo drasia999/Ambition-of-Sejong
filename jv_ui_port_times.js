@@ -125,7 +125,7 @@ function readClock(s,inPort=false,p=null){
 }
 const attr=(el,key,v)=>{if(el&&el.dataset[key]!==String(v))el.dataset[key]=String(v);};
 const vari=(el,key,value)=>{value=String(value);if(el&&el.style.getPropertyValue(key)!==value)el.style.setProperty(key,value);};
-let seasonArt=null,portPrecip=null,portPrecipKind='';
+let seasonArt=null,seasonBase=null,portPrecip=null,portPrecipKind='';
 const failedSeasonArt=new Set();
 let panel=null,seaLayer=null,seaSky=null,seaRain=null,portLayer=null,portDecor=null,innerLayer=null,innerDecor=null,innerTarget=null,weatherFrame=0,lastRain=0,weatherKind='clear',rainPoints=[],lastReport=null,fastCut=1,rainStop=null,windSurfStop=null,rainSoundKey='',stormGlow=null,nextLightning=0,stormFlashEnd=0,lastThunder=-Infinity,stormWasLive=false,thunderDue=0,windX=.3;
 const reduced=matchMedia('(prefers-reduced-motion:reduce)');
@@ -152,22 +152,31 @@ function portPaint(j,s,c,p){
  if(!portDecor||!portDecor.isConnected)portDecor=layer('jv-port-time-decor jv-port-time-full-decor','',panel,true);
  // decoration layer must be above tint, below all menus and clickable scenery button.
  if(portLayer.nextSibling!==portDecor)portLayer.after(portDecor);
- attr(panel,'jvSeason',c.season);
+ const look=window.JVSEASON.portLook(c.day,p);
+ attr(panel,'jvSeason',look.season);attr(panel,'jvSeasonGrade',look.grade);
+ if(!seasonBase?.isConnected){seasonBase=document.createElement('img');seasonBase.className='jv-season-base';seasonBase.alt='';seasonBase.decoding='async';seasonBase.setAttribute('aria-hidden','true');portLayer.before(seasonBase);}
  if(!seasonArt?.isConnected){seasonArt=document.createElement('img');seasonArt.className='jv-season-art';seasonArt.alt='';seasonArt.draggable=false;seasonArt.decoding='async';seasonArt.setAttribute('aria-hidden','true');portLayer.before(seasonArt);}
- let seasonal=real&&full?window.JVSEASON.portArt(c.day,p):null;
- if(failedSeasonArt.has(seasonal))seasonal=window.JVSEASON.portArt(c.day,p,false);
+ const fallback='assets/ports/jv_hamlet_'+(look.family==='polar'?'arctic':look.family==='arid'?'dry':['austral','mediterranean'].includes(look.family)?'temperate':look.family)+'.webp';
+ const baseArt=real?art:!window.PBG?.has?.(key)?fallback:null;
+ seasonBase.hidden=!baseArt||!full;
+ if(!seasonBase.hidden&&seasonBase.getAttribute('src')!==baseArt)seasonBase.src=baseArt;
+ let chosen=look.full&&!failedSeasonArt.has(look.full)?look.full:null;
+ let seasonal=full?(chosen||look.front):null;
  if(failedSeasonArt.has(seasonal))seasonal=null;
  if(seasonal&&seasonArt.dataset.src!==seasonal){
   seasonArt.hidden=true;seasonArt.dataset.src=seasonal;
-  attr(seasonArt,'mode',seasonal.includes('/jv_season_port_')?'full':'front');
-  seasonArt.onload=()=>{if(seasonArt.dataset.src===seasonal&&panel.matches('.port.on.pscenic,.port.on.pview'))seasonArt.hidden=false;};
+  attr(seasonArt,'mode',seasonal===chosen?'full':'front');
+  seasonArt.onload=()=>{if(seasonArt.dataset.src===seasonal&&panel.matches('.port.on.pscenic,.port.on.pview')){seasonArt.hidden=false;if(seasonArt.dataset.mode==='full')seasonBase.hidden=true;}};
   seasonArt.onerror=()=>{failedSeasonArt.add(seasonal);seasonArt.hidden=true;};
   seasonArt.src=seasonal;
  }
- if(!seasonal)seasonArt.hidden=true;
+ if(!seasonal){seasonArt.hidden=true;delete seasonArt.dataset.src;}
  else if(seasonArt.complete&&seasonArt.naturalWidth)seasonArt.hidden=false;
+ if(!seasonArt.hidden&&seasonArt.dataset.mode==='full')seasonBase.hidden=true;
+ const opener=panel.querySelector('.port-scenic-open');
+ if(opener&&opener.dataset.seasonLabel!==look.label){attr(opener,'seasonLabel',look.label);opener.title=p.ko+' · '+look.label;}
  paintPortPrecip(full?c.weather:'clear');
- portLayer.hidden=!real;setLighting(portLayer,c,'port');setLighting(panel,c,'port');
+ portLayer.hidden=!real&&!baseArt&&!chosen;setLighting(portLayer,c,'port');setLighting(panel,c,'port');
  putDecor(portDecor,f,real&&full&&!!f);
  const view=panel.querySelector('.jv-scenic-view,.jv-supply-paint,.jv-training-scene');
  const facility=view?.closest('.pmain')?.dataset.facility;
@@ -194,8 +203,8 @@ function paintPortPrecip(kind){
  }
 }
 function clearPort(){
- if(panel){for(const k of ['jvWeather','jvPhase','jvHour','jvFestival','jvSeason'])delete panel.dataset[k];}
- if(seasonArt)seasonArt.hidden=true;if(portPrecip)portPrecip.hidden=true;
+ if(panel){for(const k of ['jvWeather','jvPhase','jvHour','jvFestival','jvSeason','jvSeasonGrade'])delete panel.dataset[k];}
+ if(seasonArt)seasonArt.hidden=true;if(seasonBase)seasonBase.hidden=true;if(portPrecip)portPrecip.hidden=true;
  if(portLayer)portLayer.hidden=true;if(portDecor)portDecor.hidden=true;clearInner();
 }
 function initRain(){
