@@ -3942,15 +3942,15 @@ function items(){const s=S();if(!s)return [];const out=[];
   const left=Math.ceil(q.due-s.day),dl=`기한 ${left}일 남음`;let goal='',go=[],note='',state='on',act=null;
   const kn=Object.keys(q.known||{}).filter(k=>q.known[k]).map(Number),sure=kn.filter(k=>q.known[k]==='t');
   if(q.kind==='deliver'){const have=(s.cargo[q.g]||{}).n||0;goal=`${q.g} ${q.n}개를 ${PN(q.from)} 조합에 납품 (가진 것 ${have}/${q.n})`;
-   if(have>=q.n){go=[q.from];act={pi:q.from,tab:'guild'};state='go';note=`다 모았어요 — <b>${PN(q.from)}</b> 조합에 납품하세요`;}
+   if(have>=q.n){go=[q.from];act={pi:q.from,tab:'guild',report:true};state='go';note=`다 모았어요 — <b>${PN(q.from)}</b> 조합으로 복귀하면 자동 납품해요`;}
    else if(q.known&&q.known[q.src]){go=[q.src];state='go';act={buy:q.g,pi:q.src,task:'job:'+q.id,need:q.n};note=`<b>${PN(q.src)}</b>에서 ${q.g}를 살 수 있어요`;}
    else{act={buy:q.g,task:'job:'+q.id,need:q.n,clue:true};state='go';note='아는 시장에서 살 수 있는지 확인하고, 없으면 주막에서 수소문하세요';}}
   else if(q.kind==='hunt'){goal=`${q.title} — 무리 배를 무찌르고 조합에 보고`;
-   if(q.state==='ret'){go=[q.from];act={pi:q.from,tab:'guild'};state='go';note=`무찔렀어요 — <b>${PN(q.from)}</b> 조합에 보고하세요`;}
+   if(q.state==='ret'){go=[q.from];act={pi:q.from,tab:'guild',report:true};state='go';note=`무찔렀어요 — <b>${PN(q.from)}</b> 조합으로 복귀하면 자동 보고해요`;}
    else if(kn.length){go=sure.length?sure:kn;act={pi:go[0],tab:'main',hunt:sure.includes(q.near)?q.id:null};state='go';note=`${go.map(k=>`<b>${PN(k)}</b> 앞바다`).join(' · ')}에 나타나요${sure.length?'':' (소문)'}`;}
    else{act={clue:true,questId:q.id};state='go';note='어디 있는지 아직 몰라요 — 주막에서 수소문하세요';}}
   else if(q.kind==='bounty'){goal=`수배범을 찾아 1대1로 잡기 · 생김새: ${q.look||'-'}`;
-   if(q.state==='ret'){go=[q.from];act={pi:q.from,tab:'guild'};state='go';note=`잡았어요 — <b>${PN(q.from)}</b> 조합으로 데려가세요`;}
+   if(q.state==='ret'){go=[q.from];act={pi:q.from,tab:'guild',report:true};state='go';note=`잡았어요 — <b>${PN(q.from)}</b> 조합으로 복귀하면 자동 보고해요`;}
    else if(kn.length){go=kn;act={pi:kn[0],tab:'main'};state='go';note=`${kn.map(k=>`<b>${PN(k)}</b>`).join(' · ')}에서 봤다는 소문이 있어요`;}
    else{act={clue:true,questId:q.id};state='go';note='어디 있는지 아직 몰라요 — 주막에서 수소문하세요';}}
   const rb=(q.kind==='deliver'&&((s.cargo[q.g]||{}).n||0)>=q.n)||q.state==='ret';if(act){act.questId=q.id;if(q.kind==='bounty')act.questStep=q.k;}out.push({rb,act,cat:'quest',ico:({deliver:'📦',hunt:'⚔',bounty:'🔎'})[q.kind]||'📜',title:q.title,difficulty:logDifficulty(q),step:dl,goal,go,state,note,prep:q.kind==='deliver'?(rb?`납품할 ${q.g} ${q.n}개를 갖고 있어요`:`부족한 ${q.g} ${Math.max(0,q.n-((s.cargo[q.g]||{}).n||0))}개 마련`):'',learn:!go.length&&q.state!=='ret'});}
@@ -4053,7 +4053,7 @@ function nextLog(L){
   else if(port&&!here&&!known)prep=[prep,'아직 모르는 항구 · 해도에서 항로 확인'].filter(Boolean).join(' · ');
   if(!prep)prep=it.note||'따로 준비할 것은 없어요';
  }
- const button=it?.act&&it.state==='go'&&(port||it.act.sea!=null||it.act.clue)?`<button class="btn sm main" data-lgo="${i}" ${port?`data-lnear="${port.i}"`:''}>${it.act.clue&&!it.act.buy?'단서 찾기':'임무 진행'}</button>`:it?.learn&&s.inPort!=null?'<button class="btn sm main" data-loginn="1">주막 열기</button>':!it?'<button class="btn sm main" data-logtab="explore">탐사 단서 보기</button>':'';
+ const button=it?.act&&it.state==='go'&&(port||it.act.sea!=null||it.act.clue)?`<button class="btn sm main" data-lgo="${i}" ${port?`data-lnear="${port.i}"`:''}>${it.act.report?(here?'보고·보상 받기':'복귀·자동 보고'):it.act.clue&&!it.act.buy?'단서 찾기':'임무 진행'}</button>`:it?.learn&&s.inPort!=null?'<button class="btn sm main" data-loginn="1">주막 열기</button>':!it?'<button class="btn sm main" data-logtab="explore">탐사 단서 보기</button>':'';
  return `<section class="log-next" aria-label="다음 할 일"><dl><div><dt>지금 할 일</dt><dd>${safeLog(task)}</dd></div><div><dt>갈 곳</dt><dd>${safeLog(place)}</dd></div><div><dt>준비할 것</dt><dd>${safeLog(prep)}</dd></div></dl>${button}</section>`;
 }
 function monthlyExpenseHTML(){
@@ -4082,7 +4082,7 @@ function win(launch,initial){if(initial)logTab=initial;else if(launch)logTab='al
   const k=it.cat==='tie'||it.cat==='comp'?'person':it.act?.buy||/납품/.test(it.title)?'trade':it.act?.hunt||it.difficulty||/토벌|수배|해적선/.test(it.title)?'combat':it.cat==='story'||it.cat==='court'?'story':'other';
   return `<span class="log-complete-icon" data-log-icon="${k}" aria-hidden="true"></span>`;
  };
- const row=(it,i)=>`<div class="sgrow${it.rb?' qrb':''}"><div class="log-entry-heading">${entryArt(it)}<span><b>${safeLog(it.title)}</b>${it.difficulty||''} <small>${it.step}</small> ${tag(it)}</span></div>${it.goal?`<div>🎯 ${it.goal}</div>`:''}${where(it)?`<div>${where(it)}</div>`:''}<div><small>${it.note}</small></div>${it?.act&&it.state==='go'?`<button class="btn sm main lgo" data-lgo="${i}">${it.act.clue&&!it.act.buy?'🔎 단서 찾기':'▶ 임무 진행'}</button>`:''}</div>`;
+ const row=(it,i)=>`<div class="sgrow${it.rb?' qrb':''}"><div class="log-entry-heading">${entryArt(it)}<span><b>${safeLog(it.title)}</b>${it.difficulty||''} <small>${it.step}</small> ${tag(it)}</span></div>${it.goal?`<div>🎯 ${it.goal}</div>`:''}${where(it)?`<div>${where(it)}</div>`:''}<div><small>${it.note}</small></div>${it?.act&&it.state==='go'?`<button class="btn sm main lgo" data-lgo="${i}">${it.act.report?'📜 복귀·자동 보고':it.act.clue&&!it.act.buy?'🔎 단서 찾기':'▶ 임무 진행'}</button>`:''}</div>`;
  const COLS=[['story','📖 본 이야기',['story']],['job','📜 의뢰·왕명',['quest','court']],['mate','💞 동료 이야기',['tie','comp']]];
  // Separate paper leaves, with independent scrolling and a fixed binding.
  const buildGroups=(list,groups,detail=false)=>'<div class="lcols">'+groups.map(([k,t,cs])=>{const g=list.filter(x=>cs.includes(x.cat));let b='';for(const [c,tt] of CAT){if(!cs.includes(c))continue;const gg=g.filter(x=>x.cat===c);if(gg.length)b+=`<div class="lgrp lg_${c}">${cs.length>1?`<h5 class="lsub">${tt} <small>${gg.length}</small></h5>`:''}`+gg.map(x=>row(x,L.indexOf(x))).join('')+'</div>';}
@@ -4204,6 +4204,13 @@ setInterval(()=>{const g=window._jvVia,s=S();if(!g||!s)return;if(g.owner!==s){wi
 function doAct(){
  const g=window._jvGo,s=S();if(!g||g.owner!==s||s.inPort!==g.pi){window._jvGo=null;return;}
  window._jvGo=null;const j=J(),p=P(g.pi);
+ if(g.report&&g.questId&&g.tab==='guild'){
+  if(j.evWait?.()){window._jvGo=g;return;}
+  j.portUI('guild');
+  if(window.JVQ?.report?.(g.questId,g.pi))j.portUI('guild');
+  else j.toast('의뢰를 보고할 수 없어요. 기한이나 납품 수량을 확인하세요.',3500);
+  return;
+ }
  if(g.task&&g.buy){
   const q=g.task.startsWith('job:')?window.JVQ?.st().act.find(q=>q.id===g.questId):null;
   if(g.task.startsWith('job:')&&(!q||q.due<s.day)){j.toast('끝났거나 기한이 지난 의뢰예요. 물품을 사지 않았어요.',3200);return;}
@@ -6021,7 +6028,7 @@ function build(hero){const L=(JVCOMP.Q||{})[hero]||[];const ord=L.filter(q=>!q.n
  st.push(N_('hello','처음 함께 갈 동료 세 명을 모을 때까지 하나씩 안내할게요.<br>반짝이는 곳을 눌러 따라와 주세요.',{done:()=>(S().party||[]).length>=3}));
  for(const q of ord)st.push(...questSteps(q));
  st.push(N_('tour0','동료 세 명이 모두 모였어요! 🎉<br>마지막으로 항구 메뉴를 하나씩 둘러봐요.',{who:()=>teachOf(0)}));
- const X={main:[0,'🏯 항구',['「다음 할 일」에서 「메인 스토리」·「의뢰」·「인물 퀘스트」를 골라요. 「임무 진행」이 보이면 목표로 가는 안내를 시작할 수 있어요.','이 화면의 「출항 준비」에서 「치료·수리·보급」을 누르면 비용을 먼저 보고 한 번에 정비할 수 있어요.']],save:[0,'💾 저장',['「저장」에서 게임을 저장하고 불러와요.','중요한 일 앞에서는 따로 저장해 두세요.']]};
+ const X={main:[0,'🏯 항구',['「다음 할 일」에서 「메인 스토리」·「의뢰」·「인물 퀘스트」를 골라요. 「임무 진행」이 보이면 목표로 가는 안내를 시작할 수 있어요. 완료한 조합 의뢰는 「복귀·자동 보고」로 돌아가 보상까지 받을 수 있어요.','이 화면의 「출항 준비」에서 「치료·수리·보급」을 누르면 비용을 먼저 보고 한 번에 정비할 수 있어요.']],save:[0,'💾 저장',['「저장」에서 게임을 저장하고 불러와요.','중요한 일 앞에서는 따로 저장해 두세요.']]};
  for(const [k] of [['main'],['guild'],['market'],['supply'],['yard'],['world'],['inn'],['train'],['save']]){const L2=X[k]||LS[k];if(!L2)continue;
   st.push(N_('tour_'+k,`<b>${L2[1]}</b><br>${L2[2].join('<br>')}`,{tab:k,sel:()=>domTab()!==k?null:k==='main'?'#panelIn .port-task-card':k==='supply'?'#panelIn [data-sup="auto"]':k==='inn'?'#panelIn [data-rcbook]':null,who:()=>teachOf(L2[0]),tabTx:`「${TABKO[k]}」 탭을 누르세요.`}));
   if(k==='market')st.push(N_('tour_market_advice','교역상을 직책에 두고 물품 상세를 열면 다른 항구의 시세와 한도를 <b>예상 도착일</b> 기준으로 알려줘요.<br>「승낙 · 출항」을 누르기 전 보급·수리·고용 비용을 확인하세요. 다음 달 1일 전에 도착하면 재고가 아직 갱신되지 않았을 수 있어요.',{tab:'market',who:()=>teachOf(1)}));}
