@@ -29,20 +29,34 @@ function sync(){const s=S();if(!s)return;const fl=fleet();
  for(const r in RES){const tot=fl.reduce((a,f)=>a+(f[r]||0),0);let d=(s[r]||0)-tot;if(Math.abs(d)<1e-6)continue;
   if(d<0){if(tot>0)for(const f of fl)f[r]=Math.max(0,(f[r]||0)+d*(f[r]||0)/tot);}else{const g=distribute(r,d,s.supDist||'even');if(g<d-1e-6)s[r]-= (d-g);}
   for(const f of fl)f[r]=Math.min(capOf(f),f[r]);}}
-function price(res,n,p){return Math.ceil(n*RES[res][2]*J().supMul(p));}
-function buyShip(i,res,p){sync();const s=S(),f=fleet()[i];if(!f)return;const rs=res==='both'?['food','water']:[res];let cost=0,got=[];
- for(const r of rs){const need=Math.floor(capOf(f)-(f[r]||0));if(need<1)continue;let n=need;const c=price(r,n,p);if(s.gold<c){n=Math.floor(s.gold/(RES[r][2]*J().supMul(p)||1));}if(n<1)continue;const cc=price(r,n,p);s.gold-=cc;cost+=cc;f[r]=(f[r]||0)+n;s[r]=(s[r]||0)+n;got.push(`${RES[r][0]} +${n}`);}
- if(!got.length)return J().toast(cost===0&&s.gold<1?'돈이 모자라요':'이미 가득해요');
- J().toast(`${i+1}번 배 ${SH(f).ko} · ${got.join(' · ')} · −${J().NY(cost)}`,2400);J().sfx&&J().sfx('town_coins',.6);J().autosave();}
+function price(res,n,p){return J().supBill(res==='food'?n:0,res==='water'?n:0,p);}
+function basket(needF,needW,p,gold){
+ let food=Math.max(0,Math.floor(needF)),water=Math.max(0,Math.floor(needW));
+ const budget=Math.max(0,Math.floor(gold));
+ while(food>0&&price('food',food,p)>budget)food=Math.min(food-1,Math.floor(budget/(RES.food[2]*J().supMul(p))+1e-8));
+ while(water>0&&J().supBill(food,water,p)>budget)water=Math.min(water-1,Math.max(0,Math.floor((budget/J().supMul(p)-food*RES.food[2])/RES.water[2]+1e-8)));
+ return {food,water,cost:J().supBill(food,water,p)};
+}
+function buyShip(i,res,p){sync();const s=S(),f=fleet()[i];if(!f||!p||s.inPort!==p.i||!['food','water','both'].includes(res))return;
+ const needF=res!=='water'?Math.max(0,Math.floor(capOf(f)-f.food)):0,needW=res!=='food'?Math.max(0,Math.floor(capOf(f)-f.water)):0;
+ const {food,water,cost}=basket(needF,needW,p,s.gold);
+ if(!cost)return J().toast(needF||needW?'돈이 모자라요':'이미 가득해요');
+ f.food+=food;f.water+=water;s.food+=food;s.water+=water;s.gold-=cost;
+ J().toast(`${i+1}번 배 ${SH(f).ko} · 식량 +${food} · 물 +${water} · −${J().NY(cost)}${food<needF||water<needW?' (가진 돈만큼)':''}`,2600);
+ J().sfx&&J().sfx('town_coins',.6);J().autosave();}
 function useDay(){const s=S();return (s.crew||0)/40;}
 function fleetNeed(res){const s=S(),fl=fleet();const capT=fl.reduce((a,f)=>a+capOf(f),0);const a=s.supAmt||'full';
  let tgt=capT;if(a!=='full'){const u=(J().useDayF?J().useDayF():useDay())*(res==='water'?1.2:1);tgt=Math.min(capT,Math.ceil(u*a));}
  return Math.max(0,Math.floor(tgt-(s[res]||0)));}
-function buyFleet(p){sync();const s=S();let cost=0,got=[];
- for(const r in RES){let n=fleetNeed(r);if(n<1)continue;if(s.gold<price(r,n,p))n=Math.floor(s.gold/(RES[r][2]*J().supMul(p)||1));if(n<1)continue;const c=price(r,n,p);
-  const g=distribute(r,n,s.supDist||'even');const gn=Math.floor(g);if(gn<1)continue;const cc=price(r,gn,p);s.gold-=cc;cost+=cc;s[r]=(s[r]||0)+g;got.push(`${RES[r][0]} +${gn}`);}
- if(!got.length)return J().toast(s.gold<1?'돈이 모자라요':'이미 넉넉해요');
- J().toast(`⚓ 함대 보급 (${DIST[s.supDist||'even'][0]}) · ${got.join(' · ')} · −${J().NY(cost)}`,2600);J().sfx&&J().sfx('town_coins',.6);J().autosave();}
+function buyFleet(p){sync();const s=S();if(!p||s.inPort!==p.i)return;
+ const nf=fleetNeed('food'),nw=fleetNeed('water'),pack=basket(nf,nw,p,s.gold);
+ if(!pack.cost)return J().toast(nf||nw?'돈이 모자라요':'이미 넉넉해요');
+ const mode=s.supDist||'even',food=distribute('food',pack.food,mode),water=distribute('water',pack.water,mode);
+ const cost=J().supBill(food,water,p);
+ if(!cost)return J().toast('이미 넉넉해요');
+ s.food+=food;s.water+=water;s.gold-=cost;
+ J().toast(`⚓ 함대 보급 (${DIST[mode][0]}) · 식량 +${Math.round(food)} · 물 +${Math.round(water)} · −${J().NY(cost)}${pack.food<nf||pack.water<nw?' (가진 돈만큼)':''}`,2600);
+ J().sfx&&J().sfx('town_coins',.6);J().autosave();}
 function bar(v,m){const w=m?Math.max(0,Math.min(100,v/m*100)):0;return `<span class="jsbar"><i style="width:${w}%;background:${w<25?'#c0533a':w<60?'#d6a23a':'#4d8a4a'}"></i></span>`;}
 function css(){if(document.getElementById('jvSupCss'))return;const st=document.createElement('style');st.id='jvSupCss';st.textContent=`
 .jsbox{background:#fffaf0cc;border:1px solid #c9b48c;border-radius:8px;padding:8px;margin:6px 0}.jsbox h4{margin:0 0 6px;font-size:15px}
@@ -52,7 +66,7 @@ function css(){if(document.getElementById('jvSupCss'))return;const st=document.c
 .jsship b{font-size:14px}.jsship small{font-size:12px;color:#5a4a34}.jsopt .btn{padding:4px 8px}
 @media (max-width:760px){.jsship{grid-template-columns:1fr 1fr}.jsship .bt{grid-column:1/-1}}`;document.head.appendChild(st);}
 function html(p){css();sync();const s=S(),fl=fleet();const capT=fl.reduce((a,f)=>a+capOf(f),0);const ds=s.supDist||'even',am=s.supAmt||'full';
- const nf=fleetNeed('food'),nw=fleetNeed('water');const c=price('food',nf,p)+price('water',nw,p);
+ const nf=fleetNeed('food'),nw=fleetNeed('water');const c=J().supBill(nf,nw,p);
  let h=`<div class="jsbox"><h4>⚓ 함대 전체 보급 <small style="font-weight:normal">식량 ${Math.round(s.food)}/${capT}섬 · 물 ${Math.round(s.water)}/${capT}통</small></h4>
  <div class="jsrow jsopt"><span class="lb">얼마나</span>${AMT.map(([k,t])=>`<button class="btn sm${String(am)===String(k)?' main':''}" data-jsamt="${k}">${t}</button>`).join('')}</div>
  <div class="jsrow jsopt"><span class="lb">나누기</span>${Object.keys(DIST).map(k=>`<button class="btn sm${ds===k?' main':''}" data-jsdist="${k}" title="${DIST[k][1]}">${DIST[k][0]}</button>`).join('')}${window.XP?XP(Object.keys(DIST).map(k=>`<b>${DIST[k][0]}</b>: ${DIST[k][1]}`).join('<br>')):''}</div>
@@ -61,7 +75,7 @@ function html(p){css();sync();const s=S(),fl=fleet();const capT=fl.reduce((a,f)=
  const supplyEntries=fl.map((f,i)=>{const m=capOf(f),fd=f.food||0,wt=f.water||0;const cf=price('food',Math.floor(m-fd),p),cw=price('water',Math.floor(m-wt),p);
   const detail=`<div class="jsship"><div><b>${i+1}번 ${SH(f).ko}</b><br><small>${i===0?'기함 · ':''}최대 ${m}</small></div>
   <div>식량 ${bar(fd,m)} <small>${Math.round(fd)}/${m}</small></div><div>물 ${bar(wt,m)} <small>${Math.round(wt)}/${m}</small></div>
-  <div class="bt"><button class="btn sm ${m-fd<1?'dis':''}" data-jship="${i}:food">식량 ${J().NY(cf)}</button> <button class="btn sm ${m-wt<1?'dis':''}" data-jship="${i}:water">물 ${J().NY(cw)}</button> <button class="btn sm main ${m-fd<1&&m-wt<1?'dis':''}" data-jship="${i}:both">둘 다</button></div></div>`;
+  <div class="bt"><button class="btn sm ${m-fd<1?'dis':''}" data-jship="${i}:food">식량 ${J().NY(cf)}</button> <button class="btn sm ${m-wt<1?'dis':''}" data-jship="${i}:water">물 ${J().NY(cw)}</button> <button class="btn sm main ${m-fd<1&&m-wt<1?'dis':''}" data-jship="${i}:both">둘 다 ${J().NY(J().supBill(Math.floor(m-fd),Math.floor(m-wt),p))}</button></div></div>`;
   return {key:'supply:'+i,name:`${i+1}번 ${SH(f).ko}`,icon:`<img loading="lazy" decoding="async" src="assets/ships/jv_ship_${f.id}_side.webp" alt="${SH(f).ko} 옆모습" onerror="if(!this.dataset.fallback){this.dataset.fallback=1;this.src='assets/ships/jv_ship_${f.id}_top.webp';}else this.style.visibility='hidden'">`,hover:`<small>식량 ${Math.round(fd)}/${m} · 물 ${Math.round(wt)}/${m}</small>`,detail};
  });
  h+=window.JVSHOPGRID?.render?supplyEntries.length?JVSHOPGRID.render(supplyEntries,{label:'배마다 보급',theme:'supply',ship:true}):'':supplyEntries.map(x=>x.detail).join('');
