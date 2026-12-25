@@ -468,7 +468,7 @@ function marketHTML(p,gs){
  const s=S(),used=J().cargoUsed(),cp=J().capOf();
  const local=[...new Set(gs.filter(g=>J().priceOf(g,p,s.day).buy).map(g=>g.n))];
  const cargo=Object.keys(s.cargo||{}).filter(n=>s.cargo[n]?.n>0),marketRegion=marketActorRegion(p);
- const shelf=(names,mode,label)=>JVSHOPGRID.render(names.map(n=>({...marketEntry(n,p,mode),quickSell:mode==='sell'})),{label,guide:false});
+ const shelf=(names,mode,label)=>JVSHOPGRID.render(names.map(n=>({...marketEntry(n,p,mode),quickBuy:mode==='market',quickSell:mode==='sell'})),{label,guide:false});
  // Keep independently scrollable shelves in place when a trade redraws the same port.
  const old=document.querySelector('.mgrid-split[data-mgrid-port="'+p.i+'"]');
  const scroll=Object.fromEntries([...(old?.querySelectorAll('[data-mgrid-scene] .sg-shelf')||[])].map(e=>[e.closest('[data-mgrid-scene]').dataset.mgridScene,e.scrollTop]));
@@ -479,7 +479,7 @@ function marketHTML(p,gs){
  const hero=['haeram','akane','lin','gileanes','niccolo','graceomalley'].includes(s.hero)?s.hero:'haeram';
  return `<div class="mgrid-split mgrid-stage" data-mgrid-port="${p.i}" data-mgrid-region="${marketRegion}"><section class="pcard mgrid-pane" data-mgrid-scene="stall" data-mgrid-region="${marketRegion}" aria-labelledby="mgrid-shop-title">
   <div class="mgrid-front mgrid-front-stall"><div class="mgrid-front-controls">
-  <header class="mgrid-head"><h3 id="mgrid-shop-title">항구 상품</h3><small>${local.length}종</small></header>
+  <header class="mgrid-head"><h3 id="mgrid-shop-title">항구 상품</h3><small>${local.length}종 · 두 번 누르면 최대 구매</small></header>
   <button class="btn sm mgrid-sidebtn" type="button" data-ware="find">🔍 물품 찾기</button>
   </div>${marketActor('seller',marketRegion)}</div>
   ${shelf(local,'market','항구에서 살 물품')||'<p class="mgrid-empty">파는 상품이 없어요.</p>'}
@@ -492,12 +492,17 @@ function marketHTML(p,gs){
   ${cargo.length?'<small class="mgrid-quickhint">아이콘을 두 번 누르면 그 물품을 전부 팔아요.</small>':''}
  </section></div>`;
 }
-document.addEventListener('jv-shop-quick-sell',e=>{
- const tile=e.target.closest?.('#panelIn .mgrid-split [data-sg-quick="sell"]');
+function quickMarketTrade(e,kind){
+ const tile=e.target.closest?.('#panelIn .mgrid-split [data-sg-quick="'+kind+'"]');
  const n=tile?.dataset.sgName,j=J(),s=S(),p=s&&j.PORTS[s.inPort],g=n&&j.GOODS.find(x=>x.n===n);
- if(!p||j.curTab!=='market'||!s.cargo?.[n]?.n||!g)return;
- j.tradeQ('sell',n,'max');
-});
+ if(!p||j.curTab!=='market'||!g||+tile.closest('.mgrid-split').dataset.mgridPort!==s.inPort)return;
+ if(kind==='sell'&&!s.cargo?.[n]?.n)return;
+ // Use the normal market transaction, not a cached quantity from the icon.
+ // tradeQ recalculates available money, cargo room, and current monthly stock.
+ j.tradeQ(kind,n,'max');
+}
+document.addEventListener('jv-shop-quick-buy',e=>quickMarketTrade(e,'buy'));
+document.addEventListener('jv-shop-quick-sell',e=>quickMarketTrade(e,'sell'));
 document.addEventListener('click',e=>{
  const b=e.target.closest?.('[data-mgrid-act]');if(!b||b.disabled||!S()||S().inPort==null)return;
  const {mgridAct:act,mgridName:n,mgridN:q}=b.dataset,w=b.closest('.market-grid-ware');
@@ -5910,7 +5915,7 @@ const LS={
  war:[WAR,'⚔ 해전 배우기',['우리 배를 고르고 갈 칸을 누르면 움직여요. 적이 옆구리 쪽에 있을 때 포격이 가장 세요.','적 배 옆에서는 「갈고리」로 백병전을 걸 수 있어요. 양쪽이 버티면 다음 합을 이어 가고, 그 사이에 1대1이 열릴 수 있어요.','내·병·사는 배 내구·선원·사기예요. 배들의 행동을 마쳤으면 「턴 종료」을 눌러요.']],
  // 기능이 처음 열릴 때
  guild:[TRD,'📜 조합',['조합에서는 의뢰를 맡을 수 있어요. 한 번에 4개까지예요.','상업은 조합, 공업은 항구, 조선은 조선소의 「투자」에서 올려요. 금액을 골라 누르면 돈이 들어가요. 항구별로 상업·공업·조선에 각각 월 1회 투자하고 매월 1일 다시 투자할 수 있어요.<br>앞선 해역에서 세 투자 단계와 상업·전투 명성 합을 채우면 다음 바다가 열려요. 세 투자는 서로 다른 항구에서 해도 돼요.']],
- market:[TRD,'🏪 시장',['왼쪽 항구 물품을 누르면 사고, 오른쪽 짐칸 물품을 누르면 팔 수 있어요. 1개·10개 또는 계산기로 수량을 정해요.','시장 재고는 항구마다, 품목마다 달라요. 상업 투자가 높아지면 판매하는 교역품 종류가 늘어나고 4단계에서 모든 품목이 열려요. 일부 좋은 명산은 1단계부터 살 수 있어요. 상업 투자와 명성이 높아지면 더 많이 살 수 있고, 특산품과 명의 대항은 양이 더 많아요. 구매와 판매 한도는 각각 따로 계산하고, 게임 달력 매월 1일에 모두 갱신돼요. 시장에서 다음 갱신까지 며칠 남았는지 볼 수 있어요. 짐칸·돈이 부족하면 재고가 남아도 그만큼만 살 수 있어요.','짐칸에서 수익률을 확인하세요. 45% 이상 이익이면 금 테두리가 반짝여요. 평균 매입가가 0인 물건은 수익률이 나오지 않아요.','짐칸 물품 그림을 빠르게 두 번 누르면 해당 항구의 이번 달 판매 한도 안에서 그 물품을 전량 팔아요. 모든 짐을 팔려면 「적재품 전부 팔기」를 누르세요.']],
+ market:[TRD,'🏪 시장',['왼쪽 항구 물품을 누르면 사고, 오른쪽 짐칸 물품을 누르면 팔 수 있어요. 1개·10개 또는 계산기로 수량을 정하고, 항구 상품을 빠르게 두 번 누르면 재고·짐칸·돈의 범위에서 최대 수량을 바로 사요.','시장 재고는 항구마다, 품목마다 달라요. 상업 투자가 높아지면 판매하는 교역품 종류가 늘어나고 4단계에서 모든 품목이 열려요. 일부 좋은 명산은 1단계부터 살 수 있어요. 상업 투자와 명성이 높아지면 더 많이 살 수 있고, 특산품과 명의 대항은 양이 더 많아요. 구매와 판매 한도는 각각 따로 계산하고, 게임 달력 매월 1일에 모두 갱신돼요. 시장에서 다음 갱신까지 며칠 남았는지 볼 수 있어요. 짐칸·돈이 부족하면 재고가 남아도 그만큼만 살 수 있어요.','짐칸에서 수익률을 확인하세요. 45% 이상 이익이면 금 테두리가 반짝여요. 평균 매입가가 0인 물건은 수익률이 나오지 않아요.','짐칸 물품 그림을 빠르게 두 번 누르면 해당 항구의 이번 달 판매 한도 안에서 그 물품을 전량 팔아요. 모든 짐을 팔려면 「적재품 전부 팔기」를 누르세요.']],
  supply:[NAV,'🧺 보급',['물·식량은 날마다 줄어요. 「⚡ 자동 보급」으로 한 번에 채워요. 식량·물을 충분히 살 돈이 있는지 확인하세요.','다친 선원(🩹)도 여기서 치료해요.']],
  yard:[WAR,'⚓ 조선소',['조선소에서 배를 고치고, 새 배를 사거나 팔 수 있어요.','「🔧 전체 수리」를 누르면 모든 배를 한 번에 고쳐요. 싸우기 전에 꼭 고치세요.']],
  inn:[TRD,'🍶 주막',['주막에서는 동료를 만나고 소문을 들어요.','전설 동료를 찾으려면 「사람 소문」에서 소문을 듣고 「명사록」에서 만나는 곳과 영입 조건을 확인하세요. 전투가 필요한 영입은 준비창에서 전력을 비교하고, 준비한 뒤 다시 도전할 수 있어요.']],

@@ -10,7 +10,7 @@ let id=0;
 function render(list,opt={}){
  if(!list?.length)return '';
  const label=esc(opt.label||'상품');
- return `<div class="sg-shelf">${opt.guide===false?'':`<small class="sg-instr sg-instr-pc">아이콘 위에 마우스를 올리면 정보를 보고, 누르면 자세히 볼 수 있어요.</small><small class="sg-instr sg-instr-touch">아이콘을 누르거나 길게 누르면 상품 정보가 떠요.</small>`}<div class="sg-grid" role="group" aria-label="${label}" data-sg-theme="${esc(opt.theme||'standard')}"${opt.theme==='yard'||opt.ship?' data-sg-ships':''}>${list.map((e,k)=>`<div class="sg-cell"><button type="button" class="sg-slot" data-sg-key="${esc(e.key??k)}" ${e.quickSell?'data-sg-quick="sell" ':''}${[1,2,3].includes(e.profit)?`data-sg-profit="${e.profit}" `: ''}aria-label="${esc(e.name)} 상세 정보${e.priceLabel?', '+esc(e.priceLabel):''}" aria-haspopup="dialog" aria-expanded="false" data-sg-name="${esc(e.name)}"><span class="sg-icon" aria-hidden="true">${e.icon||'<span class="sg-empty">◆</span>'}</span></button>${e.price?`<small class="sg-price" aria-hidden="true">${esc(e.price)}</small>`:''}${e.meta||''}<template data-sg-info>${e.detail||''}</template>${e.hover?`<template data-sg-peek>${e.hover}</template>`:''}</div>`).join('')}</div></div>`;
+ return `<div class="sg-shelf">${opt.guide===false?'':`<small class="sg-instr sg-instr-pc">아이콘 위에 마우스를 올리면 정보를 보고, 누르면 자세히 볼 수 있어요.</small><small class="sg-instr sg-instr-touch">아이콘을 누르거나 길게 누르면 상품 정보가 떠요.</small>`}<div class="sg-grid" role="group" aria-label="${label}" data-sg-theme="${esc(opt.theme||'standard')}"${opt.theme==='yard'||opt.ship?' data-sg-ships':''}>${list.map((e,k)=>`<div class="sg-cell"><button type="button" class="sg-slot" data-sg-key="${esc(e.key??k)}" ${e.quickBuy?'data-sg-quick="buy" ':e.quickSell?'data-sg-quick="sell" ':''}${[1,2,3].includes(e.profit)?`data-sg-profit="${e.profit}" `: ''}aria-label="${esc(e.name)} 상세 정보${e.priceLabel?', '+esc(e.priceLabel):''}" aria-haspopup="dialog" aria-expanded="false" data-sg-name="${esc(e.name)}"><span class="sg-icon" aria-hidden="true">${e.icon||'<span class="sg-empty">◆</span>'}</span></button>${e.price?`<small class="sg-price" aria-hidden="true">${esc(e.price)}</small>`:''}${e.meta||''}<template data-sg-info>${e.detail||''}</template>${e.hover?`<template data-sg-peek>${e.hover}</template>`:''}</div>`).join('')}</div></div>`;
 }
 const cell=b=>b.closest('.sg-cell');
 // Keep the section at the top of the reader stable as descriptions change length.
@@ -57,9 +57,11 @@ function showPeek(b){
  const y=Math.min(Math.max(r.top,6),innerHeight-h-6);
  box.style.left=x+'px';box.style.top=y+'px';peek={box,tile:b};
 }
+const quickKind=b=>['buy','sell'].includes(b?.dataset.sgQuick)?b.dataset.sgQuick:null;
 function cancelQuick(){if(quick){clearTimeout(quick.timer);quick=null;}}
 function quickTap(b,ms,second=false){
- if(quick?.tile===b&&(second||Date.now()-quick.at<=ms)){cancelQuick();clearPeek();b.dispatchEvent(new CustomEvent('jv-shop-quick-sell',{bubbles:true}));return;}
+ const kind=quickKind(b);if(!kind)return;
+ if(quick?.tile===b&&(second||Date.now()-quick.at<=ms)){cancelQuick();clearPeek();b.dispatchEvent(new CustomEvent('jv-shop-quick-'+kind,{bubbles:true}));return;}
  cancelQuick();
  quick={tile:b,at:Date.now(),timer:setTimeout(()=>{cancelQuick();if(b.isConnected)open(b);},ms)};
 }
@@ -143,7 +145,7 @@ document.addEventListener('pointerdown',e=>{
  const b=e.target.closest?.(tileSel);skip=null;
  if(e.pointerType!=='touch'&&e.pointerType!=='pen')return;
  lastTouch=Date.now();const multi=held&&held.id!==e.pointerId;clearHold();if(!b||multi||!e.isPrimary)return;
- const second=b.dataset.sgQuick==='sell'&&quick?.tile===b&&Date.now()-quick.at<=TOUCH_QUICK_MS?quick:null;
+ const second=quickKind(b)&&quick?.tile===b&&Date.now()-quick.at<=TOUCH_QUICK_MS?quick:null;
  if(second)clearTimeout(second.timer); // a second finger-down already started
  const s={tile:b,id:e.pointerId,x:e.clientX,y:e.clientY,timer:0,second};s.timer=setTimeout(()=>{if(held!==s||!b.isConnected)return;skip=true;held=null;if(second)cancelQuick();open(b);},530);held=s;
 },true);
@@ -151,7 +153,7 @@ document.addEventListener('pointermove',e=>{if(held?.id===e.pointerId&&Math.hypo
 document.addEventListener('pointercancel',e=>{if(held?.id===e.pointerId)clearHold();},true);
 document.addEventListener('pointerup',e=>{
  const h=held;if(!h||h.id!==e.pointerId)return;
- if(h.tile.dataset.sgQuick==='sell'&&h.tile.isConnected&&Math.hypot(e.clientX-h.x,e.clientY-h.y)<=10&&h.tile.contains(document.elementFromPoint(e.clientX,e.clientY))){
+ if(quickKind(h.tile)&&h.tile.isConnected&&Math.hypot(e.clientX-h.x,e.clientY-h.y)<=10&&h.tile.contains(document.elementFromPoint(e.clientX,e.clientY))){
   // Count physical taps, not delayed Safari synthesized clicks. The second
   // finger-down pauses the pending detail so it cannot open under the finger.
   clearTimeout(h.timer);held=null;lastQuickTouch=Date.now();lastQuickTile=h.tile;skip=true;e.preventDefault();quickTap(h.tile,TOUCH_QUICK_MS,!!h.second);return;
@@ -166,7 +168,7 @@ document.addEventListener('click',e=>{
  const b=e.target.closest?.(tileSel);
  if(!b){cancelQuick();return;}
  e.preventDefault();e.stopPropagation();
- if(e.detail>0&&b.dataset.sgQuick==='sell'){
+ if(e.detail>0&&quickKind(b)){
   if(b===lastQuickTile&&Date.now()-lastQuickTouch<700)return; // synthesized duplicate
   quickTap(b,QUICK_MS);return;
  }
