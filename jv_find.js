@@ -4539,7 +4539,7 @@ function paySchedule(){return (S()?.lg?.hire||[]).filter(h=>h&&Number.isFinite(h
 window.JVLANG={paySchedule,LN,AL,NATL,PL,HUB,HL,LX,norm,rawOf,status,here,pfx,locked,chipHTML,charHTML,offers,hint,learn,fleetK,LOCK,wrap,members};
 })();
 // 「세종의 야망」 편대 자동 교역 v0.1 (2026-12-18 J) — ★ 수치 J 확인 전
-// 남는 동료(편대장 1 + 부장 2)로 제2~제6편대를 꾸리고, 배·지원금을 주면 2~3개 해역을 돌며 스스로 교역. 90일마다 이익을 상납.
+// 남는 동료(편대장 1 + 부장 2)로 제2~제6편대를 꾸리고, 배·지원금을 주면 2~3개 해역을 돌며 스스로 교역. 항차 결산 후 순이익의 30% 송금, 70% 재투자.
 // 자리가 모자라면 노멀 일꾼을 알맞은 역할로 자동 고용(J 12-18).
 (function(){
 "use strict";
@@ -4583,7 +4583,7 @@ function capF(f){return f.sh.reduce((a,x)=>{const sh=J().SHIP[x.id],fit=(S().itm
 function crewNeed(sh){return sh.reduce((a,x)=>{const s2=J().SHIP[x.id];return a+Math.ceil((s2.crew*8+4)/3)*2;},0);}
 function warN(f){return f.sh.filter(x=>['군','균'].includes(J().SHIP[x.id].role)).length;}
 // 편대 장부는 플레이어 짐칸/시장 재고와 분리한다. 출항 때 실제 매입, 입항 때 당시 시세로 정산.
-const FQ=.65,FCAP=FUND_MAX;
+const REMIT_RATE=.30;
 const bound=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
 const portOf=i=>J().PORTS[i];
 const coord=p=>[p.lon,p.lat];
@@ -4603,7 +4603,7 @@ function legDays(f,a,b,dist=null){const R=J().REG;if(dist==null)dist=distance([R
 function eff(f){return bound((score(f.ld,0)-40)/510,-.035,.105);}
 function squadPrice(f,g,p,day,buy){
  const raw=priceRaw(g,p,day),v=buy?(raw.buy||Math.round(raw.sell*1.12)):raw.sell;
- return Math.max(1,Math.round(v*(buy?1-eff(f):1+eff(f))));
+ return Math.max(1,Math.round(v*(buy?(1-eff(f))*(1-invDisc(p)):1+eff(f))),buy?Math.ceil(raw.sell*(1+eff(f))*1.05):1);
 }
 const pathMemo=new Map();
 function squadPath(p,q){
@@ -4628,49 +4628,62 @@ function squadPath(p,q){
 }
 function quota(p,g,day,sell,n=0){
  const s=S(),m=monthKey(day),k=m+'|'+p.i+'|'+(sell?'s':'b')+'|'+g.n;
- const table=s.flQuotas||{},level=ivl(p,'com');
- const max=Math.ceil((sell?60+30*level:50+25*level)*FQ*(isHub(p)?1.3:1));
- if(n>0)(s.flQuotas??={})[k]=(table[k]||0)+n;
+ const table=(s.flQuotas??={}),level=ivl(p,'com');
+ const max=Math.round((sell?60+30*level:50+25*level)*fameCap()*(isHub(p)?1.5:1)*(!sell&&specOf(p,g)==='spec'?1.5:1));
+ if(n!==0)table[k]=Math.max(0,(table[k]||0)+n);
  return Math.max(0,max-(table[k]||0));
 }
 function loads(L){return L?.deals??(L?.deal?[L.deal]:[]);}
 function loadSum(list,key){return list.reduce((sum,x)=>sum+(x[key]||0),0);}
 function loadNames(list){return list.map(x=>x.g+' '+x.n+'개').join(' · ');}
-function account(f){return f.tradeV===1?f:(f.tradeV=1,f.tradeAt=portOf(f.leg?.deal?.fromI)?.i??J().PORTS.find(x=>x.ko===f.leg?.deal?.from)?.i??f.at??ports(f.regs[0])[0]?.i,f.leg=null,f);}
+function account(f){
+ if(f.tradeV!==1){f.tradeV=1;f.tradeAt=portOf(f.leg?.deal?.fromI)?.i??J().PORTS.find(x=>x.ko===f.leg?.deal?.from)?.i??f.at??ports(f.regs[0])[0]?.i;f.leg=null;}
+ // 기존 항차/자금/받은 돈은 유지. 새 정책 이후의 순이익에만 배분 적용한다.
+ if(f.remitV!==1){f.remitV=1;f.remitNet=0;f.remitPaid=0;}
+ return f;
+}
 function nextPlans(f,from,b,probe=false,fund=f.fund,day=S().day){
  const cap=capF(f),goods=[...new Map(J().marketGoods(from).map(g=>[g.n,g])).values()];
- const candidates=ports(b).filter(p=>p.i!==from.i&&p.kind!=='find'&&p.kind!=='supply').sort((a,b)=>distance(coord(from),coord(a))-distance(coord(from),coord(b))).slice(0,8);
- let best=null;const empty=[];
- for(const q of candidates){
-  const path=squadPath(from,q);if(!path)continue;
-  const days=legDays(f,from.region,q.region,path.d),arrive=day+days,sup=provision(f,from,days),cost=wage(f)*days+sup,risk=dangerOf(f,q,days);
-  if(fund<cost)continue;
-  const plan={a:from.region,b:q.region,fromI:from.i,toI:q.i,d0:day,d1:arrive,points:path.points,km:path.km,days,wage:wage(f),cost,sup,spent:sup,risk,deals:[]};
-  if(!probe)empty.push(plan);
+ const all=J().PORTS.filter(p=>f.regs.includes(p.region)&&p.i!==from.i&&p.kind!=='find'&&p.kind!=='supply'&&!J().amGate?.(from,p));
+ const quote=(q,days,path=null)=>{
+  const arrive=day+days,sup=provision(f,from,days),cost=wage(f)*days+sup,risk=dangerOf(f,q,days);
+  if(fund<cost)return null;
+  const plan={a:from.region,b:q.region,fromI:from.i,toI:q.i,d0:day,d1:arrive,points:path?.points,km:path?.km,days,wage:wage(f),cost,sup,spent:sup,risk,deals:[]};
   const offers=[];
   for(const g of goods){
    const buy=squadPrice(f,g,from,day,true),sell=squadPrice(f,g,q,arrive,false);
    if(!(buy>0&&sell>buy))continue;
-   const limit=Math.min(quota(from,g,day,false),quota(q,g,arrive,true));
-   const margin=sell-buy-risk*sell*.22;
+   const limit=Math.min(quota(from,g,day,false),quota(q,g,arrive,true),999);
+   const margin=sell-buy-risk*sell*.235;
    if(limit>0&&margin>0)offers.push({g:g.n,buy,sell,limit,margin});
   }
-  offers.sort((x,y)=>y.margin-x.margin||x.buy-y.buy);
-  let hold=cap,spend=Math.min(FCAP,Math.max(0,fund-cost-Math.ceil(wage(f)*2))),expected=-cost;
-  for(const {g,buy,sell,limit,margin} of offers){
-   const n=Math.min(hold,limit,Math.floor(spend/buy));
-   if(n<1)continue;
-   const paid=n*buy;
-   hold-=n;spend-=paid;expected+=n*margin;
-   plan.deals.push({g,buy,sell,n,paid});
-   if(!hold||plan.deals.length>=4)break;
+  // 슬롯이 부족한 경우와 현금이 부족한 경우 각각 적재 후 더 나은 조합을 선택.
+  function pack(order){
+   let hold=cap,spend=Math.max(0,fund-cost-Math.ceil(wage(f)*2)),expected=-cost,deals=[];
+   for(const {g,buy,sell,limit,margin} of order){
+    const n=Math.min(hold,limit,Math.floor(spend/buy));if(n<1)continue;
+    const paid=n*buy;hold-=n;spend-=paid;expected+=n*margin;deals.push({g,buy,sell,n,paid});if(!hold)break;
+   }
+   return {deals,expected};
   }
-  if(expected>0){const rate=expected/days;if(!best||rate>best.rate)best={...plan,rate};}
+  const bySlot=pack(offers.slice().sort((x,y)=>y.margin-x.margin||x.buy-y.buy)),byCash=pack(offers.slice().sort((x,y)=>y.margin/y.buy-x.margin/x.buy||y.margin-x.margin));
+  const packed=bySlot.expected>=byCash.expected?bySlot:byCash;
+  return {...plan,deals:packed.deals,rate:packed.expected/days};
+ };
+ // 모든 지정 해역을 비교하되 실제 해로 계산은 유망한 항구와 각 해역의 가까운 항구로 제한.
+ const ranked=all.map(q=>{const d=distance(coord(from),coord(q));const plan=quote(q,legDays(f,from.region,q.region,d));return {q,d,rate:plan?.rate??-Infinity};});
+ const near=ranked.slice().sort((x,y)=>x.d-y.d);
+ const candidates=[...new Map([...ranked.slice().sort((x,y)=>y.rate-x.rate).slice(0,10),...near.slice(0,4),...f.regs.map(r=>near.find(x=>x.q.region===r)).filter(Boolean)].map(x=>[x.q.i,x.q])).values()];
+ let best=null;const empty=[];
+ for(const q of candidates){
+  const path=squadPath(from,q);if(!path)continue;
+  const plan=quote(q,legDays(f,from.region,q.region,path.d),path);if(!plan)continue;
+  if(!probe)empty.push({...plan,deals:[],rate:-plan.cost/plan.days});
+  if(plan.rate>0&&(!best||plan.rate>best.rate))best=plan;
  }
  if(best||probe)return best;
- const b2=f.regs[(f.regs.indexOf(b)+1)%f.regs.length];
  for(const move of empty.sort((a,b)=>a.cost-b.cost).slice(0,3)){
-  const follow=nextPlans(f,portOf(move.toI),b2,true,fund-move.cost,move.d1);
+  const follow=nextPlans(f,portOf(move.toI),null,true,fund-move.cost,move.d1);
   if(follow?.rate*follow.days>move.cost*1.18)return move;
  }
  return null;
@@ -4690,20 +4703,22 @@ function newLeg(f){
 }
 function log(f,t){(f.log??=[]).unshift([S().day,t]);f.log.length=Math.min(f.log.length,12);}
 function endLeg(f){
- const L=f.leg,q=portOf(L.toI),day=S().day,list=loads(L),loaded=loadSum(list,'n');
+ account(f);const L=f.leg;if(!L)return;const q=portOf(L.toI),day=S().day,list=loads(L),loaded=loadSum(list,'n');
  const lossCount=loaded&&Math.random()<L.risk?Math.min(loaded,Math.max(1,Math.round(loaded*(.12+Math.random()*.23)))):0;
  let before=0,allocated=0;
  const items=list.map(d=>{
   before+=d.n;
   const share=Math.round(lossCount*before/loaded),lost=share-allocated;allocated=share;
   const qty=d.n-lost,g=J().GOODS.find(g=>g.n===d.g),sell=g?squadPrice(f,g,q,day,false):d.sell;
+  if(lost&&g)quota(q,g,L.d1,true,-lost);
   return {...d,lost,qty,sell,sale:sell*qty};
  });
  const sale=loadSum(items,'sale'),paid=loadSum(items,'paid'),cost=L.spent||0,net=sale-paid-cost;
  f.fund+=sale;f.prof=(f.prof||0)+net;f.tot=(f.tot||0)+net;f.tradeAt=q.i;
- f.lastTrade={from:portOf(L.fromI).ko,to:q.ko,items,n:loaded,qty:loaded-lossCount,lost:lossCount,cost,paid,sale,net,days:L.days};
+ f.remitNet+=net;f.leg=null;const sent=sendProfit(f);
+ f.lastTrade={from:portOf(L.fromI).ko,to:q.ko,items,n:loaded,qty:loaded-lossCount,lost:lossCount,cost,paid,sale,net,sent,retained:net-sent,days:L.days};
  const t=f.lastTrade,NY=J().NY;
- log(f,`${t.from} → ${t.to} (${t.days}일) · ${items.length?items.map(x=>`${x.g} ${x.n}개 매입 ${NY(x.buy)}/개 · ${x.qty}개 판매 ${NY(x.sell)}/개${x.lost?` · ${x.lost}개 잃음`:''}`).join(' / '):'판매할 짐 없이 이동'} · 매입 합계 ${NY(paid)} · 매출 ${NY(sale)} · 운항비 ${NY(cost)} · 순이익 ${net>=0?'+':''}${NY(net)}`);
+ log(f,`${t.from} → ${t.to} (${t.days}일) · ${items.length?items.map(x=>`${x.g} ${x.n}개 매입 ${NY(x.buy)}/개 · ${x.qty}개 판매 ${NY(x.sell)}/개${x.lost?` · ${x.lost}개 잃음`:''}`).join(' / '):'판매할 짐 없이 이동'} · 매입 합계 ${NY(paid)} · 매출 ${NY(sale)} · 운항비 ${NY(cost)} · 순이익 ${net>=0?'+':''}${NY(net)} · 송금 ${NY(sent)} · 편대 적립 ${NY(net-sent)}`);
  f.leg=null;f.li=(f.li||0)+1;
 }
 function daily(){const s=S();if(!s?.fl?.length)return;
@@ -4720,21 +4735,31 @@ function daily(){const s=S();if(!s?.fl?.length)return;
 }
 function inTransit(f){return f.tradeV===1?loadSum(loads(f.leg),'paid'):0;}
 function reserve(f){return Math.max(wage(f)*3,(f.leg?.cost||0)-(f.leg?.spent||0));}
-function surplus(f){return Math.max(0,Math.min(f.fund-reserve(f),f.fund+inTransit(f)-(f.base||0)));}
+function surplus(f){
+ account(f);
+ const due=Math.floor(Math.max(0,f.remitNet)*REMIT_RATE)-(f.remitPaid||0);
+ return Math.max(0,Math.floor(Math.min(due,f.fund-reserve(f),f.fund+inTransit(f)-(f.base||0))));
+}
+function sendProfit(f){
+ const v=surplus(f);if(v<=0)return 0;
+ f.fund-=v;f.remitPaid+=v;f.paid=(Number(f.paid)||0)+v;f.last=S().day;S().gold+=v;
+ return v;
+}
 function monthKey(d){const t=J().dateOf(d);return t.y*12+t.m;}
 function pend(){const s=S();if(!Array.isArray(s.flPend))s.flPend=[];return s.flPend;}
 function collect(arrival=false){
  const s=S();if(!s||s.inPort==null)return 0;
- const L=Array.isArray(s.flPend)?s.flPend.splice(0):[],seen=new Set(),by=new Map();
+ const L=Array.isArray(s.flPend)?s.flPend.splice(0):[],seen=new Set(),by=new Map();let already=0;
  function add(n,v){if(v>0)by.set(n,(by.get(n)||0)+v);}
  for(const x of L){if(!x)continue;const k=x.n+'|'+x.mk;if(seen.has(k))continue;seen.add(k);if(Number.isFinite(x.v))add(x.n,x.v);}
  if(arrival)for(const f of s.fl||[]){
   if(f.st==='wait'||!Number.isFinite(f.fund)||!Number.isFinite(f.base))continue;
-  const v=Math.floor(surplus(f));if(v<=0)continue;
-  f.fund-=v;f.paid=(Number(f.paid)||0)+v;f.last=s.day;add(f.n,v);log(f,`💰 입항 송금 ${J().NY(v)}`);
+  const v=sendProfit(f);if(v<=0)continue;
+  // sendProfit already credited the player; do not credit again below.
+  already+=v;add(f.n,v);log(f,`💰 미송금 이익 송금 ${J().NY(v)}`);
  }
  const tot=[...by.values()].reduce((a,v)=>a+v,0);if(tot<=0)return 0;
- s.gold+=tot;try{J().sfx('fleet_tribute',.7);J().autosave();}catch(e){}
+ s.gold+=tot-already;try{J().sfx('fleet_tribute',.7);J().autosave();}catch(e){}
  const at=s.inPort;setTimeout(()=>{if(S()===s&&s.inPort===at)J().toast(`🚩 편대 이익 ${J().NY(tot)}이(가) 자동 송금됐어요<br><small>${[...by].map(([n,v])=>`${n} ${J().NY(v)}`).join(' · ')}</small>`,4400);},1300);
  return tot;
 }
@@ -4785,10 +4810,10 @@ function pos(f,fd){if(!f||f.st==='wait'||!f.leg)return null;const P=J().PORTS,R=
  if(L.points?.length>1&&L.km?.length===L.points.length){const k=t*L.km.at(-1);let i=0;while(i<L.km.length-2&&L.km[i+1]<k)i++;const u=bound((k-L.km[i])/Math.max(1e-9,L.km[i+1]-L.km[i]),0,1),p=L.points[i],q=L.points[i+1],l=((q[0]-p[0]+540)%360)-180,lon=((p[0]+l*u+540)%360)-180;return {lon,lat:p[1]+(q[1]-p[1])*u,t,to:L.points.at(-1),from:portOf(L.fromI).ko,dest:portOf(L.toI).ko,left:Math.max(0,Math.ceil(L.d1-fd)),g:loads(L).map(x=>x.g).join(' · ')||null,broke:!!f.broke};}
  return {lon:a[0]+(b[0]-a[0])*t,lat:a[1]+(b[1]-a[1])*t,t,to:b,from:A?A.ko:R[L.a].ko.replace(/\s*\(.*\)/,''),dest:B?B.ko:R[L.b].ko.replace(/\s*\(.*\)/,''),left:Math.max(0,Math.ceil(L.d1-fd)),g:d?d.g:null,broke:!!f.broke};}
 function dock(){const s=S();s.dock=s.dock||[];return s.dock;}
-// 돈 받기 (J 12-18): 'p' 쌓인 이익만 · 'h' 자금 절반 · 'a' 1천만 남기고 전부
-function takeOut(k,m){const s=S(),f=st()[k];if(!f)return;let v=m==='p'?surplus(f):m==='h'?Math.floor(f.fund/2):f.fund-1000;v=Math.max(0,Math.floor(Math.min(v,f.fund-reserve(f))));if(v<=0)return J().toast('받을 돈이 없어요');
- f.fund-=v;f.paid+=v;s.gold+=v;try{window.JV&&JV.sfx&&JV.sfx('fleet_tribute',.75);}catch(e){}log(f,`💰 받음 ${J().NY(v)}`);J().toast(`🚩 ${f.n}에서 ${J().NY(v)}을 받았어요`,2600);try{J().sfx('port_coins',.7);}catch(e){}if(f.fund<=0&&!f.broke)f.broke=1;J().autosave();win();}
-function outBtns(f){const k=st().indexOf(f),p=surplus(f);return `<button class="btn sm ${p>0?'main':'dis'}" data-flout="${k}:p">💰 이익 받기 ${J().NY(p)}</button><button class="btn sm" data-flout="${k}:h">💰 절반</button><button class="btn sm" data-flout="${k}:a">💰 1천만 남기고 전부</button>`;}
+// 운용 원금과 재투자 몫은 편대가 유지한다.
+function takeOut(k,m){const f=st()[k];if(!f)return;if(m!=='p')return J().toast('운용 자금은 편대에 남아요.');const v=sendProfit(f);if(v<=0)return J().toast('미송금 이익이 없어요.');
+ log(f,`💰 미송금 이익 ${J().NY(v)} 받음`);J().toast(`🚩 ${f.n}에서 ${J().NY(v)}을 받았어요`,2600);try{J().sfx('port_coins',.7);}catch(e){}J().autosave();win();}
+function outBtns(f){const k=st().indexOf(f),p=surplus(f);return `<button class="btn sm ${p>0?'main':'dis'}" data-flout="${k}:p">💰 미송금 이익 ${J().NY(p)} 받기</button>`;}
 // 배 더하기: 함대(기함 말고)나 조선소의 배를 편대로
 function addShipBtns(f){const s=S(),k=st().indexOf(f);if(s.inPort==null)return '';const L=dock().map((x,i)=>`<button class="btn sm" data-fladd="${k}:${i}">⚓→🚩 ${J().SHIP[x.id].ko}</button>`);return L.join('');}
 function addShip(k,i,fromYard){const s=S(),f=st()[k];if(!f||s.inPort==null)return J().toast('배는 항구에서 넣어요');const x=dock()[i];if(!x)return;if(f.sh.length>=5)return J().toast('편대 배는 5척까지예요');
@@ -4894,7 +4919,7 @@ function fundButtons(f){const left=fundLeft(f),k=st().indexOf(f);
 }
 function addFund(k,v){const s=S(),f=st()[k];if(!f)return;
  if(!Number.isSafeInteger(v)||v<=0||v>fundLeft(f))return J().toast(`편대당 지원금은 총 ${J().NY(FUND_MAX)}까지예요`);
- if(s.gold<v)return J().toast('돈이 모자라요');s.gold-=v;f.fund+=v;f.base+=v;delete f.nextTradeDay;if(f.broke){f.broke=0;newLeg(f);}log(f,`➕ 지원금 ${J().NY(v)}`);J().autosave();win();}
+ if(s.gold<v)return J().toast('돈이 모자라요');s.gold-=v;f.fund+=v;f.base+=v;delete f.nextTradeDay;if(f.broke){f.broke=0;if(f.st!=='wait'&&!f.leg)newLeg(f);}log(f,`➕ 지원금 ${J().NY(v)}`);J().autosave();win();}
 // ----- 화면 -----
 function rn(r){return String(r).padStart(2,'0')+' '+J().REG[r].ko.replace(/\s*\(.*\)/,'');}
 function face(w){const c=C()[w];return window.JVRC&&c?JVRC.srcOf(c,w):`assets/portraits/jv_pt_${(c&&c.pt)||w}.webp`;}
@@ -4934,11 +4959,11 @@ function fleetShips(f){return '<div class="flshipstrip">'+f.sh.map(x=>`<div clas
 function fleetPeople(f){return '<div class="flpeople">'+[f.ld,...f.sb].map((id,i)=>`<div class="flperson"><div><small>${ROLEK[i][0]}</small>${fleetPersonBtn(id,i,st().indexOf(f))}<small>${Math.round(score(id,i))}</small></div></div>`).join('')+'</div>';}
 function info(f){if(f.st==='wait'){const k=st().indexOf(f),P=J().PORTS[f.at];return `<div class="pcard flc"><header class="flcardhead"><b>🚩 ${f.n}</b><span class="tag">⏸ 출항 대기 · 편성 완료</span></header><small>${P?P.ko:''} · 자금 ${J().NY(f.fund)}</small>${fleetShips(f)}${fleetPeople(f)}<p class="flroute">${f.regs.map(rn).join(' ⇄ ')}</p><div class="row" style="gap:4px;flex-wrap:wrap"><button class="btn main" data-fldis="${k}">🚩 위임하고 출항</button>${S().inPort!=null?`<button class="btn sm" data-fld="${k}">해산</button>`:''}</div></div>`;}
  const L=f.leg,dl=Math.max(0,(L?.d1||0)-S().day),d=loads(L),t=f.lastTrade;
- return `<div class="pcard flc"><header class="flcardhead"><b>🚩 ${f.n}</b><small>짐칸 ${capF(f)} · 선원 ${f.crew}명</small></header>${fleetShips(f)}${window.XP?XP(`편대장 ${nm(f.ld)} (교역 ${Math.round(score(f.ld,0))}) · 부장 ${nm(f.sb[0])} (항해 ${Math.round(score(f.sb[0],1))}) · ${nm(f.sb[1])} (호위 ${Math.round(score(f.sb[1],2))})<br>교역 가격 보정 ${Math.round(eff(f)*100)}% · 하루 운항비 ${J().NY(wage(f))} · 호위력 ${Math.round(escortPower(f))}<br>실제 시세와 편대용 월간 한도로 매입해요. 해적을 만나면 화물을 잃을 수 있어요. 운항비와 지원금 원금을 남기고 입항할 때 남는 이익을 보내요.`):''}
+ return `<div class="pcard flc"><header class="flcardhead"><b>🚩 ${f.n}</b><small>짐칸 ${capF(f)} · 선원 ${f.crew}명</small></header>${fleetShips(f)}${window.XP?XP(`편대장 ${nm(f.ld)} (교역 ${Math.round(score(f.ld,0))}) · 부장 ${nm(f.sb[0])} (항해 ${Math.round(score(f.sb[0],1))}) · ${nm(f.sb[1])} (호위 ${Math.round(score(f.sb[1],2))})<br>교역 가격 보정 ${Math.round(eff(f)*100)}% · 하루 운항비 ${J().NY(wage(f))} · 호위력 ${Math.round(escortPower(f))}<br>실제 시세와 편대용 월간 한도로 매입해요. 해적을 만나면 화물을 잃을 수 있어요. 실현 순이익의 30%만 송금하고 70%는 편대가 재투자해요. 손실은 이후 이익과 먼저 상계합니다.`):''}
  ${fleetPeople(f)}<div class="flroute"><span>${f.regs.map(rn).join(' ⇄ ')}<br><small>${L?.fromI!=null?`⛵ ${portOf(L.fromI).ko} → ${portOf(L.toI).ko} · ${dl}일 남음`:f.broke?'💸 운항비 부족':'⚓ 다음 항로 대기'}</small></span></div>
  ${d.length?`<p><small>📦 ${loadNames(d)} · 총 ${loadSum(d,'n')}개<br>매입 ${J().NY(loadSum(d,'paid'))} · 예상 매출 ${J().NY(d.reduce((sum,x)=>sum+x.sell*x.n,0))} · 예정 운항비 ${J().NY(L.cost)} (보급 ${J().NY(L.sup)} 포함) · 해적 위험 ${Math.round(L.risk*100)}%</small></p>`:''}
- ${t?`<p><small>최근 결산: 매입 ${J().NY(t.paid)} · 매출 ${J().NY(t.sale)} · 운항비 ${J().NY(t.cost)} · 순이익 ${t.net>=0?'+':''}${J().NY(t.net)}</small></p>`:''}
- <div class="flnum"><span>자금 <b>${J().NY(f.fund)}</b></span><span>누적 지원금 ${J().NY(f.base)}</span><span>쌓인 이익 <b>${J().NY(surplus(f))}</b></span><span>받은 돈 ${J().NY(f.paid)}</span><span>입항 시 이익 자동 송금</span></div>
+ ${t?`<p><small>최근 결산: 매입 ${J().NY(t.paid)} · 매출 ${J().NY(t.sale)} · 운항비 ${J().NY(t.cost)} · 순이익 ${t.net>=0?'+':''}${J().NY(t.net)}${t.sent!=null?` · 송금 ${J().NY(t.sent)} · 편대 적립 ${J().NY(t.retained)}`:""}</small></p>`:''}
+ <div class="flnum"><span>운용 자산 <b>${J().NY(f.fund+inTransit(f))}</b></span><span>현금 ${J().NY(f.fund)}</span><span>화물 원가 ${J().NY(inTransit(f))}</span><span>누적 지원금 ${J().NY(f.base)}</span><span>누적 순이익 <b>${J().NY(f.tot||0)}</b></span><span>이번 정책 적립 ${J().NY((f.remitNet||0)-(f.remitPaid||0))}</span><span>누적 송금 ${J().NY(f.paid||0)}</span><span>미송금 이익 ${J().NY(surplus(f))}</span><span>송금 30% / 재투자 70%</span></div>
  <details data-flledger="${f.n}"><summary><small>📜 장부</small></summary><small>${f.log.map(x=>`${J().dateStr?J().dateStr(x[0]):x[0]} ${x[1]}`).join('<br>')}</small></details>
  <div class="row" style="gap:4px;flex-wrap:wrap">${outBtns(f)}</div><div class="row" style="gap:4px;flex-wrap:wrap">${addShipBtns(f)}${fundButtons(f)}${S().inPort!=null?`<button class="btn sm" data-fld="${st().indexOf(f)}">해산</button>`:''}</div></div>`;}
 function formHTML(){const s=S(),duties=dutyIndex(),fp=candidateList(duties);const R=regsOK();
@@ -5604,7 +5629,7 @@ window.JVTT={TT,got,found,summon,ttOf,addPoints,PAIR,nameOf:who=>ttOf(who)?.it||
 })();
 // ---------- 편대 창설 퀘스트 (J 12-18: 동료 20·명성 700·열린 해역 6) ----------
 (function(){const SG=window.JVSAGA.SG,F=(n,tier,title)=>({n,tier,title});
-const HP={haeram:['한양(경강)','sejong','배와 사람이 이만큼 모였으니 그대 혼자 다 이끌 수는 없겠구나. 믿을 만한 동료에게 배를 맡겨 따로 장사를 하게 하라. 이익은 석 달마다 거두면 된다.'],
+const HP={haeram:['한양(경강)','sejong','배와 사람이 이만큼 모였으니 그대 혼자 다 이끌 수는 없겠구나. 믿을 만한 동료에게 배를 맡겨 따로 장사를 하게 하라. 항차마다 순이익의 일부만 거두어라. 나머지는 편대가 재투자하게 하라.'],
  akane:['아카마가세키','ouchi','아마노 집안 배가 이렇게 늘었소? 그러면 배를 나누어 여러 바다를 동시에 돌게 하시오. 하카타 상인들도 그렇게 돈을 버오.'],
  lin:['천주',null,null],gileanes:['리스본','sagres','사그레스에서는 배를 여러 무리로 나누어 보내오. 한 무리가 지도를 그리면 다른 무리는 장사를 하지요.'],
  niccolo:['캘리컷','zamorin','상인이여, 그대의 배가 많아졌구려. 믿는 사람에게 배를 맡기면 그대가 없는 바다에서도 돈이 들어오오.'],
