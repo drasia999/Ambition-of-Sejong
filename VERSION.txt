@@ -1,1 +1,1 @@
-v0.40.50 (coast environment, known harbor markers and continuous chart zoom) 2026-12-26
+v0.40.51 (refined coast terrain and regional harbor architecture) 2026-12-26
