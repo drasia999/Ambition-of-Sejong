@@ -1,0 +1,165 @@
+{
+  "version": 1,
+  "models": [
+    {
+      "id": "hyeopseon",
+      "file": "hyeopseon.glb",
+      "yawDegrees": 180
+    },
+    {
+      "id": "jounseon",
+      "file": "jounseon.glb",
+      "yawDegrees": 0
+    },
+    {
+      "id": "byeongseon",
+      "file": "byeongseon.glb",
+      "yawDegrees": 0
+    },
+    {
+      "id": "maengseon",
+      "file": "maengseon.glb",
+      "yawDegrees": 0
+    },
+    {
+      "id": "panokseon",
+      "file": "panokseon.glb",
+      "yawDegrees": 180
+    },
+    {
+      "id": "yeoldu",
+      "file": "yeoldu.glb",
+      "yawDegrees": 180
+    },
+    {
+      "id": "geobukseon",
+      "file": "geobukseon.glb",
+      "yawDegrees": 0
+    },
+    {
+      "id": "shachuan",
+      "file": "shachuan.glb",
+      "yawDegrees": 180
+    },
+    {
+      "id": "fuchuan",
+      "file": "fuchuan.glb",
+      "yawDegrees": 180
+    },
+    {
+      "id": "guangchuan",
+      "file": "guangchuan.glb",
+      "yawDegrees": 0
+    },
+    {
+      "id": "baochuan",
+      "file": "baochuan.glb",
+      "yawDegrees": 180
+    },
+    {
+      "id": "kobaya",
+      "file": "kobaya.glb",
+      "yawDegrees": 180
+    },
+    {
+      "id": "sekibune",
+      "file": "sekibune.glb",
+      "yawDegrees": 0
+    },
+    {
+      "id": "atakebune",
+      "file": "atakebune.glb",
+      "yawDegrees": 0
+    },
+    {
+      "id": "shuinsen",
+      "file": "shuinsen.glb",
+      "yawDegrees": 180
+    },
+    {
+      "id": "prau",
+      "file": "prau.glb",
+      "yawDegrees": 180
+    },
+    {
+      "id": "jong",
+      "file": "jong.glb",
+      "yawDegrees": 0
+    },
+    {
+      "id": "caravel",
+      "file": "caravel.glb",
+      "yawDegrees": 0
+    },
+    {
+      "id": "carrack",
+      "file": "carrack.glb",
+      "yawDegrees": 180
+    },
+    {
+      "id": "galleon",
+      "file": "galleon.glb",
+      "yawDegrees": 180
+    },
+    {
+      "id": "frigate",
+      "file": "frigate.glb",
+      "yawDegrees": 180
+    },
+    {
+      "id": "fluyt",
+      "file": "fluyt.glb",
+      "yawDegrees": 180
+    },
+    {
+      "id": "cog",
+      "file": "cog.glb",
+      "yawDegrees": 0
+    },
+    {
+      "id": "dhow",
+      "file": "dhow.glb",
+      "yawDegrees": 180
+    },
+    {
+      "id": "cheolli",
+      "file": "cheolli.glb",
+      "yawDegrees": 180
+    },
+    {
+      "id": "korakora",
+      "file": "korakora.glb",
+      "yawDegrees": 0
+    },
+    {
+      "id": "sambuk",
+      "file": "sambuk.glb",
+      "yawDegrees": 180
+    },
+    {
+      "id": "galley",
+      "file": "galley.glb",
+      "yawDegrees": 180
+    },
+    {
+      "id": "pinnace",
+      "file": "pinnace.glb",
+      "yawDegrees": 180
+    },
+    {
+      "id": "galleass",
+      "file": "galleass.glb",
+      "yawDegrees": 180
+    },
+    {
+      "id": "indiaman",
+      "file": "indiaman.glb",
+      "yawDegrees": 180
+    },
+    {
+      "id": "shipofline",
+      "file": "shipofline.glb",
+      "yawDegrees": 180
+    }
+  ]
+}

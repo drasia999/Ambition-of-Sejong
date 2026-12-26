@@ -47,7 +47,7 @@
   if(s.oceanRun||pending?.s===s&&pending.a===a)return true;
   const days=Math.max(0,Math.floor((leg.days||0)+(Number.isFinite(extra)?Math.max(0,extra):0))),u=(J().voyageUseDay?.()??J().useDay());
   const reserve=s.auto?.amReserve||{food:0,water:0};
-  if(s.food+reserve.food+1e-6<u*days||s.water+reserve.water+1e-6<u*1.2*days){
+  if(!a.emergency&&(s.food+reserve.food+1e-6<u*days||s.water+reserve.water+1e-6<u*1.2*days)){
    J().stopOceanOrder('대양을 건널 식량이나 물이 부족해요.');return true;
   }
   const request={s,a};

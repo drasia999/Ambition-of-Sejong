@@ -1,1 +1,1 @@
-v0.40.31 (편대 교역 재투자와 순이익 30% 송금) 2026-12-25
+v0.40.32 (32 native ship models, 42 exact native characters; verified world chart, trade and emergency routing) 2026-12-26

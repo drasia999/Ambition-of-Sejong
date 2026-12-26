@@ -172,7 +172,7 @@ function draw(t){if(!B)return;cx.setTransform(1,0,0,1,0,0);
   const im=img(navalSprite(sh.id)),fallback=img(A0+'ships/jv_ship_'+sh.id+'_side.webp');
   let al=1;if(sh.sinkT){al=Math.max(0,1-(t-sh.sinkT)/1200);if(al<=0){sh.sinkT=0;continue;}}
   const f=sh.ang!=null?sh.ang:sh.f*60,angle=visualHeading(f),flip=Math.cos(angle)<0?-1:1;
-  const sw=hs*(1.17+Math.min(.47,sh.s.hull*.036)),art=im.ok?im:fallback;
+  const sw=hs*(1.17+Math.min(.47,sh.s.hull*.036)),model=window.JVSHIP3D?.frame(sh.id,f),art=model|| (im.ok?im:fallback);
   const sx=x+(sh.shake?rnd(-3,3):0);cx.save();cx.globalAlpha=al;cx.translate(sx,y);
   // Soft oval shadow/wake follows ship heading while sails remain upright.
   cx.beginPath();cx.ellipse(0,hs*.035,Math.max(.5,hs*.62),Math.max(.5,hs*.31),0,0,Math.PI*2);
@@ -181,7 +181,10 @@ function draw(t){if(!B)return;cx.setTransform(1,0,0,1,0,0);
   cx.save();cx.rotate(angle);cx.globalAlpha=al*.62;cx.strokeStyle='rgba(232,249,237,.65)';cx.lineWidth=Math.max(.8,hs*.025);
   cx.beginPath();cx.moveTo(-hs*.32,-hs*.13);cx.quadraticCurveTo(-hs*.68,-hs*.14,-hs*.83,-hs*.25);cx.moveTo(-hs*.32,hs*.13);cx.quadraticCurveTo(-hs*.68,hs*.14,-hs*.83,hs*.25);cx.stroke();
   cx.globalAlpha=al;cx.fillStyle=sel===sh?'#ffe27a':sh.side==='p'?'#d5f3ff':'#ffb2a4';cx.strokeStyle='#1a3942';cx.lineWidth=Math.max(1,hs*.025);cx.beginPath();cx.moveTo(hs*.79,0);cx.lineTo(hs*.60,-hs*.105);cx.lineTo(hs*.60,hs*.105);cx.closePath();cx.fill();cx.stroke();cx.restore();
-  if(art.ok){let w=sw,h=w*art.height/art.width;if(h>hs*1.65){h=hs*1.65;w=h*art.width/art.height;}const foreshorten=.88+.12*Math.abs(Math.cos(angle));cx.save();cx.scale(flip*foreshorten,1);cx.drawImage(art,-w*.5,-h*.79,w,h);cx.restore();if(!sh.gone)shipHitBoxes.push({sh,l:sx-w*foreshorten*.5,t:y-h*.79,w:w*foreshorten,h,flip,mask:hitMask(art)});}
+  if(art.ok){let w=sw,h=w*art.height/art.width;if(h>hs*1.65){h=hs*1.65;w=h*art.width/art.height;}
+   if(art.model3d){const ax=Math.max(0,Math.min(1,art.anchorX??.5)),ay=Math.max(0,Math.min(1,art.anchorY??.79));cx.drawImage(art,-w*ax,-h*ay,w,h);if(!sh.gone)shipHitBoxes.push({sh,l:sx-w*ax,t:y-h*ay,w,h,flip:1,mask:hitMask(art)});}
+   else{const foreshorten=.88+.12*Math.abs(Math.cos(angle));cx.save();cx.scale(flip*foreshorten,1);cx.drawImage(art,-w*.5,-h*.79,w,h);cx.restore();if(!sh.gone)shipHitBoxes.push({sh,l:sx-w*foreshorten*.5,t:y-h*.79,w:w*foreshorten,h,flip,mask:hitMask(art)});}
+  }
   cx.restore();
   if(sh.fire)fxDraw(7,x+hs*.15,y-hs*.16,hs*.8,0,.85,true);
   if(!sh.gone)labels.push({sh,x,y,al});
@@ -828,7 +831,7 @@ function beginBoard(a,b,Q,hookSkill=null){
  const c0={p:p.crew,e:e.crew};B.board.sp=Q?0:B.fast?.35:1;
  B.board.allies=Q?[]:boardAllies(p);
  if(extra&&!single)log(`✦ ${extra.who} · ${extra.name}: 싸울 선원이 남으면 다음 합을 이어 가요`);
- makeUnits();return {bd:B.board,c0,extra,single};
+ makeUnits();window.JVCHAR3D?.beginBoard(B.board);return {bd:B.board,c0,extra,single};
 }
 async function board(a,b,auto,hookSkill=null){// a가 b에 붙음
  const Q=!!B.bdQuiet;busy=true;if(!Q)sfx('melee_cry',.8);const p=a.side==='p'?a:b,e=a.side==='p'?b:a;let stopMel=null;
@@ -1069,7 +1072,7 @@ function drawBoardPeople(bd,G,el,fight){
  const people=bd.units.concat((bd.p.crew>0&&bd.phase!=='rout_p'?bd.allies:[]).filter(a=>a.ready)).map(u=>boardActor(u,G,bd,el,fight,sz))
   .sort((a,b)=>(b.dead?1:0)-(a.dead?1:0)||(a.u.ally?1:0)-(b.u.ally?1:0)||a.y-b.y);
  cx.save();cx.beginPath();cx.rect(x0+2,y0+h*.254,w-4,h*.742);cx.clip();
- for(const {u,x,y,f,dead,sg} of people){
+ if(!window.JVCHAR3D?.drawBoard?.(bd,G,people,sz,el,fight,cx))for(const {u,x,y,f,dead,sg} of people){
   const im=u.ally?u.im:img(`${A0}units/jv_unit_${u.sheet}.webp?v=4`);
   if(!im.ok)continue;
   const ih=im.naturalHeight,cw=im.naturalWidth/9;
@@ -1086,7 +1089,7 @@ function drawBoardPeople(bd,G,el,fight){
   if(u.ally)cx.filter='saturate(.90)';
   cx.drawImage(im,f*cw,0,cw,ih,-anchor*scale,-foot*scale,cw*scale,ih*scale);cx.restore();
  }
- for(const {x,y,shot,sg} of people)if(shot>=0)boardArrow(x+sg*sz*.24,y-sz*.51,x+sg*w*.46,y-sz*.25,shot);
+ for(const {u,x,y,shot,sg} of people)if(shot>=0){const origin=window.JVCHAR3D?.boardArrowOrigin?.(bd,u);boardArrow(origin?.x??x+sg*sz*.24,origin?.y??y-sz*.51,x+sg*w*.46,y-sz*.25,shot);}
  if(fight&&el>=RT.charge&&el<RT.impact)for(const {u,x,y,f,sg} of people){
   if(u.rear||u.rank||f!==4)continue;
   const X=x+sg*sz*.32,Y=y-sz*.45;

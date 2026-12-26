@@ -1,0 +1,2 @@
+(function(){'use strict';const url=new URL('jv_character3d.js',document.currentScript.src);const noop=()=>null;
+window.JVCHAR3D={beginDuel:noop,beginBoard:noop,drawBoard:noop,frame:noop,strike:noop,impact:noop,end:noop,status:()=>({ready:false})};const start=()=>import(url.href).catch(e=>console.warn('Character 3D unavailable; retained original art.',e));if(window.requestIdleCallback)requestIdleCallback(start,{timeout:1500});else setTimeout(start,250);})();

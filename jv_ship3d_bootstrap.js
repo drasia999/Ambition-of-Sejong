@@ -1,0 +1,2 @@
+// Optional lazy ship renderer. Never blocks ship movement, battle or saving.
+(function(){'use strict';const moduleURL=new URL('jv_ship3d.js',document.currentScript.src);let started=false,failed=false;function frame(){if(!started&&!failed){started=true;import(moduleURL.href).catch(e=>{failed=true;console.warn('3D ships unavailable; retained original art.',e)});}return null;}window.JVSHIP3D={frame,clear(){},get enabled(){return !failed},setEnabled(){},status(){return {enabled:!failed,loading:started&&!failed}}};})();

@@ -3,13 +3,14 @@
   'use strict';
   if(new URLSearchParams(location.search).get('chart')==='legacy')return;
   const data=window.JVCONT_DATA;
+  const world2=()=>!!window.JVWORLD2?.ready();
   if(!data)return;
   const zones=Object.entries({...data.zones,...window.JVTERRAIN?.zones}).map(([id,z])=>({...z,id,bytes:null,pending:false}));
   const routes=Object.values({...data.routes,...window.JVTERRAIN?.routes});
   const j=()=>window.JV;
   const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
   const baseScale=w=>clamp(w/15,38,76);
-  const minZoom=(w,h)=>Math.max(.001,Math.min(w*.96/360,h*.80/142)/baseScale(w));
+  const minZoom=(w,h)=>Math.max(.001,Math.min(w*.96/360,h*.80/(world2()?180:142))/baseScale(w));
   const unwrap=(x,ref)=>x+360*Math.round((ref-x)/360);
   const bounds=(a,z)=>a[0]>=z.bbox[0]&&a[0]<z.bbox[2]&&a[1]>z.bbox[1]&&a[1]<=z.bbox[3];
   const dist=(a,b)=>Math.hypot((a[0]-unwrap(b[0],a[0]))*.82,a[1]-b[1]);
@@ -173,7 +174,7 @@
     // Increase geographic detail scale by 12% only at near-coast zooms. With
     // 20% smaller hull art this makes land 40% larger relative to a ship,
     // but leaves the full-globe limit and overview handoff completely intact.
-    const f=clamp((rawK-16)/16,0,1), k=rawK*(1+.12*f*f*(3-2*f)), overview=!portScene&&k<16;
+    const f=clamp((rawK-16)/16,0,1), naturalK=rawK*(1+.12*f*f*(3-2*f)), k=world2()&&!portScene?Math.min(naturalK,JVWORLD2.maxScale):naturalK, overview=!portScene&&k<16;
     const ownHull=window.chartHullSize?.(s.ship,1,true,zoom)??38.4;
     document.body.classList.toggle('chart-overview',overview);
     const blend=portScene?0:clamp((16-k)/Math.max(1,16-minK),0,1);
@@ -198,6 +199,7 @@
       if(x<w&&x+ww>0&&y<h&&y+hh>0)queue(im,bbox,x,y,ww,hh,priority,rid,detailKey);
     }
     ctx.fillStyle='#7398a8';ctx.fillRect(0,0,w,h);
+    if(world2()&&!portScene){JVWORLD2.queue({queue,xy,pos,centerLat,k,w,h});for(const z of zones)if(z.ids.includes(s.sea))preload(z);}else{
     const global=img('assets/maps/jv_map_world.webp');
     if(global.ok){
       const mid=Math.floor((pos[0]+30)/360);
@@ -261,6 +263,7 @@
       if(!z.collisionOnly)draw(softEdges(chartArt('assets/continuous/'+z.id+'.webp'+(['seto','gibraltar','tsugaru'].includes(z.id)?'?v=2':''),keep),1800,.07),z.bbox,z.ids.includes(s.sea)?160:130,null,'zone_'+z.id);if(z.ids.includes(s.sea))preload(z);
     }
     ctx.restore();
+    }
     }
     // Prepare fine shoreline/region art first while drawing in the original stacking order.
     if(!portScene){for(const p of paintQueue)p.sharp=!overview&&k>=53&&p.rid===s.sea&&!p.detailKey;window.JVSEASON?.plan(paintQueue,s.day);}
@@ -328,5 +331,5 @@
     return {x:-cx,y:-cy,s:(x1-x0)*k/IW,sy:(y1-y0)*k/IH,centerY:anchorY};
   }
   function hide(){near.style.display='none';document.body.classList.remove('chart-overview');}
-  window.JVCONT={paint,minZoom,position,motion,drive,available:()=>available(j().S).map(v=>v.r.id),guide:()=>!!guide,stop,voyage,hide,wetAt:(id,p)=>wet(zones.find(x=>x.id===id),p),marks:()=>lastMarks,status:()=>({frame:lastFrame,cross:transit?.leg.id??null,guide:guide?.id??null,lastPassed,lastCross})};
+  window.JVCONT={paint,minZoom,maxZoom:w=>world2()?Math.min(4,JVWORLD2.maxScale/(baseScale(w)*1.12)):4,position,motion,drive,available:()=>available(j().S).map(v=>v.r.id),guide:()=>!!guide,stop,voyage,hide,wetAt:(id,p)=>wet(zones.find(x=>x.id===id),p),marks:()=>lastMarks,status:()=>({frame:lastFrame,cross:transit?.leg.id??null,guide:guide?.id??null,lastPassed,lastCross})};
 })();
