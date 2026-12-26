@@ -1,1 +1,1 @@
-v0.40.34 (mobile trade advice at market top and immediate results) 2026-12-26
+v0.40.35 (painted trade advice goods icons and integer confidence) 2026-12-26

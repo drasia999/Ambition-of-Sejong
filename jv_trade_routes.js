@@ -16,8 +16,21 @@ function find(j,a){const s=j.S,room=Math.max(0,j.capOf()-j.cargoUsed()),gold=s.g
  return output;
 }
 function button(){return '<div class="row" style="justify-content:flex-start;margin:4px 0;gap:6px"><button type="button" class="btn main" data-trade-route-advice="1" aria-haspopup="dialog" aria-label="교역 조언 TOP 3">🧭 교역 조언 · TOP 3</button></div>'}
+function confidence(skill){return Math.floor(10+Math.min(90,Math.max(0,Number(skill)||0)))}
+function goodsIcon(j,good){
+ const name=good.n,sz=44;
+ let painted=window.JVWARE?.icon?.(name,sz)||'';
+ // The original sprite sheet may still be decoding when the first advice
+ // is opened. Known classic goods already have painted cells in that atlas.
+ const i=j.GOODS.findIndex(g=>g.n===name);
+ if((!painted||painted.includes('gico emo'))&&i>=0&&i<89){
+  const col=i%10,row=Math.floor(i/10);
+  painted='<span class="gico" style="width:'+sz+'px;height:'+sz+'px;background:url(assets/ui/jv_goods_icons.webp?v=1) '+(-col*sz)+'px '+(-row*sz)+'px/'+(sz*10)+'px '+(sz*9)+'px no-repeat"></span>';
+ }
+ return '<span class="jv-advice-good-icon" aria-hidden="true" style="display:flex;flex:none;width:48px;height:48px;align-items:center;justify-content:center">'+(painted||'<span class="gico emo">📦</span>')+'</span>';
+}
 function show(j,a,host){if(!a){host.innerHTML='<p>기함 교역 담당관이 아직 배치되지 않았어요.</p><p>교역상을 배치하면 이익이 날 항로를 최대 세 개 추천해 줘요.</p><button type="button" class="btn main" data-route-advice-assign>⚓ 교역 담당관 배치</button>';return}
- const t=find(j,a);host.innerHTML='<p><b>'+esc(a.who)+'</b> · 교역 능력 '+a.sc+'<br><small>직접 방문한 개방 항구의 오늘 시세와 재고, 빈 짐칸·금 보유량 기준. '+(a.sc<90?'담당관의 판단이 부정확할 수 있어요. ':'')+'항해 중 시세 변동·보급비 제외.</small></p>'+ (t.length?t.map((r,i)=>'<div class="pcard" style="padding:6px;margin:4px 0"><b>'+('#'+(i+1))+' '+esc(r.from.ko)+' → '+esc(r.to.ko)+'</b><br>'+esc(r.good.n)+' '+r.n+'개 · '+esc(j.NY(r.buy))+' → '+esc(j.NY(r.sell))+'<br><b class="up">예상 매매 차익 '+esc(j.NY(r.profit))+'</b> · <small>약 '+Math.round(r.distance)+'km'+(r.verified?' (해로 추정)':' (직선 기준)')+'</small></div>').join(''):'<p>현재 아는 항구·자금·재고로는 이익이 나는 항로를 찾지 못했어요.</p>');
+ const t=find(j,a);host.innerHTML='<p><b>'+esc(a.who)+'</b> · <b class="jv-advice-confidence">신뢰도 '+confidence(a.sc)+'%</b><br><small>현재 시세 기준 판단의 추정 지표예요. 실제 수익을 보장하지 않아요.<br>직접 방문한 개방 항구의 오늘 시세·재고, 빈 짐칸·금 보유량 기준. 항해 중 시세 변동·보급비 제외.</small></p>'+ (t.length?t.map((r,i)=>'<div class="pcard" style="padding:6px;margin:4px 0" data-advice-good="'+esc(r.good.n)+'"><b>'+('#'+(i+1))+' '+esc(r.from.ko)+' → '+esc(r.to.ko)+'</b><div style="display:flex;gap:7px;align-items:center;margin:3px 0">'+goodsIcon(j,r.good)+'<div style="min-width:0"><b>'+esc(r.good.n)+'</b> '+r.n+'개 · '+esc(j.NY(r.buy))+' → '+esc(j.NY(r.sell))+'<br><b class="up">예상 매매 차익 '+esc(j.NY(r.profit))+'</b> · <small>약 '+Math.round(r.distance)+'km'+(r.verified?' (해로 추정)':' (직선 기준)')+'</small></div></div></div>').join(''):'<p>현재 아는 항구·자금·재고로는 이익이 나는 항로를 찾지 못했어요.</p>');
 }
 let routeDialog=null;
 function open(read,onAssign){
@@ -34,6 +47,6 @@ function open(read,onAssign){
  d.querySelector('[data-route-advice-close]').focus({preventScroll:true});
  requestAnimationFrame(()=>setTimeout(()=>{if(!d.isConnected)return;try{read(d.querySelector('[data-trade-route-results]'));}catch(e){d.querySelector('[data-trade-route-results]').textContent='교역 조언을 불러오지 못했어요. 잠시 뒤 다시 시도하세요.';}},0));return d;
 }
-window.JVTRADEROUTES={rank,find,button,show,open};
+window.JVTRADEROUTES={rank,find,button,show,open,confidence};
 })();
 
