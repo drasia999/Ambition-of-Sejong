@@ -101,5 +101,57 @@ export const LANDMARKS=Object.freeze([
     "hide": [
       "grassDust"
     ]
+  },
+  {
+    "id": "stonehenge",
+    "ko": "스톤헨지",
+    "lon": -1.826,
+    "lat": 51.179,
+    "m": 5.5,
+    "ratio": [
+      0.9288153289704791,
+      0.17066447623231948,
+      1
+    ],
+    "yaw": 0,
+    "inspectAz": 0.7,
+    "inspectElev": 0.52,
+    "normalizeHeight": true,
+    "near": "LM041_stonehenge_lod0.glb",
+    "far": "LM041_stonehenge_lod1.glb"
+  },
+  {
+    "id": "pisa",
+    "ko": "피사의 사탑",
+    "lon": 10.396,
+    "lat": 43.723,
+    "m": 1.75,
+    "ratio": [
+      1,
+      2.889695714214879,
+      0.8843506861994302
+    ],
+    "yaw": 0,
+    "inspectAz": 0,
+    "inspectElev": 0.26,
+    "near": "LM092_pisa_lod0.glb",
+    "far": "LM092_pisa_lod1.glb"
+  },
+  {
+    "id": "ayutthaya",
+    "ko": "아유타야 왓 마하탓",
+    "lon": 100.567,
+    "lat": 14.356,
+    "m": 6.4,
+    "ratio": [
+      0.6020744931636021,
+      0.29467232437529467,
+      1
+    ],
+    "yaw": 0,
+    "inspectAz": 1.08,
+    "inspectElev": 0.55,
+    "near": "LM062_ayutthaya_lod0.glb",
+    "far": "LM062_ayutthaya_lod1.glb"
   }
 ]);
