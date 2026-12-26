@@ -13,7 +13,7 @@
  band.style.cssText='position:fixed;bottom:72px;left:50%;transform:translateX(-50%);max-width:min(88vw,460px);z-index:74;pointer-events:none;display:none;text-align:center';
  document.body.append(band);
  const sheet=document.createElement('style');
- sheet.textContent='.global-ocean #hudB .edge,.global-ocean #bPort,.global-ocean #bFree,.global-ocean #bFollow{display:none!important}@media(max-height:460px){#globalSail{bottom:55px}}';
+ sheet.textContent='.global-ocean #hudB .edge,.global-ocean #bPort,.global-ocean #bFree{display:none!important}@media(max-height:460px){#globalSail{bottom:55px}}';
  document.head.append(sheet);
  function status(){
   const s=J()?.S;

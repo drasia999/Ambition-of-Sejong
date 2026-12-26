@@ -168,7 +168,7 @@
     if(guide&&(guide.state!==s||s.inPort!=null))stop();
     const cross=transit?.s===s&&transit.alive(),physical=!!(s.oceanRun||s.oceanFree);
     const [x0,y0,x1,y1]=r.bbox;
-    const pos=cross?virtual(transit):cam.free?[x0+cam.fx/IW*(x1-x0),y1-cam.fy/IH*(y1-y0),s.head*Math.PI/180]:[s.lon,s.lat,s.head*Math.PI/180];
+    const pos=cross?virtual(transit):cam.free?[x0+cam.fx/IW*(x1-x0),y1-cam.fy/IH*(y1-y0),(j().presentationHeading?.('chart')??s.head*Math.PI/180)]:[s.lon,s.lat,(j().presentationHeading?.('chart')??s.head*Math.PI/180)];
     // 같은 해도 배율로 근해·외해·자동 건너기를 이어서 그린다.
     const rawK=baseScale(w)*clamp(zoom,minZoom(w,h),4), minK=baseScale(w)*minZoom(w,h);
     // Increase geographic detail scale by 12% only at near-coast zooms. With

@@ -470,7 +470,7 @@ body.sea-corners #jv-notice-fly .jv-notice-hide{flex:0 0 32px;min-height:44px}
 <button class="btn sm" id="aVoyageFree" aria-pressed="false">보급·피로 소모 없음: 끔</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.40.74 · 2026-12-26</div>
+<div id="ver">v0.40.75 · 2026-12-27</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -1246,7 +1246,7 @@ function autoRelayArrival(pi){
  S.auto={pi:j.finalPi,n:0,ordinaryVoyage:true,supplyGraceUntil:S.day+dayAcc/10+.25};
  if(offlineRun?.owner===S){offlineRun.pi=j.finalPi;offlineRun.stalled=0;offlineRun.waited=0;}
  toast('⚓ '+p.ko+' 자동 보급 · 식량 +'+food.toFixed(1)+' · 물 +'+water.toFixed(1)+' · '+NY(cost)+' · '+final.ko+' 계속 항해',3500);
- sfx('port_coins',.7);launchHeading(p,[final.lon,final.lat]);if(!autoRelayCheck())autoStep();faceFirstLeg();autosave();return true;
+ sfx('port_coins',.7);const keepBerth=p.dock?.some(d=>d[0]===S.sea)&&S.open.includes(S.sea)&&(window.JVCONT?.position(S)===true||isSea(S.sea,...toGrid(S.sea,S.lon,S.lat)));if(keepBerth){S.spd=0;S.stuck=0;if(!autoRelayCheck())autoStep();}else{launchHeading(p,[final.lon,final.lat]);if(!autoRelayCheck())autoStep();faceFirstLeg();}autosave();return true;
 }
 function emergencySupplyCheck(){
  const pi=offlinePort();if(!S||S.inPort!=null||pi===null||S.auto?.emergency||adminVoyageFree()||S.mut||seaHold||huntRoute||amWaiting||amInTransit||window.JVSTORY?.running||window.JVNAV?.B||window.JVDUEL?.D)return false;
@@ -1572,7 +1572,24 @@ function subCheck(){if(!S||S.inPort!=null)return;if(subHold!=null&&!inBox(subHol
  for(const [sb,pa] of SUBR){if(S.sea!==pa||sb===subHold||!S.open.includes(sb)||!inBox(sb,S.lon,S.lat,.08))continue;if(S.auto){const q=PORTS[S.auto.pi];if(!q||!q.dock.some(d=>d[0]===sb))continue;}
   const [gx,gy]=toGrid(sb,S.lon,S.lat);if(isSea(sb,Math.floor(gx),Math.floor(gy))){enterRegion(sb);return;}}}
 let stormT=0,ambT=6;
-function stepSea(dt){window.JVNAVDEPTH?.prefetch(S?.lon,S?.lat);if(S.inPort!=null||farWait?.state===S)return;if(!autoRelayCheck())emergencySupplyCheck();if(helmOwner===S&&(!helmCanMove()||seaHold)){S.spd=0;return;}const steer=helmInput();if(farWait)farWait=null;if(stormT>0){stormT-=dt;if(stormT<=0)playBgm(S.sea);}ambT-=dt;if(ambT<=0){ambT=7+Math.random()*9;sfx(['sea_waves','sea_creak','sea_waves','sea_gulls'][(Math.random()*4)|0],.35);}const ship=FS();const r=REG[S.sea];
+// Display motion comes from the actual wet movement, independently from helm physics.
+let bowVisual=null;
+function presentationHeading(mode='true'){
+ const h=(Number(S?.head)||0)*Math.PI/180, r=REG[S?.sea], latitude=(Number(S?.lat)||0)*Math.PI/180;
+ const cos=Math.max(.12,Math.cos(latitude)), localScale=S?.oceanFree||S?.oceanRun?cos:(r?.c||cos);
+ let dx=Math.sin(h)/localScale,dy=Math.cos(h);
+ if(bowVisual?.state===S&&performance.now()-bowVisual.at<250){dx=bowVisual.dx;dy=bowVisual.dy;}
+ if(mode==='chart')return Math.atan2(dx,dy);
+ if(mode==='legacy'&&r){const b=r.bbox;return Math.atan2(dx*IW/(b[2]-b[0])*(cam?.s||1),dy*IH/(b[3]-b[1])*(cam?.sy||cam?.s||1));}
+ return Math.atan2(dx*cos,dy);
+}
+function stepSea(dt){const s=S,lo=s?.lon,la=s?.lat,head=s?.head;try{return stepSeaCore(dt)}finally{
+ if(!s||S!==s||s.inPort!=null||!Number.isFinite(lo)||!Number.isFinite(la)){bowVisual=null;}
+ else{const dx=((s.lon-lo+540)%360)-180,dy=s.lat-la,d=Math.hypot(dx*Math.max(.12,Math.cos((la+s.lat)*Math.PI/360)),dy);
+ if(d>1e-8&&d<.20)bowVisual={state:s,dx,dy,at:performance.now()};
+ else if(d>=.20||Math.abs(((s.head-head+540)%360)-180)>.01)bowVisual=null;}
+}}
+function stepSeaCore(dt){window.JVNAVDEPTH?.prefetch(S?.lon,S?.lat);if(S.inPort!=null||farWait?.state===S)return;if(!autoRelayCheck())emergencySupplyCheck();if(helmOwner===S&&(!helmCanMove()||seaHold)){S.spd=0;return;}const steer=helmInput();if(farWait)farWait=null;if(stormT>0){stormT-=dt;if(stormT<=0)playBgm(S.sea);}ambT-=dt;if(ambT<=0){ambT=7+Math.random()*9;sfx(['sea_waves','sea_creak','sea_waves','sea_gulls'][(Math.random()*4)|0],.35);}const ship=FS();const r=REG[S.sea];
  if(window.JVGLOBAL){const base=degPerDay(ship)*crewF(ship,S.crew)*fatSpd(),wind=windAt(S.sea,S.day),speedAt=head=>base*speedFactor(head,wind,ship);
   if(JVGLOBAL.tick(S,dt,steer,speedAt(S.head),20+ship.turn*12,speedAt,!!ship.sailRigs))return;}
  // Charge the common clock before any possible coastal transition or encounter.
@@ -3881,7 +3898,7 @@ function paintSeaSkin(){
  document.body.classList.add('sea-corners');$('bSeaTools').hidden=false;$('bSurvey').hidden=false;
  if(S&&scene==='sea')updHud();
 }
-async function openSailingDepth(){if(window.JVSAILDEPTH?.status().active){window.JVSAILDEPTH.close();return;}try{const v=window.JVSAILDEPTH||await import('./jv_sailing_depth.js?v=center1').then(()=>window.JVSAILDEPTH);if(!v)throw Error('renderer unavailable');if(!await v.open()){const e=v.status();if(!e.active)toast(e.contextLost?'입체 그래픽을 사용할 수 없어요. 기존 해도를 이용해 주세요.':e.error==='water not verified'?'현재 해역의 물길 데이터를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.':'입체 항해를 시작할 수 없어요. 출항 중에 다시 시도해 주세요.',4000);}}catch(e){console.warn('Optional sailing view unavailable',e);toast('이 기기에서 입체 그래픽을 불러오지 못했어요. 기존 해도는 그대로 이용할 수 있어요.',4500);}}
+async function openSailingDepth(){if(window.JVSAILDEPTH?.status().active){window.JVSAILDEPTH.close();return;}try{const v=window.JVSAILDEPTH||await import('./jv_sailing_depth.js?v=heading1').then(()=>window.JVSAILDEPTH);if(!v)throw Error('renderer unavailable');if(!await v.open()){const e=v.status();if(!e.active)toast(e.contextLost?'입체 그래픽을 사용할 수 없어요. 기존 해도를 이용해 주세요.':e.error==='water not verified'?'현재 해역의 물길 데이터를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.':'입체 항해를 시작할 수 없어요. 출항 중에 다시 시도해 주세요.',4000);}}catch(e){console.warn('Optional sailing view unavailable',e);toast('이 기기에서 입체 그래픽을 불러오지 못했어요. 기존 해도는 그대로 이용할 수 있어요.',4500);}}
 function openSeaTools(edges=false){
  if(scene!=='sea'||!S||S.inPort!=null||seaMenuOn())return;
  const d=$('mobileSeaDialog'),from=document.activeElement;
@@ -4081,10 +4098,10 @@ function render(){window.JVSEASON?.beginFrame();window.JVGLOBAL?.paintHUD(S);ctx
  // ship
  const sh=img(`${A}ships/jv_ship_${S.ship}_top.webp`);const L=chartHullSize(S.ship,cam.s,true);ctx.save();ctx.translate(px,py);ctx.scale(1,cam.s/cam.sy);
  // wake
- if(S.spd>0){ctx.globalAlpha=.35;ctx.strokeStyle='#fff';ctx.lineWidth=L*.08;const h=S.head*Math.PI/180;ctx.beginPath();ctx.moveTo(-Math.sin(h)*L*.5,Math.cos(h)*L*.5);ctx.lineTo(-Math.sin(h)*L*1.3+Math.cos(h)*L*.25,Math.cos(h)*L*1.3+Math.sin(h)*L*.25);ctx.moveTo(-Math.sin(h)*L*.5,Math.cos(h)*L*.5);ctx.lineTo(-Math.sin(h)*L*1.3-Math.cos(h)*L*.25,Math.cos(h)*L*1.3-Math.sin(h)*L*.25);ctx.stroke();ctx.globalAlpha=1;}
- ctx.rotate(S.head*Math.PI/180);const bob=Math.sin(performance.now()/500)*L*.01;
+ if(S.spd>0){ctx.globalAlpha=.35;ctx.strokeStyle='#fff';ctx.lineWidth=L*.08;const h=presentationHeading('legacy');ctx.beginPath();ctx.moveTo(-Math.sin(h)*L*.5,Math.cos(h)*L*.5);ctx.lineTo(-Math.sin(h)*L*1.3+Math.cos(h)*L*.25,Math.cos(h)*L*1.3+Math.sin(h)*L*.25);ctx.moveTo(-Math.sin(h)*L*.5,Math.cos(h)*L*.5);ctx.lineTo(-Math.sin(h)*L*1.3-Math.cos(h)*L*.25,Math.cos(h)*L*1.3-Math.sin(h)*L*.25);ctx.stroke();ctx.globalAlpha=1;}
+ ctx.rotate(presentationHeading('legacy'));const bob=Math.sin(performance.now()/500)*L*.01;
  if(sh.ok){const w=L*sh.width/sh.height;ctx.shadowColor='#0006';ctx.shadowBlur=6;ctx.drawImage(sh,-w/2,-L/2+bob,w,L);ctx.shadowBlur=0;}else{ctx.fillStyle='#7a4b22';ctx.beginPath();ctx.moveTo(0,-L/2);ctx.lineTo(L*.18,L*.4);ctx.lineTo(-L*.18,L*.4);ctx.fill();}
- {const fs=flagSrc(S.hero);if(fs){ctx.save();ctx.rotate(-S.head*Math.PI/180);drawFlag(ctx,fs,'#fff',L*.38,-L*.7,L*.5,L*.3,cam.s);ctx.restore();}}ctx.restore();for(const f of LBQ)f();ctx.restore();if(!chart)window.JVHAMLET?.paint(ctx,S,(lo,la)=>{const [gx,gy]=toGrid(S.sea,lo,la);return [gx/GW*IW*cam.s-cam.x,gy/GH*IH*cam.sy-cam.y];},CW,CH);edgeMarks();}
+ {const fs=flagSrc(S.hero);if(fs){ctx.save();ctx.rotate(-presentationHeading('legacy'));drawFlag(ctx,fs,'#fff',L*.38,-L*.7,L*.5,L*.3,cam.s);ctx.restore();}}ctx.restore();for(const f of LBQ)f();ctx.restore();if(!chart)window.JVHAMLET?.paint(ctx,S,(lo,la)=>{const [gx,gy]=toGrid(S.sea,lo,la);return [gx/GW*IW*cam.s-cam.x,gy/GH*IH*cam.sy-cam.y];},CW,CH);edgeMarks();}
 // 화면 밖 목표 항구 → 가장자리 화살표 (J 12-18 진행 안내)
 function edgeMarks(){if(scene!=='sea'||S.inPort!=null||!window._jvlt)return;const m=window._jvlt.m,IW=1672,IH=941;
  const top=Math.min(CH*.45,($('hud').getBoundingClientRect().bottom||90)+8),bot=CH-100,lf=14,rt=CW-14;
@@ -4193,7 +4210,7 @@ function setSeaZoom(z){
  if(window.JVSAILDEPTH?.status().active){window.JVSAILDEPTH.zoomBy(Math.max(.65,Math.min(1.55,zoom/z)));return;}
  const entering=z>max*1.04&&z>zoom&&performance.now()>sailZoomBlock&&!sailZoomOpening&&seaCanvasUsable();
  zoom=Math.max(minSeaZoom(),Math.min(max,z));
- if(entering){window.JVCOASTVECTOR?.prefetch(S?.lon,S?.lat);sailZoomOpening=true;resetSeaPointers();(async()=>{try{const v=window.JVSAILDEPTH||await import('./jv_sailing_depth.js?v=center1').then(()=>window.JVSAILDEPTH);if(v?.canEnterFromChart?.()){followShip();await v.open({fromChart:true});}}catch(e){console.warn('Sailing zoom transition unavailable',e)}finally{sailZoomOpening=false;sailZoomBlock=performance.now()+900}})();}
+ if(entering){window.JVCOASTVECTOR?.prefetch(S?.lon,S?.lat);sailZoomOpening=true;resetSeaPointers();(async()=>{try{const v=window.JVSAILDEPTH||await import('./jv_sailing_depth.js?v=heading1').then(()=>window.JVSAILDEPTH);if(v?.canEnterFromChart?.()){followShip();await v.open({fromChart:true});}}catch(e){console.warn('Sailing zoom transition unavailable',e)}finally{sailZoomOpening=false;sailZoomBlock=performance.now()+900}})();}
 }
 let seaZoomFrame={owner:null,z:1.6,at:0};
 function drawSeaZoom(){
@@ -4730,7 +4747,7 @@ function autoNext(){if(!autoOn||!S)return;if(S.inPort!=null){S.food=supMax(FS())
   }return r;};}
 // 세계지도가 열려 있는 동안 배 위치를 1초마다 다시 그림
 setInterval(()=>{if(worldOn&&$('panel').classList.contains('on')&&$('wcv'))drawWorld();},1000);
-window.SFX=SFX;window.JV={resumeEmergencyVoyage,shipSpeedGrade,yiShipSpeedBonus,tradeReadyPlan,tradeReadyGo,shipMaxHP,canDockHere,drawSharedSeaFog,markVoyageFog,fogVisiblePort:fogPortVis,clearChartMovement,clearOceanPath,stopOceanOrder,finishOcean,enterOceanCoast,oceanDay,oceanElapsed,voyageUseDay,oceanLegName,knownP,openCoast,lockedCoast,lockedCoastRegion,projectedSeaGate,investmentSeaGate,warnSeaGate,get npcs(){return npcs},GUARD,get flXY(){return flXY},flVis,fleetMax:FLEET_MAX,crewMax,evWait:()=>evBusy()||!!portEvents.live,estWarn,estR,estTxt,estShort,estWho,portMusic,get AU(){return AU},voyEst,hereLL,supDays,marketGoods,marketUnlockTier,portStock,marketQuota,marketMonthDays,awAsk,amRouteLeg,amChart,voyagePreview,voyageLabel,beginItinerary,useDay,dateStr,dateOf,priceOf,capOf:()=>cap(FS()),FS,tradeQ,maxBuy,maxSell,calcUI,prot,protInfo,pirOn,softFoes,merchOnly,YARD_REG,route,regAdj,enterRegion,regUnlock,regNext,newDay,FAR,subCheck,autoGo,REG,GOODS,SPEC,specOf,portUI:(...a)=>portUI(...a),portByName,natOf,sfxLoop,sfxHas:n=>!!sfxFind(n),addFB,rkB,fameB,fameT,supCost,shipPrice,shipSell,marketGoods,marketExtra,supMul,supBill,hireMul,canBuyShip,PORTS,SHIP,portRevenue,monthIdx,npcList,invOf,invLv,yardBase,tradeFx,priceOf:(...a)=>priceOf(...a),yardGrade,portAff,natOf,goEdge,neighborOf,updEdges,goHunt,sailFree,knownQuestPort:knownP,questPortGate:q=>S.open.includes(q.region)||!!amRouteLeg(amRouteFrom(),q)&&!amGate(amRouteFrom(),q),questBuy:(id)=>buyMarketGood(PORTS[S.inPort],FS(),null,id,true),HEROES,portKey,playBgm,NY,sfx,toast,autosave,get curTab(){return curTab},cargoUsed,cap:()=>cap(FS()),useDayF:()=>useDay(),supMax:()=>supMax(FS()),get cam(){return cam},get keys(){return keys},get S(){return S},set S(v){S=v},PORTS,REG,newGame,stepSea,setTarget,enterPort,portUI,openWorld,windAt,speedFactor,astar,toGrid,fromGrid,isSea,tryLeave,toTitle,load,save,get path(){return path},get scene(){return scene},startSea};
+window.SFX=SFX;window.JV={resumeEmergencyVoyage,shipSpeedGrade,yiShipSpeedBonus,tradeReadyPlan,tradeReadyGo,shipMaxHP,canDockHere,drawSharedSeaFog,markVoyageFog,fogVisiblePort:fogPortVis,clearChartMovement,clearOceanPath,stopOceanOrder,finishOcean,enterOceanCoast,oceanDay,oceanElapsed,voyageUseDay,oceanLegName,knownP,openCoast,lockedCoast,lockedCoastRegion,projectedSeaGate,investmentSeaGate,warnSeaGate,get npcs(){return npcs},GUARD,get flXY(){return flXY},flVis,fleetMax:FLEET_MAX,crewMax,evWait:()=>evBusy()||!!portEvents.live,estWarn,estR,estTxt,estShort,estWho,portMusic,get AU(){return AU},voyEst,hereLL,supDays,marketGoods,marketUnlockTier,portStock,marketQuota,marketMonthDays,awAsk,amRouteLeg,amChart,voyagePreview,voyageLabel,beginItinerary,useDay,dateStr,dateOf,priceOf,capOf:()=>cap(FS()),FS,tradeQ,maxBuy,maxSell,calcUI,prot,protInfo,pirOn,softFoes,merchOnly,YARD_REG,route,regAdj,enterRegion,regUnlock,regNext,newDay,FAR,subCheck,autoGo,REG,GOODS,SPEC,specOf,portUI:(...a)=>portUI(...a),portByName,natOf,sfxLoop,sfxHas:n=>!!sfxFind(n),addFB,rkB,fameB,fameT,supCost,shipPrice,shipSell,marketGoods,marketExtra,supMul,supBill,hireMul,canBuyShip,PORTS,SHIP,portRevenue,monthIdx,npcList,invOf,invLv,yardBase,tradeFx,priceOf:(...a)=>priceOf(...a),yardGrade,portAff,natOf,goEdge,neighborOf,updEdges,goHunt,sailFree,knownQuestPort:knownP,questPortGate:q=>S.open.includes(q.region)||!!amRouteLeg(amRouteFrom(),q)&&!amGate(amRouteFrom(),q),questBuy:(id)=>buyMarketGood(PORTS[S.inPort],FS(),null,id,true),HEROES,portKey,playBgm,NY,sfx,toast,autosave,get curTab(){return curTab},cargoUsed,cap:()=>cap(FS()),useDayF:()=>useDay(),supMax:()=>supMax(FS()),get cam(){return cam},get keys(){return keys},get S(){return S},set S(v){S=v},PORTS,REG,newGame,stepSea,presentationHeading,setTarget,enterPort,portUI,openWorld,windAt,speedFactor,astar,toGrid,fromGrid,isSea,tryLeave,toTitle,load,save,get path(){return path},get scene(){return scene},startSea};
 </script>
 <script src="jv_traits.js?v=3"></script>
 <link rel="stylesheet" href="jv_shopgrid.css?v=8"><link rel="stylesheet" href="jv_ui_shipyard_art.css?v=2"><link rel="stylesheet" href="jv_ui_equipment_art.css?v=3"><link rel="stylesheet" href="jv_ui_journal_art.css?v=2"><link rel="stylesheet" href="jv_ui_extra_art.css?v=2"><link rel="stylesheet" href="jv_ui_scenic_panel.css?v=2"><link rel="stylesheet" href="jv_ui_living_art.css?v=1"><link rel="stylesheet" href="jv_ui_supply_scene.css?v=2"><link rel="stylesheet" href="jv_ui_scene_motion.css?v=1"><link rel="stylesheet" href="jv_ui_market_merchant.css?v=2"><link rel="stylesheet" href="jv_ui_port_boats.css?v=1"><link rel="stylesheet" href="jv_ui_button_type.css?v=1"><link rel="stylesheet" href="jv_ui_save_art.css?v=1"><link rel="stylesheet" href="jv_ui_wood_buttons.css?v=3"><link rel="stylesheet" href="jv_ui_icon_polish.css?v=2"><script src="jv_ui_icon_polish.js?v=2" defer></script><link rel="stylesheet" href="jv_ui_compact_detail.css?v=1"><link rel="stylesheet" href="jv_ui_dock_swap.css?v=1"><link rel="stylesheet" href="jv_ui_indoor_actor.css?v=1"><link rel="stylesheet" href="jv_ui_ambient_life.css?v=1"><script src="jv_ui_ambient_life.js?v=3" defer></script><script src="jv_scene_motion.js?v=1"></script><script src="jv_ui_port_boats.js?v=4" defer></script><script src="jv_shopgrid.js?v=11"></script><script src="jv_signature.js?v=8"></script><script src="jv_character3d_bootstrap.js?v=1"></script><script src="jv_duel.js?v=46"></script><script src="jv_ship3d_bootstrap.js?v=1"></script><script src="jv_coast_vector.js?v=1"></script><script src="jv_naval_depth.js?v=1"></script><script src="jv_naval.js?v=98"></script>
@@ -4744,10 +4761,10 @@ window.SFX=SFX;window.JV={resumeEmergencyVoyage,shipSpeedGrade,yiShipSpeedBonus,
 <script src="jv_north_links.js?v=1"></script>
 <script src="jv_world_atlas.js?v=4"></script>
 <script src="jv_inland_data.js?v=2"></script><script src="jv_inland.js?v=1"></script><script src="jv_seamless_fog.js?v=5"></script><script src="jv_seamless_ports.js?v=2"></script><script src="jv_seamless_gate.js?v=2"></script>
-<script src="jv_season_art_manifest.js?v=1"></script><script src="jv_chart_biome.js?v=1"></script><script src="jv_chart_detail.js?v=2"></script><script src="jv_season.js?v=4"></script><script src="jv_season_bgm_manifest.js?v=1"></script><script src="jv_season_bgm.js?v=1"></script><script src="assets/world2/sparse.js?v=3"></script><script src="jv_world2.js?v=4"></script><script src="jv_continuous.js?v=20"></script><script src="jv_world_directory.js?v=4"></script>
+<script src="jv_season_art_manifest.js?v=1"></script><script src="jv_chart_biome.js?v=1"></script><script src="jv_chart_detail.js?v=2"></script><script src="jv_season.js?v=4"></script><script src="jv_season_bgm_manifest.js?v=1"></script><script src="jv_season_bgm.js?v=1"></script><script src="assets/world2/sparse.js?v=3"></script><script src="jv_world2.js?v=4"></script><script src="jv_continuous.js?v=21"></script><script src="jv_world_directory.js?v=4"></script>
 <script src="jv_planet_nav.js?v=2"></script>
 <script src="jv_global_ocean_routes.js?v=1"></script>
-<script src="jv_coast_steer.js?v=1"></script><script src="jv_global_ocean.js?v=13"></script>
+<script src="jv_coast_steer.js?v=1"></script><script src="jv_global_ocean.js?v=14"></script>
 <script src="jv_voyage_chatter_data.js?v=1"></script><script src="jv_voyage_hint.js?v=1"></script><script src="jv_character_voice.js?v=1"></script><script src="jv_voyage_chatter.js?v=7"></script>
 <script src="jv_world_story_sa.js?v=1"></script><script src="jv_world_story_pa.js?v=1"></script><script src="jv_world_story_extra.js?v=1"></script><script src="jv_world_story.js?v=3"></script>
 <script src="jv_global_story_data.js?v=1"></script><script src="jv_global_story.js?v=2"></script><script src="jv_pirate_ward.js?v=2"></script>
@@ -4900,6 +4917,6 @@ document.addEventListener('DOMContentLoaded',()=>{
  else{toTitle();toast('자동으로 이어가지 못했어요. 다시 「이어하기」를 누르거나 원하는 저장을 직접 선택해 주세요.',5000);}
 },{once:true});
 </script>
-<script type="module">if(new URLSearchParams(location.search).get('sailing3d')==='1')import('./jv_sailing_depth.js?v=center1').catch(e=>console.warn('Optional sailing view unavailable',e));</script>
+<script type="module">if(new URLSearchParams(location.search).get('sailing3d')==='1')import('./jv_sailing_depth.js?v=heading1').catch(e=>console.warn('Optional sailing view unavailable',e));</script>
 </body>
 </html>
