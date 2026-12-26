@@ -1,1 +1,1 @@
-v0.40.61 (save continuation and local backup repair) 2026-12-26
+v0.40.62 (waypoint route and ordinary resupply correction) 2026-12-26

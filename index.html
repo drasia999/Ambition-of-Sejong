@@ -468,7 +468,7 @@ body.sea-corners #jv-notice-fly .jv-notice-hide{flex:0 0 32px;min-height:44px}
 <button class="btn sm" id="aVoyageFree" aria-pressed="false">보급·피로 소모 없음: 끔</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.40.61 · 2026-12-26</div>
+<div id="ver">v0.40.62 · 2026-12-26</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -1114,6 +1114,7 @@ function emergencySiteArrival(id){
  clearOceanPath();S.auto=null;delete S.oceanRun;delete S.oceanTarget;S.oceanTurn=null;S.spd=0;seaHold=true;$('holdB').style.display='';
  if(!site.world)delete S.oceanFree;
  S.emergencyVoyage.arrived=true;S.emergencyVoyage.arrivalDay=S.day;
+ if(S.routePlan&&S.autoJourney){S.autoJourney.waiting=true;S.autoJourney.servicePi=null;}
  if(offlineRun?.owner===S)offlineFinish('hamlet');else autosave();
  toast('⚓ '+site.ko+' 긴급 보급 도착 · 식량과 물을 직접 구매하세요.',4000);
  JVHAMLET.emergencyOpen(id);return true;
@@ -1126,7 +1127,7 @@ function emergencySiteCourse(e){
 
 let relayMemo=null;
 function autoRelayCheck(){
- const a=S?.auto,j=S?.autoJourney;if(!a||!j||j.servicePi!=null||a.pi!==j.finalPi||S.inPort!=null||seaHold||S.mut||huntRoute||amWaiting||amInTransit||S.routePlan||adminVoyageFree()||S.gold<1||j.stops.length>=64)return false;
+ const a=S?.auto,j=S?.autoJourney;if(!a||!j||j.servicePi!=null||a.pi!==j.finalPi||S.inPort!=null||seaHold||S.mut||huntRoute||amWaiting||amInTransit||(S.routePlan&&S.routePlan.ports?.[S.routePlan.step+1]!==j.finalPi)||adminVoyageFree()||S.gold<1||j.stops.length>=64)return false;
  // Ordinary coastal legs use the same legal region graph and real navigation estimates.
  // Search at most once per in-game day (or newly assigned order), never every frame.
  const key=S.day+'|'+S.sea+'|'+j.finalPi;
@@ -1198,7 +1199,7 @@ function autoRelayCheck(){
 }
 function resumeAutoRelay(){
  const j=S?.autoJourney;if(!j?.waiting||!PORTS[j.finalPi])return;
- if(S.inPort!=null)return autoGo(j.finalPi);
+ if(S.inPort!=null)return autoGo(j.finalPi,S.routePlan?.ports?.[S.routePlan.step+1]===j.finalPi);
  if(S.food<=0||S.water<=0)return toast('⚠ 물과 식량을 먼저 보급해 주세요.',2600);
  j.waiting=false;seaHold=false;$('holdB').style.display='none';S.auto={pi:j.finalPi,n:0,ordinaryVoyage:true};
  relayMemo=null;if(!autoRelayCheck())autoStep();autosave();
@@ -1248,7 +1249,7 @@ function emergencySupplyCheck(){
  if(!best||best.q?.i===pi){if(left<3)toast('⚠ 보급 부족 · 더 가까운 안전한 항구가 없어 현재 항로를 계속해요.');return false;}
  const original=pi,wasOcean=!!(S.oceanFree||S.oceanRun);if(S.autoJourney&&best.q&&best.q.i!==S.autoJourney.finalPi&&S.gold>0)S.autoJourney.servicePi=best.q.i;
  if(wasOcean)window.JVGLOBAL?.cancel(S);else if(best.site&&S.auto?.amReserve){const r=S.auto.amReserve,h=S.oceanReserve??={food:0,water:0};h.food+=Math.max(0,r.food||0);h.water+=Math.max(0,r.water||0);}
- cancelChart();clearOceanPath();endItinerary();S.auto={pi:best.q?.i??original,n:0,emergency:true,originalPi:original,...(best.site?{siteId:best.site.id}:{})};
+ cancelChart();clearOceanPath();if(!S.routePlan||!S.autoJourney)endItinerary();S.auto={pi:best.q?.i??original,n:0,emergency:true,originalPi:original,...(best.site?{siteId:best.site.id}:{})};
  if(S.oceanReserve){S.auto.amReserve={food:Math.max(0,S.oceanReserve.food||0),water:Math.max(0,S.oceanReserve.water||0)};delete S.oceanReserve;}
  S.emergencyVoyage={fromPi:original,toPi:best.q?.i??null,day:S.day,reason:'supply',arrived:false,...(best.site?{siteId:best.site.id,siteName:best.site.ko}:{})};
  if(offlineRun?.owner===S){offlineRun.pi=S.auto.pi;offlineRun.stalled=0;offlineRun.waited=0;}
@@ -2773,7 +2774,7 @@ function portEvents(pi,{quiet=false}={}){const owner=S;let bl=document.getElemen
 function enterPort(pi,silent,adminJump=false){if(helmOwner)helmOff();const dst=PORTS[pi];
  if(!silent&&!adminJump&&huntRoute?.state===S&&huntRoute.pi===pi&&S.auto?.pi===pi&&tickHuntRoute(true))return;
  huntRoute=null;
- if(!silent&&window.JVHAMLET?.listed(dst)){if(canDockHere(dst)){itineraryArrival(pi);path=null;target=null;S.auto=null;S.out=null;S.spd=0;}JVHAMLET.supplyPort(dst);return;}
+ if(!silent&&window.JVHAMLET?.listed(dst)){if(canDockHere(dst)){itineraryArrival(pi);path=null;target=null;S.auto=null;S.out=null;S.spd=0;if(S.routePlan&&S.autoJourney){S.autoJourney.waiting=true;S.autoJourney.servicePi=null;}}JVHAMLET.supplyPort(dst);return;}
  if(admin&&adminJump){S.inPort=pi;S.amFromPort=pi;S.runR=[];$('bPort').style.display='none';playBgm(portMusic(dst));portUI('view');return;}
  const block=!silent&&!chartRedock(dst)&&amGate(amRouteFrom(),dst);
  if(block){toast(block);return;}
@@ -3300,7 +3301,7 @@ function awAsk(q,{mode='auto'}={}){
   else if(!ev.shiftKey&&document.activeElement===last){ev.preventDefault();first.focus();}
  });
  w.addEventListener('click',ev=>{if((ev.target===w&&backgroundTap)||ev.target.closest('[data-voy-cancel]')){close();return;}
-  const chain=ev.target.closest('[data-voy-chain]');if(chain){ev.stopPropagation();close();if(S===state&&S.inPort===inPort&&S.sea===region)beginItinerary(PORTS[+chain.dataset.voyChain]);return;}
+  const chain=ev.target.closest('[data-voy-chain]');if(chain){ev.stopPropagation();close();if(S!==state||S.inPort!==inPort||S.sea!==region||window.JVNAV?.B||window.JVDUEL?.D)return toast('항해 위치가 바뀌었어요. 목적지를 다시 선택하세요.',3000);beginItinerary(PORTS[+chain.dataset.voyChain]);return;}
   const via=ev.target.closest('[data-voy-via]');if(via){ev.stopPropagation();close();if(S===state&&S.inPort===inPort&&S.sea===region)awAsk(PORTS[+via.dataset.voyVia],{mode:via.dataset.voyViaMode});return;}
   if(!ev.target.closest('[data-voy-do]'))return;close();
   if(S!==state||S.inPort!==inPort||S.sea!==region||window.JVNAV?.B||window.JVDUEL?.D)return;
@@ -3506,7 +3507,7 @@ function endItinerary(msg){
  autosave();
 }
 function beginItinerary(q){
- if(!q||!S.open.includes(q.region)||!knownP(q))return;
+ if(!q||!S.open.includes(q.region)||!knownP(q))return toast('아직 이용할 수 없는 목적지예요. 해역 개방과 발견 여부를 확인하세요.',3000);
  const c=voyageConnection(q,{onlyOpen:true});
  if(!c)return toast('지금 이용할 수 있는 경유 항로를 찾지 못했어요');
  if(c.dock&&!chartRedock(c.next))return toast('먼저 항구에 입항하세요');
@@ -3514,19 +3515,25 @@ function beginItinerary(q){
  const plan={ports:c.stops.map(p=>p.i),step:c.dock||c.approach?-1:0};
  if(c.approach){
   const pre=voyagePreview(c.next,{skipChain:true});
-  if(!pre.ok||pre.have<Math.max(pre.e?.days||0,pre.er?.need||0))return toast(c.next.ko+'까지 갈 보급이 부족해요');
+  if(!pre.ok)return toast(c.next.ko+'까지 안전한 바닷길을 찾지 못했어요.',3000);
+  if(!adminVoyageFree()&&(voyageSupplyStatus().food.total<=0||voyageSupplyStatus().water.total<=0))return toast('물과 식량을 먼저 보급해 주세요.',3000);
   S.routePlan=plan;autoGo(c.next.i,true);return;
  }
  S.routePlan=plan;
  if(c.dock)enterPort(c.next.i);else continueItinerary(S,plan);
 }
 function continueItinerary(state,plan){
- if(!plan||S!==state||S.routePlan!==plan||S.inPort!==plan.ports?.[plan.step])return;
+ if(!plan||S!==state||S.routePlan!==plan)return;
+ if(S.inPort!==plan.ports?.[plan.step])return toast('경유 항해의 출발 항구가 바뀌었어요. 목적지를 다시 선택하세요.',3000);
  const q=PORTS[plan.ports[plan.step+1]];
  if(!q)return endItinerary();
  if(!S.open.includes(q.region)||amGate(PORTS[S.inPort],q))return endItinerary('다음 구간의 해역이나 항로가 잠겨 경유 항해를 멈췄어요');
  const pre=voyagePreview(q,{skipChain:true});
- if(!pre.ok||pre.plan?.limited||pre.have<Math.max(pre.e?.days||0,pre.er?.need||0))return endItinerary(q.ko+'까지 갈 보급이나 돈이 부족해 항해를 멈췄어요');
+ // The ordinary departure estimate is a warning, just as for a direct order.
+ // Fixed authored expeditions still require their existing paid reserve and gate.
+ if(!pre.ok){autosave();return toast(q.ko+'까지 갈 항로 또는 필수 원정 보급을 확인해 주세요. 경유 계획은 유지돼요.',4000);}
+ const food=S.food+(pre.plan?.bf||0),water=S.water+(pre.plan?.bw||0);
+ if(!adminVoyageFree()&&(food<=0||water<=0)){autosave();return toast('물과 식량을 먼저 보급해 주세요. 경유 계획은 유지돼요.',4000);}
  autoGo(q.i,true);
 }
 function itineraryArrival(pi){
@@ -3552,10 +3559,10 @@ function itineraryCard(){
 function autoGo(pi,onItinerary=false,questHunt=null){if(S.emergencyVoyage)delete S.emergencyVoyage;followShip();if(helmOwner)helmOff();huntRoute=null;if(!onItinerary)endItinerary();const q=PORTS[pi];if(!q||S.inPort===pi)return;
  const from=amRouteFrom(),baseLeg=amRouteLeg(from,q),block=amGate(from,q);if(block){toast(block);return;}
  const quote=fixedExpeditionLeg(baseLeg)?voyagePreview(q):null,leg=quote?.leg??baseLeg;if(quote&&!quote.ok){toast(expeditionSupplyWarning(leg));return;}
- if(S.oceanRun||S.oceanTarget||window.JVGLOBAL?.status()?.pending||window.JVCONT?.guide())stopOceanOrder();
+ if(S.oceanRun||S.oceanTarget||window.JVGLOBAL?.status()?.pending||window.JVCONT?.guide()){const itinerary=onItinerary?S.routePlan:null;stopOceanOrder();if(itinerary)S.routePlan=itinerary;}
  seaHold=false;$('holdB').style.display='none';
  let amPaid=0;document.querySelector('.voy-ask')?.remove();sailMode=false;let sup=0;const leaving=S.inPort!=null;if(leaving){const sc=supCost(FS());sup=(!adminVoyageFree()&&(sc.nf>=1||sc.nw>=1)||!S.crewLean&&crewShort(FS())>0);amPaid=autoSupply(true);if(quote?.reserve){S.gold-=quote.reserve.cost;amPaid+=quote.reserve.cost;}launchHeading(from,leg?.waypoints?.[1]||[q.lon,q.lat]);S.inPort=null;startSea();sfx('sea_hoist');setTimeout(()=>sfx('sea_sail',.8),500);if(window.JVFIND)setTimeout(()=>JVFIND.departAdvice(),5600);}else{startSea(true);}
- emergencySeen=null;S.autoJourney=!onItinerary&&!questHunt&&!fixedExpeditionLeg(leg)?{v:1,finalPi:pi,servicePi:null,stops:[],origin:leaving?from?.i:null}:null;S.auto={pi,n:0,...(!fixedExpeditionLeg(leg)?{ordinaryVoyage:true}:{}),...(leaving?{supplyGraceUntil:S.day+dayAcc/10+.25}:{})};if(questHunt)huntRoute={state:S,id:questHunt,pi,auto:S.auto};if(leg){S.auto.amFrom=from.i;S.auto.amLeg=leg.id;if(leg.fleetSpeed!=null)S.auto.amDays=leg.days;if(quote?.reserve)S.auto.amReserve={food:quote.reserve.food,water:quote.reserve.water};
+ emergencySeen=null;S.autoJourney=!questHunt&&!fixedExpeditionLeg(leg)?{v:1,finalPi:pi,servicePi:null,stops:[],origin:leaving?from?.i:null}:null;S.auto={pi,n:0,...(!fixedExpeditionLeg(leg)?{ordinaryVoyage:true}:{}),...(leaving?{supplyGraceUntil:S.day+dayAcc/10+.25}:{})};if(questHunt)huntRoute={state:S,id:questHunt,pi,auto:S.auto};if(leg){S.auto.amFrom=from.i;S.auto.amLeg=leg.id;if(leg.fleetSpeed!=null)S.auto.amDays=leg.days;if(quote?.reserve)S.auto.amReserve={food:quote.reserve.food,water:quote.reserve.water};
   if(amPaid>0){if(leg.atlas)window.JVATLAS?.onSupplyPaid?.(from,q,leg,amPaid);else window.JVAMTRADE?.recordNext?.('자동 출항 전 보급',-amPaid);}
   if(leg.atlas)window.JVATLAS?.onDeparture?.(from,q,leg);else window.JVAM?.onDeparture?.(from,q,leg);autosave();
  }sfx('auto_sail',.6);pursue=null;path=null;target=null;S.out=null;awSel={r:null,p:null};{const m=()=>toast(`🧭 ${q.ko}${josaRo(q.ko)} 자동 항해를 시작해요. 바다를 누르거나 ■ 멈춤을 누르면 그만둬요`,3000);if(sup)setTimeout(m,2600);else m();}if(!autoRelayCheck())autoStep();if(leaving&&S.inPort==null)faceFirstLeg();offlineWasSailing=offlinePort()!==null;autosave();}
