@@ -1,1 +1,1 @@
-v0.40.59 (eight historical 3D landmarks) 2026-12-26
+v0.40.60 (ten historical 3D landmarks) 2026-12-26

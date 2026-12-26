@@ -153,5 +153,43 @@ export const LANDMARKS=Object.freeze([
     "inspectElev": 0.55,
     "near": "LM062_ayutthaya_lod0.glb",
     "far": "LM062_ayutthaya_lod1.glb"
+  },
+  {
+    "id": "liuhe",
+    "ko": "항주 육화탑",
+    "lon": 120.139,
+    "lat": 30.196,
+    "m": 1,
+    "ratio": [
+      1,
+      1.7959770114942528,
+      1
+    ],
+    "yaw": 0,
+    "inspectAz": 0.48,
+    "inspectElev": 0.23,
+    "normalizeBounds": true,
+    "note": "12세기 벽돌 탑심부를 바탕으로 15세기 외관을 추정한 모형",
+    "near": "LM011_liuhe_lod0.glb",
+    "far": "LM011_liuhe_lod1.glb"
+  },
+  {
+    "id": "myson",
+    "ko": "미선 참파 성역",
+    "lon": 108.124,
+    "lat": 15.764,
+    "m": 7,
+    "ratio": [
+      1,
+      0.28076026725105313,
+      0.8294260132421851
+    ],
+    "yaw": 0,
+    "inspectAz": 1.1,
+    "inspectElev": 0.52,
+    "normalizeBounds": true,
+    "note": "참파의 벽돌 사원군을 15세기 관점에서 단순화한 모형",
+    "near": "LM018_myson_lod0.glb",
+    "far": "LM018_myson_lod1.glb"
   }
 ]);
