@@ -460,7 +460,7 @@ async function charImg(id,mood){if(['thug','guard','brawler','raider'].includes(
  const nb=c.pt&&NPCT.includes(c.pt)?npcBust(c.pt):(!c.pt&&NPCT.includes(id))?npcBust(id):null;if(nb){const u=await nb;if(u)return {u,tk:1};}
  if(cc&&window.JVRC?.tkSrcAsync){const u=await JVRC.tkSrcAsync(cc);if(u)return {u,tk:1};}
  const tid=typeof c.tk==='string'?c.tk:(c.pt&&!CH[c.pt]&&id==='npc_cap'?c.pt:id);
- const L=[`${A}talk/jv_tk_${tid}_${mood||'n'}.webp?v=3`];if(mood&&mood!=='n')L.push(`${A}talk/jv_tk_${tid}_n.webp?v=4`);
+ const L=[`${A}talk/jv_tk_${tid}_${mood||'n'}.webp?v=${tid==='soun'?46:3}`];if(mood&&mood!=='n')L.push(`${A}talk/jv_tk_${tid}_n.webp?v=${tid==='soun'?46:4}`);
  const u=await first(L);if(u)return {u,tk:1};
  if(c.np&&!c.pt&&!c.tk)return null;
  if(cc&&window.JVRC?.portraitAsync){const url=await JVRC.portraitAsync(cc,c.pt&&JVCOMP.C[c.pt]?c.pt:id);const p=await first([url]);if(p)return {u:p,tk:0};}

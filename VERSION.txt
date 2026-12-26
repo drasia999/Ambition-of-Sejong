@@ -1,1 +1,1 @@
-v0.40.45 (naval deployment and ambush reserves, live supply information, 3D sailing camera) 2026-12-26
+v0.40.46 (character portrait badges, revised artwork and naval model inspection) 2026-12-26
