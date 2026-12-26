@@ -1,1 +1,1 @@
-v0.40.55 (coastal texture and forest refinement) 2026-12-26
+v0.40.56 (global vector coastal terrain) 2026-12-26
