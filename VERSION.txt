@@ -1,1 +1,1 @@
-v0.40.43 (expose optional 3D sailing view in mobile sea tools) 2026-12-26
+v0.40.44 (illustrated Roman ship tiers and lazy 3D sail view in ordinary URL) 2026-12-26

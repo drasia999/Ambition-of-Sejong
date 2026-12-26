@@ -116,8 +116,8 @@ function gear(id){
 function row({type,id,name,sub,cost,why}){
  if(!valid(id)||!['ship','crew','gear'].includes(type))return '';
  const c=type==='crew'?window.JVCOMP?.C?.[id]:null,sh=type==='ship'?J()?.SHIP?.[id]:null,gear=type==='gear'?window.JVITEM?.shopPreview?.(id,2):null;
- const art=c?portrait(c,id):sh?'<div class="qtc-art qtc-ship-img"><img loading="lazy" decoding="async" alt="'+E(name)+' 위에서 본 모습" src="'+imgPath('ships','jv_ship_',id+'_top')+'"></div>':itemIcon(id);
- const grade=sh?(typeof SHIP_GRADE!=='undefined'&&SHIP_GRADE[id]?SHIP_GRADE[id]+'티어':'전설'):c?'전설':gear?.grade||'장비';
+ const art=c?portrait(c,id):sh?'<div class="qtc-art qtc-ship-img"><img loading="lazy" decoding="async" alt="'+E(name)+' 위에서 본 모습" src="'+imgPath('ships','jv_ship_',id+'_top')+'">'+(typeof tierBadge==='function'?tierBadge(id,true):'')+'</div>':itemIcon(id);
+ const grade=sh?(typeof SHIP_GRADE!=='undefined'&&SHIP_GRADE[id]?'':'전설'):c?'전설':gear?.grade||'장비';
  const tags=sh?[grade,shipRoleLabel(sh),sh.fut?'미래의 배':''].filter(Boolean):c?[grade,c.role].filter(Boolean):[gear?.slotName,grade].filter(Boolean);
  const short=sh?sh.year+(sub?' · '+sub:''):c?(c.who||sub):'';
  const panel='qtc-'+type+'-'+id;
@@ -135,7 +135,7 @@ function entry(o){
  // 기존 카드에서 초상·옆모습·가격·교환 동작을 그대로 재사용하고 펼치기만 제거해요.
  const html=row(o),at=html.indexOf('<div class="qtc-actions">');
  if(at<0)return null;
- const art=c?portrait(c,id):sh?'<div class="qtc-art qtc-ship-img"><img loading="lazy" decoding="async" alt="" src="'+imgPath('ships','jv_ship_',id+'_top')+'"></div>':itemIcon(id);
+ const art=c?portrait(c,id):sh?'<div class="qtc-art qtc-ship-img"><img loading="lazy" decoding="async" alt="" src="'+imgPath('ships','jv_ship_',id+'_top')+'">'+(typeof tierBadge==='function'?tierBadge(id,true):'')+'</div>':itemIcon(id);
  const side=sh?'<div class="qtc-actions"><button class="btn sm qtc-side" type="button" data-qt-side="'+E(id)+'">옆모습 보기</button></div>':'';
  const detail=html.slice(0,at)+side+'<div class="qtc-detail">'+(panes[type](id)||'<p>상세 기록이 없어요.</p>')+'</div></article>';
  const summary=sh?['속도 '+sh.spd,'선회 '+sh.turn,'화포 '+sh.guns+'문'].join(' · '):c?[c.role,'무력 '+c.st?.[1],'지력 '+c.st?.[2]].filter(Boolean).join(' · '):sub;
