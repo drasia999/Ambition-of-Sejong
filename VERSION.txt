@@ -1,1 +1,1 @@
-v0.40.46 (character portrait badges, revised artwork and naval model inspection) 2026-12-26
+v0.40.47 (100 unique recruits, investment shortcut and automatic voyage departure fixes) 2026-12-26

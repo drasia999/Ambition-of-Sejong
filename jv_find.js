@@ -869,21 +869,155 @@ function ptFor(cu,role,sex='m'){if(['america','oceania','africa','india','arctic
  if(role==='항해사')return E?`n_${cu}_navigator`:'n_pirate_navigator';if(role==='기함 교역상')return E||cu==='euro'?`n_${cu}_merchant`:'n_guild_master';
  if(role==='기함 선의')return `n_tavern_${cu==='south'?'south':cu==='arab'?'arab':cu==='euro'?'europe':cu}`;
  return {joseon:'n_joseon_captain',japan:'n_japan_captain',ming:'n_ming_captain',south:'n_south_captain',arab:'n_arab_captain',euro:'n_euro_captain'}[cu];}
-function mkNorm(p){return obsFix(mkNorm0(p));}
-function mkNorm0(p){const r=R(),cu=nationCulture(J().natOf(p),p.region);const [role,mi]=pick(ROLES);const T=rnd(150,250);let w=[1,1,1,1,1];w[mi]=1.8;if(role==='갑판장')w[4]=1.3;const ws=w.reduce((a,b)=>a+b,0);
- let st=w.map(x=>Math.round(T*x/ws*(0.85+Math.random()*.3)));st=st.map(v=>Math.max(15,Math.min(75,v)));const d=T-st.reduce((a,b)=>a+b,0);st[mi]=Math.max(15,Math.min(75,st[mi]+d));
- const used=new Set(Object.values(C()).map(c=>c.ko));const fs=FC[cu],sh=fs?.[0],fi=fs?pick(fs[1]):null;const sex=fs?(FEM[sh].includes(fi)?'f':'m'):(Math.random()<.5?'f':'m');let ko=pick(NM[cu][sex]);for(let i=0;i<5&&used.has(ko);i++)ko=pick(NM[cu][sex]);
- r.seq=(r.seq||0)+1;return {id:'nm_'+r.seq,ko,role,st,nat:cu,sex,age:rnd(20,50),pt:ptFor(cu,role,sex),hue:0,fc:fs?[sh,fi]:null,tr:eyeTr(role)};}
-function obsFix(n){if(n.role==='관측수'&&OBSPT[n.nat]){n.fc=null;n.hue=0;if(n.sex!=='m'){n.sex='m';n.ko=pick(NM[n.nat].m);}n.pt=OBSPT[n.nat];}return n;}
+const NORMAL100=[
+ ["e01","박만석","joseon","m",43,"갑판장","east:0",""],
+ ["e02","정도윤","joseon","m",29,"포수","east:1",""],
+ ["e03","윤가람","joseon","f",32,"기함 교역상","east:2",""],
+ ["e04","최경임","joseon","f",41,"기함 선의","east:3",""],
+ ["e05","오카다 신조","japan","m",44,"갑판장","east:4",""],
+ ["e06","이시다 하루오","japan","m",25,"항해사","east:5",""],
+ ["e07","하라 미치","japan","f",31,"기함 교역상","east:6",""],
+ ["e08","나카야마 치요","japan","f",50,"기함 선의","east:7",""],
+ ["e09","허궈량","ming","m",39,"포수","east:8",""],
+ ["e10","루원창","ming","m",27,"갑판장","east:9",""],
+ ["e11","스메이","ming","f",35,"측량사","east:10",""],
+ ["e12","장슈란","ming","f",26,"기함 교역상","east:11",""],
+ ["e13","라덴 사마","south","m",39,"갑판장","west:0",""],
+ ["e14","부디 아리프","south","m",25,"항해사","west:1",""],
+ ["e15","수리 데위","south","f",29,"기함 교역상","west:2",""],
+ ["e16","라만 나야르","india","m",53,"기함 교역상","west:3",""],
+ ["e17","허석진","joseon","m",42,"선장","n_joseon_captain",""],
+ ["e18","문윤복","joseon","m",46,"기함 교역상","n_joseon_merchant",""],
+ ["e19","배서진","joseon","m",34,"항해사","n_joseon_navigator",""],
+ ["e20","김덕수","joseon","m",37,"관측수","n_obs_joseon",""],
+ ["e21","장연화","joseon","f",44,"기함 선의","n_tavern_joseon",""],
+ ["e22","이덕칠","joseon","m",40,"포수","n_east_gunner",""],
+ ["e23","조성준","joseon","m",26,"측량사","n_east_surveyor",""],
+ ["e24","다케다 노리토","japan","m",38,"선장","n_japan_captain",""],
+ ["e25","마쓰다 겐지","japan","m",49,"기함 교역상","n_japan_merchant",""],
+ ["e26","이노우에 타츠오","japan","m",30,"항해사","n_japan_navigator",""],
+ ["e27","다나카 마사히로","japan","m",32,"관측수","n_obs_japan",""],
+ ["e28","이케다 주베이","japan","m",53,"기함 선의","n_tavern_japan",""],
+ ["e29","뤄창푸","ming","m",46,"선장","n_ming_captain",""],
+ ["e30","쑨원지","ming","m",37,"기함 교역상","n_ming_merchant",""],
+ ["e31","푸지안","ming","m",31,"항해사","n_ming_navigator",""],
+ ["e32","린샤오푸","ming","m",34,"관측수","n_obs_ming",""],
+ ["e33","차이훙","ming","m",45,"기함 선의","n_tavern_ming",""],
+ ["e34","펑웨이","ming","m",41,"선장","n_navy_captain",""],
+ ["e35","웨이란","ming","f",39,"기함 선의","n_quest_widow",""],
+ ["e36","장우성","ming","m",43,"갑판장","n_east_boatswain",""],
+ ["e37","왕첸","ming","m",48,"갑판장","n_pirate_captain",""],
+ ["e38","허리화","ming","f",34,"항해사","n_pirate_navigator",""],
+ ["e39","아궁 프라나","south","m",38,"선장","n_south_captain",""],
+ ["e40","다투 라히만","south","m",36,"관측수","n_obs_south",""],
+ ["e41","라티 사리","south","f",44,"기함 선의","n_tavern_south",""],
+ ["e42","우미카지 신코","south","m",43,"선장","n_ryukyu_captain","류큐"],
+ ["e43","고빈다 멘논","india","m",46,"선장","n_india_captain",""],
+ ["e44","미라 나야카","india","f",29,"항해사","n_india_f",""],
+ ["e45","라주 마라카르","india","m",34,"갑판장","n_india_m",""],
+ ["e46","툭타나","arctic","f",35,"관측수","n_arctic_f",""],
+ ["e47","이티가","arctic","m",39,"갑판장","n_arctic_m",""],
+ ["e48","마나이","oceania","f",31,"항해사","n_oceania_f",""],
+ ["e49","타우로아","oceania","m",35,"갑판장","n_oceania_m",""],
+ ["e50","이시라나 아미","south","f",28,"측량사","normal_e50","류큐"],
+ ["w01","하산 이븐 나짐","arab","m",43,"선장","west:4",""],
+ ["w02","사미르 알하디","arab","m",25,"포수","west:5",""],
+ ["w03","아와 세네","africa","f",28,"기함 교역상","west:6",""],
+ ["w04","마디우 디알로","africa","m",31,"갑판장","west:7",""],
+ ["w05","조제프 로슈","euro","m",53,"갑판장","west:8",""],
+ ["w06","토마소 벨리니","euro","m",25,"항해사","west:9",""],
+ ["w07","루치아 페라라","euro","f",31,"기함 선의","west:10",""],
+ ["w08","아그네스 브라운","euro","f",28,"기함 교역상","west:11",""],
+ ["w09","라시드 알바크리","arab","m",47,"선장","n_arab_captain",""],
+ ["w10","오마르 이븐 사드","arab","m",39,"관측수","n_obs_arab",""],
+ ["w11","살림 알리","arab","m",42,"기함 선의","n_tavern_arab",""],
+ ["w12","마르코 디 루카","euro","m",48,"선장","n_euro_captain",""],
+ ["w13","레온 바렐라","euro","m",32,"기함 교역상","n_euro_merchant",""],
+ ["w14","피에트로 로시","euro","m",55,"기함 교역상","n_guild_master",""],
+ ["w15","루이스 카브랄","euro","m",42,"관측수","n_obs_euro",""],
+ ["w16","마테오 로랑","euro","m",46,"기함 선의","n_tavern_europe",""],
+ ["w17","토마스 베커","euro","m",44,"갑판장","n_west_boatswain",""],
+ ["w18","알바로 누녜스","euro","m",39,"포수","n_west_gunner",""],
+ ["w19","마르탱 레나르","euro","m",43,"측량사","n_west_surveyor",""],
+ ["w20","로렌초 데 리베라","euro","m",49,"기함 교역상","n_quest_noble",""],
+ ["w21","니아 말라","africa","f",32,"항해사","n_africa_f",""],
+ ["w22","바카리 주마","africa","m",34,"갑판장","n_africa_m",""],
+ ["w23","하미시 바카르","africa","m",41,"선장","n_swahili_captain",""],
+ ["w24","아야나","america","f",29,"항해사","n_america_f",""],
+ ["w25","타이나쿠","america","m",34,"갑판장","n_america_m",""],
+ ["w26","에리크 토르발센","euro","m",57,"갑판장","normal_w26","노르웨이"],
+ ["w27","주앙 페레이라","euro","m",27,"선장","normal_w27","포르투갈"],
+ ["w28","얀 판 더 미어","euro","m",31,"측량사","normal_w28","플랑드르"],
+ ["w29","윌리엄 클라크","euro","m",47,"포수","normal_w29","잉글랜드"],
+ ["w30","니콜로 바르디","euro","m",34,"항해사","normal_w30","베네치아"],
+ ["w31","엘렌 모로","euro","f",29,"기함 교역상","normal_w31","프랑스"],
+ ["w32","안나 마르쿠","euro","f",42,"기함 선의","normal_w32","그리스"],
+ ["w33","카테리나 노바","euro","f",37,"항해사","normal_w33","이탈리아"],
+ ["w34","이사벨라 로메로","euro","f",53,"기함 교역상","normal_w34","카스티야"],
+ ["w35","에디트 맥도널드","euro","f",26,"측량사","normal_w35","스코틀랜드"],
+ ["w36","아민 알카티브","arab","m",41,"항해사","normal_w36","아라비아"],
+ ["w37","파리드 다우드","arab","m",25,"갑판장","normal_w37","이집트"],
+ ["w38","카림 자히디","arab","m",54,"포수","normal_w38","페르시아"],
+ ["w39","파리다 바흐티야르","arab","f",34,"기함 교역상","normal_w39","페르시아"],
+ ["w40","누르 알하르티","arab","f",49,"기함 선의","normal_w40","오만"],
+ ["w41","마리암 알카심","arab","f",27,"측량사","normal_w41","아라비아"],
+ ["w42","아미나 알마스리","arab","f",41,"항해사","normal_w42","이집트"],
+ ["w43","무사 바카리","africa","m",25,"선장","normal_w43","스와힐리"],
+ ["w44","아마두 살림","africa","m",51,"갑판장","normal_w44","동아프리카"],
+ ["w45","파투 자마","africa","f",32,"기함 교역상","normal_w45","스와힐리"],
+ ["w46","자하라 빈티 살림","africa","f",57,"기함 선의","normal_w46","스와힐리"],
+ ["w47","유카마","america","m",32,"선장","normal_w47","타이노"],
+ ["w48","아티베","america","m",45,"갑판장","normal_w48","안데스"],
+ ["w49","이나리","america","f",28,"관측수","normal_w49","타이노"],
+ ["w50","사야마","america","f",39,"측량사","normal_w50","안데스"]
+].map(([slot,ko,nat,sex,age,role,art,origin])=>({slot,ko,nat,sex,age,role,art,origin}));
+// Normal people are fixed individuals. The same portrait can never be
+// rented to two generated IDs or listed at different ports in a month.
+const NORMALBY=new Map(NORMAL100.map(n=>[n.slot,n]));
+function normalStat(n){const mi=ROLES.find(x=>x[0]===n.role)?.[1]??0;let k=0;for(const ch of n.slot)k=(k*131+ch.charCodeAt(0))>>>0;
+ const rand=()=>((k=Math.imul(k,1664525)+1013904223>>>0)/4294967296);
+ const T=150+Math.floor(rand()*101),w=[1,1,1,1,1];w[mi]=1.8;if(n.role==='갑판장')w[4]=1.3;const ws=w.reduce((a,b)=>a+b,0);
+ const st=w.map(x=>Math.max(15,Math.min(75,Math.round(T*x/ws*(.85+rand()*.3)))));st[mi]=Math.max(15,Math.min(75,st[mi]+T-st.reduce((a,b)=>a+b,0)));return st;
+}
+function normalAppearance(n,d){const f=d.art.split(':');return Object.assign(n,{slot:d.slot,ko:d.ko,nat:d.nat,sex:d.sex,age:d.age,origin:d.origin,pt:f.length===1?f[0]:null,fc:f.length===2?[f[0],Number(f[1])]:null,hue:0});}
+function normalMake(d){return normalAppearance({id:'nm_fixed_'+d.slot,role:d.role,st:normalStat(d),tr:d.role==='관측수'?['eye1']:[]},d);}
+function normalState(){const s=S(),r=R();if(r.normal100===1)return r;
+ // Keep legacy IDs (equipment, skills, posts and fleets refer to them), and
+ // bind them to an unused same-culture/sex face. Active allies have priority.
+ // An unusually overfull old saved roster is retained, never silently deleted.
+ const active=new Set((s.party||[]).map(m=>m.id)),used=new Set(),ids=new Set();
+ const L=(r.norm||[]).slice().sort((a,b)=>Number(active.has(b.id))-Number(active.has(a.id)));
+ r.norm=[];
+ for(const n of L){if(!n?.id||ids.has(n.id))continue;ids.add(n.id);
+  const match=NORMAL100.filter(d=>d.nat===n.nat&&d.sex===n.sex&&!used.has(d.slot));
+  const d=match.find(d=>d.slot===n.slot)||match.find(d=>d.role===n.role)||match[0];
+  if(d){used.add(d.slot);normalAppearance(n,d);delete n.legacyOverflow;}else{delete n.slot;n.legacyOverflow=true;}
+  r.norm.push(n);
+ }
+ // A duplicated reference to the exact same legacy ID is not a second person.
+ if(Array.isArray(s.party)){const seen=new Set();s.party=s.party.filter(m=>m?.id&&!seen.has(m.id)&&!!seen.add(m.id));}
+ r.pool={};r.normal100=1;return r;
+}
+function normalAvailable(p){if(!p)return [];reg();const r=normalState(),mo=Math.floor(S().day/30),cu=nationCulture(J().natOf(p),p.region);
+ const bySlot=new Map(r.norm.filter(n=>n.slot).map(n=>[n.slot,n])),reserved=new Set();
+ for(const [port,q] of Object.entries(r.pool)){if(+port===p.i||q?.[0]!==mo)continue;for(const n of q[1]||[])if(n.slot)reserved.add(n.slot);}
+ for(const boat of J().npcs||[])if(boat.cap?.normalSlot)reserved.add(boat.cap.normalSlot);
+ return NORMAL100.filter(d=>d.nat===cu&&!reserved.has(d.slot)).map(d=>bySlot.get(d.slot)||normalMake(d)).filter(n=>!has(n.id));
+}
 function cost(n){return Math.round(n.st.reduce((a,b)=>a+b,0)*HIRE_K*(J().fameHire?J().fameHire():1)/10)*10;}
-function pool(p){const r=R(),mo=Math.floor(S().day/30);let q=r.pool[p.i];if(!q||q[0]!==mo){const L=[];const n0=rnd(2,4);for(let t=0;L.length<n0&&t<40;t++){const n=mkNorm(p);if(L.some(x=>x.ko===n.ko||(x.fc&&n.fc&&x.fc[1]===n.fc[1])))continue;L.push(n);}q=[mo,L];r.pool[p.i]=q;}return q[1];}
+function pool(p){if(!p)return [];reg();const r=normalState(),mo=Math.floor(S().day/30);let q=r.pool[p.i];
+ if(!q||q[0]!==mo){const choices=normalAvailable(p),L=[],n0=rnd(2,4);while(choices.length&&L.length<n0){L.push(choices.splice(rnd(0,choices.length-1),1)[0]);}q=r.pool[p.i]=[mo,L];}
+ return q[1].filter(n=>!has(n.id));
+}
+function rememberNormal(n,lo=200,hi=350){const r=normalState(),s=S();let old=r.norm.find(x=>x.id===n.id);if(!old){r.norm.push(n);old=n;}else if(old!==n)Object.assign(old,n);
+ regOne(old);s.cskill=s.cskill||{};if(!s.cskill[n.id]){const sk={nav:60,sur:40,gun:40,mel:60,trd:40,dip:40,rep:40,med:20};for(const k of (RSKN[n.role]||[]))sk[k]=rnd(lo,hi);s.cskill[n.id]=sk;}return old;
+}
 function hireHTML(p){const L=pool(p).filter(n=>!has(n.id));if(!L.length)return `<div class="pcard"><b>👥 일꾼 구하기</b> <small>이번 달엔 더 없어요</small></div>`;const s=S();
- return `<div class="pcard rcc"><b>👥 일꾼 구하기</b> <small>달마다 바뀌어요</small>`+L.map(n=>{const v=cost(n),t=n.st.reduce((a,b)=>a+b,0);return `<div class="rcr"${window.JVLISTSORT?.attrs({name:n.ko,score:t,cost:v,type:n.role})||''}><img class="gN" ${n.fc?`data-fc="${n.fc[0]}:${n.fc[1]}"`:""}  src="${srcOf(n)}" alt=""><span><b>${n.ko}</b> <small>${n.role} · ${NAT[n.nat]} · ${n.age}세 · 능력 합 ${t}</small>${(n.tr||[]).length?` <span class="eyetg">👁 ${n.tr.map(k=>(window.JV_TRAITS[k]||[k])[0]).join(', ')}</span>`:''}<br><small>통솔 ${n.st[0]} · 무력 ${n.st[1]} · 지력 ${n.st[2]} · 매력 ${n.st[3]} · 체력 ${n.st[4]}</small><br><button class="btn sm ${s.gold<v?'dis':'main'}" data-rchire="${n.id}">고용 ${J().NY(v)} · 달마다 ${J().NY(Math.max(10,Math.round(t*.4/10)*10))}</button></span></div>`;}).join('')+`</div>`;}
-function regOne(n){const c=C();if(c[n.id])return;c[n.id]={ko:n.ko,role:n.role,st:n.st,who:`${NAT[n.nat]} · ${n.sex==='f'?'여':'남'} ${n.age}세`,skill:'',aff:80,gr:'N',pt:n.pt||ptFor(n.nat,n.role,n.sex),nat:n.nat,sex:n.sex,hue:0,fc:n.fc,tr:n.tr||[]};}
-let lastS=null;function reg(){const s=S();if(!s||!s.rc)return;for(const n of s.rc.norm)regOne(n);lastS=s;}
-setInterval(()=>{const s=S();if(s&&s!==lastS)reg();},400);
-function hire(id){const s=S(),r=R(),p=J().PORTS[s.inPort];const n=pool(p).find(x=>x.id===id);if(!n||has(id))return;const v=cost(n);if(s.gold<v)return J().toast('돈이 모자라요');s.gold-=v;
- r.norm.push(n);regOne(n);s.cskill=s.cskill||{};const sk={nav:60,sur:40,gun:40,mel:60,trd:40,dip:40,rep:40,med:20};for(const k of RSKN[n.role])sk[k]=rnd(200,350);s.cskill[id]=sk;
+ return `<div class="pcard rcc"><b>👥 일꾼 구하기</b> <small>달마다 바뀌어요</small>`+L.map(n=>{const v=cost(n),t=n.st.reduce((a,b)=>a+b,0);return `<div class="rcr"${window.JVLISTSORT?.attrs({name:n.ko,score:t,cost:v,type:n.role})||''}><img class="gN" ${n.fc?`data-fc="${n.fc[0]}:${n.fc[1]}"`:""}  src="${srcOf(n)}" alt=""><span><b>${n.ko}</b> <small>${n.role} · ${n.origin||NAT[n.nat]} · ${n.age}세 · 능력 합 ${t}</small>${(n.tr||[]).length?` <span class="eyetg">👁 ${n.tr.map(k=>(window.JV_TRAITS[k]||[k])[0]).join(', ')}</span>`:''}<br><small>통솔 ${n.st[0]} · 무력 ${n.st[1]} · 지력 ${n.st[2]} · 매력 ${n.st[3]} · 체력 ${n.st[4]}</small><br><button class="btn sm ${s.gold<v?'dis':'main'}" data-rchire="${n.id}">고용 ${J().NY(v)} · 달마다 ${J().NY(Math.max(10,Math.round(t*.4/10)*10))}</button></span></div>`;}).join('')+`</div>`;}
+function regOne(n){const c=C();c[n.id]={ko:n.ko,role:n.role,st:n.st,who:`${n.origin||NAT[n.nat]} · ${n.sex==='f'?'여':'남'} ${n.age}세`,skill:'',aff:80,gr:'N',pt:n.pt||ptFor(n.nat,n.role,n.sex),nat:n.nat,sex:n.sex,hue:0,fc:n.fc,tr:n.tr||[],normalSlot:n.slot};}
+let lastS=null;function reg(){const s=S();if(!s)return;if(s!==lastS){for(const id of Object.keys(C()))if(/^nm_/.test(id))delete C()[id];lastS=s;const r=normalState();for(const n of r.norm)regOne(n);}}
+setInterval(()=>{if(S()!==lastS)reg();},400);
+function hire(id){const s=S(),p=J().PORTS[s.inPort];const n=pool(p).find(x=>x.id===id);if(!n||has(id))return;const v=cost(n);if(s.gold<v)return J().toast('돈이 모자라요');s.gold-=v;rememberNormal(n);
  J().sfx('port_coins');JVCOMP.join(id,80,`${J().NY(v)}에 고용했어요.`);J().portUI(J().curTab);}
 // Street challenges may offer an already available ordinary or eligible epic
 // companion. Keep registration, pool identity and recruitment rules central.
@@ -893,22 +1027,32 @@ function streetCandidates(p){
  const tied=new Set(Object.values(window.JVSAGA?.SG||{}).filter(g=>g.pre&&g.who).map(g=>g.who));
  const heroes=new Set((J().HEROES||[]).map(h=>h.id));
  const named=list().filter(id=>!has(id)&&!heroes.has(id)&&!reserved.has(id)&&!tied.has(id)&&JVCOMP.grade(id)==='E'&&!JVCOMP.LEGEND?.has(id)&&LG[id].m.includes('duel')&&!LG[id].m.includes('tie')&&LG[id].rg.includes(p.region)&&r.at[id]===p.i&&!(MEET[id]?.find||MEET[id]?.court)&&cond(id).ok);
- const ordinary=pool(p).filter(n=>n.id&&!has(n.id)&&!(r.norm||[]).some(x=>x.id===n.id)&&['갑판장','포수','선장','항해사'].includes(n.role));
- return [...named.map(id=>({id,ko:C()[id].ko,st:C()[id].st,pt:ptOf(id),who:id,sheet:duelSheetForPerson(id),kind:'E'})),...ordinary.map(n=>({id:n.id,ko:n.ko,st:n.st,pt:n.pt,faceData:{...n,who:NAT[n.nat]+' · '+(n.sex==='f'?'여':'남')+' '+n.age},sheet:n.sex==='f'?womanSheetForNation(NAT[n.nat]):duelSheetForNation(NAT[n.nat]),kind:'N'}))];
+ const ordinary=pool(p).filter(n=>n.id&&!has(n.id)&&['갑판장','포수','선장','항해사'].includes(n.role));
+ return [...named.map(id=>({id,ko:C()[id].ko,st:C()[id].st,pt:ptOf(id),who:id,sheet:duelSheetForPerson(id),kind:'E'})),...ordinary.map(n=>({id:n.id,ko:n.ko,st:n.st,pt:n.pt,faceData:{...n,who:(n.origin||NAT[n.nat])+' · '+(n.sex==='f'?'여':'남')+' '+n.age},sheet:n.sex==='f'?womanSheetForNation(NAT[n.nat]):duelSheetForNation(NAT[n.nat]),kind:'N'}))];
 }
 function streetHire(id,p){
  const s=S(),r=R(),eligible=streetCandidates(p).find(c=>c.id===id);if(!eligible||has(id))return false;
  if(eligible.kind==='E')return JVCOMP.joinSilent(id,(C()[id].aff||60)+5);
  const n=pool(p).find(x=>x.id===id);if(!n)return false;
- r.norm.push(n);regOne(n);s.cskill=s.cskill||{};
- const sk={nav:60,sur:40,gun:40,mel:60,trd:40,dip:40,rep:40,med:20};
- for(const k of (RSKN[n.role]||[]))sk[k]=rnd(200,350);s.cskill[id]=sk;
- return JVCOMP.joinSilent(id,80);
+ rememberNormal(n);return JVCOMP.joinSilent(id,80);
 }
-// ---------- 편대용 노멀 자동 고용 (12-18 J) ----------
-function mkRole(p,role){const ri=ROLES.findIndex(x=>x[0]===role);let b=null;for(let k=0;k<6;k++){const n=mkNorm(p);const R0=ROLES[ri];n.role=R0[0];n.pt=ptFor(n.nat,n.role,n.sex);n.tr=eyeTr(n.role);obsFix(n);const mi=R0[1];const mx=Math.max(...n.st);const j=n.st.indexOf(mx);if(j!==mi){const t=n.st[mi];n.st[mi]=mx;n.st[j]=t;}if(!b||n.st[mi]>b.st[mi])b=n;else R().seq--;}return b;}
+// ---------- 편대용 노멀 자동 고용 ----------
+// Choose a unique locally available person. Role matching changes a posting,
+// not that person's sex, name, portrait or ID.
+function normalHirePlan(p,roles){const list=normalAvailable(p),chosen=[];
+ for(const role of roles){const ri=ROLES.find(x=>x[0]===role);if(!ri||!list.length)break;const mi=ri[1];
+  list.sort((a,b)=>Number(b.role===role)-Number(a.role===role)||b.st[mi]-a.st[mi]||a.id.localeCompare(b.id));chosen.push(list.shift());}
+ return {chosen,count:chosen.length,total:chosen.reduce((v,n)=>v+cost(n),0)};
+}
+function normalRoleCandidate(p,role){return normalHirePlan(p,[role]).chosen[0]||null;}
+function normalSeaCaptain(boat,rid){if(!boat)return null;const list=normalAvailable({i:-1,region:rid,nat:boat.nat==='검은 닻'?'':boat.nat||''});if(!list.length)return null;
+ const preference=list.filter(n=>n.role==='선장');const n=(preference.length?preference:list)[rnd(0,(preference.length?preference:list).length-1)];
+ rememberNormal(n);return {pt:n.id,ko:n.ko,src:srcOf(n,n.id),sex:n.sex,nat:n.nat,normalId:n.id,normalSlot:n.slot,normalPerson:{...n},alt:[]};
+}
+
 function roleCost(role){const t=230;return Math.round(t*HIRE_K*(J().fameHire?J().fameHire():1)/10)*10;}
-function hireRole(p,role){const s=S(),r=R();const n=mkRole(p,role);const v=cost(n);if(s.gold<v)return null;s.gold-=v;r.norm.push(n);regOne(n);s.cskill=s.cskill||{};const sk={nav:60,sur:40,gun:40,mel:60,trd:40,dip:40,rep:40,med:20};for(const k of RSKN[n.role])sk[k]=rnd(250,400);s.cskill[n.id]=sk;s.party=s.party||[];s.party.push({id:n.id,aff:80});return n.id;}
+function hireRole(p,role){const s=S(),n=normalRoleCandidate(p,role);if(!n||has(n.id))return null;const v=cost(n);if(s.gold<v)return null;s.gold-=v;if(!normalState().norm.some(x=>x.id===n.id))n.role=role;rememberNormal(n,250,400);s.party=s.party||[];s.party.push({id:n.id,aff:80});return n.id;}
+
 // ---------- 친분: 이야기·선물·호감 영입 (12-18 J) ----------
 const BOND=80,TALKG=[3,6],GIFTMAX=15,BOND_DISC=.3; // ★
 const LIKE={'조선':['비단','자기','책','약재','차'],'명':['은','후추','상아','진주','일본도'],'일본':['비단','생사','자기','책','동전'],'류큐':['비단','자기','칠기','설탕'],'대월':['비단','자기','동전','책'],'남양':['비단','자기','동전','은'],'아라비아':['비단','자기','후추','사향','차'],'유럽':['후추','비단','정향','육두구','자기'],'지중해':['후추','비단','정향','육두구','자기']};
@@ -1057,7 +1201,11 @@ const st=document.createElement('style');st.textContent=`.rcbr{gap:4px;flex-wrap
 let PR=null;
 function prisoners(npc,res){const s=S();if(!s)return;const L=[];const cp=npc&&npc.cap;
  if(cp&&cp.fam&&C()[cp.pt]&&!has(cp.pt))L.push({leg:1,id:cp.pt});
- const caps=((res&&(res.boarded||res.cap))||[]).slice(0,2).filter(()=>Math.random()<.10);for(const e of caps){let n=mkNorm({region:s.sea});for(let t=0;t<8&&L.some(x=>x.n&&(x.n.ko===n.ko||(x.n.fc&&n.fc&&x.n.fc[1]===n.fc[1])));t++)n=mkNorm({region:s.sea});n.role='선장';const base=e.cap&&e.cap.st?e.cap.st.reduce((a,b)=>a+b,0):rnd(150,230);const T=Math.max(150,Math.min(250,base));const sum=n.st.reduce((a,b)=>a+b,0);n.st=n.st.map(v=>Math.max(15,Math.min(75,Math.round(v*T/sum))));n.st[0]=Math.min(75,n.st[0]+8);n.from=e.capt||e.ko;L.push({n});}
+ const caps=((res&&(res.boarded||res.cap))||[]).slice(0,2).filter(()=>Math.random()<.10);
+ for(const e of caps){const choices=normalAvailable({i:-1,region:s.sea,nat:e.nat||npc?.nat||''}).filter(n=>!L.some(x=>x.n?.id===n.id));
+  choices.sort((a,b)=>Number(b.role==='선장')-Number(a.role==='선장')||b.st[0]-a.st[0]||a.id.localeCompare(b.id));
+  const captured=cp?.normalPerson&&!has(cp.normalPerson.id)&&!L.some(x=>x.n?.id===cp.normalPerson.id)?cp.normalPerson:null;
+  const found=captured||choices[0];if(!found)continue;const n={...found,from:e.capt||e.ko};if(!normalState().norm.some(x=>x.id===n.id))n.role='선장';L.push({n});}
  if(!L.length)return;PR=L;draw();}
 function draw(){if(!PR)return;const rows=PR.map((x,i)=>{if(x.done)return `<div class="rcr"><span>${x.done}</span></div>`;
   if(x.leg){const c=C()[x.id];return `<div class="rcr"><img class="${gcl(x.id)}" ${fcAttr(c,x.id)} src="${face(x.id)}" alt=""><span><b>${c.ko}</b>${gtag(x.id)} <small>${c.role} · 능력 합 ${sum(x.id)}</small><br><small>「${(LG[x.id]&&LG[x.id].l)||'…졌군.'}」</small><br><button class="btn sm main" data-rcpr="join:${i}">🤝 동료로 받기</button> <button class="btn sm" data-rcpr="free:${i}">풀어 주기</button></span></div>`;}
@@ -1066,7 +1214,7 @@ function draw(){if(!PR)return;const rows=PR.map((x,i)=>{if(x.done)return `<div c
 function prAct(k){const s=S();if(!PR)return;if(k==='end'){PR.forEach((x,i)=>{if(!x.done)prAct('free:'+i,1);});PR=null;document.querySelector('.rcw')?.remove();try{J().autosave();}catch(e){}return;}
  const [a,i0]=k.split(':');const x=PR[+i0];if(!x||x.done)return;
  if(a==='join'){if(x.leg){x.done=`🤝 ${C()[x.id].ko} — 동료가 됐어요`;const L=LG[x.id];if(L){R().at[x.id]=null;}JVCOMP.join(x.id,50,'포로였다가 동료가 됐어요.');}
-  else{const n=x.n;R().norm.push(n);regOne(n);s.cskill=s.cskill||{};const sk={nav:60,sur:40,gun:40,mel:60,trd:40,dip:40,rep:40,med:20};for(const kk of RSKN[n.role])sk[kk]=rnd(200,350);s.cskill[n.id]=sk;x.done=`🤝 ${n.ko} — 동료가 됐어요`;JVCOMP.join(n.id,45,'포로였다가 동료가 됐어요.');}}
+  else{const n=x.n;if(has(n.id)){x.done=`${n.ko} — 이미 동료예요`;}else{rememberNormal(n);x.done=`🤝 ${n.ko} — 동료가 됐어요`;JVCOMP.join(n.id,45,'포로였다가 동료가 됐어요.');}}}
  else{if(x.leg){x.done=`🕊 ${C()[x.id].ko}을(를) 풀어 줬어요 · 전투 명성 +15 · 상업 명성 +10`;s.fameBX=(s.fameBX||0)+15;s.fameX=(s.fameX||0)+10;R().at[x.id]=null;R().met[x.id]=s.day;}
   else{x.done=`🕊 ${x.n.ko}을(를) 풀어 줬어요 · 상업 명성 +3`;s.fameX=(s.fameX||0)+3;}}
  if(!arguments[1]){if(a==='join'){try{J().toast(x.done,2600);}catch(e){}if(PR.every(y=>y.done)){PR=null;document.querySelector('.rcw')?.remove();try{J().autosave();}catch(e){}return;}}draw();}}
@@ -1091,7 +1239,7 @@ function payday(){const s=S();if(!s||!(s.party||[]).length)return;const r=R();r.
 function debtTotal(){const d=(S().rc||{}).debt||{};return Object.values(d).reduce((a,b)=>a+b,0);}
 function wageLine(){const s=S();if(!s||!(s.party||[]).length)return '';const d=debtTotal(),mx=Math.max(0,...Object.values((S().rc||{}).dm||{}));return `<p><small>💰 동료 봉급 매달 1일 ${J().NY(wageTotal())}${d?` · <b style="color:#9b2d20">밀린 봉급 ${J().NY(d)}${mx?` (연속 ${mx}달째 못 받은 사람 있음 · ${LEAVE}달이면 떠나요)`:''}</b>`:''}</small></p>`;}
 setTimeout(()=>{fload('ep1');fload('ep2');fload('tk1');fload('tk2');fload('tk3');fload('tk4');fload('tk5');fload('n20');fload('tk6');},500);
-window.JVRC={portraitAttrs,portraitAsync,portraitFallback,tkSrcAsync,cutPortraitId:id=>CUTPORTRAIT.has(id),nationOf:natW,regionCulture:cul,nationCulture,nationPortrait:(nat,region,sex='m')=>ptFor(nationCulture(nat,region),'선장',sex),womanSheetForNation,streetCandidates,streetHire,dsheet:duelSheetForPerson,duelSheetForNation,personSex,ptOf,hireRole,roleCost,isLeg,fa,addFa,isBond,bondSet,bAct,MEET,SEA,parts,adjC,ask,askList,seaBtn,seaGo,courtHTML,recommend,findCheck,one,ways,prisoners,srcOf,tkSrc,leave,wage,wageTotal,payday,wageLine,debtTotal,LG,innHTML,onPort,book,tick,cond,list,reg,payCost,pool,R};
+window.JVRC={portraitAttrs,portraitAsync,portraitFallback,tkSrcAsync,cutPortraitId:id=>CUTPORTRAIT.has(id),nationOf:natW,regionCulture:cul,nationCulture,nationPortrait:(nat,region,sex='m')=>ptFor(nationCulture(nat,region),'선장',sex),womanSheetForNation,streetCandidates,streetHire,normalAvailableCount:p=>normalAvailable(p).length,normalHirePlan,normalSeaCaptain,dsheet:duelSheetForPerson,duelSheetForNation,personSex,ptOf,hireRole,roleCost,isLeg,fa,addFa,isBond,bondSet,bAct,MEET,SEA,parts,adjC,ask,askList,seaBtn,seaGo,courtHTML,recommend,findCheck,one,ways,prisoners,srcOf,tkSrc,leave,wage,wageTotal,payday,wageLine,debtTotal,LG,innHTML,onPort,book,tick,cond,list,reg,payCost,pool,R};
 })();
 // 「세종의 야망」 조정 · 벼슬 · 왕명 v0.1 (12-17) — 설계 jv_sejong_court_v0.1.md (port v0.1 4장을 지금 시스템에 맞춤)
 // S.ct = {f:총애(쌓임), rk:벼슬 단계 0~7, act:진행 중 왕명|null, off:[제안 3], om:제안한 달, done:해낸 수, gift:{단계:1}}
@@ -4775,7 +4923,7 @@ function form(){const s=S();if(!opened())return J().toast('편대는 「편대 �
  D={ld,sb:[a,b],sh:[],regs:R.includes(here)&&r2?[here,r2]:R.slice(0,2),fund:Math.min(Math.max(FUND_MIN,0),s.gold)};win();}
 function needHire(){if(!D)return [];const r=[];if(!D.ld)r.push(0);if(!D.sb[0])r.push(1);if(!D.sb[1])r.push(2);return r;}
 function shOf(k){return k[0]==='d'?dock()[+k.slice(1)]:S().fleet[+String(k).replace('f','')];}
-function setupCost(){const sh=D.sh.map(shOf).filter(Boolean);return needHire().reduce((a,i)=>a+hireCost(i),0)+sh.reduce((a,x)=>a+Math.max(0,crewNeed([x])-dockCrew(x)),0)*CREWC;}
+function setupCost(){const sh=D.sh.map(shOf).filter(Boolean),need=needHire(),plan=window.JVRC?.normalHirePlan?.(J().PORTS[S().inPort],need.map(i=>ROLEK[i][1]));const wage=plan?.count===need.length?plan.total:need.reduce((a,i)=>a+hireCost(i),0);return wage+sh.reduce((a,x)=>a+Math.max(0,crewNeed([x])-dockCrew(x)),0)*CREWC;}
 function make(mode){const s=S();if(!D)return;if(D.regs.length<2)return J().toast('해역을 2~3개 고르세요');if(!D.sh.length)return J().toast('배를 한 척 이상 넣으세요');const FI=D.sh.filter(x=>x[0]==='f').map(x=>+x.slice(1)),DI=D.sh.filter(x=>x[0]==='d').map(x=>+x.slice(1));
  const selected=[D.ld,...D.sb].filter(Boolean),duties=dutyIndex();
  if(new Set(selected).size!==selected.length||selected.some(w=>!candidateOK(w,duties)))return J().toast('현재 이동할 수 없는 동료가 있어요. 해당 자리를 비우거나 잠금을 먼저 해제하세요.');
@@ -4786,7 +4934,8 @@ function make(mode){const s=S();if(!D)return;if(D.regs.length<2)return J().toast
  const keep=s.fleet.filter((_,i)=>!FI.includes(i)),old=s.fleet;s.fleet=keep;J().FS();if(J().cargoUsed()>J().cap()){s.fleet=old;J().FS();return J().toast(`짐이 넘쳐요. 짐을 ${J().cargoUsed()-J().cap()}개 먼저 파세요`);}s.fleet=old;J().FS();
  if(window.JVSUP)JVSUP.sync();
  // 자리 채우기(노멀 자동 고용)
- const hires=[];for(const i of needHire()){const id=autoHire(i);if(!id)return J().toast('일꾼을 구하지 못했어요');hires.push(nm(id));if(i===0)D.ld=id;else D.sb[i-1]=id;}
+ const required=needHire();if(window.JVRC?.normalAvailableCount&&JVRC.normalAvailableCount(J().PORTS[s.inPort])<required.length)return J().toast('이 항구에 남은 일꾼 수가 부족해요. 다른 항구에서 고용하거나 다음 달에 와 주세요.');
+ const hires=[];for(const i of required){const id=autoHire(i);if(!id)return J().toast('일꾼을 구하지 못했어요');hires.push(nm(id));if(i===0)D.ld=id;else D.sb[i-1]=id;}
  const sh=FI.slice().sort((a,b)=>b-a).map(i=>s.fleet.splice(i,1)[0]).reverse().concat(DI.slice().sort((a,b)=>b-a).map(i=>dock().splice(i,1)[0]).reverse());
  let hireN=0;for(const x of sh){const n=dockCrew(x),add=Math.max(0,crewNeed([x])-n);hireN+=add;x.crewCount=n+add;}J().FS();syncDockTotals(s);
  const need=sh.reduce((a,x)=>a+dockCrew(x),0);s.gold-=D.fund+hireN*CREWC;if(window.JVSUP)JVSUP.sync();

@@ -17,7 +17,7 @@
  document.head.append(sheet);
  function status(){
   const s=J()?.S;
-  return {mode:!s?'loading':s.oceanRun?'fixed':s.oceanFree?'free':'coast',position:s?[s.lon,s.lat]:null,active:s?.oceanRun??null};
+  return {mode:!s?'loading':s.oceanRun?'fixed':s.oceanFree?'free':'coast',position:s?[s.lon,s.lat]:null,active:s?.oceanRun??null,pending:pending?.s===s};
  }
  function paintHUD(s){
   const on=s&&(s.oceanRun||s.oceanFree)&&s.inPort==null&&J().scene==='sea'&&!document.querySelector('.scr.on');
@@ -47,7 +47,10 @@
   if(s.oceanRun||pending?.s===s&&pending.a===a)return true;
   const days=Math.max(0,Math.floor((leg.days||0)+(Number.isFinite(extra)?Math.max(0,extra):0))),u=(J().voyageUseDay?.()??J().useDay());
   const reserve=s.auto?.amReserve||{food:0,water:0};
-  if(!a.emergency&&(s.food+reserve.food+1e-6<u*days||s.water+reserve.water+1e-6<u*1.2*days)){
+  // A player-confirmed ordinary known-port order may sail with forecast shortage; actual hold depletion triggers emergency reroute. Fixed expeditions retain their required reserve.
+  const ordinary=a.ordinaryVoyage===true&&s.auto===a&&(leg.id?.startsWith("known_")||kind==="gibraltar");
+  const carried=s.oceanReserve||{};
+  if(!a.emergency&&!ordinary&&(s.food+reserve.food+(carried.food||0)+1e-6<u*days||s.water+reserve.water+(carried.water||0)+1e-6<u*1.2*days)){
    J().stopOceanOrder('대양을 건널 식량이나 물이 부족해요.');return true;
   }
   const request={s,a};
