@@ -1,6 +1,6 @@
 import * as T from './vendor/three/build/three.module.js';
 import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
-import {buildCoastalScene,chooseCoastalView} from './jv_sailing_landscape.js?v=3';
+import {buildCoastalScene,chooseCoastalView} from './jv_sailing_landscape.js?v=4';
 import {MeshoptDecoder} from './vendor/three/examples/jsm/libs/meshopt_decoder.module.js';
 const lab={frame:0,position:null,motion:0,wake:0,landCells:0,waterCells:0,coastInvalid:0,active:false,model:null};
 // One navigation scene, with a replaceable visual layer below the existing HUD.
