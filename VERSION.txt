@@ -1,1 +1,1 @@
-v0.40.63 (quest route waypoint controls and arrival continuity) 2026-12-26
+v0.40.64 (verified old autosave bulk backup and cleanup) 2026-12-26
