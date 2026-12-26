@@ -843,7 +843,7 @@ const FSRC={n20:'jv_pt_atlas_n20',tk6:'jv_tk_atlas_n20',east:'jv_pt_norm_realist
 // individual, small WebP cells: mobile WebKit need not decode a giant sheet,
 // or hold dozens of synchronous canvas/data-URL extractions in memory.
 const FURL={},FWAIT={};
-function fload(k){if(FWAIT[k])return FWAIT[k];if(!Object.prototype.hasOwnProperty.call(FSZ,k))return Promise.resolve(false);const n=FSZ[k][2];for(let i=0;i<n;i++)FURL[k+':'+i]=A0+(FDIR[k]||'portraits')+'/parts/'+k+'_'+i+'.webp';return FWAIT[k]=Promise.resolve(true);}
+function fload(k){if(FWAIT[k])return FWAIT[k];if(!Object.prototype.hasOwnProperty.call(FSZ,k))return Promise.resolve(false);const n=FSZ[k][2];for(let i=0;i<n;i++)FURL[k+':'+i]=A0+(FDIR[k]||'portraits')+'/parts/'+k+'_'+i+'.webp'+(['ep1','ep2','tk1','tk3'].includes(k)?'?v=portrait041':'');return FWAIT[k]=Promise.resolve(true);}
 const PART_OK={};
 function partProbe(url){if(!url)return Promise.resolve(null);if(PART_OK[url])return PART_OK[url];return PART_OK[url]=new Promise(resolve=>{const im=new Image();let settled=false,timer;const finish=ok=>{if(settled)return;settled=true;clearTimeout(timer);resolve(ok?url:null);if(!ok)delete PART_OK[url];};timer=setTimeout(()=>finish(false),4500);im.onload=()=>finish(im.naturalWidth>0&&im.naturalHeight>0);im.onerror=()=>finish(false);im.src=url;});}
 function tkSrc(c){if(Array.isArray(c?.tk)){fload(c.tk[0]);const u=FURL[c.tk[0]+':'+c.tk[1]];return u?u+(c.tk[0]==='tk2'&&c.tk[1]===0?'?v=418':''):null;}return null;}
