@@ -94,8 +94,8 @@
  function routeBusy(s){
   return !!(s.auto||s.oceanRun||window.JVCONT?.status()?.cross||window.JVCONT?.guide?.());
  }
- function shoreline(j,s,v){
-  if(!allowed(s,v)||s.inPort!=null||(!v.world&&routeBusy(s)))return false;
+ function shoreline(j,s,v,ignoreRoute=false){
+  if(!allowed(s,v)||s.inPort!=null||(!ignoreRoute&&!v.world&&routeBusy(s)))return false;
   if(v.port)return s.sea===v.region&&j.canDockHere(v.port);
   const here=[s.lon,s.lat], there=loc(j,v);
   if(dist(here,there)>(v.world?COAST_HARBOR:HARBOR))return false;
@@ -163,7 +163,7 @@
   art.src=look?.full||original;
   document.body.append(dlg);
   const close=()=>{dlg.remove();next=0;tick(performance.now());if(!display.hidden)display.focus();};
-  const dismiss=dlg.querySelector('[data-hamlet-close]');
+  const dismiss=dlg.querySelector('[data-hamlet-close]');if(s.emergencyVoyage?.arrived&&s.emergencyVoyage.siteId===v.id)dismiss.textContent='닫기 · 정박 유지';
   dismiss.focus();
   dlg.addEventListener('keydown',e=>{
    if(e.key==='Escape'){e.preventDefault();close();return;}
@@ -203,5 +203,8 @@
   if(!s.log.includes(p.ko))s.log.push(p.ko);
   (s.supplyVillages??={})[v.id]=1;j.autosave();open(v);return true;
  }
- window.JVHAMLET={tick,paint,listed,supplyPort,seasonSites:()=>all(window.JV).map(v=>{const [lon,lat]=loc(window.JV,v);return {key:v.id,ko:v.ko,lon,lat,region:v.region,base:harborPicture(window.JV,v)};})};
+ function emergencySites(){const j=window.JV,s=j?.S;if(!s)return [];return all(j).filter(v=>allowed(s,v)&&(seen(s,v)||v.port&&s.seenPorts?.includes(v.port.i))).map(v=>({id:v.id,ko:v.ko,region:v.region,point:loc(j,v),world:!!v.world,portI:v.port?.i??null,gx:v.gx,gy:v.gy}));}
+ function emergencyCanDock(id){const j=window.JV,s=j?.S,v=all(j).find(x=>x.id===id);return !!(v&&emergencySites().some(x=>x.id===id)&&shoreline(j,s,v,true));}
+ function emergencyOpen(id){const j=window.JV,s=j?.S,v=all(j).find(x=>x.id===id);if(!v||!emergencyCanDock(id))return false;if(v.port&&!s.log.includes(v.ko))s.log.push(v.ko);(s.supplyVillages??={})[v.id]=1;j.autosave();open(v);return !!document.querySelector('.jv-hamlet');}
+ window.JVHAMLET={tick,paint,listed,supplyPort,emergencySites,emergencyCanDock,emergencyOpen,seasonSites:()=>all(window.JV).map(v=>{const [lon,lat]=loc(window.JV,v);return {key:v.id,ko:v.ko,lon,lat,region:v.region,base:harborPicture(window.JV,v)};})};
 })();

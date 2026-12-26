@@ -119,6 +119,7 @@
  function finish(s,a){
   if(a.kind==='atlas'){
    if(!s.auto||s.auto.pi!==a.pi){cancel(s);return;}
+   if(s.auto.siteId){delete s.oceanRun;delete s.oceanDayAcc;s.spd=0;return J().finishOcean(a);}
    const r=s.auto.amReserve||{};
    const max=J().supMax();s.food=Math.min(max,s.food+(r.food||0));s.water=Math.min(max,s.water+(r.water||0));
    delete s.auto.amReserve;s.auto.amCrossed=true;

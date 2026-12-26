@@ -1,1 +1,1 @@
-v0.40.32 (32 native ship models, 42 exact native characters; verified world chart, trade and emergency routing) 2026-12-26
+v0.40.33 (known inhabited emergency supply villages and offline decision recovery) 2026-12-26
