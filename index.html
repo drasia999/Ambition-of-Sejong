@@ -469,7 +469,7 @@ body.sea-corners #jv-notice-fly .jv-notice-hide{flex:0 0 32px;min-height:44px}
 <button class="btn sm" id="aVoyageFree" aria-pressed="false">보급·피로 소모 없음: 끔</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.40.69 · 2026-12-26</div>
+<div id="ver">v0.40.70 · 2026-12-26</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -1405,7 +1405,7 @@ function helmToggle(){
  window.JVTOUCH?.cancel(cv);
  if(helmOwner===S){helmOff();keys={};return;}
  helmMapEpoch++;cancelMapHelmPress();
- stopOceanOrder();window._jvGo=null;window._jvVia=null;keys={};seaHold=false;$('holdB').style.display='none';
+ window.JVLOG?.pauseTravel();stopOceanOrder();window._jvGo=null;window._jvVia=null;keys={};seaHold=false;$('holdB').style.display='none';
  helmOwner=S;helmPaint();updHud();
 }
 function helmInput(){
@@ -1557,10 +1557,10 @@ function stepSea(dt){window.JVNAVDEPTH?.prefetch(S?.lon,S?.lat);if(S.inPort!=nul
  npcFill();if(tickHuntRoute())return;npcStep(dt);pursueStep(dt);flNear();subCheck();if(S.sea!==r.id)return;
  if(!S.yeoui&&S.sea===1&&!S.dkHint&&Math.hypot((S.lon-DOKDO[0])*r.c,S.lat-DOKDO[1])<1.2){S.dkHint=1;toast('🪨 수평선에 갈매기만 사는 두 바위섬이 보여요<br><small>가까이 가서 내 배를 누르고 「🔍 주변 조사」를 해 보세요</small>',4200);sfx('sea_gulls',.7);}
  if(S.auto&&!path&&S.out==null&&!(steer.left||steer.right||steer.up))autoStep();
- if(window.JVCONT?.guide()){if(steer.left||steer.right||steer.up){window._jvGo=null;huntRoute=null;cancelChart();}else if(!S.mut){const air=windAt(S.sea,S.day);const speed=degPerDay(ship)*crewF(ship,S.crew)*fatSpd()*speedFactor(S.head,air,ship);S.spd=speed;window.JVCONT.drive(S,speed/10*dt);return;}else{S.spd=0;return;}}
+ if(window.JVCONT?.guide()){if(steer.left||steer.right||steer.up){window.JVLOG?.pauseTravel();window._jvGo=null;huntRoute=null;cancelChart();}else if(!S.mut){const air=windAt(S.sea,S.day);const speed=degPerDay(ship)*crewF(ship,S.crew)*fatSpd()*speedFactor(S.head,air,ship);S.spd=speed;window.JVCONT.drive(S,speed/10*dt);return;}else{S.spd=0;return;}}
  // steering
  let want=null,moving=false;
- if(steer.left||steer.right||steer.up){huntRoute=null;window._jvGo=null;path=null;S.out=null;S.auto=null;pursue=null;if(steer.left)S.head-=dt*(20+ship.turn*12);if(steer.right)S.head+=dt*(20+ship.turn*12);moving=steer.up;}
+ if(steer.left||steer.right||steer.up){window.JVLOG?.pauseTravel();huntRoute=null;window._jvGo=null;path=null;S.out=null;S.auto=null;pursue=null;if(steer.left)S.head-=dt*(20+ship.turn*12);if(steer.right)S.head+=dt*(20+ship.turn*12);moving=steer.up;}
  else if(path&&path.length){const [tl,ta]=path[0];const dx=(tl-S.lon)*r.c,dy=ta-S.lat;const dist=Math.hypot(dx,dy);
   const cell=(r.bbox[3]-r.bbox[1])/GH;if(dist<cell*(path.length>1?.6:1)){path.shift();if(!path.length){path=null;if(target?.hamletId){const id=target.hamletId;target=null;if(emergencySiteArrival(id))return;}else if(target&&target.portI!=null){const pi=target.portI;target=null;enterPort(pi);return;}if(target&&target.exit!=null){S.out=target.exit;target=null;}}}
   else{want=(Math.atan2(dx,dy)*180/Math.PI+360)%360;let d=((want-S.head+540)%360)-180;const tr=dt*(30+ship.turn*15);S.head+=Math.abs(d)<tr?d:Math.sign(d)*tr;moving=Math.abs(d)<100;S.align=Math.max(.15,Math.cos(d*Math.PI/180));}}
@@ -2781,7 +2781,7 @@ function enterPort(pi,silent,adminJump=false){if(helmOwner)helmOff();const dst=P
  if(block){toast(block);return;}
  if(!silent&&!adminJump&&autoRelayArrival(pi))return;
  if(S.autoJourney?.finalPi===pi){S.lastAutoJourney={...S.autoJourney,arrivedDay:S.day};delete S.autoJourney;}
- if(!silent){if(S.autoJourney?.servicePi===pi)S.autoJourney.servicePi=null;itineraryArrival(pi);if(S.routePlan&&S.routePlan.ports[S.routePlan.step]!==pi)endItinerary();}
+ if(!silent){window.JVLOG?.noteArrival(pi);if(S.autoJourney?.servicePi===pi)S.autoJourney.servicePi=null;itineraryArrival(pi);if(S.routePlan&&S.routePlan.ports[S.routePlan.step]!==pi)endItinerary();}
  if(!silent||S.inPort!=null)window.JVGLOBAL?.settle(S);
  if(dst.kind!=='find')S.amFromPort=pi;
  S.runR=[];if(!silent)sfx('port_arrive',.6);const p=PORTS[pi];if((S.fat||0)>=40&&!silent)setTimeout(()=>toast(`😌 ${S.sd||0}일 만의 땅! 선원들이 쉬어 피로가 풀렸어요`,2200),900);S.sd=0;S.fat=0;S.mut=0;document.querySelector('.mutw:not(:has([data-mut=ok]))')?.remove();if(S.auto&&S.auto.pi===pi&&!silent)setTimeout(()=>toast(`🧭 자동 항해로 ${p.ko}에 닿았어요`,2200),300);if(S.emergencyVoyage?.toPi===pi){S.emergencyVoyage.arrived=true;S.emergencyVoyage.arrivalDay=S.day;setTimeout(()=>toast('⚓ 긴급 보급항 도착 · 보급 후 원래 목적지 '+PORTS[S.emergencyVoyage?.fromPi]?.ko+'로 다시 출항하세요.',3500),450);}S.auto=null;S.inPort=pi;path=null;target=null;if(!S.seenPorts.includes(pi)){S.seenPorts.push(pi);addAff(p,2);}else if(fameRk()>=5)addAff(p,1);fameCheck();$('bPort').style.display='none';if(!silent)portEvents(pi);if(silent&&window.JVQ&&JVQ.starterHunt)setTimeout(()=>{if(S&&S.inPort===pi)JVQ.starterHunt(PORTS[pi]);},1300);if(window.JVMKT){JVMKT.daily();JVMKT.onPort(pi,true);if(!silent)setTimeout(()=>JVMKT.onPort(pi),2200);}if(window.JVRC&&!silent)JVRC.onPort(p);if(window.JVCOURT&&!silent)JVCOURT.onPort(p);if(window.JVQT&&!silent)JVQT.onPort(pi);
@@ -2818,7 +2818,7 @@ function portTaskRows(p,group){
  const cats={story:['story'],job:['quest','court'],mate:['tie','comp']}[group]||[];
  const rows=(window.JVLOG?.items?.()||[]).filter(it=>cats.includes(it.cat));
  if(group==='story')return rows.sort((a,b)=>{
-  const score=it=>(it.act?.saga==='main_'+S.hero&&it.act.step===0&&it.state==='go'?200:0)+(it.state==='go'?100:it.state==='wait'?40:it.state==='on'?20:0)+(it.act?.pi===p.i?20:0)+(it.rb?10:0);
+  const score=it=>(it.resume?1000:0)+(it.act?.saga==='main_'+S.hero&&it.act.step===0&&it.state==='go'?200:0)+(it.state==='go'?100:it.state==='wait'?40:it.state==='on'?20:0)+(it.act?.pi===p.i?20:0)+(it.rb?10:0);
   return score(b)-score(a);
  });
  const memo=new Map(),routes=new Map(),sellers=new Map(),accepted=new Map((S.qs?.act||[]).map(q=>[q.id,q]));
@@ -2842,6 +2842,7 @@ function portTaskRows(p,group){
   const a=it.act,q=accepted.get(a?.questId);
   if(it.state!=='go'||it.waitDays>0||!a||(it.cat==='quest'&&(!q||q.due&&q.due<Math.floor(S.day)&&q.state!=='ret')))return [];
   let dist=Infinity,act=a;
+  if(it.resume&&Number.isInteger(a.pi))return [{...it,act:a,dist:measure(a.pi),idx}];
   if(a.buy){
    if(sale(p,a.buy))act={...a,pi:p.i,clue:false};
    else{
@@ -2868,7 +2869,7 @@ function portTaskRows(p,group){
   }
   return [{...it,act,dist,idx}];
  });
- return ranked.sort((a,b)=>a.dist-b.dist||a.idx-b.idx);
+ return ranked.sort((a,b)=>Number(!!b.resume)-Number(!!a.resume)||a.dist-b.dist||a.idx-b.idx);
 }
 function portTaskChoice(it){return JSON.stringify([it?.title,it?.act]);}
 function portObjective(p){
@@ -2876,7 +2877,7 @@ function portObjective(p){
  const guided=window.JVTUT?.guiding?.()&&JVTUT.G?.cur?.id;
  const tasks=portCompTasks(p);
  const q=guided&&tasks.find(task=>guided.endsWith('_'+task.id)||guided.startsWith('buy_'+task.id+'_'));
- const group=portTaskCategory|| (q?'mate':'story');
+ const resumed=window.JVLOG?.items?.().find(it=>it.resume);const resumeGroup=resumed?({story:'story',quest:'job',court:'job',tie:'mate',comp:'mate'})[resumed.cat]:null;const group=portTaskCategory||resumeGroup||(q?'mate':'story');
  const rows=portTaskRows(p,group),it=rows[0],clean=s=>String(s||'').replace(/<[^>]*>/g,''),esc=s=>plainPortText(clean(s));
  const tb=t=>PTABS.find(x=>x[0]===t)?.[1]||'항구';
  const nav=t=>`data-ptask-tab="${t}"`;
@@ -2892,7 +2893,7 @@ function portObjective(p){
   title=it.title;
   detail=[it.goal,loc&&('갈 곳: '+loc)].filter(Boolean).join(' · ');
   prep=it.state==='go'?(it.prep||(!loc?it.note:'')):(it.note||'조건 확인 필요');
-  if(it.state==='go'&&it.act&&Number.isFinite(it.dist??0)){attr=`data-ptask-go="${group}" data-ptask-choice="${plainPortText(portTaskChoice(it))}"`;label=it.act.report?(dest?.i===p.i?'보고·보상 받기':'복귀·자동 보고'):it.act.clue&&!it.act.buy?'단서 찾기':'임무 진행';}
+  if(it.state==='go'&&it.act&&Number.isFinite(it.dist??0)){attr=`data-ptask-go="${group}" data-ptask-choice="${plainPortText(portTaskChoice(it))}"`;label=it.act.report?(dest?.i===p.i?'보고·보상 받기':'복귀·자동 보고'):it.act.clue&&!it.act.buy?'단서 찾기':it.resume?'임무 이어서 진행':'임무 진행';}
   else{if(it.dist===Infinity)prep='지금 이용할 수 있는 항로를 확인하지 못했어요';attr=`data-ptask-log="${group}"`;label='조건 확인';}
  }else{
   [title,detail]=fallback[group];
@@ -3061,7 +3062,7 @@ $('panelIn').addEventListener('click',e=>{const t=e.target.closest('button,[data
  if(t.dataset.slot){if(load(t.dataset.slot,null,{resumeAuto:t.dataset.autoResume==='1'}))toast('불러왔어요');}
  if(t.dataset.amzoom!=null){wvReg(16);drawWorld();return;}if(t.dataset.amchart!=null){amChart();return;}if(t.dataset.wvz){const v=t.dataset.wvz;if(v==='in')wvZoom(1.5);else if(v==='out')wvZoom(1/1.5);else if(v==='all'){WV.z=1;wvClamp();drawWorld();}else{WV.z=Math.max(WV.z,3);WV.cx=wx(S.lon,WW);WV.cy=wy(S.lat,WH);wvClamp();drawWorld();}return;}if(t.dataset.awr!=null||t.dataset.awp!=null||t.dataset.awx!=null){if(t.dataset.awr2!=null)awSel.r=+t.dataset.awr2;if(t.dataset.awr!=null){awSel.r=+t.dataset.awr;awSel.p=null;}if(t.dataset.awp!=null)awSel.p=+t.dataset.awp;if(t.dataset.awx!=null)autoStop();sfx('ui_click',.5);const ab=$('autoBox');if(ab)ab.outerHTML=autoBox();if(t.dataset.awr!=null||t.dataset.awr2!=null){wvReg(awSel.r);}if($('wcv'))drawWorld();return;}
  if(t.dataset.voyChain!=null){beginItinerary(PORTS[+t.dataset.voyChain]);return;}
- if(t.dataset.itinerary!=null){if(t.dataset.itinerary==='stop')endItinerary('경유 자동 항해를 그만뒀어요');else if(!portEvents.live&&!evBusy())continueItinerary(S,S.routePlan);if(S.inPort!=null)portUI('main');return;}
+ if(t.dataset.itinerary!=null){if(t.dataset.itinerary==='stop'){window.JVLOG?.pauseTravel();endItinerary('경유 자동 항해를 그만뒀어요');autosave();}else if(!portEvents.live&&!evBusy())continueItinerary(S,S.routePlan);if(S.inPort!=null)portUI('main');return;}
  if(t.dataset.voyVia!=null){awAsk(PORTS[+t.dataset.voyVia],{mode:t.dataset.voyViaMode});return;}
  if(t.dataset.ago!=null){autoGo(+t.dataset.ago);return;}
  if(t.dataset.fleetmanage)return fleetManage(S.inPort!=null?()=>portUI(curTab):()=>$('bMenu').click());
@@ -4256,7 +4257,7 @@ function seaTapAt(e){
  if(hit&&hit.dock.some(d=>d[0]===S.sea)){awAsk(hit,{mode:canDockHere(hit)?'dock':'manual'});return;}
  if(window.JVCONT&&hit&&knownP(hit)){awAsk(hit);return;}
  if(helmOwner)helmOff();if(sailGibraltar(gibraltarDestination(...fromGrid(S.sea,gx,gy))))return;
- huntRoute=null;window._jvGo=null;cancelChart();if(pursue){pursue=null;toast('추격을 그만뒀어요',1200);}
+ window.JVLOG?.pauseTravel();huntRoute=null;window._jvGo=null;cancelChart();if(pursue){pursue=null;toast('추격을 그만뒀어요',1200);}
  if(S.auto){S.auto=null;endItinerary();toast('자동 항해를 그만뒀어요',1200);}
  if(window.JVCONT&&(gx<0||gy<0||gx>=GW||gy>=GH)){const out=[[0,-gy],[90,gx-GW],[180,gy-GH],[270,-gx]].sort((a,b)=>b[1]-a[1])[0];goEdge(out[0]);return;}
  setTarget(gx,gy,null,edgeDir(gx,gy));if(path){followShip();if(target&&target.exit!=null){const n=neighborOf(target.exit);if(n)toast(`경계 너머 「${n.ko}」로 넘어갑니다`,1500);else target.exit=null;}}}
@@ -4277,7 +4278,7 @@ function quickSurvey(){if(!canQuickSurvey())return;if(S.svDay===S.day){toast('�
 addEventListener('keyup',e=>{if(KM[e.key]){keys[KM[e.key]]=false;if(helmOwner)helmPaint();}});
 bindHelm();bindSeaSkin();$('bSurvey').onclick=()=>{if(S?.oceanFree||S?.oceanRun){toast('주변 조사는 연안 바다에서 할 수 있어요.',2100);return;}quickSurvey();};
 $('hudL').addEventListener('click',e=>{if(e.target.closest('[data-relay-resume]'))return resumeAutoRelay();if(e.target.closest('[data-seapause]'))return pauseSea();if(e.target.closest('[data-awstop]')&&S&&(S.auto||S.oceanRun)){stopOceanOrder('자동 항해를 그만뒀어요');updHud();}});
-$('bStop').onclick=()=>{if(S){window._jvGo=null;stopOceanOrder(S.auto||S.oceanRun||pursue?'자동 항해를 그만뒀어요':null);}};$('bFollow').onclick=followShip;
+$('bStop').onclick=()=>{if(S){window.JVLOG?.pauseTravel();window._jvGo=null;stopOceanOrder(S.auto||S.oceanRun||pursue?'자동 항해를 그만뒀어요':null);}};$('bFollow').onclick=followShip;
 function setSeaSpeed(v){fast=v;const b=$('bFast');seaSkinLabel(b,'▶ ×'+fast,'speed','×'+fast);b.setAttribute('aria-label','항해 배속 ×'+fast);}
 $('bFast').onclick=()=>openSeaTools('speed');
 $('bZoomIn').onclick=()=>setSeaZoom(zoom*1.28);$('bZoomOut').onclick=()=>setSeaZoom(zoom/1.28);
@@ -4672,7 +4673,7 @@ window.SFX=SFX;window.JV={shipSpeedGrade,yiShipSpeedBonus,tradeReadyPlan,tradeRe
 <link rel="stylesheet" href="jv_shopgrid.css?v=8"><link rel="stylesheet" href="jv_ui_shipyard_art.css?v=2"><link rel="stylesheet" href="jv_ui_equipment_art.css?v=3"><link rel="stylesheet" href="jv_ui_journal_art.css?v=2"><link rel="stylesheet" href="jv_ui_extra_art.css?v=2"><link rel="stylesheet" href="jv_ui_scenic_panel.css?v=2"><link rel="stylesheet" href="jv_ui_living_art.css?v=1"><link rel="stylesheet" href="jv_ui_supply_scene.css?v=2"><link rel="stylesheet" href="jv_ui_scene_motion.css?v=1"><link rel="stylesheet" href="jv_ui_market_merchant.css?v=2"><link rel="stylesheet" href="jv_ui_port_boats.css?v=1"><link rel="stylesheet" href="jv_ui_button_type.css?v=1"><link rel="stylesheet" href="jv_ui_save_art.css?v=1"><link rel="stylesheet" href="jv_ui_wood_buttons.css?v=3"><link rel="stylesheet" href="jv_ui_icon_polish.css?v=2"><script src="jv_ui_icon_polish.js?v=2" defer></script><link rel="stylesheet" href="jv_ui_compact_detail.css?v=1"><link rel="stylesheet" href="jv_ui_dock_swap.css?v=1"><link rel="stylesheet" href="jv_ui_indoor_actor.css?v=1"><link rel="stylesheet" href="jv_ui_ambient_life.css?v=1"><script src="jv_ui_ambient_life.js?v=3" defer></script><script src="jv_scene_motion.js?v=1"></script><script src="jv_ui_port_boats.js?v=4" defer></script><script src="jv_shopgrid.js?v=11"></script><script src="jv_signature.js?v=8"></script><script src="jv_character3d_bootstrap.js?v=1"></script><script src="jv_duel.js?v=46"></script><script src="jv_ship3d_bootstrap.js?v=1"></script><script src="jv_coast_vector.js?v=1"></script><script src="jv_naval_depth.js?v=1"></script><script src="jv_naval.js?v=98"></script>
 <script src="jv_bio_data.js?v=1"></script><script src="jv_bio.js?v=1"></script>
 <script src="jv_help.js?v=34"></script><script src="jv_char.js?v=29"></script><script src="jv_tgain.js?v=18"></script><script src="jv_notice.js?v=2"></script><script src="jv_skill.js?v=11"></script>
-<script src="jv_story.js?v=43"></script><script src="jv_quest.js?v=23"></script><script src="jv_items.js?v=28"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find_geo.js?v=1"></script><script src="jv_find.js?v=279"></script><script src="jv_market_keep.js?v=2"></script><script src="jv_trade_routes.js?v=4"></script><script src="jv_supply.js?v=8"></script><script src="jv_supply_villages.js?v=12"></script><script src="jv_comp.js?v=34"></script><script src="jv_post.js?v=30"></script><script src="jv_dismiss.js?v=1"></script>
+<script src="jv_story.js?v=43"></script><script src="jv_quest.js?v=23"></script><script src="jv_items.js?v=28"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find_geo.js?v=1"></script><script src="jv_find.js?v=280"></script><script src="jv_market_keep.js?v=2"></script><script src="jv_trade_routes.js?v=4"></script><script src="jv_supply.js?v=8"></script><script src="jv_supply_villages.js?v=12"></script><script src="jv_comp.js?v=34"></script><script src="jv_post.js?v=30"></script><script src="jv_dismiss.js?v=1"></script>
 <script src="jv_token_catalog.js?v=10"></script><script src="jv_quest_tokens.js?v=9"></script>
 <script src="jv_am_story.js?v=3"></script><script src="jv_am_trade.js?v=3"></script><script src="jv_am_recruits.js?v=4"></script><script src="jv_ambush_recruits.js?v=2"></script>
 <script src="jv_cinematic_data.js?v=3"></script><script src="jv_cinematic.js?v=6"></script>

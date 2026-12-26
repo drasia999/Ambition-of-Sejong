@@ -4158,11 +4158,47 @@ const P=i=>J().PORTS[i],PN=i=>(P(i)||{}).ko||'-',PI=n=>{const p=J().PORTS.find(x
 const RG=r=>((J().REG||{})[r]||{}).ko||'';
 // 항목: {cat,ico,title,step,goal,go:[항구 번호],state:'go'|'wait'|'need'|'on',note}
 function logDifficulty(q){return q&&q.state!=='ret'&&(q.kind==='hunt'||q.kind==='bounty')?(window.JVQ?.dzTag?.(q)||''):'';}
+// Durable journal intent is separate from the transient navigation order.
+function travelKey(a,title){if(!a)return null;return JSON.stringify([String(title||''),a.questId??null,a.questStep??null,a.saga??null,a.step??null,a.sceneButton??null,a.comp??null,a.task??null,a.sea??null,!!a.report,!!a.clue,a.buy??null,a.tab??null,a.travelStage??null]);}
+function validTravel(s){const t=s?.questTravel;if(!t||t.v!==1||typeof t.key!=='string'||t.key.length>3000||!Number.isInteger(t.pi)||!P(t.pi)||!['active','paused','arrived'].includes(t.status)||!Array.isArray(t.visited))return null;return t;}
+function travelTargetAllowed(row,t){const a=row?.act,p=P(t?.pi),j=J();if(!a||!p||!j.questPortGate(p)||window.JVLANG?.locked(p))return false;
+ if(row.go?.includes(p.i)||a.pi===p.i)return true;
+ if(!j.knownQuestPort(p))return false;
+ if(a.sea!=null)return p.region===a.sea;
+ if(a.buy&&!a.fix)return j.marketGoods(p).some(v=>v.n===a.buy);
+ return !!(a.clue&&!a.buy);
+}
+function decorateTravel(out){const s=S(),t=validTravel(s);if(!t)return out;
+ const row=out.find(it=>it.act&&travelKey(it.act,it.title)===t.key);
+ if(!row){return out;} // completed/expired stages are never recreated
+ if(row.state==='go'&&travelTargetAllowed(row,t)){row.act={...row.act,pi:t.pi};row.go=[t.pi,...row.go.filter(i=>i!==t.pi)];row.resume=true;row.note+=' · '+(t.status==='active'?'선택한 항로 유지':'중단한 목적지에서 이어서 진행');}
+ return out;
+}
+function rememberTravel(pending,title,via=null){const s=S();if(!s||!pending||!Number.isInteger(pending.pi)||!P(pending.pi))return;
+ const key=pending.travelKey||travelKey(pending,title),old=validTravel(s);
+ s.questTravel={v:1,key,pi:pending.pi,title:String(title||''),status:'active',via:Number.isInteger(via)?via:null,visited:old?.key===key&&old.pi===pending.pi?old.visited.filter(i=>Number.isInteger(i)&&P(i)).slice(-80):[]};
+ J().autosave();
+}
+function noteArrival(pi){const s=S(),t=validTravel(s);if(!t||t.status!=='active')return;
+ const goal=t.via??t.pi,plan=s.routePlan;const planned=plan?.ports?.at(-1)===goal&&plan.ports[plan.step+1]===pi;
+ if(!planned&&s.auto?.pi!==pi&&pi!==goal)return;
+ if(!t.visited.includes(pi))t.visited.push(pi);
+ if(pi===goal&&t.via==null)t.status='arrived';
+}
+function pauseTravel(){const t=validTravel(S());if(t&&t.status==='active'){t.status='paused';window._jvGo=null;window._jvVia=null;}}
+function restoreTravel(){const s=S(),t=validTravel(s);if(!t||t.status!=='active'||window._jvGo||window._jvVia)return;
+ const goal=t.via??t.pi,chain=s.routePlan?.ports?.at(-1)===goal,active=chain||s.auto?.pi===goal||s.autoJourney?.finalPi===goal;
+ if(!active){t.status='paused';return;}
+ const row=items().find(it=>it.act&&travelKey(it.act,it.title)===t.key&&it.state==='go'&&travelTargetAllowed(it,t));
+ if(!row||!J().questPortGate(P(t.pi))){t.status='paused';return;}
+ if(t.via!=null)window._jvVia={owner:s,v:t.via,a:{...row.act,pi:t.pi},title:row.title,t:Date.now(),itinerary:chain};
+ else window._jvGo={...row.act,owner:s,pi:t.pi,t:Date.now(),itinerary:chain};
+}
 function items(){const s=S();if(!s)return [];const out=[];
- const am=window.JVAM?.journal(),amAction=am?({'정리':'finish','섬 사이 항해':'chart','대서양 횡단':'find'})[am.step]:null;if(am)out.push({cat:'story',ico:'🧭',title:am.title,step:am.step,goal:am.goal,go:am.port==null?[]:[am.port],state:'go',note:'카리브 첫 원정',act:am.port==null?null:{pi:am.port,tab:'main',sceneButton:amAction?`[data-am-act="${amAction}"]`:null}});
- out.push(...(window.JVWORLDSTORY?.journal()||[]).map(it=>it.act?{...it,act:{...it.act,sceneButton:'[data-wx="read"]'}}:it));
+ const am=window.JVAM?.journal(),amAction=am?({'정리':'finish','섬 사이 항해':'chart','대서양 횡단':'find'})[am.step]:null;if(am)out.push({cat:'story',ico:'🧭',title:am.title,step:am.step,goal:am.goal,go:am.port==null?[]:[am.port],state:'go',note:'카리브 첫 원정',act:am.port==null?null:{pi:am.port,tab:'main',travelStage:am.step,sceneButton:amAction?`[data-am-act="${amAction}"]`:null}});
+ out.push(...(window.JVWORLDSTORY?.journal()||[]).map(it=>it.act?{...it,act:{...it.act,travelStage:it.step+'|'+it.goal,sceneButton:'[data-wx="read"]'}}:it));
  out.push(...(window.JVGLOBALSTORY?.journal()||[]));
- out.push(...(window.JVAMERICA_EPIC?.journal()||[]).map(it=>it.act?{...it,act:{...it.act,sceneButton:'[data-am-epic="read"]'}}:it));
+ out.push(...(window.JVAMERICA_EPIC?.journal()||[]).map(it=>it.act?{...it,act:{...it.act,travelStage:it.step+'|'+it.goal,sceneButton:'[data-am-epic="read"]'}}:it));
  // 📖 이야기
  if(window.JVSAGA&&JVSAGA.list)for(const x of JVSAGA.list()){const pi=x.stp.port?PI(x.stp.port):null;
   const G0=(JVSAGA.SG||{})[x.id]||{},isC=!!G0.who;out.push({act:pi!=null?{pi,tab:'main',saga:x.id,step:x.k}:x.stp.sea!=null?{sea:x.stp.sea,saga:x.id,step:x.k}:null,cat:isC?'tie':'story',who:G0.who||null,ico:isC?'💞':'📖',title:x.ko,step:/^main_/.test(x.id)?'':`${x.k+1}/${x.n}단계`,goal:`「${x.stp.t}」${x.stp.fight?' ⚔ 해전 있음':''}`,go:pi!=null?[pi]:[],sea:x.stp.port?null:x.stp.sea,
@@ -4197,7 +4233,7 @@ function items(){const s=S();if(!s)return [];const out=[];
   else if(e.ps){go=e.ps.filter(i=>!(e.ok||[]).includes(i));note=`${go.map(i=>`<b>${PN(i)}</b>`).join(' · ')}에 들르세요`;}
   else note='바다에서 해 오세요';
   out.push({act:go.length?{pi:go[0],tab:'main'}:null,cat:'court',ico:'🏯',title:`왕명 「${e.ko}」`,step:`${a}/${b}`,goal:e.d||'',go,state:a>=b||go.length?'go':'on',note});}
- return out;}
+ return decorateTravel(out);}
 // 지도에서 반짝일 항구: 번호 → 2(지금 갈 곳) / 1(기다리는 이야기 항구)
 function targets(){const m={};try{for(const it of items())for(const i of it.go){const v=it.state==='go'?2:it.state==='wait'?1:0;if(v>(m[i]||0))m[i]=v;}}catch(e){}return m;}
 function count(){return items().length;}
@@ -4314,7 +4350,7 @@ function win(launch,initial){if(initial)logTab=initial;else if(launch)logTab='al
   const k=it.cat==='tie'||it.cat==='comp'?'person':it.act?.buy||/납품/.test(it.title)?'trade':it.act?.hunt||it.difficulty||/토벌|수배|해적선/.test(it.title)?'combat':it.cat==='story'||it.cat==='court'?'story':'other';
   return `<span class="log-complete-icon" data-log-icon="${k}" aria-hidden="true"></span>`;
  };
- const row=(it,i)=>`<div class="sgrow${it.rb?' qrb':''}"><div class="log-entry-heading">${entryArt(it)}<span><b>${safeLog(it.title)}</b>${it.difficulty||''} <small>${it.step}</small> ${tag(it)}</span></div>${it.goal?`<div>🎯 ${it.goal}</div>`:''}${where(it)?`<div>${where(it)}</div>`:''}<div><small>${it.note}</small></div>${it?.act&&it.state==='go'?`<button class="btn sm main lgo" data-lgo="${i}">${it.act.report?'📜 복귀·자동 보고':it.act.clue&&!it.act.buy?'🔎 단서 찾기':'▶ 임무 진행'}</button>`:''}</div>`;
+ const row=(it,i)=>`<div class="sgrow${it.rb?' qrb':''}"><div class="log-entry-heading">${entryArt(it)}<span><b>${safeLog(it.title)}</b>${it.difficulty||''} <small>${it.step}</small> ${tag(it)}</span></div>${it.goal?`<div>🎯 ${it.goal}</div>`:''}${where(it)?`<div>${where(it)}</div>`:''}<div><small>${it.note}</small></div>${it?.act&&it.state==='go'?`<button class="btn sm main lgo" data-lgo="${i}">${it.act.report?'📜 복귀·자동 보고':it.act.clue&&!it.act.buy?'🔎 단서 찾기':it.resume?'▶ 임무 이어서 진행':'▶ 임무 진행'}</button>`:''}</div>`;
  const displayL=window.JVLISTSORT?.stable(L,logSort,(it,k)=>k==='name'?it.title:k==='status'?({go:0,wait:1,need:2}[it.state]??3):null)||L;const COLS=[['story','📖 본 이야기',['story']],['job','📜 의뢰·왕명',['quest','court']],['mate','💞 동료 이야기',['tie','comp']]];
  // Separate paper leaves, with independent scrolling and a fixed binding.
  const buildGroups=(list,groups,detail=false)=>'<div class="lcols">'+groups.map(([k,t,cs])=>{const g=list.filter(x=>cs.includes(x.cat));let b='';for(const [c,tt] of CAT){if(!cs.includes(c))continue;const gg=g.filter(x=>x.cat===c);if(gg.length)b+=`<div class="lgrp lg_${c}">${cs.length>1?`<h5 class="lsub">${tt} <small>${gg.length}</small></h5>`:''}`+gg.map(x=>row(x,L.indexOf(x))).join('')+'</div>';}
@@ -4349,7 +4385,7 @@ function win(launch,initial){if(initial)logTab=initial;else if(launch)logTab='al
  document.body.appendChild(w);w.querySelector(`[data-logtab="${logTab}"]`)?.focus({preventScroll:true});
  w.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();close();}});
  w.addEventListener('change',e=>{if(e.target.matches('[data-logsort]')&&LOGSORT.some(x=>x[0]===e.target.value)){e.stopPropagation();logSort=e.target.value;win();document.querySelector('.jvlog [data-logsort]')?.focus({preventScroll:true})}});
- w.onclick=e=>{const page=e.target.closest('[data-logpage]');if(page){const box=w.querySelector('.log-bound');box.dataset.page=page.dataset.logpage;for(const btn of w.querySelectorAll('[data-logpage]'))btn.setAttribute('aria-pressed',String(btn===page));return;}if(e.target.closest('[data-loginn]')&&s.inPort!=null){close();J().portUI('inn');document.querySelector('[data-fdrum]:not([disabled]),[data-fdlog]')?.focus();return;}const a=e.target.closest('[data-logtab]');if(a){logTab=a.dataset.logtab;win();return;}const b=e.target.closest('[data-lgo]');if(b){const it=L[+b.dataset.lgo];if(it&&it.act){const near=Number(b.dataset.lnear),act=Number.isInteger(near)&&it.go.includes(near)&&!it.act.buy?{...it.act,pi:near}:it.act;close();goAct(act,it.title);}return;}if(e.target===w||e.target.closest('[data-lgx]'))close();};}
+ w.onclick=e=>{const page=e.target.closest('[data-logpage]');if(page){const box=w.querySelector('.log-bound');box.dataset.page=page.dataset.logpage;for(const btn of w.querySelectorAll('[data-logpage]'))btn.setAttribute('aria-pressed',String(btn===page));return;}if(e.target.closest('[data-loginn]')&&s.inPort!=null){close();J().portUI('inn');document.querySelector('[data-fdrum]:not([disabled]),[data-fdlog]')?.focus();return;}const a=e.target.closest('[data-logtab]');if(a){logTab=a.dataset.logtab;win();return;}const b=e.target.closest('[data-lgo]');if(b){const it=L[+b.dataset.lgo];if(it&&it.act){const near=Number(b.dataset.lnear),act=!it.resume&&Number.isInteger(near)&&it.go.includes(near)&&!it.act.buy?{...it.act,pi:near}:it.act;close();goAct(act,it.title);}return;}if(e.target===w||e.target.closest('[data-lgx]'))close();};}
 // ▶ 바로 가기: 자동 항해 → 도착하면 그 탭 열기(사야 하면 계산기까지)
 function bestBuyPort(g){
  const s=S(),j=J(),[lo,la,rid]=j.hereLL();let best=null,bd=Infinity;
@@ -4369,7 +4405,7 @@ function goAct(a,title){
  if(a.sea!=null){
   if(!s.open.includes(a.sea)){j.toast('아직 열리지 않은 해역이에요. 세계지도에서 해역을 열 조건을 확인하세요.',4000);j.openWorld(true);return;}
   if(s.sea===a.sea){if(s.inPort!=null)j.sailFree();window.JVSAGA?.seaTick?.(a.saga);return;}
-  pi=guidePort(a.sea);
+  pi=Number.isInteger(a.pi)&&P(a.pi)?.region===a.sea&&j.knownQuestPort(P(a.pi))?a.pi:guidePort(a.sea);
  }
  if(a.buy&&!a.fix){
   const original=P(pi),b=original&&s.open.includes(original.region)&&j.marketGoods(original).some(x=>x.n===a.buy)?original.i:bestBuyPort(a.buy);
@@ -4382,7 +4418,7 @@ function goAct(a,title){
  if(a.clue&&!a.buy)pi=pi??guidePort();
  const q=P(pi);if(!q){j.toast('아직 길을 잡을 수 없어요. 주막에서 단서를 더 찾아보세요.',3400);return;}
  if(!j.questPortGate(q)){j.warnSeaGate(q.region);return;}
- const pending={...a,owner:s,pi,tab:a.buy?'market':a.clue?'inn':a.tab,buy:a.buy||null,t:Date.now()};
+ const pending={...a,owner:s,pi,tab:a.buy?'market':a.clue?'inn':a.tab,buy:a.buy||null,t:Date.now(),travelTitle:title,travelKey:travelKey(a,title)};
  window._jvGo=null;window._jvVia=null;
  if(s.inPort===pi){if(a.hunt){j.goHunt(a.hunt);return;}window._jvGo=pending;doAct();return;}
  if(a.fix&&!j.knownQuestPort(q)){j.toast('아직 가 본 적 없는 시장이에요. 항구를 발견한 뒤 다시 선택하세요.',3600);j.openWorld(true);return;}
@@ -4393,7 +4429,7 @@ function goAct(a,title){
 function launchLogTrip(q,pending){
  const j=J();if(!pending)return;
  if(pending.hunt){j.goHunt(pending.hunt);return;}
- window._jvGo=pending;j.autoGo(q.i);
+ window._jvGo=pending;j.autoGo(q.i);if(J().S.auto?.pi===q.i||J().S.autoJourney?.finalPi===q.i)rememberTravel(pending,pending.travelTitle);
 }
 // J 12-19: 바로 가기 → 예상 일수 + 「보급하고 바로」/「최대 보급으로 갈 수 있는 가장 먼 항구까지」 고르기
 function viaPort(q,maxD){const s=S(),j=J();const [lo,la,rid]=j.hereLL();let best=null,bd=1e9;
@@ -4426,7 +4462,7 @@ function goAsk(a,title,q,pending){const s=S(),j=J(),pre=j.voyagePreview(q);
    if(s.routePlan===priorPlan||s.routePlan?.ports?.at(-1)!==dest.i)return;
    if(dest.i===pending.pi)window._jvGo={...pending,itinerary:true};
    else window._jvVia={owner:s,v:dest.i,a,title,t:Date.now(),itinerary:true};
-   return;
+   rememberTravel(pending,title,dest.i===pending.pi?null:dest.i);return;
   }
   if(t.dataset.gogo){close();window._jvVia=null;launchLogTrip(q,pending);return;}
   // 중간 항구 역시 항구 정보와 출항 확정을 분리하고, 선택만으로 이동하지 않음.
@@ -4435,7 +4471,7 @@ function goAsk(a,title,q,pending){const s=S(),j=J(),pre=j.voyagePreview(q);
   card.querySelector('[data-gono]').focus();
   card.querySelector('[data-vialater]')?.addEventListener('click',()=>{close();
    if(S()!==s||s.inPort!==port||s.sea!==region||window.JVNAV?.B||window.JVDUEL?.D)return;
-   if(mode==='dock'&&!j.canDockHere(dest))return j.toast('항구에 안전하게 접근한 뒤 입항하세요.',3000);window._jvGo=null;window._jvVia={owner:s,v,a,title,t:Date.now()};if(mode==='dock')j.enterPort(v);else j.autoGo(v);
+   if(mode==='dock'&&!j.canDockHere(dest))return j.toast('항구에 안전하게 접근한 뒤 입항하세요.',3000);window._jvGo=null;window._jvVia={owner:s,v,a,title,t:Date.now()};if(mode==='dock')j.enterPort(v);else j.autoGo(v);if(s.inPort===v||s.auto?.pi===v||s.autoJourney?.finalPi===v)rememberTravel(pending,title,v);
   });
  };}
 // 들르는 항구에 닿으면 다시 묻기
@@ -4444,7 +4480,7 @@ setInterval(()=>{const g=window._jvVia,s=S();if(!g||!s)return;if(g.owner!==s){wi
  window._jvVia=null;setTimeout(()=>{if(S()===s&&s.inPort===g.v)goAct(g.a,g.title);},400);},700);
 function doAct(){
  const g=window._jvGo,s=S();if(!g||g.owner!==s||s.inPort!==g.pi){window._jvGo=null;return;}
- window._jvGo=null;const j=J(),p=P(g.pi);
+ window._jvGo=null;const j=J(),p=P(g.pi);const tr=validTravel(s);if(tr&&tr.pi===g.pi)tr.status='arrived';
  if(g.report&&g.questId&&g.tab==='guild'){
   if(j.evWait?.()){window._jvGo=g;return;}
   j.portUI('guild');
@@ -4470,7 +4506,7 @@ function doAct(){
  if(g.comp!=null)document.querySelector('#panelIn [data-cq^="'+CSS.escape(g.comp+'|')+'"]')?.focus({preventScroll:true});
  if(g.buy)setTimeout(()=>{if(S()!==s||s.inPort!==p.i||j.evWait?.())return;try{j.calcUI(g.buy);}catch(e){try{JVWARE.buyWin(g.buy);}catch(_){}}},350);
 }
-setInterval(()=>{const g=window._jvGo,s=S();if(!g||!s)return;
+setInterval(()=>{restoreTravel();const g=window._jvGo,s=S();if(!g||!s)return;
  if(g.owner!==s){window._jvGo=null;return;}
  const chained=g.itinerary&&s.routePlan?.ports?.at(-1)===g.pi;
  if(g.itinerary&&!chained&&s.inPort!==g.pi){window._jvGo=null;return;}
@@ -4568,7 +4604,7 @@ const bookStyle=document.createElement('style');bookStyle.id='jv-logbook-leaves'
 }
 @media(prefers-reduced-motion:reduce){.sgwin.jvlog .log-bound .qrb{animation:none}}
 `;document.head.appendChild(bookStyle);
-window.JVLOG={items,targets,count,win,goAct,bestBuyPort};
+window.JVLOG={items,targets,count,win,goAct,bestBuyPort,noteArrival,pauseTravel};
 })();
 // 「세종의 야망」 언어 시스템 v0.1 (2026-12-18, 정리안 v0.1 + J 결정)
 // - 항구마다 쓰는 말(나라로 정함). 함대(주인공·동료·고용 통역·배운 말)가 그 말을 알면 🟢 통함,
