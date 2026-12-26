@@ -1,1 +1,1 @@
-v0.40.37 (opt-in world2 complete LOD cache and date-line route ribbon) 2026-12-26
+v0.40.38 (stable sortable game lists and full quest board ordering) 2026-12-26

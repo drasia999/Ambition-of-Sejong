@@ -189,7 +189,7 @@ function guideHTML(r){
  const links=`<div class="row fd-guide-links">${p?'<button class="btn sm" data-loginn="1">주막 열기</button>':''}<button class="btn sm" data-fdbook="${local}">발견록 열기</button></div>`;
  return `<section class="pcard fd-guide"><b>🔍 유적·보물 단서</b>
   <p><small>PC는 항해 중 <b>F</b>, 모바일은 <b>내 배 → 주변 조사</b>. 조사한 뒤에는 다음 날 다시 할 수 있어요.</small></p>
-  ${active.length?active.slice(0,6).map(q=>{const port=heard.get(q.id);return `<p><b>${q.n}</b> · ${J().REG[q.r].ko} · 조각 ${Math.min(d.clue[q.id]||0,needOf(q))}/${needOf(q)}${port?` <small>· ${port.ko} 주막에서 들음</small>`:''}<br><small>${surveyInstruction(q)}</small></p>`;}).join(''):`<p>${p?`${p.ko} 항구의 <b>주막 → 소문 듣기</b>`:'가까운 항구에 들어가 <b>주막 → 소문 듣기</b>'}에서 ${d.guideUsed?'새 단서를 찾아 보세요.':'첫 단서를 받아요. 첫 소문은 무료예요.'}</p>`}
+  ${active.length?active.slice(0,6).map(q=>{const port=heard.get(q.id);return `<p${window.JVLISTSORT?.attrs({name:q.n,progress:(d.clue[q.id]||0)/needOf(q)*100})||''}><b>${q.n}</b> · ${J().REG[q.r].ko} · 조각 ${Math.min(d.clue[q.id]||0,needOf(q))}/${needOf(q)}${port?` <small>· ${port.ko} 주막에서 들음</small>`:''}<br><small>${surveyInstruction(q)}</small></p>`;}).join(''):`<p>${p?`${p.ko} 항구의 <b>주막 → 소문 듣기</b>`:'가까운 항구에 들어가 <b>주막 → 소문 듣기</b>'}에서 ${d.guideUsed?'새 단서를 찾아 보세요.':'첫 단서를 받아요. 첫 소문은 무료예요.'}</p>`}
   ${active.length>6?`<p><small>나머지 ${active.length-6}건의 단서는 발견록에서 볼 수 있어요.</small></p>`:''}${links}</section>`;
 }
 function rumor(){
@@ -445,7 +445,7 @@ function marketEntry(n,p,mode){
  const price=store?(pr?.buy?j.NY(pr.buy):'구매 불가'):sell?(pr?.sell?actualSell:'판매 불가'):undefined;
  const meta=sell&&pctText?`<span class="mgrid-meta"><b class="mgrid-pct ${pct<0?'mgrid-loss':profit?'mgrid-gain':''}">${pctText}</b></span>`:'';
  const priceLabel=price?(store?'개당 구매가 ':'개당 판매가 ')+price+(sell?', 보유 '+(c?.n||0)+'개'+(pctText?', 이익률 '+pctText:''):''):'';
- return {key:mode+':'+n,name:n,icon:icon(n,42)+(sell?`<b class="mgrid-qty">${Number(c?.n)||0}</b>`:''),detail,hover,price,profit,priceLabel,meta};
+ return {key:mode+':'+n,name:n,icon:icon(n,42)+(sell?`<b class="mgrid-qty">${Number(c?.n)||0}</b>`:''),detail,hover,price,profit,priceLabel,meta,sort:{price:store?pr?.buy:sell?pr?.sell:null,qty:Number(c?.n)||0,profit:pct,type:pr?.spec||''}};
 }
 // Market's actors are purely scenic. No inventory or price calculation depends on them.
 const marketActorVisibility=()=>document.documentElement.toggleAttribute('data-mgrid-hidden',document.hidden);
@@ -577,7 +577,7 @@ function findRes(q){const s=S(),j=J(),m=sellIdx(),all=j.GOODS.map(g=>g.n).filter
   const summary=`<p><b>${mEsc(n)}</b> · 보유 ${count}개</p>`;
   const hover=summary+`<p>가 본 항구 중 판매처 ${L.length}곳</p>`;
   const detail=summary+(ports?`<div class="gfp">${ports}${L.length>8?`<small>외 ${L.length-8}곳</small>`:''}</div>`:'<p>가 본 항구 중엔 파는 곳이 없어요.</p>');
-  return {key:'find:'+n,name:n,icon:icon(n,50),detail,hover};
+  return {key:'find:'+n,name:n,icon:icon(n,50),detail,hover,sort:{qty:count,price:L[0]?.b}};
  });
  const goods=window.JVSHOPGRID?JVSHOPGRID.render(result,{label:'물품 검색 결과'}):result.map(x=>`<div class="gfrow">${x.icon}${x.detail}</div>`).join('');
  return goods+(all.length>12?`<p class="gfh">${all.length-12}개 더 있어요. 더 자세히 쳐 보세요</p>`:'');
@@ -878,7 +878,7 @@ function obsFix(n){if(n.role==='관측수'&&OBSPT[n.nat]){n.fc=null;n.hue=0;if(n
 function cost(n){return Math.round(n.st.reduce((a,b)=>a+b,0)*HIRE_K*(J().fameHire?J().fameHire():1)/10)*10;}
 function pool(p){const r=R(),mo=Math.floor(S().day/30);let q=r.pool[p.i];if(!q||q[0]!==mo){const L=[];const n0=rnd(2,4);for(let t=0;L.length<n0&&t<40;t++){const n=mkNorm(p);if(L.some(x=>x.ko===n.ko||(x.fc&&n.fc&&x.fc[1]===n.fc[1])))continue;L.push(n);}q=[mo,L];r.pool[p.i]=q;}return q[1];}
 function hireHTML(p){const L=pool(p).filter(n=>!has(n.id));if(!L.length)return `<div class="pcard"><b>👥 일꾼 구하기</b> <small>이번 달엔 더 없어요</small></div>`;const s=S();
- return `<div class="pcard rcc"><b>👥 일꾼 구하기</b> <small>달마다 바뀌어요</small>`+L.map(n=>{const v=cost(n),t=n.st.reduce((a,b)=>a+b,0);return `<div class="rcr"><img class="gN" ${n.fc?`data-fc="${n.fc[0]}:${n.fc[1]}"`:""}  src="${srcOf(n)}" alt=""><span><b>${n.ko}</b> <small>${n.role} · ${NAT[n.nat]} · ${n.age}세 · 능력 합 ${t}</small>${(n.tr||[]).length?` <span class="eyetg">👁 ${n.tr.map(k=>(window.JV_TRAITS[k]||[k])[0]).join(', ')}</span>`:''}<br><small>통솔 ${n.st[0]} · 무력 ${n.st[1]} · 지력 ${n.st[2]} · 매력 ${n.st[3]} · 체력 ${n.st[4]}</small><br><button class="btn sm ${s.gold<v?'dis':'main'}" data-rchire="${n.id}">고용 ${J().NY(v)} · 달마다 ${J().NY(Math.max(10,Math.round(t*.4/10)*10))}</button></span></div>`;}).join('')+`</div>`;}
+ return `<div class="pcard rcc"><b>👥 일꾼 구하기</b> <small>달마다 바뀌어요</small>`+L.map(n=>{const v=cost(n),t=n.st.reduce((a,b)=>a+b,0);return `<div class="rcr"${window.JVLISTSORT?.attrs({name:n.ko,score:t,cost:v,type:n.role})||''}><img class="gN" ${n.fc?`data-fc="${n.fc[0]}:${n.fc[1]}"`:""}  src="${srcOf(n)}" alt=""><span><b>${n.ko}</b> <small>${n.role} · ${NAT[n.nat]} · ${n.age}세 · 능력 합 ${t}</small>${(n.tr||[]).length?` <span class="eyetg">👁 ${n.tr.map(k=>(window.JV_TRAITS[k]||[k])[0]).join(', ')}</span>`:''}<br><small>통솔 ${n.st[0]} · 무력 ${n.st[1]} · 지력 ${n.st[2]} · 매력 ${n.st[3]} · 체력 ${n.st[4]}</small><br><button class="btn sm ${s.gold<v?'dis':'main'}" data-rchire="${n.id}">고용 ${J().NY(v)} · 달마다 ${J().NY(Math.max(10,Math.round(t*.4/10)*10))}</button></span></div>`;}).join('')+`</div>`;}
 function regOne(n){const c=C();if(c[n.id])return;c[n.id]={ko:n.ko,role:n.role,st:n.st,who:`${NAT[n.nat]} · ${n.sex==='f'?'여':'남'} ${n.age}세`,skill:'',aff:80,gr:'N',pt:n.pt||ptFor(n.nat,n.role,n.sex),nat:n.nat,sex:n.sex,hue:0,fc:n.fc,tr:n.tr||[]};}
 let lastS=null;function reg(){const s=S();if(!s||!s.rc)return;for(const n of s.rc.norm)regOne(n);lastS=s;}
 setInterval(()=>{const s=S();if(s&&s!==lastS)reg();},400);
@@ -1184,7 +1184,7 @@ function card(p){if(!isCourt(p))return '';const r=role(),c=st();const a=c.act;
  return `<div class="pcard ctc"><img src="assets/portraits/jv_pt_${r.kp}.webp" alt=""><div style="flex:1"><b>🏯 ${r.hall}</b> <small>${r.king} · 지금 벼슬 「${rkName()}」</small>${bar()}${a?`<br><small>📜 「${a.ko}」 ${ready(a)?'<b style="color:#2d6a2d">아뢸 수 있어요</b>':'진행 중'}</small>`:''}</div><button class="btn main" data-ct="open">조정에 들기</button></div>`;}
 function open(){const s=S(),r=role(),c=st();const a=c.act;let h=`<div class="ctop"><img src="assets/portraits/jv_pt_${r.kp}.webp" alt=""><div><b style="font-size:18px">${r.hall}</b><p>${r.king} 앞 · 벼슬 <b>${rkName()}</b>${PAY[c.rk]?` · 녹봉 달마다 ${J().NY(PAY[c.rk])}`:''}</p>${bar()}</div></div>`;
  if(a){h+=`<h4>진행 중인 왕명</h4>${eHTML(a,1)}<div class="row">${ready(a)?`<button class="btn main" data-ct="report">📜 아뢰기</button>`:''}<button class="btn" data-ct="drop">그만두기 (총애 −5)</button></div>`;}
- else{h+=`<h4>이달의 왕명 <small>하나만 받을 수 있어요</small></h4>`;offers().forEach((e,i)=>{h+=eHTML(e)+`<div class="row"><button class="btn main" data-ct="take:${i}">이 왕명 받기</button></div>`;});}
+ else{h+=`<h4>이달의 왕명 <small>하나만 받을 수 있어요</small></h4>`;h+='<section data-jvsort-list="court-offers" aria-label="왕명 목록">';offers().forEach((e,i)=>{h+='<div class="jv-sort-court"'+(window.JVLISTSORT?.attrs({name:e.ko,days:e.dl-S().day,gold:e.g,point:e.f})||'')+'>'+eHTML(e)+`<div class="row"><button class="btn main" data-ct="take:${i}">이 왕명 받기</button></div></div>`;});h+='</section>';}
  if(window.JVRC&&JVRC.courtHTML)h+=JVRC.courtHTML();
  h+=`<h4>벼슬과 혜택</h4><div class="ctrk">${r.rk.slice(1).map((n,i)=>`<div class="${c.rk>=i+1?'on':''}"><b>${n}</b> <small>총애 ${RKF[i+1]} · 명성 ${RFM[i+1]}${RQN[i+1]?' · 왕명 '+RQN[i+1]+'번':''} · 녹봉 ${J().NY(PAY[i+1])} · ${GOOD[i+1]}</small></div>`).join('')}</div>`;
  win(h,'');}
@@ -4082,7 +4082,7 @@ function completedLog(){
  for(const [id,day] of Object.entries(s.fd?.got||{})){const p=finds.get(id);if(p)add('explore',p.n,(window.JVFIND.KN?.[p.k]?.[0]||'발견물')+' · '+(J().REG[p.r]?.ko||''),day);}
  const icon=k=>`<span class="log-complete-icon" data-log-icon="${k}" aria-hidden="true"></span>`;
  const labels={trade:'구매·교역 의뢰',combat:'전투 의뢰',explore:'탐험·발견',person:'인물 영입',story:'이야기 완료',other:'이전 기록'};
- const group=k=>`<section class="log-complete-group"><h4>${icon(k)}<span>${labels[k]}</span><small>${cats[k].length}건</small></h4>${cats[k].sort((a,b)=>(b.day??-1)-(a.day??-1)).map(r=>`<div class="log-complete-row">${r.art}<div><b>${safeLog(r.title)}</b><small>${safeLog(r.what)}${Number.isFinite(r.day)?' · '+safeLog(J().dateStr(r.day)):''}</small></div></div>`).join('')||'<p class="lnone">기록이 없어요.</p>'}</section>`;
+ const group=k=>`<section class="log-complete-group"><h4>${icon(k)}<span>${labels[k]}</span><small>${cats[k].length}건</small></h4>${cats[k].sort((a,b)=>(b.day??-1)-(a.day??-1)).map(r=>`<div class="log-complete-row"${window.JVLISTSORT?.attrs({name:r.title,date:Number.isFinite(r.day)?r.day:null})||''}>${r.art}<div><b>${safeLog(r.title)}</b><small>${safeLog(r.what)}${Number.isFinite(r.day)?' · '+safeLog(J().dateStr(r.day)):''}</small></div></div>`).join('')||'<p class="lnone">기록이 없어요.</p>'}</section>`;
  return [`<p class="log-complete-total">완료한 조합 의뢰 <b>${counts}건</b></p>`+(window.JVLIFEACH?.journalHTML()||'')+group('trade')+group('combat')+group('explore'),group('person')+group('story')+(cats.other.length?group('other'):'')];
 }
 const safeLog=v=>String(v??'').replace(/<[^>]*>/g,'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
@@ -4155,7 +4155,7 @@ function logTop(L){
  return `<div class="log-top"><section aria-label="가까운 일"><b>📍 가까운 일</b>${near.length?near.map(a=>`<div class="log-mini"><span><b>${safeLog(a.it.title)}</b><small>${safeLog(a.where)} · ${a.it.state==='wait'?`${a.it.waitDays}일 뒤`:'지금 가능'}</small></span>${a.it.act&&a.it.state==='go'?`<button class="btn sm" data-lgo="${a.i}"${a.p?` data-lnear="${a.p.i}"`:''}>확인</button>`:''}</div>`).join(''):'<small>지금 가까운 곳에 새로 진행할 일이 없어요.</small>'}</section>
  <section aria-label="최근 진행"><b>🕒 최근 진행</b>${recent.length?recent.map(x=>`<div class="log-mini"><span><b>${safeLog(x.title)}</b><small>${x.day===s.day?'오늘':J().dateStr(x.day)} · ${x.what}</small></span></div>`).join(''):'<small>최근 20일간 기록된 진행이 없어요.</small>'}</section></div>`;
 }
-let logTab='all',logReturn=null;
+let logTab='all',logReturn=null,logSort='default';const LOGSORT=[['default','기본 순서'],['name:asc','제목 가나다순'],['name:desc','제목 역순'],['status:asc','진행 가능한 순'],['status:desc','진행 상태 역순']];
 function win(launch,initial){if(initial)logTab=initial;else if(launch)logTab='all';const s=S();if(!s)return;try{window.JV&&JV.sfx&&JV.sfx('quest_log',.6);}catch(e){}let w=document.querySelector('.sgwin.jvlog');if(w)w.remove();if(launch)logReturn=launch;w=document.createElement('div');w.className='sgwin warew jvlog';
  const L=items(),CAT=[['story','📖 본 이야기'],['tie','💞 동료 이야기'],['comp','👥 동료 만나기'],['quest','📜 의뢰'],['court','🏯 왕명']],TABS=[['all','전체'],['story','본 이야기'],['mate','동료'],['job','의뢰·왕명'],['explore','탐사'],['done','완료']];
  const tag=it=>it.state==='go'?'<b class="go">지금 가능</b>':it.state==='wait'?'<b class="wt">기다리는 중</b>':it.state==='need'?'<b class="dn">조건 필요</b>':'<b class="wt">진행 중</b>';
@@ -4167,7 +4167,7 @@ function win(launch,initial){if(initial)logTab=initial;else if(launch)logTab='al
   return `<span class="log-complete-icon" data-log-icon="${k}" aria-hidden="true"></span>`;
  };
  const row=(it,i)=>`<div class="sgrow${it.rb?' qrb':''}"><div class="log-entry-heading">${entryArt(it)}<span><b>${safeLog(it.title)}</b>${it.difficulty||''} <small>${it.step}</small> ${tag(it)}</span></div>${it.goal?`<div>🎯 ${it.goal}</div>`:''}${where(it)?`<div>${where(it)}</div>`:''}<div><small>${it.note}</small></div>${it?.act&&it.state==='go'?`<button class="btn sm main lgo" data-lgo="${i}">${it.act.report?'📜 복귀·자동 보고':it.act.clue&&!it.act.buy?'🔎 단서 찾기':'▶ 임무 진행'}</button>`:''}</div>`;
- const COLS=[['story','📖 본 이야기',['story']],['job','📜 의뢰·왕명',['quest','court']],['mate','💞 동료 이야기',['tie','comp']]];
+ const displayL=window.JVLISTSORT?.stable(L,logSort,(it,k)=>k==='name'?it.title:k==='status'?({go:0,wait:1,need:2}[it.state]??3):null)||L;const COLS=[['story','📖 본 이야기',['story']],['job','📜 의뢰·왕명',['quest','court']],['mate','💞 동료 이야기',['tie','comp']]];
  // Separate paper leaves, with independent scrolling and a fixed binding.
  const buildGroups=(list,groups,detail=false)=>'<div class="lcols">'+groups.map(([k,t,cs])=>{const g=list.filter(x=>cs.includes(x.cat));let b='';for(const [c,tt] of CAT){if(!cs.includes(c))continue;const gg=g.filter(x=>x.cat===c);if(gg.length)b+=`<div class="lgrp lg_${c}">${cs.length>1?`<h5 class="lsub">${tt} <small>${gg.length}</small></h5>`:''}`+gg.map(x=>row(x,L.indexOf(x))).join('')+'</div>';}
   return `<div class="lcol lc_${k}">${detail?'':`<h4 class="lcat">${t} <small>${g.length}</small></h4>`}${b||'<p class="lnone">없어요</p>'}</div>`;}).join('')+'</div>';
@@ -4183,23 +4183,24 @@ function win(launch,initial){if(initial)logTab=initial;else if(launch)logTab='al
  let left,right,caption=['오늘의 길잡이','진행 중인 기록'];
  if(logTab==='all'){
   left=nextLog(L)+logTop(L);
-  right=L.length?buildGroups(L,COLS):'<p>지금 진행 중인 일이 없어요. 항구 조합에서 의뢰를 받아 보세요.</p>';
+  right=L.length?buildGroups(displayL,COLS):'<p>지금 진행 중인 일이 없어요. 항구 조합에서 의뢰를 받아 보세요.</p>';
  }else if(logTab==='done'){
   [left,right]=completedLog();caption=['완료 기록','완료 기록 · 이어서'];
  }else if(logTab==='explore'){
   [left,right]=splitMarkup(window.JVFIND?.guideHTML()||'',true);caption=['유적·보물 단서','탐사 기록 · 이어서'];
  }else{
-  const cols=COLS.filter(([k])=>logTab===k),cats=cols.flatMap(x=>x[2]),list=CAT.flatMap(([k])=>cats.includes(k)?L.filter(x=>x.cat===k):[]),cut=Math.ceil(list.length/2);
+  const cols=COLS.filter(([k])=>logTab===k),cats=cols.flatMap(x=>x[2]),list=CAT.flatMap(([k])=>cats.includes(k)?displayL.filter(x=>x.cat===k):[]),cut=Math.ceil(list.length/2);
   const title=cols[0]?.[1]||'기록';
   caption=[title,title+' · 이어서'];left=buildGroups(list.slice(0,cut),cols,true);
   right=list.length>cut?buildGroups(list.slice(cut),cols,true):'<p class="lnone">이어지는 기록이 없어요.</p>';
  }
  const helper=window.XP?XP('바다 지도에서 <b>반짝이는 금빛 고리</b>가 지금 갈 항구예요.<br>흐린 고리는 며칠 기다리면 이야기가 시작되는 항구예요.<br>이야기 한 단계를 마치면 다음 단계는 며칠 뒤부터 열려요.'):'';
  const leaf=(body,i)=>`<section class="log-leaf log-leaf-${i===0?'left':'right'}" aria-label="${safeLog(caption[i])}"><header class="log-leaf-head"><h3>${caption[i]}</h3></header><div class="log-leaf-body" tabindex="0">${body||'<p class="lnone">이어지는 기록이 없어요.</p>'}</div><footer class="log-leaf-num">${i+1}</footer></section>`;
- w.innerHTML=`<div class="pcard wbox log-bound" role="dialog" aria-modal="true" aria-label="항해일지" data-page="left"><div class="logbar"><header class="loghead"><div class="logbook-id"><b>📜 항해일지</b><small>오늘 ${J().dateStr(s.day)}</small></div>${helper}<button class="btn sm" data-vnotice="all">항해 알림</button><button class="btn sm" data-lgx="1">닫기</button></header>${monthlyExpenseHTML()}<div class="row logtabs">${TABS.map(([k,t])=>`<button class="btn sm${logTab===k?' main':''}" data-logtab="${k}" aria-pressed="${logTab===k}"><span class="log-complete-icon log-tabicon" data-log-icon="${({all:'story',story:'story',mate:'person',job:'trade',explore:'explore',done:'other'})[k]}" aria-hidden="true"></span>${t}</button>`).join('')}</div><nav class="log-leaf-nav" aria-label="책장 선택"><button class="btn sm" data-logpage="left" aria-pressed="true">‹ ${safeLog(caption[0])}</button><button class="btn sm" data-logpage="right" aria-pressed="false">${safeLog(caption[1])} ›</button></nav></div><div class="log-spread">${leaf(left,0)}${leaf(right,1)}</div></div>`;
+ w.innerHTML=`<div class="pcard wbox log-bound" role="dialog" aria-modal="true" aria-label="항해일지" data-page="left"><div class="logbar"><header class="loghead"><div class="logbook-id"><b>📜 항해일지</b><small>오늘 ${J().dateStr(s.day)}</small></div>${helper}<button class="btn sm" data-vnotice="all">항해 알림</button><button class="btn sm" data-lgx="1">닫기</button></header>${monthlyExpenseHTML()}<div class="row logtabs">${TABS.map(([k,t])=>`<button class="btn sm${logTab===k?' main':''}" data-logtab="${k}" aria-pressed="${logTab===k}"><span class="log-complete-icon log-tabicon" data-log-icon="${({all:'story',story:'story',mate:'person',job:'trade',explore:'explore',done:'other'})[k]}" aria-hidden="true"></span>${t}</button>`).join('')}</div>${!(['done','explore'].includes(logTab))?`<label class="jv-list-sort">정렬 <select data-logsort aria-label="항해일지 전체 정렬">${LOGSORT.map(([v,t])=>`<option value="${v}"${v===logSort?' selected':''}>${t}</option>`).join('')}</select></label>`:''}<nav class="log-leaf-nav" aria-label="책장 선택"><button class="btn sm" data-logpage="left" aria-pressed="true">‹ ${safeLog(caption[0])}</button><button class="btn sm" data-logpage="right" aria-pressed="false">${safeLog(caption[1])} ›</button></nav></div><div class="log-spread">${leaf(left,0)}${leaf(right,1)}</div></div>`;
  const close=()=>{w.remove();logReturn?.focus();logReturn=null;};
  document.body.appendChild(w);w.querySelector(`[data-logtab="${logTab}"]`)?.focus({preventScroll:true});
  w.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();close();}});
+ w.addEventListener('change',e=>{if(e.target.matches('[data-logsort]')&&LOGSORT.some(x=>x[0]===e.target.value)){e.stopPropagation();logSort=e.target.value;win();document.querySelector('.jvlog [data-logsort]')?.focus({preventScroll:true})}});
  w.onclick=e=>{const page=e.target.closest('[data-logpage]');if(page){const box=w.querySelector('.log-bound');box.dataset.page=page.dataset.logpage;for(const btn of w.querySelectorAll('[data-logpage]'))btn.setAttribute('aria-pressed',String(btn===page));return;}if(e.target.closest('[data-loginn]')&&s.inPort!=null){close();J().portUI('inn');document.querySelector('[data-fdrum]:not([disabled]),[data-fdlog]')?.focus();return;}const a=e.target.closest('[data-logtab]');if(a){logTab=a.dataset.logtab;win();return;}const b=e.target.closest('[data-lgo]');if(b){const it=L[+b.dataset.lgo];if(it&&it.act){const near=Number(b.dataset.lnear),act=Number.isInteger(near)&&it.go.includes(near)&&!it.act.buy?{...it.act,pi:near}:it.act;close();goAct(act,it.title);}return;}if(e.target===w||e.target.closest('[data-lgx]'))close();};}
 // ▶ 바로 가기: 자동 항해 → 도착하면 그 탭 열기(사야 하면 계산기까지)
 function bestBuyPort(g){
@@ -4957,9 +4958,9 @@ function fleetPersonBtn(id,i,group){
 function pick(w,i,duties){const d=duties.get(w),status=d?`<small class="flduty ${d.kind}">${d.locked?'🔒 ':''}${dutyEsc(d.label)}</small>`:'';const ld=w?`${fleetPersonBtn(w,i,'draft')} <small>${Math.round(score(w,i))}</small>${status}`:`<i>비어 있음 → 노멀 자동 고용 ${J().NY(hireCost(i))}</i>`;return `<div class="flp"><small>${ROLEK[i][0]} · ${ROLEK[i][2]}</small><div>${ld}</div></div>`;}
 function fleetShips(f){return '<div class="flshipstrip">'+f.sh.map(x=>`<div class="flship"><img src="assets/ships/jv_ship_${x.id}_side.webp" alt="" loading="lazy"><small>${J().SHIP[x.id].ko}</small><small>내구 ${Math.round((x.hp??1)*100)}%</small></div>`).join('')+'</div>';}
 function fleetPeople(f){return '<div class="flpeople">'+[f.ld,...f.sb].map((id,i)=>`<div class="flperson"><div><small>${ROLEK[i][0]}</small>${fleetPersonBtn(id,i,st().indexOf(f))}<small>${Math.round(score(id,i))}</small></div></div>`).join('')+'</div>';}
-function info(f){if(f.st==='wait'){const k=st().indexOf(f),P=J().PORTS[f.at];return `<div class="pcard flc"><header class="flcardhead"><b>🚩 ${f.n}</b><span class="tag">⏸ 출항 대기 · 편성 완료</span></header><small>${P?P.ko:''} · 자금 ${J().NY(f.fund)}</small>${fleetShips(f)}${fleetPeople(f)}<p class="flroute">${f.regs.map(rn).join(' ⇄ ')}</p><div class="row" style="gap:4px;flex-wrap:wrap"><button class="btn main" data-fldis="${k}">🚩 위임하고 출항</button>${S().inPort!=null?`<button class="btn sm" data-fld="${k}">해산</button>`:''}</div></div>`;}
+function info(f){if(f.st==='wait'){const k=st().indexOf(f),P=J().PORTS[f.at];return `<div class="pcard flc"${window.JVLISTSORT?.attrs({name:f.n,fund:f.fund,paid:f.paid})||''}><header class="flcardhead"><b>🚩 ${f.n}</b><span class="tag">⏸ 출항 대기 · 편성 완료</span></header><small>${P?P.ko:''} · 자금 ${J().NY(f.fund)}</small>${fleetShips(f)}${fleetPeople(f)}<p class="flroute">${f.regs.map(rn).join(' ⇄ ')}</p><div class="row" style="gap:4px;flex-wrap:wrap"><button class="btn main" data-fldis="${k}">🚩 위임하고 출항</button>${S().inPort!=null?`<button class="btn sm" data-fld="${k}">해산</button>`:''}</div></div>`;}
  const L=f.leg,dl=Math.max(0,(L?.d1||0)-S().day),d=loads(L),t=f.lastTrade;
- return `<div class="pcard flc"><header class="flcardhead"><b>🚩 ${f.n}</b><small>짐칸 ${capF(f)} · 선원 ${f.crew}명</small></header>${fleetShips(f)}${window.XP?XP(`편대장 ${nm(f.ld)} (교역 ${Math.round(score(f.ld,0))}) · 부장 ${nm(f.sb[0])} (항해 ${Math.round(score(f.sb[0],1))}) · ${nm(f.sb[1])} (호위 ${Math.round(score(f.sb[1],2))})<br>교역 가격 보정 ${Math.round(eff(f)*100)}% · 하루 운항비 ${J().NY(wage(f))} · 호위력 ${Math.round(escortPower(f))}<br>실제 시세와 편대용 월간 한도로 매입해요. 해적을 만나면 화물을 잃을 수 있어요. 실현 순이익의 30%만 송금하고 70%는 편대가 재투자해요. 손실은 이후 이익과 먼저 상계합니다.`):''}
+ return `<div class="pcard flc"${window.JVLISTSORT?.attrs({name:f.n,fund:f.fund,paid:f.paid})||''}><header class="flcardhead"><b>🚩 ${f.n}</b><small>짐칸 ${capF(f)} · 선원 ${f.crew}명</small></header>${fleetShips(f)}${window.XP?XP(`편대장 ${nm(f.ld)} (교역 ${Math.round(score(f.ld,0))}) · 부장 ${nm(f.sb[0])} (항해 ${Math.round(score(f.sb[0],1))}) · ${nm(f.sb[1])} (호위 ${Math.round(score(f.sb[1],2))})<br>교역 가격 보정 ${Math.round(eff(f)*100)}% · 하루 운항비 ${J().NY(wage(f))} · 호위력 ${Math.round(escortPower(f))}<br>실제 시세와 편대용 월간 한도로 매입해요. 해적을 만나면 화물을 잃을 수 있어요. 실현 순이익의 30%만 송금하고 70%는 편대가 재투자해요. 손실은 이후 이익과 먼저 상계합니다.`):''}
  ${fleetPeople(f)}<div class="flroute"><span>${f.regs.map(rn).join(' ⇄ ')}<br><small>${L?.fromI!=null?`⛵ ${portOf(L.fromI).ko} → ${portOf(L.toI).ko} · ${dl}일 남음`:f.broke?'💸 운항비 부족':'⚓ 다음 항로 대기'}</small></span></div>
  ${d.length?`<p><small>📦 ${loadNames(d)} · 총 ${loadSum(d,'n')}개<br>매입 ${J().NY(loadSum(d,'paid'))} · 예상 매출 ${J().NY(d.reduce((sum,x)=>sum+x.sell*x.n,0))} · 예정 운항비 ${J().NY(L.cost)} (보급 ${J().NY(L.sup)} 포함) · 해적 위험 ${Math.round(L.risk*100)}%</small></p>`:''}
  ${t?`<p><small>최근 결산: 매입 ${J().NY(t.paid)} · 매출 ${J().NY(t.sale)} · 운항비 ${J().NY(t.cost)} · 순이익 ${t.net>=0?'+':''}${J().NY(t.net)}${t.sent!=null?` · 송금 ${J().NY(t.sent)} · 편대 적립 ${J().NY(t.retained)}`:""}</small></p>`:''}

@@ -91,7 +91,7 @@ function card(p,tab){
   const q=plan(key,p);const buttons=key==='barter'?(q.n?'<button class="btn sm main" data-amtrade="barter" data-amqty="1">교환하기</button>':''):[...Array(Math.max(0,q.n)).keys()].map(k=>'<button class="btn sm main" data-amtrade="'+key+'" data-amqty="'+(k+1)+'">'+(k+1)+'개 '+(key==='sell'?'팔기 · +':'사기 · −')+fmt((k+1)*q.unit)+'</button>').join(' ');
   const icon='<img alt="" src="assets/am_carib/jv_item_am_'+(key==='iron'?'iron_tool':'cotton')+'.png">';
   const hover='<p><b>'+q.title+'</b></p>'+(q.unit?'<p>개당 '+fmt(q.unit)+'</p>':'')+(q.why?'<p>'+q.why+'</p>':'');
-  return {key:'amtrade:'+key,name:q.title,icon,detail:hover+'<div class="mgrid-actions">'+buttons+'</div>',hover};
+  return {key:'amtrade:'+key,name:q.title,sort:{price:q.unit,qty:q.n},icon,detail:hover+'<div class="mgrid-actions">'+buttons+'</div>',hover};
  });
  const rows=window.JVSHOPGRID?products.length?JVSHOPGRID.render(products,{label:'카리브 원정 교역품'}):'':products.map(x=>'<div class="amtrade-row">'+x.icon+x.detail+'</div>').join('');
  const note=id==='am_dominica'?'샘물 만에 정박했어요. 섬 주민과 교환할 수 있어요.':id==='am_boriken'?'얕은물 포구에 정박했어요. 섬 면포를 살 수 있어요.':id==='am_hispaniola'?'붉은 절벽 포구에 정박했어요. 첫 원정을 마치는 데 꼭 들를 필요는 없어요.':'철도구는 첫 원정에 가져갈 수 있어요. 섬 면포를 가져오면 이곳에서 팔아요.';

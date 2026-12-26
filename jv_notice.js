@@ -32,7 +32,7 @@ function renderLog(){
  content.innerHTML=selected.length?selected.map(e=>{
   const k=kinds[e.kind];if(!k)return '';
   const d=Number.isFinite(e.day)?esc(window.JV?.dateStr?.(e.day)||''):'';
-  return `<article class="vn-entry ${e.kind}"><small>${k.mark} ${k.name}${d?' · '+d:''}</small><b>${esc(e.title)}</b>${e.lines?.length?`<ul>${e.lines.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</article>`;
+  return `<article class="vn-entry ${e.kind}"${window.JVLISTSORT?.attrs({name:e.title,date:Number.isFinite(e.day)?e.day:null,type:k.name})||''}><small>${k.mark} ${k.name}${d?' · '+d:''}</small><b>${esc(e.title)}</b>${e.lines?.length?`<ul>${e.lines.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}</article>`;
  }).join(''):'<p>아직 기록된 알림이 없어요.</p>';
  content.scrollTop=y;
 }

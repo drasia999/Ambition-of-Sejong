@@ -139,7 +139,7 @@ function entry(o){
  const side=sh?'<div class="qtc-actions"><button class="btn sm qtc-side" type="button" data-qt-side="'+E(id)+'">옆모습 보기</button></div>':'';
  const detail=html.slice(0,at)+side+'<div class="qtc-detail">'+(panes[type](id)||'<p>상세 기록이 없어요.</p>')+'</div></article>';
  const summary=sh?['속도 '+sh.spd,'선회 '+sh.turn,'화포 '+sh.guns+'문'].join(' · '):c?[c.role,'무력 '+c.st?.[1],'지력 '+c.st?.[2]].filter(Boolean).join(' · '):sub;
- return {key:type+':'+id,name,icon:'<span class="qtc-tile-art">'+art+'</span>',detail,
+ return {key:type+':'+id,name,sort:{price:cost,type,score:c?.st?.reduce((a,b)=>a+b,0),speed:sh?.spd},icon:'<span class="qtc-tile-art">'+art+'</span>',detail,
   hover:'<div>토큰 '+E(cost)+'개</div>'+(summary?'<small>'+E(summary)+'</small>':'')+(why?'<div><small>'+E(why)+'</small></div>':'')};
 }
 
