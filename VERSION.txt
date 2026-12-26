@@ -1,1 +1,1 @@
-v0.40.64 (verified old autosave bulk backup and cleanup) 2026-12-26
+v0.40.65 (companion departure and same-port reunion) 2026-12-26

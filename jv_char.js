@@ -84,7 +84,7 @@ const sdir=k=>k==='name'||k==='default'?1:-1;
 function postBar(){
  if(!window.JVPOST?.open)return '';
  const lk=JVPOST.combatLock(),able=(JV.S.fleet||[]).length;
- return `<div class="cpbar"><span class="cchip">지금 직책: <b>${JVPOST.roleOf(who)}</b></span><button class="btn sm main" data-cpost="1" ${lk||!able?'disabled':''}>⚓ 직책 배치</button><button class="btn sm" data-cauto="1" ${lk||!able?'disabled':''}>직책 자동 분배</button>${lk?`<small class="cpwhy">${lk}</small>`:''}</div>`;
+ return `<div class="cpbar"><span class="cchip">지금 직책: <b>${JVPOST.roleOf(who)}</b></span><button class="btn sm main" data-cpost="1" ${lk||!able?'disabled':''}>⚓ 직책 배치</button><button class="btn sm" data-cauto="1" ${lk||!able?'disabled':''}>직책 자동 분배</button>${lk?`<small class="cpwhy">${lk}</small>`:''}${window.JVDISMISS?.buttonHTML(who)||''}</div>`;
 }
 function sortBar(){
  const keyLabel=CSORT.find(([k])=>k===cSort)?.[1]||'기본';
@@ -209,6 +209,9 @@ scr.addEventListener('toggle',e=>{if(!e.target.matches?.('details.cbio')||!scr.c
  if(e.target.open)expandedBio.add(who);else expandedBio.delete(who);
 },true);
 scr.addEventListener('click',e=>{const TR=window.JVTR;
+ const depart=e.target.closest('[data-cdismiss]'),rejoin=e.target.closest('[data-crejoin]');
+ if(depart&&window.JVDISMISS){if(!depart.disabled)JVDISMISS.openConfirm(depart.dataset.cdismiss,()=>{who='hero';draw();},depart);return;}
+ if(rejoin&&window.JVDISMISS){JVDISMISS.openRejoin(()=>draw(),rejoin);return;}
  const role=e.target.closest('[data-cpost],[data-cauto]');
  if(role&&window.JVPOST){if(role.disabled)return;
   const t0=tab,b0=back,w0=who,top=scrollY(),isAuto=role.hasAttribute('data-cauto');
