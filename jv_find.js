@@ -4418,20 +4418,28 @@ function goAsk(a,title,q,pending){const s=S(),j=J(),pre=j.voyagePreview(q);
   if(ev.shiftKey&&document.activeElement===first){ev.preventDefault();last.focus();}
   else if(!ev.shiftKey&&document.activeElement===last){ev.preventDefault();first.focus();}
  };
- w.onclick=ev=>{const t=ev.target.closest('[data-gogo],[data-govia],[data-gono]');if(ev.target===w||t?.dataset.gono){close();return;}if(!t)return;
+ w.onclick=ev=>{const t=ev.target.closest('[data-gogo],[data-govia],[data-gono],[data-voy-chain],[data-voy-via]');if(ev.target===w||t?.dataset.gono){close();return;}if(!t)return;
   if(S()!==s||s.inPort!==port||s.sea!==region||window.JVNAV?.B||window.JVDUEL?.D){close();return;}
+  if(t.dataset.voyChain!=null){
+   ev.stopPropagation();const dest=j.PORTS[+t.dataset.voyChain];if(!pending||!dest||!j.questPortGate(dest)||typeof j.beginItinerary!=='function')return j.toast('아직 이용할 수 없는 경유 항로예요.',3000);
+   close();window._jvGo=null;window._jvVia=null;const priorPlan=s.routePlan;j.beginItinerary(dest);
+   if(s.routePlan===priorPlan||s.routePlan?.ports?.at(-1)!==dest.i)return;
+   if(dest.i===pending.pi)window._jvGo={...pending,itinerary:true};
+   else window._jvVia={owner:s,v:dest.i,a,title,t:Date.now(),itinerary:true};
+   return;
+  }
   if(t.dataset.gogo){close();window._jvVia=null;launchLogTrip(q,pending);return;}
   // 중간 항구 역시 항구 정보와 출항 확정을 분리하고, 선택만으로 이동하지 않음.
-  const v=+t.dataset.govia,dest=j.PORTS[v],mid=j.voyagePreview(dest),card=w.querySelector('.pcard');
-  card.innerHTML=`<b style="font-size:18px">중간 항구 정보</b>${mid.html}<div class="row" style="justify-content:center;gap:6px;flex-wrap:wrap">${mid.ok?`<button class="btn main" data-vialater="1">⛵ ${j.voyageLabel(mid)}</button>`:''}<button class="btn" data-gono="1">닫기</button></div>`;
+  const v=+(t.dataset.govia??t.dataset.voyVia),dest=j.PORTS[v],mode=t.dataset.voyViaMode==='dock'?'dock':'auto';if(!pending||!dest||!j.questPortGate(dest))return j.toast('아직 이용할 수 없는 중간 항구예요.',3000);const mid=j.voyagePreview(dest,{mode}),card=w.querySelector('.pcard');
+  card.innerHTML=`<b style="font-size:18px">중간 항구 정보</b>${mid.html}<div class="row" style="justify-content:center;gap:6px;flex-wrap:wrap">${mid.ok?`<button class="btn main" data-vialater="1">${mode==='dock'?'⚓ 입항':'⛵ '+j.voyageLabel(mid)}</button>`:''}<button class="btn" data-gono="1">닫기</button></div>`;
   card.querySelector('[data-gono]').focus();
   card.querySelector('[data-vialater]')?.addEventListener('click',()=>{close();
    if(S()!==s||s.inPort!==port||s.sea!==region||window.JVNAV?.B||window.JVDUEL?.D)return;
-   window._jvGo=null;window._jvVia={owner:s,v,a,title,t:Date.now()};j.autoGo(v);
+   if(mode==='dock'&&!j.canDockHere(dest))return j.toast('항구에 안전하게 접근한 뒤 입항하세요.',3000);window._jvGo=null;window._jvVia={owner:s,v,a,title,t:Date.now()};if(mode==='dock')j.enterPort(v);else j.autoGo(v);
   });
  };}
 // 들르는 항구에 닿으면 다시 묻기
-setInterval(()=>{const g=window._jvVia,s=S();if(!g||!s)return;if(g.owner!==s){window._jvVia=null;return;}if(s.inPort==null)return;if(s.inPort!==g.v){if(!s.auto)window._jvVia=null;return;}
+setInterval(()=>{const g=window._jvVia,s=S();if(!g||!s)return;if(g.owner!==s){window._jvVia=null;return;}if(g.itinerary&&s.inPort!==g.v&&s.routePlan?.ports?.at(-1)!==g.v){window._jvVia=null;return;}if(s.inPort==null)return;if(s.inPort!==g.v){if(!s.auto&&s.routePlan?.ports?.at(-1)!==g.v)window._jvVia=null;return;}
  const bl=document.getElementById('evblock');if(bl&&bl.style.display==='flex')return;if(window.JVSTORY&&JVSTORY.running)return;if(document.querySelector('.encw,#navw.on,.cjbox,.awask'))return;
  window._jvVia=null;setTimeout(()=>{if(S()===s&&s.inPort===g.v)goAct(g.a,g.title);},400);},700);
 function doAct(){
@@ -4464,8 +4472,10 @@ function doAct(){
 }
 setInterval(()=>{const g=window._jvGo,s=S();if(!g||!s)return;
  if(g.owner!==s){window._jvGo=null;return;}
- if(s.inPort==null){if(!s.auto)window._jvGo=null;return;}
- if(s.inPort!==g.pi){if(!s.auto)window._jvGo=null;return;}
+ const chained=g.itinerary&&s.routePlan?.ports?.at(-1)===g.pi;
+ if(g.itinerary&&!chained&&s.inPort!==g.pi){window._jvGo=null;return;}
+ if(s.inPort==null){if(!s.auto&&!chained)window._jvGo=null;return;}
+ if(s.inPort!==g.pi){if(!s.auto&&!chained)window._jvGo=null;return;}
  const j=J();if(j.evWait?.()||document.querySelector('.encw,#navw.on,.cjbox, .awask'))return;
  doAct();},400);
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-jvlog]');if(b&&S()){try{J().sfx('ui_page',.6);}catch(x){}win(b);}});
