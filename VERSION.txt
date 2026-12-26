@@ -1,1 +1,1 @@
-v0.40.35 (painted trade advice goods icons and integer confidence) 2026-12-26
+v0.40.36 (26x18 naval tactical battlefield, full-size local camera and overview) 2026-12-26
