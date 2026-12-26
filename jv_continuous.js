@@ -281,7 +281,19 @@
     else native?.drawSharedSeaFog?.(ctx,view);
     lastMarks=window.JVSEAPORTS?.visible(s,view,native?.PORTS||[],{visible:p=>overview?(s.open.includes(p.region)&&native?.knownP?.(p)):native?.fogVisiblePort?.(p)})||[];
     window.JVHAMLET?.paint(ctx,s,xy,w,h,!overview,overview);
-    function ribbon(pts,color){ctx.beginPath();pts.forEach(([a,b],i)=>{const [x,y]=xy(a,b);ctx[i?'lineTo':'moveTo'](x,y);});ctx.strokeStyle=color;ctx.lineWidth=2;ctx.setLineDash([5,5]);ctx.stroke();ctx.setLineDash([]);}
+    function ribbon(pts,color){
+      if(!world2()){ctx.beginPath();pts.forEach(([a,b],i)=>{const [x,y]=xy(a,b);ctx[i?'lineTo':'moveTo'](x,y);});ctx.strokeStyle=color;ctx.lineWidth=2;ctx.setLineDash([5,5]);ctx.stroke();ctx.setLineDash([]);return;}
+      if(!Array.isArray(pts)||pts.length<2)return;
+      // Unwrap by preceding route point, not the camera, then draw only
+      // whole wrapped copies in the visible longitude span. This prevents a
+      // date-line segment being drawn as an apparent land-crossing streak.
+      const path=[];for(const p of pts){const prev=path.at(-1);path.push([unwrap(p[0],prev?prev[0]:pos[0]),p[1]]);}
+      const left=pos[0]-w/(2*k),right=pos[0]+w/(2*k);
+      let lo=Infinity,hi=-Infinity;for(const [a] of path){lo=Math.min(lo,a);hi=Math.max(hi,a);}
+      const first=Math.ceil((left-hi)/360),last=Math.floor((right-lo)/360);
+      ctx.beginPath();for(let copy=first;copy<=last;copy++)path.forEach(([a,b],i)=>{const [x,y]=xy(a+360*copy,b,true);ctx[i?'lineTo':'moveTo'](x,y);});
+      ctx.strokeStyle=color;ctx.lineWidth=2;ctx.setLineDash([5,5]);ctx.stroke();ctx.setLineDash([]);
+    }
     const since=performance.now();
     if(overview){
       near.style.display='none';
