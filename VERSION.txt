@@ -1,1 +1,1 @@
-v0.40.52 (sea-side camera and harbor waterfront detail) 2026-12-26
+v0.40.53 (naval overview and gestures, local coast) 2026-12-26
