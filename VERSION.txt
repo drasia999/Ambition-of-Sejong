@@ -1,1 +1,1 @@
-v0.40.71 (continue interrupted voyages after resupply and reload) 2026-12-26
+v0.40.72 (return camera to current ship without changing voyage) 2026-12-26
