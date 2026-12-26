@@ -1,1 +1,1 @@
-v0.40.68 (optional Hanyang 3D river-port observation) 2026-12-26
+v0.40.69 (wind-aligned sailing waves and atmospheric drift) 2026-12-26

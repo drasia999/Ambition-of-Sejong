@@ -292,6 +292,7 @@ body.sea-corners #hudL{display:flex;flex-wrap:wrap;gap:2px 7px;align-items:cente
 body.sea-corners #hudL .sea-keyval{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
 body.sea-corners #hudL .sea-keyval .sea-icon{width:14px;height:14px;color:#e7c47f}
 body.sea-corners #hudL .sea-low{color:#ffce93}
+body.sea-corners #hudL .sea-wind{font-size:11px;color:#d8ead9;border-left:1px solid #c2d3b344;padding-left:5px}body.sea-corners #hudL .sea-wind.sea-low{color:#ffce93}
 body.sea-corners #hudL .sea-auto{max-width:165px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px}
 body.sea-corners #hudL .sea-auto>span{color:#ffedc4!important}
 body.sea-corners #hudL .sea-pause,body.sea-corners #hudL .xpb{background:transparent;color:#fff5da;border:0;border-radius:7px;min-width:38px;min-height:44px;height:44px;padding:0;margin:0}
@@ -468,7 +469,7 @@ body.sea-corners #jv-notice-fly .jv-notice-hide{flex:0 0 32px;min-height:44px}
 <button class="btn sm" id="aVoyageFree" aria-pressed="false">보급·피로 소모 없음: 끔</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.40.68 · 2026-12-26</div>
+<div id="ver">v0.40.69 · 2026-12-26</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -3784,6 +3785,7 @@ function voyageWindLine(){
  const w=windAt(S.sea,S.day),n=['북','북동','동','남동','남','남서','서','북서'];
  return '<span data-voyage-wind'+(w.storm?' style="color:#9b2d20"':'')+'>🧭 풍향 '+arrowOf(w.from)+' · '+n[Math.round(w.from/45)%8]+'쪽에서 '+n[Math.round(w.to/45)%8]+'쪽으로'+(w.calm?' (약함)':'')+(w.storm?' ⚠':'')+'</span>';
 }
+function compactVoyageWind(){const w=windAt(S.sea,S.day),n=['북','북동','동','남동','남','남서','서','북서'],a=n[Math.round(w.from/45)%8],b=n[Math.round(w.to/45)%8],bearing=Math.round(w.from)%360;return '<span class="sea-keyval sea-wind'+(w.storm?' sea-low':'')+'" data-compact-wind="'+bearing+'" aria-label="풍향 '+a+'쪽 '+bearing+'도에서 '+b+'쪽으로'+(w.calm?' 약한 바람':'')+'" title="북쪽 기준 · '+a+'쪽에서 '+b+'쪽으로 붑니다">'+(w.calm?'약한 ':'')+a+'풍 '+bearing+'°</span>';}
 function updHud(){if(!S)return;const ship=FS();crewSync();const days=supDays();
  const _full=`<span>📅 ${dateStr(S.day)}</span><span>🌊 ${REG[S.sea].ko}</span>${voyageWindLine()}<span>💰 ${NY(S.gold)}</span>${prot()?'<span class="prothud" data-prot title="뉴비 보호 모드 — 누르면 자세히">🛡 뉴비 보호</span>':''}${window.JVSAGA&&JVSAGA.chip?JVSAGA.chip():''}<span class="famehud" data-fame title="명성 — 누르면 자세히">🏅 ${fameT()} · ⚔ ${fameB()}</span>${autoHud()}${seaPauseBtn()}<span${S.crew<crewMin(ship)?' style="color:#9b2d20"':''}>⛵ ${ship.ko} · 선원 ${S.crew}/${crewMax(ship)}${S.crew<crewMin(ship)?' ⚠ 모자람':''}</span>${voyageSupplyLine()}${S.inPort==null?`<span style="${(S.fat||0)>=75?'color:#9b2d20;font-weight:bold':(S.fat||0)>=50?'color:#8a5a00':''}" title="항해 피로 · 항구에 들르면 풀려요">😵 피로 ${Math.round(S.fat||0)} · ${S.sd||0}/${fatLim().hard}일${S.yeoui?' 🐉':''}</span> <span title="항해 경험치 배율 (바다를 여러 곳 넘을수록 탄력)">🔥 ${seaRun()}해역 ×${xpMul().toFixed(2)}</span>`:''}`;
  // Explanatory popup used to be a static HTML snapshot, even while sailing.
@@ -3791,7 +3793,7 @@ function updHud(){if(!S)return;const ship=FS();crewSync();const days=supDays();
  if(live&&live.innerHTML!==_full)live.innerHTML=_full;
  if(document.body.classList.contains('sea-corners')){
   const d=dateOf(S.day),supply=voyageSupplyStatus(),remain=Math.min(supply.food.days,supply.water.days),short=Number.isFinite(remain)?(Math.floor(remain*10+1e-7)/10).toFixed(1)+'일':'소모 없음',status=S.auto||S.oceanRun||S.autoJourney?.waiting?autoHud():'',n=$('hudL');
-  const compact=`<span class="sea-date" aria-label="${dateStr(S.day)}">${d.m}월 ${d.d}일</span><span class="sea-keyval" aria-label="금액 ${NY(S.gold)}">${seaIcon('coin')} ${NY(S.gold)}</span><span class="sea-keyval${days<4?' sea-low':''}" aria-label="식량과 물 ${Number.isFinite(days)?short:'소모 없음'}">${seaIcon('water')} ${Number.isFinite(days)?short:'—'}</span><button type="button" class="btn sm sea-pause" data-seapause aria-pressed="${seaHold}" aria-label="${seaHold?'계속 항해':'항해 일시정지'}">${seaIcon(seaHold?'play':'pause')}</button>${XP('<div class="hudfull" data-voyage-info>'+_full+'</div>',seaIcon('info')).replace('aria-label="설명"','aria-label="항해 정보" title="항해 정보"')}${status?'<span class="sea-auto">'+status+'</span>':''}`;
+  const compact=`<span class="sea-date" aria-label="${dateStr(S.day)}">${d.m}월 ${d.d}일</span><span class="sea-keyval" aria-label="금액 ${NY(S.gold)}">${seaIcon('coin')} ${NY(S.gold)}</span><span class="sea-keyval${days<4?' sea-low':''}" aria-label="식량과 물 ${Number.isFinite(days)?short:'소모 없음'}">${seaIcon('water')} ${Number.isFinite(days)?short:'—'}</span>${compactVoyageWind()}<button type="button" class="btn sm sea-pause" data-seapause aria-pressed="${seaHold}" aria-label="${seaHold?'계속 항해':'항해 일시정지'}">${seaIcon(seaHold?'play':'pause')}</button>${XP('<div class="hudfull" data-voyage-info>'+_full+'</div>',seaIcon('info')).replace('aria-label="설명"','aria-label="항해 정보" title="항해 정보"')}${status?'<span class="sea-auto">'+status+'</span>':''}`;
   if(n._seaCompact!==compact){n.innerHTML=compact;n._seaCompact=compact;}
   return;
  }
@@ -3817,7 +3819,7 @@ function paintSeaSkin(){
  document.body.classList.add('sea-corners');$('bSeaTools').hidden=false;$('bSurvey').hidden=false;
  if(S&&scene==='sea')updHud();
 }
-async function openSailingDepth(){if(window.JVSAILDEPTH?.status().active){window.JVSAILDEPTH.close();return;}try{const v=window.JVSAILDEPTH||await import('./jv_sailing_depth.js?v=landmark3slice1').then(()=>window.JVSAILDEPTH);if(!v)throw Error('renderer unavailable');if(!await v.open()){const e=v.status();if(!e.active)toast(e.contextLost?'입체 그래픽을 사용할 수 없어요. 기존 해도를 이용해 주세요.':e.error==='water not verified'?'현재 해역의 물길 데이터를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.':'입체 항해를 시작할 수 없어요. 출항 중에 다시 시도해 주세요.',4000);}}catch(e){console.warn('Optional sailing view unavailable',e);toast('이 기기에서 입체 그래픽을 불러오지 못했어요. 기존 해도는 그대로 이용할 수 있어요.',4500);}}
+async function openSailingDepth(){if(window.JVSAILDEPTH?.status().active){window.JVSAILDEPTH.close();return;}try{const v=window.JVSAILDEPTH||await import('./jv_sailing_depth.js?v=wind1').then(()=>window.JVSAILDEPTH);if(!v)throw Error('renderer unavailable');if(!await v.open()){const e=v.status();if(!e.active)toast(e.contextLost?'입체 그래픽을 사용할 수 없어요. 기존 해도를 이용해 주세요.':e.error==='water not verified'?'현재 해역의 물길 데이터를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.':'입체 항해를 시작할 수 없어요. 출항 중에 다시 시도해 주세요.',4000);}}catch(e){console.warn('Optional sailing view unavailable',e);toast('이 기기에서 입체 그래픽을 불러오지 못했어요. 기존 해도는 그대로 이용할 수 있어요.',4500);}}
 function openSeaTools(edges=false){
  if(scene!=='sea'||!S||S.inPort!=null||seaMenuOn())return;
  const d=$('mobileSeaDialog'),from=document.activeElement;
@@ -4127,7 +4129,7 @@ function setSeaZoom(z){
  if(window.JVSAILDEPTH?.status().active){window.JVSAILDEPTH.zoomBy(Math.max(.65,Math.min(1.55,zoom/z)));return;}
  const entering=z>max*1.04&&z>zoom&&performance.now()>sailZoomBlock&&!sailZoomOpening&&seaCanvasUsable();
  zoom=Math.max(minSeaZoom(),Math.min(max,z));
- if(entering){window.JVCOASTVECTOR?.prefetch(S?.lon,S?.lat);sailZoomOpening=true;resetSeaPointers();(async()=>{try{const v=window.JVSAILDEPTH||await import('./jv_sailing_depth.js?v=landmark3slice1').then(()=>window.JVSAILDEPTH);if(v?.canEnterFromChart?.()){followShip();await v.open({fromChart:true});}}catch(e){console.warn('Sailing zoom transition unavailable',e)}finally{sailZoomOpening=false;sailZoomBlock=performance.now()+900}})();}
+ if(entering){window.JVCOASTVECTOR?.prefetch(S?.lon,S?.lat);sailZoomOpening=true;resetSeaPointers();(async()=>{try{const v=window.JVSAILDEPTH||await import('./jv_sailing_depth.js?v=wind1').then(()=>window.JVSAILDEPTH);if(v?.canEnterFromChart?.()){followShip();await v.open({fromChart:true});}}catch(e){console.warn('Sailing zoom transition unavailable',e)}finally{sailZoomOpening=false;sailZoomBlock=performance.now()+900}})();}
 }
 let seaZoomFrame={owner:null,z:1.6,at:0};
 function drawSeaZoom(){
@@ -4834,6 +4836,6 @@ document.addEventListener('DOMContentLoaded',()=>{
  else{toTitle();toast('자동으로 이어가지 못했어요. 다시 「이어하기」를 누르거나 원하는 저장을 직접 선택해 주세요.',5000);}
 },{once:true});
 </script>
-<script type="module">if(new URLSearchParams(location.search).get('sailing3d')==='1')import('./jv_sailing_depth.js?v=landmark3slice1').catch(e=>console.warn('Optional sailing view unavailable',e));</script>
+<script type="module">if(new URLSearchParams(location.search).get('sailing3d')==='1')import('./jv_sailing_depth.js?v=wind1').catch(e=>console.warn('Optional sailing view unavailable',e));</script>
 </body>
 </html>
