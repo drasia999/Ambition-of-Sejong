@@ -277,6 +277,7 @@
     trimArt(keep);
     const view={pos:[pos[0],centerLat],scale:k,width:w,height:h,inland:!portScene};
     const native=window.JV;
+    if(!portScene&&window.JVPOLAR)window.JVPOLAR.chart(ctx,s,view,xy);
     if(overview){ctx.save();ctx.globalAlpha=1-blend*.89;native?.drawSharedSeaFog?.(ctx,view);ctx.restore();}
     else native?.drawSharedSeaFog?.(ctx,view);
     lastMarks=window.JVSEAPORTS?.visible(s,view,native?.PORTS||[],{visible:p=>overview?(s.open.includes(p.region)&&native?.knownP?.(p)):native?.fogVisiblePort?.(p)})||[];

@@ -43,7 +43,8 @@ export function* buildCoastalSceneSteps(T,{lon,lat,project,water,revealed,ports,
   sod.setHSL(dryland?.105:Math.abs(la)>63?.18:.225+.06*patch,dryland?.34:.48+.15*patch,dryland?.37:Math.abs(la)>63?.32:.19+.11*patch);
   stone.setHSL(.10,.13,.32+patch*.10);
   const d=proof?.distance(...geog(i,j)),soil=d==null?ease(.30,1.40,h):ease(.5,2.5,d);color.copy(sand).lerp(sod,soil).lerp(stone,ease(.80,1.60,sl)*ease(2.0,5.8,h)*.75);
-  return color;
+  const frost=Math.max(0,Math.min(1,(Math.abs(la)-(la<0?56:62))/10));if(frost>0){stone.setHex(0xd7e7eb);color.lerp(stone,frost*(.82+.18*patch));}
+ return color;
  }
  function dryAt(i,j){const p=geog(i,j),m=.00012;return p[1]>-89&&p[1]<89&&water(...p)===false&&revealed(...p)&&dist(...p,lon,lat)>=clearance&&water(...geog(i-m,j))===false&&water(...geog(i+m,j))===false&&water(...geog(i,j-m))===false&&water(...geog(i,j+m))===false}
  function triangleSafe(q){const a=q[0],b=q[1],c=q[2];return [a,b,c,[(a[0]+b[0])/2,(a[1]+b[1])/2],[(b[0]+c[0])/2,(b[1]+c[1])/2],[(a[0]+c[0])/2,(a[1]+c[1])/2],[(a[0]+b[0]+c[0])/3,(a[1]+b[1]+c[1])/3]].every(([x,y])=>dryAt(x,y))&&(!proof||proof.safe(q.map(p=>geog(...p)))&&(()=>{for(let u=0;u<=5;u++)for(let v=0;v<=5-u;v++){const a=u/5,b=v/5,c=1-a-b;if(!dryAt(q[0][0]*a+q[1][0]*b+q[2][0]*c,q[0][1]*a+q[1][1]*b+q[2][1]*c))return false;}return true;})());}
@@ -90,7 +91,7 @@ export function* buildCoastalSceneSteps(T,{lon,lat,project,water,revealed,ports,
  const textureBy={hip:textures?.harbor_tiles_east||textures?.ground_stone,hipMing:textures?.harbor_tiles_east||textures?.ground_stone,gable:textures?.harbor_tiles_europe||textures?.ground_stone,gableJapan:textures?.harbor_tiles_east||textures?.ground_stone,wall:textures?.harbor_plaster||textures?.ground_stone,wharf:textures?.harbor_wood,broadCard:textures?.tree_broad,broadTwig:textures?.tree_broad_branch,pineCard:textures?.tree_pine,pineTwig:textures?.tree_pine_branch,palmCard:textures?.tree_palm,rockA:textures?.rock,rockB:textures?.rock,rockC:textures?.rock};
  checks.natureTextures=paintedNature?5:0;checks.rockTextured=textures?.rock?1:0;
  function put(type,x,y,z,sx,sy,sz,tint,angle=0,tilt=0){if(!batches[type])batches[type]=[];batches[type].push({x,y,z,sx,sy,sz,tint,angle,tilt})}
- function tree(lo,la,s,k,biome,near){const h=sample(lo,la);if(h==null||(proof?.distance(lo,la)!=null?proof.distance(lo,la)<2:h<.48))return;const [x,z]=project(lo,la),a=k*Math.PI*2,detail=near&&(dist(lo,la,lon,lat)<(mobile?44:63));
+ function tree(lo,la,s,k,biome,near){if(la< -56||la>69||(la>64&&k<(la-64)/5))return;const h=sample(lo,la);if(h==null||(proof?.distance(lo,la)!=null?proof.distance(lo,la)<2:h<.48))return;const [x,z]=project(lo,la),a=k*Math.PI*2,detail=near&&(dist(lo,la,lon,lat)<(mobile?44:63));
   put('trunk',x,h+s*.43,z,.060*s,.87*s,.065*s,0x6a5440,a,.045);
   if(paintedNature){
    const card=(type,dx,y,dz,w,ht,yaw,tilt,tint=0xffffff)=>{put(type,x+dx,h+y,z+dz,w,ht,type==='palmCard'?ht:1,tint,yaw,tilt);checks.foliageCards++};

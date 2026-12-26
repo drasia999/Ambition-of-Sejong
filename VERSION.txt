@@ -1,1 +1,1 @@
-v0.40.75 (actual vessel heading and paid relay berth continuity) 2026-12-27
+v0.40.76 (decorative seasonal polar ice and snow scenery) 2026-12-27
