@@ -1,1 +1,1 @@
-v0.40.48 (stored ship purchase, investment tab reset and boarding audio) 2026-12-26
+v0.40.49 (long-distance automatic voyage resupply) 2026-12-26
