@@ -6,7 +6,8 @@ function key(n){
  if(n.nodeType!==1)return '';
  if(n.matches('.sg-cell'))return 'cell:'+n.querySelector('[data-sg-key]')?.dataset.sgKey;
  if(n.id)return 'id:'+n.id;
- for(const a of ['data-sg-key','data-mgrid-scene','data-tab','data-mgrid-act','data-buy','data-buyall','data-sell','data-sellall','data-calc']){
+ for(const cls of ['pwrap','pmain','pbody','prail','pfoot','mgrid-stage','sg-shelf','sg-grid'])if(n.classList.contains(cls))return 'structure:'+cls+(n.dataset.mgridPort?':'+n.dataset.mgridPort:'');
+ for(const a of ['data-sg-key','data-mgrid-scene','data-trade-route-advice','data-tab','data-mgrid-act','data-buy','data-buyall','data-sell','data-sellall','data-calc']){
   if(n.hasAttribute(a))return a+':'+n.getAttribute(a)+':'+(n.getAttribute('data-mgrid-n')||'');
  }
  return '';
