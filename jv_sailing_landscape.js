@@ -1,5 +1,19 @@
 // Deterministic, visual-only coastal diorama. No route, port, or save changes.
-export function buildCoastalScene(T,{lon,lat,project,water,revealed,ports,mobile=false}){
+// Camera choice is visual-only. Score legal water-side sightlines from the
+// ship to the camera, with conservative terrain samples; manual orbit never
+// enters this chooser. All coordinates are display coordinates, not routes.
+export function chooseCoastalView({preferred,elev,radius,fitHeight,waterAt,heightAt,portAway=null}){
+ const tau=Math.PI*2,fold=x=>Math.atan2(Math.sin(x),Math.cos(x)),levels=[elev,Math.max(elev,.78),Math.max(elev,1.04)];
+ function evalOne(az,e){let min=Infinity,wet=0,block=0,n=24;const r=radius*Math.cos(e),h=radius*Math.sin(e);
+  for(let i=1;i<=n;i++){const t=i/n,x=r*t*Math.sin(az),z=r*t*Math.cos(az),y=fitHeight+h*t,L=heightAt(x,z);if(waterAt(x,z))wet++;else if(Number.isFinite(L)&&L>0){const c=y-L;min=Math.min(min,c);if(c<.7)block++;}}
+  const penalty=Math.abs(fold(az-preferred)),harbor=portAway==null?0:Math.cos(fold(az-portAway));
+  const score=(block? -55-4*block:40)+wet/n*13+harbor*6-penalty*3.2-(e-elev)*13;
+  return {az:fold(az),elev:e,score,wet:wet/n,minClearance:Number.isFinite(min)?min:999,blocked:block>0,block};
+ }
+ const candidates=[];for(const e of [...new Set(levels)])for(let k=0;k<24;k++)candidates.push(evalOne(preferred+k*tau/24,e));
+ candidates.sort((a,b)=>b.score-a.score);return {...candidates[0],current:evalOne(preferred,elev)};
+}
+export function buildCoastalScene(T,{lon,lat,project,water,revealed,ports,mobile=false,textures=null}){
  const group=new T.Group(),r=1/16,N=59,baseI=Math.round(lon/r),baseJ=Math.round(-lat/r),i0=baseI-N,i1=baseI+N,j0=baseJ-N,j1=baseJ+N;
  const wrap=x=>((x+180)%360+360)%360-180,dist=(a,b,c,d)=>Math.hypot(wrap(a-c)*Math.cos(lat*Math.PI/180),b-d)*66;
  const hash=(x,y,k=0)=>{let h=Math.imul(x|0,374761393)^Math.imul(y|0,668265263)^Math.imul(k|0,1442695041);h=Math.imul(h^(h>>>13),1274126177);return ((h^(h>>>16))>>>0)/4294967296};
@@ -40,26 +54,46 @@ export function buildCoastalScene(T,{lon,lat,project,water,revealed,ports,mobile
   const n=mobile?3:4;
   for(let y=0;y<n;y++)for(let x=0;x<n;x++){const u=i+x/n,v=j+y/n,h=1/n,A=[u,v],B=[u+h,v],C=[u+h,v+h],D=[u,v+h];for(const tri of [[A,D,B],[B,D,C]])if(triangleSafe(tri))emit(tri,true)}
  }
- const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(verts,3));geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));geometry.setAttribute('normal',new T.Float32BufferAttribute(normals,3));
- const material=new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide});
+ const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(verts,3));geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));geometry.setAttribute('normal',new T.Float32BufferAttribute(normals,3));const guv=[];for(let k=0;k<verts.length;k+=3)guv.push((verts[k]+lon*66*ucos)/3.8,(verts[k+2]-lat*66)/3.8);geometry.setAttribute('uv',new T.Float32BufferAttribute(guv,2));
+ const climateArid=Math.abs(lat)<34&&((lon>-20&&lon<63&&lat>13)||(lon>110&&lon<150&&lat< -15)),climateTropical=Math.abs(lat)<24&&!climateArid,grassTex=textures?.[climateArid?'ground_arid':climateTropical?'ground_tropical':'ground_grass'],groundMaps=!!(grassTex&&textures?.ground_sand&&textures?.ground_stone);
+ const material=new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide,...(grassTex?{bumpMap:grassTex,bumpScale:.24}:{})});
  // Real world-position detail: fine grass, sand, rock mottling, not blurry map pixels.
  material.onBeforeCompile=shader=>{
-  shader.uniforms.coastBase={value:new T.Vector3(lon*66,0,-lat*66)};
-  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vCoastDetail;\nuniform vec3 coastBase;').replace('#include <begin_vertex>','#include <begin_vertex>\nvCoastDetail = position + coastBase;');
-  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vCoastDetail;\nfloat coastHash(vec2 a){return fract(sin(dot(a,vec2(127.1,311.7)))*43758.5453);}\nfloat coastNoise(vec2 a){vec2 i=floor(a),f=fract(a);f=f*f*(3.-2.*f);return mix(mix(coastHash(i),coastHash(i+vec2(1,0)),f.x),mix(coastHash(i+vec2(0,1)),coastHash(i+vec2(1,1)),f.x),f.y);}')
-    .replace('#include <color_fragment>','#include <color_fragment>\nfloat cFine=coastNoise(vCoastDetail.xz*4.0);float cBroad=coastNoise(vCoastDetail.xz*.55);float cLow=coastNoise(vCoastDetail.xz*.16);diffuseColor.rgb*=.79+.15*cFine+.16*cBroad+.14*cLow;');
+  shader.uniforms.coastBase={value:new T.Vector3(lon*66*ucos,0,-lat*66)};
+  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vCoastDetail;\nvarying float vCoastSlope;\nuniform vec3 coastBase;').replace('#include <begin_vertex>','#include <begin_vertex>\nvCoastDetail = position + coastBase; vCoastSlope = length(normal.xz);');
+  const common='#include <common>\nvarying vec3 vCoastDetail;\nvarying float vCoastSlope;\nfloat coastHash(vec2 a){return fract(sin(dot(a,vec2(127.1,311.7)))*43758.5453);}\nfloat coastNoise(vec2 a){vec2 i=floor(a),f=fract(a);f=f*f*(3.-2.*f);return mix(mix(coastHash(i),coastHash(i+vec2(1,0)),f.x),mix(coastHash(i+vec2(0,1)),coastHash(i+vec2(1,1)),f.x),f.y);}';
+  let mixColor='float cFine=coastNoise(vCoastDetail.xz*4.0);float cBroad=coastNoise(vCoastDetail.xz*.55);float cLow=coastNoise(vCoastDetail.xz*.16);diffuseColor.rgb*=.85+.12*cFine+.12*cBroad+.10*cLow;';
+  if(groundMaps){shader.uniforms.coastGrass={value:grassTex};shader.uniforms.coastSand={value:textures.ground_sand};shader.uniforms.coastStone={value:textures.ground_stone};shader.fragmentShader=shader.fragmentShader.replace('#include <common>',common+'\nuniform sampler2D coastGrass;uniform sampler2D coastSand;uniform sampler2D coastStone;');mixColor+='vec2 uvCoast=vCoastDetail.xz/3.8;vec3 sg=texture2D(coastGrass,uvCoast).rgb;vec3 ss=texture2D(coastSand,uvCoast*1.3).rgb;vec3 sr=texture2D(coastStone,uvCoast*.85).rgb;float shore=1.-smoothstep(.26,1.45,vCoastDetail.y);float rock=smoothstep(.59,.84,vCoastSlope)*smoothstep(2.,6.,vCoastDetail.y);vec3 painted=mix(mix(sg,ss,shore),sr,rock);diffuseColor.rgb=mix(diffuseColor.rgb,painted,.56);';}
+  else shader.fragmentShader=shader.fragmentShader.replace('#include <common>',common);
+  shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+mixColor);
  };
+ material.customProgramCacheKey=()=>groundMaps?'coast-painted-052':'coast-fallback-052';
  const ground=new T.Mesh(geometry,material);group.add(ground);
  // Exact interpolated height on the same triangles that are rendered.
  function sample(lo,la){const ii=(lon+wrap(lo-lon))/r,jj=-la/r,i=Math.floor(ii),j=Math.floor(jj),c=cells.get(key(i,j));if(!c||water(lo,la)!==false||!revealed(lo,la))return null;const u=ii-i,v=jj-j,H=c.v.map(v=>v[1]);return u+v<=1?H[0]+u*(H[1]-H[0])+v*(H[3]-H[0]):H[2]+(1-u)*(H[3]-H[2])+(1-v)*(H[1]-H[2])}
- const batches={},dummy=new T.Object3D(),tints=new T.Color(),checks={trees:0,rocks:0,homes:0,piers:0,grounded:0,invalid:0,landCells:cells.size,waterCells:wet,coastInvalid:bad,fogSuppressedLand:hidden,refinedFaces,fullFaces,portStyles:{},homeStyles:{}};
+ function visualHeight(lo,la){const ii=(lon+wrap(lo-lon))/r,jj=-la/r;if(water(lo,la)!==false||!revealed(lo,la)||dist(lo,la,lon,lat)<11.3||ii<i0||ii>i1||jj<j0||jj>j1)return 0;return Math.max(0,hf(ii,jj));}
+ const batches={},dummy=new T.Object3D(),tints=new T.Color(),checks={trees:0,rocks:0,homes:0,piers:0,grounded:0,invalid:0,landCells:cells.size,waterCells:wet,coastInvalid:bad,fogSuppressedLand:hidden,refinedFaces,fullFaces,portStyles:{},homeStyles:{},roads:0,roadSegments:0,stonePiers:0,woodPiers:0,natureTextures:0,groundTextures:groundMaps?3:0,foliageCards:0,branches:0,rockTextured:0};
  const gable=new T.BufferGeometry();const gv=[[-.5,-.5,-.5],[.5,-.5,-.5],[0,.5,-.5],[-.5,-.5,.5],[.5,-.5,.5],[0,.5,.5]],gt=[0,2,1,3,4,5,0,3,5,0,5,2,1,2,5,1,5,4,0,1,4,0,4,3];gable.setAttribute('position',new T.Float32BufferAttribute(gt.flatMap(i=>gv[i]),3));gable.computeVertexNormals();
  function hipGeometry(sweep){const g=new T.BufferGeometry(),p=[],idx=[],cols=8,rows=8;for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){const x=i/cols-.5,z=j/rows-.5,ax=Math.abs(x)*2,az=Math.abs(z)*2,y=-.45+.9*(1-Math.pow(az,.75))*(1-.38*Math.pow(ax,5))+sweep*(Math.pow(az,4)+.8*Math.pow(ax,6));p.push(x,y,z)}for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const k=j*(cols+1)+i;idx.push(k,k+cols+1,k+1,k+1,k+cols+1,k+cols+2)}g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(idx);g.computeVertexNormals();return g}
- const shape={gable,hip:hipGeometry(.13),hipMing:hipGeometry(.23),dome:new T.SphereGeometry(1,9,5,0,Math.PI*2,0,Math.PI/2),trunk:new T.CylinderGeometry(.55,1,1,6),leaf:new T.IcosahedronGeometry(1,0),pine:new T.ConeGeometry(1,1,7),rock:new T.DodecahedronGeometry(1,0),block:new T.BoxGeometry(1,1,1),roof:new T.CylinderGeometry(0,.707,1,4,1,false,Math.PI*.25),frond:new T.SphereGeometry(1,7,4),pole:new T.CylinderGeometry(.85,1,1,5)};
+ function boulder(seed){const g=new T.IcosahedronGeometry(1,1),a=g.attributes.position;for(let i=0;i<a.count;i++){const x=a.getX(i),y=a.getY(i),z=a.getZ(i),q=.5+.5*Math.sin(x*6.3+z*4.8+seed),layer=Math.sin(y*9.5+seed*.8)*.06;a.setXYZ(i,x*(.87+q*.21)+layer,Math.max(-.62,y*.77)+Math.sin(x*3+z*3+seed)*.08,z*(.82+.22*(1-q))-layer)}a.needsUpdate=true;g.computeVertexNormals();return g}
+ function palmRibbon(){const g=new T.BufferGeometry(),p=[],uv=[],idx=[],N=8;for(let i=0;i<=N;i++){const t=i/N,wide=(.16+.84*Math.sin(Math.PI*t))*.5,y=.12*Math.sin(t*Math.PI)-.36*t*t;for(const x of [-wide,wide]){p.push(x,y,t);uv.push(x/Math.max(.001,wide)*.5+.5,t)}}for(let i=0;i<N;i++){const k=i*2;idx.push(k,k+2,k+1,k+1,k+2,k+3)}g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g}
+ const paintedNature=!!(textures?.tree_broad&&textures?.tree_pine&&textures?.tree_palm&&textures?.tree_broad_branch&&textures?.tree_pine_branch),shape={gable,hip:hipGeometry(.13),hipMing:hipGeometry(.23),dome:new T.SphereGeometry(1,9,5,0,Math.PI*2,0,Math.PI/2),trunk:new T.CylinderGeometry(.43,1,1,7),branch:new T.CylinderGeometry(.25,.85,1,5),leaf:new T.IcosahedronGeometry(1,0),pine:new T.ConeGeometry(1,1,7),rock:new T.DodecahedronGeometry(1,0),rockA:boulder(1),rockB:boulder(2.9),rockC:boulder(5.7),block:new T.BoxGeometry(1,1,1),roof:new T.CylinderGeometry(0,.707,1,4,1,false,Math.PI*.25),frond:new T.SphereGeometry(1,7,4),pole:new T.CylinderGeometry(.85,1,1,5),broadCard:new T.PlaneGeometry(1,1),broadTwig:new T.PlaneGeometry(1,1),pineCard:new T.PlaneGeometry(1,1),pineTwig:new T.PlaneGeometry(1,1),palmCard:palmRibbon()};
+ const textureBy={broadCard:textures?.tree_broad,broadTwig:textures?.tree_broad_branch,pineCard:textures?.tree_pine,pineTwig:textures?.tree_pine_branch,palmCard:textures?.tree_palm,rockA:textures?.rock,rockB:textures?.rock,rockC:textures?.rock};
+ checks.natureTextures=paintedNature?5:0;checks.rockTextured=textures?.rock?1:0;
  function put(type,x,y,z,sx,sy,sz,tint,angle=0,tilt=0){if(!batches[type])batches[type]=[];batches[type].push({x,y,z,sx,sy,sz,tint,angle,tilt})}
- function tree(lo,la,s,k,biome){const h=sample(lo,la);if(h==null||h<.48)return;const [x,z]=project(lo,la),a=k*Math.PI*2;
-  put('trunk',x,h+s*.43,z,.075*s,.87*s,.075*s,0x685644,a,.035);
-  if(biome==='palm'){
+ function tree(lo,la,s,k,biome,near){const h=sample(lo,la);if(h==null||h<.48)return;const [x,z]=project(lo,la),a=k*Math.PI*2,detail=near&&(dist(lo,la,lon,lat)<(mobile?55:85));
+  put('trunk',x,h+s*.43,z,.060*s,.87*s,.065*s,0x6a5440,a,.045);
+  if(paintedNature){
+   const card=(type,dx,y,dz,w,ht,yaw,tilt,tint=0xffffff)=>{put(type,x+dx,h+y,z+dz,w,ht,type==='palmCard'?ht:1,tint,yaw,tilt);checks.foliageCards++};
+   if(biome==='palm'){
+    const n=detail?7:4;for(let d=0;d<n;d++){const q=a+d*Math.PI*2/n;card('palmCard',0,s*.91,0,.52*s,.83*s,q,.05,d%2?0xe2f2d5:0xffffff)}
+   }else if(biome==='pine'){
+    const n=detail?3:2;for(let level=0;level<(detail?4:3);level++){const w=s*(1-level*.17);for(let d=0;d<n;d++){const q=a+d*Math.PI/n+level*.31;card(level===0?'pineTwig':'pineCard',0,s*(.42+.19*level),0,w,.44*s,q,level===0?.55:.28,d%2?0xe7eedc:0xffffff)}}
+   }else{
+    const n=detail?4:2;for(let d=0;d<n;d++){const q=a+d*Math.PI/n;card('broadCard',0,s*.85,0,1.03*s,.84*s,q,d%2?.68:.18,d%2?0xf0f3df:0xffffff)}
+    if(detail)for(let d=0;d<4;d++){const q=a+d*Math.PI/2,dx=Math.sin(q)*s*.19,dz=Math.cos(q)*s*.19;put('branch',x+dx*.52,h+s*.64,z+dz*.52,.036*s,.53*s,.036*s,0x6d5843,q,.72);checks.branches++;card('broadTwig',dx,s*.78,dz,.59*s,.48*s,q+.4,.44,0xf6f5e8)}
+   }
+  }else if(biome==='palm'){
    for(let d=0;d<6;d++){const ang=a+d*Math.PI/3;put('frond',x+Math.sin(ang)*s*.29,h+s*.98,z+Math.cos(ang)*s*.29,.16*s,.075*s,.48*s,d%2?0x4d763f:0x668c47,ang,.14)}
   }else if(biome==='pine'){
    for(let d=0;d<3;d++)put('pine',x,h+s*(.55+d*.22),z,.38*s*(1-d*.16),.62*s,.38*s*(1-d*.16),[0x456b44,0x547c4c,0x668b55][d],a);
@@ -69,17 +103,21 @@ export function buildCoastalScene(T,{lon,lat,project,water,revealed,ports,mobile
   }
   checks.trees++;checks.grounded++;
  }
- function rock(lo,la,s,k){const h=sample(lo,la);if(h==null)return;const [x,z]=project(lo,la);put('rock',x,h+s*.25,z,s*.48,s*.42,s*.36,k>.5?0x78786c:0x626762,k*6.28,.18);checks.rocks++;checks.grounded++}
+ function rock(lo,la,s,k){const h=sample(lo,la);if(h==null)return;const [x,z]=project(lo,la),type=textures?.rock?['rockA','rockB','rockC'][Math.min(2,Math.floor(k*3))]:'rock';put(type,x,h+s*.24,z,s*.53,s*.47,s*.39,textures?.rock?(k>.5?0xdddfcb:0xb5bab2):(k>.5?0x78786c:0x626762),k*6.28,.10+k*.22);checks.rocks++;checks.grounded++}
  const ordered=[...cells.values()].sort((a,b)=>a.d-b.d),treeCap=mobile?650:1180,rockCap=mobile?190:370;
  // Place roofed houses only on actual dry terrain surrounding real known ports.
  // Port coordinates sometimes lie on sea. Search dry cells, never invent islands.
- const markerList=[],occupied=[];
+ const markerList=[],occupied=[],streetVerts=[],streetColors=[];
+ function street(a,b,style){if(!a||!b)return false;const L=dist(a[0],a[1],b[0],b[1]);if(L<1.6||L>14)return false;const [ax,az]=project(...a),[bx,bz]=project(...b),dx=bx-ax,dz=bz-az,len=Math.hypot(dx,dz);if(len<.5)return false;const width=style==='europe'||style==='arab'?.32:.23,wx=-dz/len*width,wz=dx/len*width,cos=Math.max(.15,Math.cos(lat*Math.PI/180)),steps=Math.max(3,Math.ceil(len/.42)),points=[];
+  for(let i=0;i<=steps;i++){const t=i/steps,x=ax+dx*t,z=az+dz*t,lo=wrap(lon+(x)/(66*cos)),la=lat-z/66,edge=[];for(const side of [-1,1]){const u=x+wx*side,v=z+wz*side,L2=wrap(lon+u/(66*cos)),A2=lat-v/66,H=sample(L2,A2);if(H==null||water(L2,A2)!==false)return false;edge.push([u,H+.045,v])}if(sample(lo,la)==null)return false;points.push(edge)}
+  const color=new T.Color(style==='europe'?0xa39a83:style==='arab'?0xb5a384:style==='tropical'?0xab8e61:0x998a64),face=[];const supported=(x,z)=>{const L=wrap(lon+x/(66*cos)),A=lat-z/66;return sample(L,A)!=null&&water(L,A)===false&&revealed(L,A)};for(let i=0;i<steps;i++){const [a,b]=points[i],[c,d]=points[i+1];for(const tri of [[a,c,b],[b,c,d]]){const x=(tri[0][0]+tri[1][0]+tri[2][0])/3,z=(tri[0][2]+tri[1][2]+tri[2][2])/3;if(!supported(x,z)||tri.some((q,k)=>{const t=tri[(k+1)%3];return !supported((q[0]+t[0])/2,(q[2]+t[2])/2)}))return false;face.push(...tri);}}for(const p of face){streetVerts.push(...p);streetColors.push(color.r,color.g,color.b)}checks.roadSegments+=steps;checks.roads++;return true;}
+
  for(const p of ports.filter(p=>Number.isFinite(p.lon)&&Number.isFinite(p.lat)&&dist(p.lon,p.lat,lon,lat)<190).sort((a,b)=>dist(a.lon,a.lat,lon,lat)-dist(b.lon,b.lat,lon,lat)).slice(0,mobile?10:16)){
   const [px,pz]=project(p.lon,p.lat),anchorHeight=sample(p.lon,p.lat),nat=(p.nat||'')+' '+(p.biome||'');
   const style=/조선|고려/.test(nat)?'joseon':/일본|류큐|왜/.test(nat)?'japan':/명|중국/.test(nat)?'ming':/아라비아|이집트|페르시아|튀르크|오스만/.test(nat)?'arab':/잉글랜드|이베리아|프랑스|이탈리아|베네치아|포르투갈|유럽/.test(nat)?'europe':p.region===1?'joseon':p.region===2?'japan':[3,4,5,6].includes(p.region)?'ming':p.region===11?'arab':[14,15].includes(p.region)?'europe':'tropical';
   checks.portStyles[style]=(checks.portStyles[style]||0)+1;
   const nearby=ordered.filter(c=>dist(...c.mid,p.lon,p.lat)<=27&&Math.max(...c.v.map(x=>x[1]))-Math.min(...c.v.map(x=>x[1]))<=3.0).sort((a,b)=>dist(...a.mid,p.lon,p.lat)-dist(...b.mid,p.lon,p.lat));
-  let buildings=0,landing=null;
+  let buildings=0,landing=null;const houses=[];
   for(const c of nearby){if(buildings>= (p.kind==='village'?3:7))break;
    const [lo,la]=c.mid,k=hash(c.i,c.j,47),h=sample(lo,la),[x,z]=project(lo,la),s=.90+k*.43;
    if(h==null||h<.3||occupied.some(q=>Math.hypot(q[0]-x,q[1]-z)<2.2))continue;
@@ -111,42 +149,48 @@ export function buildCoastalScene(T,{lon,lat,project,water,revealed,ports,mobile
    if(style==='joseon'||style==='ming'||style==='japan'){part('block',0,base+wallH*.78,s*.448,s*1.16,.07,.06,tint);part('block',0,base+wallH*.12,s*.448,s*1.16,.06,.05,tint);part('block',0,base+.055,s*.60,s*1.34,.10,s*.30,0x887557)}
    if(style==='tropical')for(const dx of [-s*.45,s*.45])for(const dz of [-s*.34,s*.34])part('pole',dx,(floor+base)*.5,dz,.09,base-floor+.12,.09,0x665337);
    if(style==='europe'){part('block',0,base+wallH*.58,s*.45,.08,wallH,.065,0x5c4636);part('block',0,base+wallH*.60,s*.45,s*1.15,.06,.065,0x5c4636)}
-   occupied.push([x,z]);if(!landing)landing=[lo,la,x,z,h];buildings++;checks.homes++;checks.grounded++;checks.homeStyles[style]=(checks.homeStyles[style]||0)+1;
+   occupied.push([x,z]);houses.push([lo,la]);if(!landing)landing=[lo,la,x,z,h];buildings++;checks.homes++;checks.grounded++;checks.homeStyles[style]=(checks.homeStyles[style]||0)+1;
   }
+  // Link neighboring houses using short ground-following streets. Roads are never used by navigation.
+  for(let i=1;i<houses.length;i++){const a=houses[i],neighbors=houses.slice(0,i).sort((b,c)=>dist(...a,...b)-dist(...a,...c));for(const b of neighbors.slice(0,3))if(street(a,b,style))break;}
   // A real coastal quay: seek a wet edge adjoining a dry mesh cell near the
   // actual known harbor. A port's dot can be inland; then select the nearest
   // validated shoreline rather than stretching the pier toward its dot.
   // All deck width/length samples must remain in water and revealed.
   let quay=null;
-  if(landing)for(const c of nearby.slice(0,18)){
+  if(landing)for(const c of nearby.slice(0,64)){
    const [L,A]=c.mid,cos=Math.max(.15,Math.cos(lat*Math.PI/180));
    for(let d=0;d<8;d++){
     const angle=d*Math.PI/4,dx=Math.sin(angle),dz=Math.cos(angle),point=(t,w=0)=>[wrap(L+(dx*t+Math.cos(angle)*w)/(66*cos)),A-(dz*t-Math.sin(angle)*w)/66];
     let edge=null;
-    for(let t=.4;t<=4.8;t+=.25){const p0=point(t);if(water(...p0)===true){edge=t;break}}
-    if(edge==null||dist(L,A,p.lon,p.lat)>13)continue;
-    const len=2.75;let ok=true;for(let t=edge+.18;t<=edge+len+.18;t+=.22)for(const w of [-.27,0,.27]){const pp=point(t,w);if(water(...pp)!==true||!revealed(...pp)||dist(...pp,lon,lat)<7.0)ok=false}
-    if(!ok)continue;
+    for(let t=.4;t<=10.0;t+=.25){const p0=point(t);if(water(...p0)===true){edge=t;break}}
+    if(edge==null||dist(L,A,p.lon,p.lat)>21)continue;
+    const wide=style==='europe'||style==='arab'?.36:.27;let len=null;for(const length of [3.1,2.25,1.65]){let ok=true;for(let t=edge+.18;t<=edge+length+.18;t+=.19)for(const w of [-wide,0,wide]){const pp=point(t,w);if(water(...pp)!==true||!revealed(...pp)||dist(...pp,lon,lat)<7.0)ok=false}if(ok){len=length;break}}if(len==null)continue;
     const start=point(edge+.18),end=point(edge+len+.18),[x,z]=project(...start),[ex,ez]=project(...end);
     if(occupied.some(o=>Math.hypot(o[0]-x,o[1]-z)<.6))continue;
-    quay={x,z,ex,ez,angle};break;
+    quay={x,z,ex,ez,angle,wide,shore:[L,A]};break;
    }if(quay)break;
   }
-  if(quay){let {x,z,ex,ez,angle}=quay;const span=Math.hypot(ex-x,ez-z),quayColor=style==='europe'||style==='arab'?0x9f9176:style==='ming'?0x76563a:0x766044;put('block',(x+ex)/2,.39,(z+ez)/2,.56,.14,span,quayColor,angle);for(let f=.1;f<.95;f+=.15)put('block',x+(ex-x)*f,.48,z+(ez-z)*f,.57,.035,.035,0x594b3d,angle);
-   for(let t=0;t<=1.01;t+=.25)for(const m of [-1,1])put('pole',x+(ex-x)*t+m*.22*Math.cos(angle),.13,z+(ez-z)*t-m*.22*Math.sin(angle),.07,.62,.07,0x594d37);
+  if(quay){let {x,z,ex,ez,angle,wide,shore}=quay;const span=Math.hypot(ex-x,ez-z),stone=style==='europe'||style==='arab',width=wide*2,quayColor=stone?0x9f9176:style==='ming'?0x76563a:0x766044;
+   put('block',(x+ex)/2,stone?.16:.39,(z+ez)/2,width,stone?.48:.14,span,quayColor,angle);
+   for(let f=.1;f<.95;f+=.13)put('block',x+(ex-x)*f,stone?.41:.48,z+(ez-z)*f,width,.035,.035,stone?0x827664:0x594b3d,angle);
+   if(stone){for(const f of [.12,.38,.64,.88])for(const m of [-1,1])put('block',x+(ex-x)*f+m*.27*Math.cos(angle),.20,z+(ez-z)*f-m*.27*Math.sin(angle),.14,.48,.27,0x8b7e68,angle);checks.stonePiers++}
+   else{for(let t=0;t<=1.01;t+=.25)for(const m of [-1,1])put('pole',x+(ex-x)*t+m*.22*Math.cos(angle),.13,z+(ez-z)*t-m*.22*Math.sin(angle),.07,.62,.07,0x594d37);checks.woodPiers++}
    for(const t of [.05,.95])put('pole',x+(ex-x)*t,.52,z+(ez-z)*t,.08,.4,.08,0x6d5941);
+   if(landing)street([landing[0],landing[1]],shore,style);
    checks.piers++;occupied.push([x,z]);
   }
   markerList.push({port:p,x:px,z:pz,y:Math.max(anchorHeight||0,landing?.[4]||0)+2.8,homes:buildings});
  }
  for(const c of ordered){if(c.d>175)break;const {i,j,mid}=c,[lo,la]=mid;const arid=Math.abs(la)<34&&((lo>-20&&lo<63&&la>13)||(lo>110&&lo<150&&la< -15)),biome=Math.abs(la)<24?'palm':(Math.abs(la)>43?'pine':'leaf');
   const cluster=.5+.5*Math.sin(lo*24+Math.cos(la*17))*Math.cos(la*31),near=c.d<85,n=near?(arid?1:3):(arid?0:1);
-  for(let k=0;k<n&&checks.trees<treeCap;k++){if(hash(i,j,8+k)>(arid?.19:.48+cluster*.38))continue;const p=geog(i+.16+.68*hash(i,j,12+k),j+.16+.68*hash(i,j,19+k));if(occupied.some(q=>{const [x,z]=project(...p);return Math.hypot(q[0]-x,q[1]-z)<1.35}))continue;tree(...p,.75+hash(i,j,k)*1.35,hash(i,j,4+k),biome)}
+  for(let k=0;k<n&&checks.trees<treeCap;k++){if(hash(i,j,8+k)>(arid?.19:.48+cluster*.38))continue;const p=geog(i+.16+.68*hash(i,j,12+k),j+.16+.68*hash(i,j,19+k));if(occupied.some(q=>{const [x,z]=project(...p);return Math.hypot(q[0]-x,q[1]-z)<1.35}))continue;tree(...p,.75+hash(i,j,k)*1.35,hash(i,j,4+k),biome,near)}
   if(checks.rocks<rockCap&&hash(i,j,28)<.26){const p=geog(i+.15+.7*hash(i,j,29),j+.15+.7*hash(i,j,30));if(!occupied.some(q=>{const [x,z]=project(...p);return Math.hypot(q[0]-x,q[1]-z)<1.15}))rock(...p,.45+hash(i,j,31)*.85,hash(i,j,32))}
  }
  // No per-tree drawcalls: all pieces of each shape share one material and instance buffer.
- for(const [type,arr] of Object.entries(batches)){const mesh=new T.InstancedMesh(shape[type],new T.MeshStandardMaterial({roughness:1}),arr.length);arr.forEach((p,i)=>{dummy.position.set(p.x,p.y,p.z);dummy.scale.set(p.sx,p.sy,p.sz);dummy.rotation.set(p.tilt,p.angle,0,'YXZ');dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);mesh.setColorAt(i,tints.setHex(p.tint))});mesh.computeBoundingSphere();group.add(mesh);checks[type+'Instances']=arr.length;}
+ for(const [type,arr] of Object.entries(batches)){const tex=textureBy[type],foliage=/Card|Twig/.test(type),mat=new T.MeshStandardMaterial({roughness:1,...(tex?{map:tex,...(foliage?{alphaTest:.42,side:T.DoubleSide,transparent:false}:{bumpMap:tex,bumpScale:.10})}:{})}),mesh=new T.InstancedMesh(shape[type],mat,arr.length);arr.forEach((p,i)=>{dummy.position.set(p.x,p.y,p.z);dummy.scale.set(p.sx,p.sy,p.sz);dummy.rotation.set(p.tilt,p.angle,0,'YXZ');dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);mesh.setColorAt(i,tints.setHex(p.tint))});mesh.computeBoundingSphere();group.add(mesh);checks[type+'Instances']=arr.length;}
  for(const [type,g] of Object.entries(shape))if(!batches[type])g.dispose();
+ if(streetVerts.length){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(streetVerts,3));g.setAttribute('color',new T.Float32BufferAttribute(streetColors,3));g.computeVertexNormals();const uv=[];for(let i=0;i<streetVerts.length;i+=3)uv.push(streetVerts[i]/2.5,streetVerts[i+2]/2.5);g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));const m=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide,...(textures?.ground_road?{map:textures.ground_road,bumpMap:textures.ground_road,bumpScale:.10}:{})}));m.name='harbor-street-visual';group.add(m)}
  checks.batchCount=Object.keys(batches).length;checks.portMarkers=markerList.length;
- return {group,markers:markerList,checks,sample};
+ return {group,markers:markerList,checks,sample,visualHeight};
 }
