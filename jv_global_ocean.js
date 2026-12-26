@@ -135,6 +135,7 @@
   if(!a)return false;
   if(!Array.isArray(a.points)||a.points.length<2||!Number.isSafeInteger(a.days)||a.days<0||a.kind==='atlas'&&s.auto?.pi!==a.pi){cancel(s);return true;}
   if(s.mut){s.spd=0;return true;}
+  const oldProgress=clamp(a.progress||0,0,1);
   if(storyRun(a)){
    const duration=a.days?clamp(a.days*.37,4.8,25):1.7;
    a.progress=clamp((a.progress||0)+dt/duration,0,1);s.spd=1;
@@ -142,15 +143,12 @@
    const moved=sailDistance(a,dt,speed,atHeading);a.progress=moved.progress;s.spd=moved.spd;
   }
   const [x,y,h]=at(a,a.progress);s.lon=x;s.lat=y;s.head=h;J().markVoyageFog?.(x,y);
-  // Gap crossings have no fixed booked travel days, but still sail physically.
-  // Charge their elapsed time just like an ordinary coastal / free-ocean leg.
-  if(a.kind==='gap'&&a.days===0&&!J().oceanElapsed(dt,()=>hold(s,false,(J().voyageUseDay?.()??J().useDay()))))return true;
+  // Physical crossings pay their exact fractional progress in travel days.
+  // Zero-day gaps pay real sailing time. The shared clock owns all daily effects.
+  const elapsed=a.days>0?Math.max(0,a.progress-oldProgress)*a.days*10:dt;
+  a.done=Math.min(a.days,Math.floor(a.progress*a.days+1e-7));
+  if(!J().oceanElapsed(elapsed,()=>hold(s,a.kind==='atlas',(J().voyageUseDay?.()??J().useDay()))))return true;
   if(J().S!==s||s.oceanRun!==a||s.inPort!=null)return true;
-  const target=Math.min(a.days,Math.floor(a.progress*a.days+1e-7));
-  while(a.done<target){
-   a.done++;hold(s,a.kind==='atlas',(J().voyageUseDay?.()??J().useDay()));J().oceanDay();
-   if(J().S!==s||s.oceanRun!==a||s.inPort!=null)return true;
-  }
   if(a.progress>=1)finish(s,a);
   return true;
  }
