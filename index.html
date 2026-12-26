@@ -470,7 +470,7 @@ body.sea-corners #jv-notice-fly .jv-notice-hide{flex:0 0 32px;min-height:44px}
 <button class="btn sm" id="aVoyageFree" aria-pressed="false">보급·피로 소모 없음: 끔</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.40.76 · 2026-12-27</div>
+<div id="ver">v0.40.77 · 2026-12-27</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -1580,7 +1580,7 @@ function presentationHeading(mode='true'){
  let dx=Math.sin(h)/localScale,dy=Math.cos(h);
  if(bowVisual?.state===S&&performance.now()-bowVisual.at<250){dx=bowVisual.dx;dy=bowVisual.dy;}
  if(mode==='chart')return Math.atan2(dx,dy);
- if(mode==='legacy'&&r){const b=r.bbox;return Math.atan2(dx*IW/(b[2]-b[0])*(cam?.s||1),dy*IH/(b[3]-b[1])*(cam?.sy||cam?.s||1));}
+ if(mode==='legacy'&&r){const b=r.bbox,IW=1672,IH=941;return Math.atan2(dx*IW/(b[2]-b[0])*(cam?.s||1),dy*IH/(b[3]-b[1])*(cam?.sy||cam?.s||1));}
  return Math.atan2(dx*cos,dy);
 }
 function stepSea(dt){const s=S,lo=s?.lon,la=s?.lat,head=s?.head;try{return stepSeaCore(dt)}finally{
@@ -2993,7 +2993,7 @@ function portUI(tab){tab=tab||'main';if(portPaint&&(portPaint.state!==S||portPai
  if(!keepMarket)pn.style.backgroundImage=bgu?`url(${bgu}), url(${MAPF(REG[p.region])})`:`url(${MAPF(REG[p.region])})`;if(!keepMarket&&!bgu&&PBG.has(pk))PBG.url(pk).then(u=>{if(u&&S&&S.inPort===p.i&&pn.classList.contains('port'))pn.style.backgroundImage=`url(${u}), url(${MAPF(REG[p.region])})`;});
  const days=supDays();
  if(tab==='scenic'){pn.classList.add('pscenic');$('panelIn').innerHTML=`<button class="port-scenic-open" type="button" data-tab="main" aria-label="${plainPortText(p.ko)} 항구 메뉴 열기"><span>${plainPortText(p.ko)}</span></button>`;$('panelIn').className='pin';return;}
- if(tab==='view'){pn.classList.add('pview');$('panelIn').innerHTML=`<div class="pwrap"><nav class="prail" aria-label="항구 시설">${portTabs(tab)}</nav><div class="pmini">${portHeaderHTML(p,true)}<div class="port-stage-bottom"><div class="port-stage-feed">${portObjective(p)}${itineraryCard()}${redSailPortHint(p)}</div><div class="pmb">${days<5?'<button class="btn sm port-stock" data-tab="supply">보급 부족 · 확인</button>':''}<span class="sailbtns"><button class="btn big" id="bSailAuto">🧭 자동항해</button><button class="btn main big" id="bSail">${ico(5,26)} 출항</button></span></div></div></div></div>`;$('panelIn').className='pin';return;}
+ if(tab==='view'){pn.classList.add('pview');$('panelIn').innerHTML=`<div class="pwrap"><nav class="prail" aria-label="항구 시설">${portTabs(tab)}</nav><div class="pmini">${portHeaderHTML(p,true)}<div class="port-stage-bottom"><div class="port-stage-feed">${portObjective(p)}${itineraryCard()}${redSailPortHint(p)}</div><div class="pmb">${days<5?'<button class="btn sm port-stock" data-tab="supply">보급 부족 · 확인</button>':''}<span class="sailbtns"><button class="btn big" id="bSailAuto">🧭 자동항해</button><button class="btn main big" id="bSail">${ico(5,26)} ${berthItineraryNext()?'경유 항로 출항':'출항'}</button></span></div></div></div></div>`;$('panelIn').className='pin';return;}
  pn.classList.remove('pview');
  let h=`<div class="pwrap"><nav class="prail" aria-label="항구 시설">${portTabs(tab)}</nav>
  <section class="pmain" data-facility="${tab}" data-tavern-region="${window.JVQ?.twOf?.(p)?.[0]||'europe'}">${portHeaderHTML(p)}<div class="pbody"><!--PB-->${subRow(tab)}${tab==='main'?portSupplyQuickHTML(p)+portObjective(p)+portPrepHTML(days):''}${tab!=='market'&&window.JVCOMP?JVCOMP.cards(p,tab):''}`;
@@ -3053,7 +3053,7 @@ function portUI(tab){tab=tab||'main';if(portPaint&&(portPaint.state!==S||portPai
  const scenicKind=INVT[tab]&&subT[tab]==='inv'?'investment':['main','guild','inn','save'].includes(tab)||(tab==='train'&&!h.includes('sg-grid'))?'base':'';
  if(tab==='supply'){const n=h.indexOf('<!--PB-->')+'<!--PB-->'.length;h=h.slice(0,n)+'<div class="jv-supply-layout"><div class="jv-supply-content">'+h.slice(n)+'</div><aside class="jv-supply-scene" aria-label="부두 보급 창고"><div class="jv-supply-paint" aria-hidden="true"><span class="jv-supply-worker"></span></div><div class="jv-supply-caption"><b>부두 보급 창고</b><small>항해 가능 약 '+days+'일</small></div></aside></div>';}
  if(scenicKind){const n=h.indexOf('<!--PB-->')+'<!--PB-->'.length;h=h.slice(0,n)+'<div class="jv-scenic-layout" data-scenic-kind="'+scenicKind+'"><div class="jv-scenic-content">'+h.slice(n)+'</div><div class="jv-scenic-view" aria-hidden="true"></div></div>';}
- h+=`</div><footer class="pfoot${tab==='main'?' quick-supply-foot':''}"><span>${(()=>{if(tab==='main')return portSupplyQuickButtons(p);const c=supCost(ship);return tab!=='supply'&&(c.nf>=1||c.nw>=1)?`<button class="btn sm" data-sup="auto">⚡ 자동 보급 ${'−'+NY(c.c+crewCost(crewShort(ship)))}</button> `:''})()}${days<5?'<b class="warnT">보급이 모자라요</b>':''}</span><span class="sailbtns"><button class="btn big" id="bSailAuto">🧭 자동항해</button><button class="btn main big" id="bSail">${ico(5,26)} 출항</button></span></footer></section></div>`;
+ h+=`</div><footer class="pfoot${tab==='main'?' quick-supply-foot':''}"><span>${(()=>{if(tab==='main')return portSupplyQuickButtons(p);const c=supCost(ship);return tab!=='supply'&&(c.nf>=1||c.nw>=1)?`<button class="btn sm" data-sup="auto">⚡ 자동 보급 ${'−'+NY(c.c+crewCost(crewShort(ship)))}</button> `:''})()}${days<5?'<b class="warnT">보급이 모자라요</b>':''}</span><span class="sailbtns"><button class="btn big" id="bSailAuto">🧭 자동항해</button><button class="btn main big" id="bSail">${ico(5,26)} ${berthItineraryNext()?'경유 항로 출항':'출항'}</button></span></footer></section></div>`;
  if(keepMarket&&JVMARKETKEEP.refresh($('panelIn'),h)){updHud();return;}
  $('panelIn').innerHTML=h;$('panelIn').className='pin';
  if(oldScroll>0){const body=$('panelIn').querySelector('.pbody');if(body)body.scrollTop=oldScroll;}
@@ -3087,7 +3087,7 @@ $('panelIn').addEventListener('click',e=>{const t=e.target.closest('button,[data
   if(t.dataset.tab==='scenic'||t.dataset.tab===curTab){scenicReturn={state:S,port:S.inPort,tab:curTab,scroll:portPanelScroll(curTab)};return portUI('scenic');}
   return portUI(t.dataset.tab);
  }
- if(t.id==='bSailAuto'){openWorld(true);return;}if(t.id==='bSail'){sailFree();return;}
+ if(t.id==='bSailAuto'){openWorld(true);return;}if(t.id==='bSail'){if(!continueDepartureAtBerth())sailFree();return;}
  if(t.dataset.missionBuy)return buyMarketGood(p,ship,null,t.dataset.missionBuy);
  if(t.dataset.buy)return buyMarketGood(p,ship,t.dataset.buy,null);
  if(t.dataset.marketbulk)return marketBulkOpen(p,t);
@@ -3133,7 +3133,7 @@ $('panelIn').addEventListener('click',e=>{const t=e.target.closest('button,[data
  if(t.dataset.fleetpost){if(!fleetLock()&&window.JVPOST)JVPOST.open(()=>fleetManage());return;}
  if(t.dataset.post){if(window.JVPOST){const inP=S.inPort!=null,tb=curTab;JVPOST.open(()=>inP&&S.inPort!=null?portUI(tb):backSea());}return;}
  if(t.dataset.char){if(window.JVCHAR){const inP=S.inPort!=null,tb=curTab;JVCHAR.open('stat',()=>inP&&S.inPort!=null?portUI(tb):backSea());}return;}
- if(t.dataset.sailfree!=null){sailFree();return;}if(t.dataset.close!=null){sailMode=false;backSea();}
+ if(t.dataset.sailfree!=null){window.JVLOG?.pauseTravel();if(S.routePlan)endItinerary();sailFree();return;}if(t.dataset.close!=null){sailMode=false;backSea();}
 });
 // ---------- world map ----------
 let worldOn=false;
@@ -3598,6 +3598,11 @@ function beginItinerary(q){
  S.routePlan=plan;
  if(c.dock)enterPort(c.next.i);else continueItinerary(S,plan);
 }
+function berthItineraryNext(){const plan=S?.routePlan;return S?.inPort!=null&&plan?.ports?.[plan.step]===S.inPort?PORTS[plan.ports[plan.step+1]]||null:null;}
+function continueDepartureAtBerth(){const next=berthItineraryNext();if(!next)return false;
+ if(portEvents.live||evBusy()||document.querySelector('.encw,.voyage-resume,.awask,.goask')){toast('항구에서 진행 중인 선택을 마친 뒤 출항해 주세요.',3000);return true;}
+ continueItinerary(S,S.routePlan);if(S.inPort!=null)portUI('main');return true;
+}
 function continueItinerary(state,plan){
  if(!plan||S!==state||S.routePlan!==plan)return;
  if(S.inPort!==plan.ports?.[plan.step])return toast('경유 항해의 출발 항구가 바뀌었어요. 목적지를 다시 선택하세요.',3000);
@@ -3610,7 +3615,7 @@ function continueItinerary(state,plan){
  if(!pre.ok){autosave();return toast(q.ko+'까지 갈 항로 또는 필수 원정 보급을 확인해 주세요. 경유 계획은 유지돼요.',4000);}
  const food=S.food+(pre.plan?.bf||0),water=S.water+(pre.plan?.bw||0);
  if(!adminVoyageFree()&&(food<=0||water<=0)){autosave();return toast('물과 식량을 먼저 보급해 주세요. 경유 계획은 유지돼요.',4000);}
- autoGo(q.i,true);
+ autoGo(q.i,true);if(S===state&&S.inPort==null&&S.auto)window.JVLOG?.resumeTravel?.();
 }
 function restoreItineraryAtPort(){const s=S,p=s?.routePlan;if(!p||s.inPort==null||p.ports?.[p.step]!==s.inPort||!PORTS[p.ports[p.step+1]]||s.questTravel?.status==='paused')return;const pi=s.inPort;const wait=()=>{if(S!==s||S.routePlan!==p||S.inPort!==pi)return;if(portEvents.live||evBusy()||document.querySelector('.encw,.voyage-resume,.awask,#tutGift'))return setTimeout(wait,400);continueItinerary(s,p);};setTimeout(wait,1800);}
 function itineraryArrival(pi){

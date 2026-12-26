@@ -1,1 +1,1 @@
-v0.40.76 (decorative seasonal polar ice and snow scenery) 2026-12-27
+v0.40.77 (quest berth continuation and legacy heading scope repair) 2026-12-27
