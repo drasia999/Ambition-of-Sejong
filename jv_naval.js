@@ -175,7 +175,7 @@ function zhengShipMark(sh,x,y,t){
  const top=y-hs*.83;cx.font=`800 ${fs}px sans-serif`;cx.textAlign='center';cx.textBaseline='middle';cx.lineWidth=3*devicePixelRatio;cx.strokeStyle='#211613';cx.lineJoin='round';
  const mark=ally?'갈고리 확률 ×2':'백병 힘 75%';cx.strokeText(mark,x,top);cx.fillStyle=c;cx.fillText(mark,x,top);cx.restore();
 }
-function draw(t){if(!B)return;cx.setTransform(1,0,0,1,0,0);
+function draw(t){boardSoundSync();if(!B)return;cx.setTransform(1,0,0,1,0,0);
  if(B.fleetBoard?.length){scr.classList.add('nboard-live','nfleet-board');drawFleetBoard(t);return;}scr.classList.remove('nfleet-board');
  drawOcean(t);
  cx.setTransform(mapZ,0,0,mapZ,mapX,mapY);
@@ -863,20 +863,18 @@ function beginBoard(a,b,Q,hookSkill=null){
  makeUnits();window.JVCHAR3D?.beginBoard(B.board);return {bd:B.board,c0,extra,single};
 }
 async function board(a,b,auto,hookSkill=null){// a가 b에 붙음
- const Q=!!B.bdQuiet;busy=true;if(!Q)sfx('melee_cry',.8);const p=a.side==='p'?a:b,e=a.side==='p'?b:a;let stopMel=null;
+ const Q=!!B.bdQuiet;busy=true;const p=a.side==='p'?a:b,e=a.side==='p'?b:a;
  const {c0,extra,single}=beginBoard(a,b,Q,hookSkill);
- let res=null;if(!Q)stopMel=sfxLoop('naval_melee_mass',.55);
+ let res=null;
  for(let round=1;!res;round++){const bd=B.board,sp=bd.sp;bd.round=round;bd.phase='fight';bd.loss=null;bd.visual=boardVisual(bd,powerOf(p,bd.pm),powerOf(e,bd.em));bd.t0=performance.now();
   const encounter=B,active=()=>B===encounter&&B.board===bd&&!B.over;
-  if(!Q)sfx('melee_cry',.6);
   // 실제로 칼이 닿은 뒤에만 도전한다. 한 합 만에 끝나는 전투에도 기회가 있다.
   const eligible=!single&&!B.fast&&(!B.auto||B.melAuto)&&window.JVDUEL&&!e.noCap&&p.crew>0&&e.crew>0&&!bd.duelled;
   const callAt=eligible&&round===1?RT.charge+Math.round(rnd(360,900)):RT.charge;
-  await sleep(RT.charge*sp);if(!active()){stopMel?.();return null;}
-  if(!Q)impactFoley('impact_parry','melee_clash',.84);
+  await sleep(RT.charge*sp);if(!active())return null;
   if(round===1&&eligible&&Math.random()<foeDuelP(e)){
-   await sleep((callAt-RT.charge)*sp);if(!active()){stopMel?.();return null;}
-   bd.phase='duel';bd.hold=callAt;if(stopMel){stopMel();stopMel=null;}
+   await sleep((callAt-RT.charge)*sp);if(!active())return null;
+   bd.phase='duel';bd.hold=callAt;boardSoundStop();
    const ch=await askFoeDuel(e);if(!active())return null;
    if(ch==='duel'){
     const hot=!B.melAuto?hotOn(p):null;
@@ -885,20 +883,19 @@ async function board(a,b,auto,hookSkill=null){// a가 b에 붙음
     else{bd.pm*=.75;bd.mor.p=Math.max(0,bd.mor.p-6);log('💢 백병전 도중 1대1 패배… 우리 선원들의 기세가 꺾였어요');}
    }else{bd.pm*=.9;bd.em*=1.1;log('🛡 1대1을 피하고 백병전을 이어 가요');}
    bd.phase='fight';bd.t0=performance.now()-callAt*sp;bd.hold=null;
-   if(!Q)stopMel=sfxLoop('naval_melee_mass',.55);
   }
   const hit=boardHit(bd);
   const elapsed=sp?(performance.now()-bd.t0)/sp:0;
-  await sleep(Math.max(0,(RT.impact-elapsed)*sp));if(!active()){stopMel?.();return null;}
-  applyBoardHit(bd,hit,c0);if(!Q){impactFoley('impact_blade','melee_fall',.75);sfx('melee_grunt',.26);}
-  await sleep((RT.clear-RT.impact+500)*sp);if(!active()){stopMel?.();return null;}
+  await sleep(Math.max(0,(RT.impact-elapsed)*sp));if(!active())return null;
+  applyBoardHit(bd,hit,c0);
+  await sleep((RT.clear-RT.impact+500)*sp);if(!active())return null;
   const outcome=boardOutcome(bd,c0,a===p);res=outcome.res;
   if(outcome.rout){bd.phase=outcome.rout;log(outcome.rout==='rout_e'?'🏳 적 선원들이 무기를 버리고 항복해요!':'💨 우리 선원들 사기가 꺾여 물러나요…');await sleep(900*sp);}
   if(res||!nextBoardRound(bd,round,extra,single))break;
   bd.phase='between';log(`⚔ 양쪽 모두 버티고 있어요. ${round+1}합을 이어 가요`);await sleep(500*sp);
  }
  if(!res)res=a===p?'repel':'erepel';
- const encounter=B,result=settleBoard(p,e,res,c0,Q);B.board.phase=res==='p'&&e.gone!=='captured'?'surrendered':res;if(stopMel)stopMel();await sleep(Q?0:1100);if(B!==encounter)return null;B.board=null;busy=false;if(!Q)checkEnd();return result;}
+ const encounter=B,result=settleBoard(p,e,res,c0,Q);B.board.phase=res==='p'&&e.gone!=='captured'?'surrendered':res;if(!Q)boardSoundStop();await sleep(Q?0:1100);if(B!==encounter)return null;B.board=null;busy=false;if(!Q)checkEnd();return result;}
 function boardHit(bd){
  const {p,e}=bd,pp=powerOf(p,bd.pm,bd),ep=powerOf(e,bd.em,bd);
  return {p:boardLoss(ep*rnd(.10,.18)*(bd.half?.5:1)*(B.starT>=B.turn?.8:1),p.crew),e:boardLoss(pp*rnd(.10,.18),e.crew)};
@@ -1010,6 +1007,115 @@ function liveU(side,bd=B.board){return bd.units.filter(u=>u.side===side&&!u.dead
 function unitsFall(bd=B.board){for(const side of ['p','e']){const sh=side==='p'?bd.p:bd.e;const want=sh.crew<=0?0:Math.max(1,Math.ceil(sh.crew/bd.per));const us=liveU(side,bd);
   const k=Math.max(0,us.length-want);const pick=us.slice().sort(()=>Math.random()-.5).slice(0,k);for(const u of pick)u.dead=bd.round;}}
 const RT={charge:650,impact:2900,clear:3800};// 한 합 타임라인(ms)
+// 백병전 음향: 실제 병사의 모션 전환에서 짧은 소리를 겹친다.
+// 하나의 버스가 여러 함선의 교전을 함께 섞어 최대 동시 소리 수를 제한한다.
+// 별도 난수는 전투력/피해/나포 등 게임의 Math.random 순서를 바꾸지 않는다.
+const BOARD_FOLEY={ctx:null,bus:null,comp:null,owner:null,bed:null,sources:new Set(),seen:new WeakMap(),next:{},seed:0x8fdab341,load:0,volume:-1,bedVolume:-1,intensity:0};
+function boardSoundRand(){let x=BOARD_FOLEY.seed;x^=x<<13;x^=x>>>17;x^=x<<5;BOARD_FOLEY.seed=x>>>0;return BOARD_FOLEY.seed/4294967296;}
+function boardSoundSample(names){const sheets=window.SFX?.sh||[];const ready=names.flatMap(name=>{const sheet=sheets.find(o=>o.buf&&o.off?.[name]);return sheet?[{name,buf:sheet.buf,off:sheet.off[name]}]:[];});return ready.length?ready[Math.floor(boardSoundRand()*ready.length)]:null;}
+function boardSoundStop(){
+ const a=BOARD_FOLEY,ctx=a.ctx;if(!a.bus&&!a.sources.size)return;
+ try{a.bus?.gain.setTargetAtTime(0,ctx.currentTime,.012);}catch(e){}
+ for(const n of a.sources){try{n.src.stop(ctx.currentTime+.04);}catch(e){}}
+ // Capture old nodes so a later fight cannot accidentally disconnect the new bus.
+ const bus=a.bus,comp=a.comp;
+ if(bus)setTimeout(()=>{try{bus.disconnect();comp?.disconnect();}catch(e){}},100);
+ a.sources=new Set();a.bed=null;a.ctx=null;a.bus=null;a.comp=null;a.owner=null;a.seen=new WeakMap();a.next={};a.load=0;a.volume=-1;a.bedVolume=-1;
+}
+function boardSoundPlay(names,volume,pan=0,loop=false){
+ const a=BOARD_FOLEY,ctx=a.ctx,sample=boardSoundSample(names);
+ if(!a.bus||!ctx||!sample||(!loop&&a.sources.size>=10))return null;
+ let src,g,p,n;
+ try{
+  const [start,dur,seamless]=sample.off;if(!(dur>0)||start+dur>sample.buf.duration+.05)return null;
+  src=ctx.createBufferSource();src.buffer=sample.buf;g=ctx.createGain();
+  src.playbackRate.value=loop?1:.92+boardSoundRand()*.16;
+  g.gain.value=loop?0:volume;
+  src.connect(g);if(ctx.createStereoPanner&&!loop){p=ctx.createStereoPanner();p.pan.value=Math.max(-.65,Math.min(.65,pan));g.connect(p);p.connect(a.bus);}else g.connect(a.bus);
+  n={src,g,p};a.sources.add(n);
+  // Ends of the sample clips must not disconnect a bus from a newer encounter.
+  const group=a.sources;src.onended=()=>{group.delete(n);try{src.disconnect();g.disconnect();p?.disconnect();}catch(e){}};
+  if(loop){src.loop=true;src.loopStart=start+(seamless?0:.05);src.loopEnd=start+dur-(seamless?0:.10);src.start(0,start);g.gain.setTargetAtTime(volume,ctx.currentTime,.12);}
+  else src.start(0,start,dur);
+  return n;
+ }catch(e){if(n)a.sources.delete(n);try{src?.disconnect();g?.disconnect();p?.disconnect();}catch(err){}return null;}
+}
+function boardSoundSync(){
+ const a=BOARD_FOLEY,enc=B,ctx=window.SFX?.ctx,vol=Number(J()?.AU?.sfx)||0;
+ const boards=enc?.fleetBoard?.length?enc.fleetBoard.map(o=>o.bd):enc?.board?.sp?[enc.board]:[];
+ const running=boards.filter(b=>b.sp&&(b.phase==='fight'||b.phase==='between'));
+ // Quiet/fast simulated battles, decisions, duels, hidden tabs and muted settings
+ // have no persistent sounds and cannot keep the previous encounter's ambience.
+ if(!enc||enc.over||enc.fast||!running.length||!ctx||vol<=0||!scr?.classList.contains('on')||document.hidden){boardSoundStop();return;}
+ if(a.owner!==enc||a.ctx!==ctx){boardSoundStop();try{
+  a.ctx=ctx;a.owner=enc;a.bus=ctx.createGain();a.bus.gain.value=vol*.87;
+  if(ctx.createDynamicsCompressor){a.comp=ctx.createDynamicsCompressor();a.comp.threshold.value=-17;a.comp.knee.value=19;a.comp.ratio.value=3;a.comp.attack.value=.008;a.comp.release.value=.14;a.bus.connect(a.comp);a.comp.connect(ctx.destination);}else a.bus.connect(ctx.destination);
+  a.volume=vol;
+ }catch(e){boardSoundStop();return;}}
+ if(ctx.state==='suspended'&&performance.now()>=a.load){a.load=performance.now()+1000;try{ctx.resume()?.catch(()=>{});}catch(e){}}
+ if(ctx.state!=='running')return;
+ if(a.volume!==vol){a.volume=vol;a.bus.gain.setTargetAtTime(vol*.87,ctx.currentTime,.035);}
+ const count=running.reduce((total,b)=>total+(b.units||[]).filter(u=>!u.dead&&!u.rear).length+(b.allies||[]).length,0);
+ a.intensity=Math.min(1,Math.max(0,(count-2)/28));
+ // Very quiet real crowd ambience underneath precise individual effects;
+ // a new load is retried on following frames, not silently abandoned.
+ const v=running.some(b=>b.phase==='fight')?.13+a.intensity*.09:.065;
+ if(!a.bed){a.bed=boardSoundPlay(['naval_melee_mass'],v,0,true);if(a.bed)a.bedVolume=v;}
+ else if(Math.abs(v-a.bedVolume)>.007){a.bedVolume=v;a.bed.g.gain.setTargetAtTime(v,ctx.currentTime,.08);}
+}
+function boardSoundFemale(u){
+ if(!u?.ally||!u.id)return false;
+ const id=u.id==='hero'?S()?.hero:u.id,person=J()?.HEROES?.find(h=>h.id===id)||window.JVCOMP?.C?.[id];
+ return !!(person&&(person.sex==='여'||person.sex==='female'||/^여(?:성|\s|$)/.test(person.who||'')));
+}
+function boardSoundEvent(kind,actors,now,G){
+ if(!actors.length)return false;
+ const a=BOARD_FOLEY;if(now<(a.next[kind]||0))return false;
+ const p=actors[Math.floor(boardSoundRand()*actors.length)],female=boardSoundFemale(p.u),pan=(2*(p.x-G.x0)/Math.max(1,G.w)-1)*.58;
+ let keys,gain,gap;
+ switch(kind){
+  case 'charge': keys=female?['melee_fcry']:['melee_cry','melee_grunt'];gain=.38;gap=480;break;
+  case 'swing': keys=['melee_spear'];gain=.25;gap=255-a.intensity*115;break;
+  case 'clash': keys=['melee_clash','impact_parry','impact_blade'];gain=.44;gap=240-a.intensity*100;break;
+  case 'guard': keys=['impact_parry','melee_clash'];gain=.32;gap=400-a.intensity*170;break;
+  case 'voice': keys=female?['melee_fcry']:['melee_cry','melee_grunt','melee_grunt'];gain=.29;gap=690-a.intensity*230;break;
+  case 'fall': keys=['melee_fall','impact_blade'];gain=.34;gap=250;break;
+  case 'hurt': keys=female?['melee_fcry']:['melee_grunt'];gain=.39;gap=460;break;
+  case 'arrow': keys=['wpn_arrows','wpn_xbow'];gain=.18;gap=490-a.intensity*160;break;
+ }
+ // Shared gap for competing impacts and for all human calls; avoids phasing
+ // and stacked cries when multiple panels show the same animation frame.
+ const group=kind==='clash'||kind==='guard'||kind==='fall'?'metal':kind==='charge'||kind==='voice'||kind==='hurt'?'human':kind;
+ if(now<(a.next[group]||0))return false;
+ const n=boardSoundPlay(keys,gain*(.86+boardSoundRand()*.26),pan);
+ if(!n)return false;
+ a.next[kind]=now+gap*(.88+boardSoundRand()*.24); // audio-only jitter
+ a.next[group]=Math.max(a.next[group]||0,now+(group==='metal'?108:group==='human'?275:0));
+ return true;
+}
+function boardSoundFrame(bd,G,el,people){
+ const a=BOARD_FOLEY,now=performance.now();if(!a.bus||a.ctx?.state!=='running'||bd.phase!=='fight'||!bd.sp)return;
+ let state=a.seen.get(bd);if(!state||state.round!==bd.round||el<state.el){state={round:bd.round,el,frames:new WeakMap(),charge:false};a.seen.set(bd,state);}
+ state.el=el;
+ const ev={charge:[],swing:[],clash:[],guard:[],voice:[],fall:[],hurt:[],arrow:[]};
+ for(const p of people){
+  const {u,f,dead,shot}=p,old=state.frames.get(u);state.frames.set(u,{f,dead,shot});
+  if(!state.charge&&el<RT.charge&&!dead&&!u.rear)ev.charge.push(p);
+  if(dead){if(!old?.dead&&u.dead===bd.round&&el>=RT.impact&&el<RT.impact+300){ev.fall.push(p);ev.hurt.push(p);}continue;}
+  if(el>=RT.impact)continue;
+  if(u.rear){if(old&&old.shot<0&&shot>=0)ev.arrow.push(p);continue;}
+  if(el<RT.charge||!old||old.f===f)continue;
+  if(f===3){ev.swing.push(p);if(boardSoundRand()<.5)ev.voice.push(p);}
+  else if(f===4){ev.clash.push(p);if(boardSoundRand()<.38)ev.voice.push(p);}
+  else if(f===6){ev.guard.push(p);}
+ }
+ if(ev.charge.length&&boardSoundEvent('charge',ev.charge,now,G))state.charge=true;
+ // Actual defeated units take priority over incidental hits and cries.
+ for(const k of ['fall','hurt','clash','guard','swing','voice','arrow'])boardSoundEvent(k,ev[k],now,G);
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)boardSoundStop();});
+window.addEventListener('pagehide',boardSoundStop);
+
 function bdGeom(){const w=Math.min(W*.9,H*1.7),h=Math.min(H*.66,w*.5),x0=(W-w)/2,y0=(H-h)/2-H*.03;return {w,h,x0,y0};}
 const boardEase=k=>{k=Math.min(1,Math.max(0,k));return k*k*(3-2*k);};
 function boardVisual(bd,pp,ep){
@@ -1100,6 +1206,7 @@ function drawBoardPeople(bd,G,el,fight){
  for(const a of bd.allies||[])if(!a.ready&&a.im.ok)a.ready=!!(a.im.naturalWidth>=9&&a.im.naturalWidth%9===0);
  const people=bd.units.concat((bd.p.crew>0&&bd.phase!=='rout_p'?bd.allies:[]).filter(a=>a.ready)).map(u=>boardActor(u,G,bd,el,fight,sz))
   .sort((a,b)=>(b.dead?1:0)-(a.dead?1:0)||(a.u.ally?1:0)-(b.u.ally?1:0)||a.y-b.y);
+ boardSoundFrame(bd,G,el,people);
  cx.save();cx.beginPath();cx.rect(x0+2,y0+h*.254,w-4,h*.742);cx.clip();
  if(!window.JVCHAR3D?.drawBoard?.(bd,G,people,sz,el,fight,cx))for(const {u,x,y,f,dead,sg} of people){
   const im=u.ally?u.im:img(`${A0}units/jv_unit_${u.sheet}.webp?v=4`);
@@ -1476,7 +1583,7 @@ async function lskUse0(id,tg){const t=LT()[id];const why=lskOk(id,true);if(why){
  if(!B)return true;if(B.sel&&B.sel.acted){const nx=ships('p').find(x=>!x.acted);B.sel=nx||null;B.reach=nx?reach(nx):null;}info();checkEnd();return true;}
 // 같은 프레임에 최대 다섯 실제 교전 상태를 표시. 피해와 나포는 공통 백병 로직으로 한 번씩만 정산.
 async function fleetBoard(pairs){
- const encounter=B,Q=!!B.fast,panels=[],R=[];let stop=null;
+ const encounter=B,Q=!!B.fast,panels=[],R=[];
  B.lskBd=1;B.bdQuiet=1;busy=true;
  const active=()=>B===encounter&&!B.over;
  try{
@@ -1490,27 +1597,27 @@ async function fleetBoard(pairs){
   }
   if(!panels.length)return R;
   const t0=performance.now();for(const o of panels)o.bd.t0=t0;
-  if(!Q){B.fleetBoard=panels;stop=sfxLoop('naval_melee_mass',.55);sfx('melee_cry',.8);}
-  if(!Q){await sleep(RT.charge);if(!active())return R;impactFoley('impact_parry','melee_clash',.9);await sleep(RT.impact-RT.charge);}
+  if(!Q)B.fleetBoard=panels;
+  if(!Q){await sleep(RT.charge);if(!active())return R;await sleep(RT.impact-RT.charge);}
   if(!active())return R;
   for(const o of panels){applyBoardHit(o.bd,o.hit,o.initial);o.res=boardOutcome(o.bd,o.initial,true).res||'repel';}
-  if(!Q){impactFoley('impact_blade','melee_fall',.82);await sleep(RT.clear-RT.impact+500);if(!active())return R;}
+  if(!Q){await sleep(RT.clear-RT.impact+500);if(!active())return R;}
   for(const o of panels){
    const {bd,c0,e0,pm,res}=o,x=bd.p,e=bd.e;
    settleBoard(x,e,res,o.initial,true);bd.phase=res==='p'&&e.gone!=='captured'?'surrendered':res;
    let h=0;if(!x.gone&&x.crew<c0){h=Math.max(0,Math.min(x.crewMax-x.crew,Math.round((c0-x.crew)*.2)));if(h>0){x.crew+=h;x.healed=(x.healed||0)+h;}}
    x.acted=true;x.mp=0;R.push({x,e,pm,res,pl:c0-x.crew,el:e0-e.crew,h,c0,e0});
   }
-  if(!Q){stop?.();stop=null;await sleep(1100);}
+  if(!Q){boardSoundStop();await sleep(1100);}
   return R;
- }finally{stop?.();if(B===encounter){B.lskBd=0;B.bdQuiet=0;B.board=null;B.fleetBoard=null;}}
+ }finally{if(B===encounter){boardSoundStop();B.lskBd=0;B.bdQuiet=0;B.board=null;B.fleetBoard=null;}}
 }
 function ysPm(k){return +(1+(1.5*k-1)*.7).toFixed(3);}
 /* 이순신 함대 백병 결과판: 짝지은 배끼리 카드 한 장씩, 결과·선원 손실은 한 번만. 교전 없는 배는 지금 상태만 */
 function ysSheet(R,idle){if(!B||B.fast)return Promise.resolve();const lab={p:'🏴 나포',e:'💀 빼앗김',repel:'⚔ 떼어 냄',erepel:'🛡 막아 냄'};
  const card=r=>`<div class="yscard ${r.res==='p'?'w':r.res==='e'?'l':''}"><b>${r.x.ko}</b> ⚔ ${r.e.ko}<b class="r"> ${r.res==='p'&&r.e.gone!=='captured'?'🏳 항복 · 나포 실패':lab[r.res]||r.res}</b><br><small>힘 ×${r.pm.toFixed(2)} · 우리 선원 ${r.c0}→${r.x.crew} (−${r.pl}${r.h?`, 🩹 ${r.h}명 바로 회복`:''}) · 적 선원 ${r.e0}→${r.e.crew} (−${r.el})</small></div>`;
  const ic=x=>`<div class="yscard i"><b>${x.ko}</b><b class="r">교전 없음</b><br><small>내구 ${Math.round(x.hp/x.hpMax*100)}% · 선원 ${x.crew}/${x.crewMax}</small></div>`;
- const w=R.filter(r=>r.res==='p'&&r.e.gone==='captured').length;try{sfx2('melee_clash','melee_cry');}catch(e){}
+ const w=R.filter(r=>r.res==='p'&&r.e.gone==='captured').length;
  return new Promise(res=>{pop(`<b>⚔ 생즉사 사즉생 — 함대 백병전</b> <small>${R.length}곳에서 동시에 · 나포 ${w}척</small><div class="yscards">${R.map(card).join('')}${idle.map(ic).join('')}</div><div class="row" style="justify-content:center"><button class="btn main" data-bd="ysok">확인</button></div>`);
   let t=null;const end=()=>{scr.removeEventListener('click',h);clearTimeout(t);pop('');res();};const h=ev=>{if(ev.target.closest('[data-bd="ysok"]'))end();};scr.addEventListener('click',h);if(B.auto)t=setTimeout(end,3500);});}
 function drawLegend(){
@@ -1675,7 +1782,7 @@ async function lskAutoEnd(){if(!window.JVLSK||!B||B.over)return false;if(!lskLis
 function checkEnd(){if(!B||B.over)return;const p=ships('p'),e=ships('e');
  if(!e.length&&!pendingReserve('e').length)return over('win');
  if(!p.length&&!pendingReserve('p').length){const fled=B.ships.some(x=>x.side==='p'&&x.gone==='fled');return over(fled?'flee':'lose');}}
-function over(res){if(B)B.ships=B.ships.filter(x=>!x.bought&&!x.temp);B.over=res;B.auto=false;B.lskSelect=null;busy=false;drawLegend();const s=S();const st=B.st;if(res==='win')try{J().playBgm('victory');}catch(e){}
+function over(res){boardSoundStop();if(B)B.ships=B.ships.filter(x=>!x.bought&&!x.temp);B.over=res;B.auto=false;B.lskSelect=null;busy=false;drawLegend();const s=S();const st=B.st;if(res==='win')try{J().playBgm('victory');}catch(e){}
  // 우리 배 상태를 함대에 되돌리기
  const mine=B.ships.filter(x=>x.side==='p');let crew=0;const keep=[];
  for(const m of mine){if(m.gone==='sunk'||m.gone==='captured')continue;const f=s.fleet[m.fi];if(!f)continue;f.crewCount=Math.min(m.crewMax,m.crew);crew+=f.crewCount;f.hp=Math.max(.05,m.hp/m.hpMax);keep.push(f);}
@@ -1766,7 +1873,7 @@ function prizeClick(t,k){
  if(k==='take'){if(s.fleet.length>=fleetLimit())return;const f=trophyShip(e);e.taken=1;s.fleet.push(f);r.added.add(f);sfx('ui_levelup',.6);battleResult();}
  else if(r.res==='win')prizeSwap(e,ci,k==='swapPick'?Number(t.dataset.fi):null);
 }
-function finish(){if(!B)return;scr.querySelector('#nZcgCut').hidden=true;scr.querySelector('#nZcgState').hidden=true;const s=S();const r=B.result||{};let sold=0;for(const e of (r.cap||[]))if(!e.taken)sold+=Math.round(J().shipPrice(e.s)*.3);if(sold){s.gold+=sold;toast(`나포한 배를 팔아 ${J().NY(sold)}을 받았어요`,2600);}
+function finish(){boardSoundStop();if(!B)return;scr.querySelector('#nZcgCut').hidden=true;scr.querySelector('#nZcgState').hidden=true;const s=S();const r=B.result||{};let sold=0;for(const e of (r.cap||[]))if(!e.taken)sold+=Math.round(J().shipPrice(e.s)*.3);if(sold){s.gold+=sold;toast(`나포한 배를 팔아 ${J().NY(sold)}을 받았어요`,2600);}
  cancelAnimationFrame(raf);scr.classList.remove('on','quick-sea');const cb=onDoneCb;const res=B.over;B=null;pop('');
  try{J().autosave();}catch(e){}if(cb)cb(res,r);}
 // ---------- 시작 ----------
@@ -1915,6 +2022,6 @@ const RULES=`• <b>출전 진형</b>: 시작 전에 배치와 자리를 고를 
 • <b>🪝 갈고리</b>(이웃 칸): 갈고리가 걸려야 백병전이 시작됨. 걸릴 확률 약 55% (백병 숙련이 높고 선원이 많으면 ↑, 적 배가 더 빠르면 ↓, 15~90%). 빗나가면 그 차례는 끝.<br>• <b>⚔ 백병전</b>: 양쪽에 싸울 선원과 기세가 남으면 다음 합으로 넘어가요. 보통 최대 3합, 백병 특화가 실제로 발동하면 최대 4합이에요. 첫 합에 부대가 맞붙은 뒤 적 지휘관이 무작위로 1대1을 걸 수 있어요. 자동전투에서는 전술 선택의 ‘백병전 1:1도 자동으로’를 켜야 이 도전을 처리해요. 합마다 받는 선원 피해는 이전의 절반이에요. 선원 피해나 사기 차이만으로 바로 나포하지 않고, 적 전력이 무너지면 나포해요. 선원 수 × 백병 숙련 × 선장 무력·통솔로 겨룸. 적 전력이 무너지면 배를 <b>나포</b>해요.<br>
 • <b>🐉 화염</b>(거북선·열두 척만): 뱃머리 앞 2칸 부채꼴의 적 모두에게 불길. 선원과 내구에 피해를 주고 반드시 불이 붙어요. 3턴에 한 번.<br>• <b>✦ 직책 특화기</b>: 지정 직책에 배치된 인물의 명령을 직접 선택해요. 자동전투에서는 AI가 골라요. 전투 화면의 직책 특화기에서 효과와 최근 발동을 볼 수 있어요. 사용한 기술은 다음 턴부터 다시 쓸 수 있어요.<br>• <b>⛵ 함대 도주</b>: 기함을 가장자리로 옮겨 시도. 성공률은 서로의 속도, 우리 항해 숙련, 적과의 거리를 반영해요(10~90%). 실패하면 다음 턴에 다시 시도할 수 있어요. 가장자리에서 <b>이 배 이탈</b>을 누르면 선택한 배만 전장에서 빼요. 함대가 전장을 떠나면 전리품은 없어요.<br>
 • 배가 상하면 상한 만큼 실은 짐 일부가 바다에 떨어짐.<br>• 이기면 전리품(돈·짐)을 얻어요. 적 항복 시 출전 함대 평균 티어(반올림, 호위선 제외)보다 낮으면 50%, 동급 25%, +1티어 10%, +2 이상 1%로 나포해 함대에 넣거나 30% 값에 팔아요. 나포 실패해도 항복은 승리로 계산해요. 지면 짐을 모두 잃고 돈 30%를 잃음. 상한 배는 항구 조선소에서 수리.`;
-function abort(){if(!B)return false;try{busy=false;if(!B.over)B.over='fled';pop('');finish();}catch(e){console.error(e);B=null;scr.classList.remove('on');}return true;}
+function abort(){boardSoundStop();if(!B)return false;try{busy=false;if(!B.over)B.over='fled';pop('');finish();}catch(e){console.error(e);B=null;scr.classList.remove('on');}return true;}
 window.JVNAV={_viewGeometry:{projected,unprojected,flat,hexAngle,visualHeading,px,pxToHex,bounds:BOARD_BOUNDS,baseBounds:BASE_BOUNDS,cols:COLS,rows:ROWS,offToAx,inMap,viewport:()=>({W,H,hs,ox,oy,mapZ,mapX,mapY,mapMinZ,mapBot,mapYaw}),screenToHex:(x,y)=>pxToHex((x-mapX)/mapZ,(y-mapY)/mapZ),hexToScreen:(q,r)=>{const [x,y]=px(q,r);return [x*mapZ+mapX,y*mapZ+mapY]},navalSprite,arcOf,inBow},captureFleetTier,captureChance,layoutEditable:()=>!!(B&&B.phase==='p'&&!B.over&&!B.board&&!busy&&!B.auto&&!B.apRun&&!B.lskSelect&&!B.lskRun),unitSet,start,abort,quickSea,seaSkipPreview,seaRiskHTML,skipLock,_foeDuelP:foeDuelP,_hotOn:hotOn,HOT,get B(){return B},_lsk:lskUse,lskOk,lskShip,_hook:hookChance,_pow:(x)=>powerOf(x,1),_ePhase:enemyPhase,WP,WD,TR,_useW:(a,k,b)=>useW(a,k,b),wTargets:(a,k)=>wTargets(a,k),_fire:(a,b)=>fire(a,b),_ai:(e)=>aiTurn(e),info:()=>info(),fcOf,fcMax,FOC,FOC_SUP,ysPm,lskList,_lskAuto:()=>lskAuto(),skipPop,skipGo,skipEst,skipOpen,SKIP,tacPop,tacAtk,tacUse,bdAdv,bdRisk,BD_AI,_board:(a,b)=>board(a,b,true),dragonFire,dfTargets,reach,canFire,mpOf,hdist,RULES};
 })();
