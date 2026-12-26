@@ -1,1 +1,1 @@
-v0.40.73 (fix offshore automatic approach to known ports) 2026-12-26
+v0.40.74 (port separate maximum food water and crew shortcuts) 2026-12-26
