@@ -1,1 +1,1 @@
-v0.40.41 (refreshed ten original period portraits and matching dialogue busts) 2026-12-26
+v0.40.42 (optional experimental 3D sailing view; normal chart unchanged) 2026-12-26
