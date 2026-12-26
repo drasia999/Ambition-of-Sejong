@@ -224,5 +224,6 @@
   if(r){const m=J().supMax();s.food=Math.min(m,s.food+(r.food||0));s.water=Math.min(m,s.water+(r.water||0));delete s.oceanReserve;}
   delete s.oceanFree;delete s.oceanRun;delete s.oceanDayAcc;delete s.oceanTarget;delete s.oceanTurn;
  }
- window.JVGLOBAL={status,begin,enterFree,setTarget,tick,cancel,paintHUD,settle};
+ function remainingRun(s){const a=s?.oceanRun;if(!a||a.kind!=='atlas'||!Array.isArray(a.points)||a.points.length<2)return null;const m=routeMeta(a),progress=clamp(a.progress||0,0,1),i=segment(m,m.sum*progress);const points=[[s.lon,s.lat],...a.points.slice(i+1)];if(points.length>5000||points.length<2)return null;return {id:a.id,name:a.name,pi:a.pi,region:a.region,days:Math.max(1,Math.ceil(a.days*(1-progress))),points,openOnArrival:!!a.openOnArrival,ordinary:!!s.auto?.ordinaryVoyage};}
+ window.JVGLOBAL={remainingRun,status,begin,enterFree,setTarget,tick,cancel,paintHUD,settle};
 })();

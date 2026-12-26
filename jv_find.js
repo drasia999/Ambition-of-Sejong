@@ -4186,6 +4186,7 @@ function noteArrival(pi){const s=S(),t=validTravel(s);if(!t||t.status!=='active'
  if(pi===goal&&t.via==null)t.status='arrived';
 }
 function pauseTravel(){const t=validTravel(S());if(t&&t.status==='active'){t.status='paused';window._jvGo=null;window._jvVia=null;}}
+function resumeTravel(){const t=validTravel(S());if(t&&t.status==='paused'&&(S().routePlan?.ports?.at(-1)===t.pi||S().auto?.pi===t.pi)){t.status='active';restoreTravel();}}
 function restoreTravel(){const s=S(),t=validTravel(s);if(!t||t.status!=='active'||window._jvGo||window._jvVia)return;
  const goal=t.via??t.pi,chain=s.routePlan?.ports?.at(-1)===goal,active=chain||s.auto?.pi===goal||s.autoJourney?.finalPi===goal;
  if(!active){t.status='paused';return;}
@@ -4416,7 +4417,7 @@ function goAct(a,title){
   }
  }
  if(a.clue&&!a.buy)pi=pi??guidePort();
- const q=P(pi);if(!q){j.toast('아직 길을 잡을 수 없어요. 주막에서 단서를 더 찾아보세요.',3400);return;}
+ const q=P(pi);if(s.emergencyVoyage?.arrived&&s.emergencyVoyage.siteId&&s.questTravel?.pi===pi&&s.questTravel.key===travelKey(a,title) ){j.resumeEmergencyVoyage?.();return;}if(!q){j.toast('아직 길을 잡을 수 없어요. 주막에서 단서를 더 찾아보세요.',3400);return;}
  if(!j.questPortGate(q)){j.warnSeaGate(q.region);return;}
  const pending={...a,owner:s,pi,tab:a.buy?'market':a.clue?'inn':a.tab,buy:a.buy||null,t:Date.now(),travelTitle:title,travelKey:travelKey(a,title)};
  window._jvGo=null;window._jvVia=null;
@@ -4604,7 +4605,7 @@ const bookStyle=document.createElement('style');bookStyle.id='jv-logbook-leaves'
 }
 @media(prefers-reduced-motion:reduce){.sgwin.jvlog .log-bound .qrb{animation:none}}
 `;document.head.appendChild(bookStyle);
-window.JVLOG={items,targets,count,win,goAct,bestBuyPort,noteArrival,pauseTravel};
+window.JVLOG={items,targets,count,win,goAct,bestBuyPort,noteArrival,pauseTravel,resumeTravel};
 })();
 // 「세종의 야망」 언어 시스템 v0.1 (2026-12-18, 정리안 v0.1 + J 결정)
 // - 항구마다 쓰는 말(나라로 정함). 함대(주인공·동료·고용 통역·배운 말)가 그 말을 알면 🟢 통함,

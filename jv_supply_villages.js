@@ -179,7 +179,7 @@
    if(!asked||!current.cost||current.cost!==asked.cost||current.food!==asked.food||current.water!==asked.water||s.gold<current.cost){close();j.toast('보급량이나 비용이 바뀌었어요. 다시 확인해 주세요.');return;}
    s.food=(s.food||0)+current.food;s.water=(s.water||0)+current.water;s.gold-=current.cost;
    window.JVSUP?.sync();j.autosave();j.sfx?.('town_coins',.6);close();
-   j.toast('보급 완료: 식량 '+num(current.food)+'섬 · 물 '+num(current.water)+'통',2400);
+   j.toast('보급 완료: 식량 '+num(current.food)+'섬 · 물 '+num(current.water)+'통',2400);if(j.S===s&&s.emergencyVoyage?.arrived&&s.emergencyVoyage.siteId===v.id)j.resumeEmergencyVoyage?.();
   });
  }
  display.addEventListener('click',()=>{next=0;tick(performance.now());open(nearby);});
