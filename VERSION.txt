@@ -1,1 +1,1 @@
-v0.40.65 (companion departure and same-port reunion) 2026-12-26
+v0.40.66 (incremental 3D coastal terrain streaming) 2026-12-26

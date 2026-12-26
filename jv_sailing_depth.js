@@ -1,6 +1,6 @@
 import * as T from './vendor/three/build/three.module.js';
 import {GLTFLoader} from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
-import {buildCoastalScene,chooseCoastalView} from './jv_sailing_landscape.js?v=landmark3';
+import {buildCoastalScene,buildCoastalSceneSteps,chooseCoastalView} from './jv_sailing_landscape.js?v=landmark3slice1';
 import {LANDMARKS} from './jv_sailing_landmarks.js?v=3';
 import {MeshoptDecoder} from './vendor/three/examples/jsm/libs/meshopt_decoder.module.js';
 const lab={frame:0,position:null,motion:0,wake:0,landCells:0,waterCells:0,coastInvalid:0,active:false,model:null};
@@ -14,7 +14,7 @@ const layerCss=document.createElement('style');layerCss.textContent='body.jv-sai
 function layoutTools(){if(!lab.active)return;const h=document.getElementById('hud').getBoundingClientRect();tools.style.top=Math.max(8,Math.ceil(h.bottom)+6)+'px';document.body.style.setProperty('--jv-sail-tools-bottom',Math.ceil(tools.getBoundingClientRect().bottom)+5+'px')}new ResizeObserver(layoutTools).observe(document.getElementById('hud'));
 const select=tools.querySelector('select'),toggle=document.getElementById('bSailDepth');
 let coastMarkers=[],lastLabelUpdate=0,zoomLock=0,coastView=null,manualOrbit=false,cameraChoice=null,lastAutoView=0,azTarget=null,elevTarget=null,coastTextures=null,texturePromise=null;
-let lastVectorCheck=-Infinity,lastVectorPrefetch=-Infinity,lastVectorMode=null,lastVectorLocation=null,vectorNavKey=null;let renderer,world,camera,water,boat=new T.Group(),terrain=new T.Group(),manifest,raf,prev,origin,modelFit,loading=false,lastTime=0,lastModel,coastBuiltAt,lastMoved=0,owner=null,opening=false,epoch=0,desired=false,blocked=false,selected=0,fleetSig='',visualHeading=null,az=0,elev=.32,radius=27,fitHeight=2.55,offsetX=0,offsetZ=0;
+let coastJob=null;let lastVectorCheck=-Infinity,lastVectorPrefetch=-Infinity,lastVectorMode=null,lastVectorLocation=null,vectorNavKey=null;let renderer,world,camera,water,boat=new T.Group(),terrain=new T.Group(),manifest,raf,prev,origin,modelFit,loading=false,lastTime=0,lastModel,coastBuiltAt,lastMoved=0,owner=null,opening=false,epoch=0,desired=false,blocked=false,selected=0,fleetSig='',visualHeading=null,az=0,elev=.32,radius=27,fitHeight=2.55,offsetX=0,offsetZ=0;
 const scale=66,lonDelta=(a,b)=>((a-b+540)%360+360)%360-180;
 let focusId=null,focusFitPending=false;const landmarkSelect=document.createElement('select');landmarkSelect.id='sail-depth-landmark';landmarkSelect.setAttribute('aria-label','명소 관찰');landmarkSelect.style.cssText='display:none;max-width:150px;min-height:36px;background:#f7edd4;color:#382817;border:1px solid #a98d5f;border-radius:6px';tools.insertBefore(landmarkSelect,tools.querySelector('small'));landmarkSelect.onchange=()=>{focusId=landmarkSelect.value||null;if(focusId){manualOrbit=true;azTarget=elevTarget=null;elev=.52;if(focusId==='gwanghwamun')az=0;else if(focusId==='dolmen')az=Math.PI/2;const site=(coastView?.landmarkSites||[]).find(x=>x.id===focusId);if(Number.isFinite(site?.inspectAz))az=site.inspectAz;if(Number.isFinite(site?.inspectElev))elev=site.inspectElev;const holder=landmarkLayer.children.find(x=>x.userData.id===focusId);focusFitPending=!holder?.userData.dims;if(site)radius=fitLandmarkRadius(site,holder?.userData.dims);else radius=24;}else resetCamera();};const landmarkLayer=new T.Group(),landmarkCache=new Map(),landmarkErrors=new Map();let landmarkGen=0,lastLandmarkFrame=0;
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
@@ -39,7 +39,7 @@ function resetCamera(){focusId=null;focusFitPending=false;landmarkSelect.value='
 function refreshFleet(s){const arr=s.fleet?.length?s.fleet:[{id:s.ship}],sig=arr.map(x=>x.id).join('|');if(sig===fleetSig)return;fleetSig=sig;selected=clamp(selected,0,arr.length-1);select.replaceChildren(...arr.map((f,i)=>{const o=document.createElement('option');o.value=i;o.textContent=(i+1)+'. '+(window.JV.SHIP?.[f.id]?.ko||f.id);return o}));select.value=selected;}
 function modeUi(){if(toggle){toggle.textContent=lab.active?'해도':'입체 항해';toggle.setAttribute('aria-pressed',String(lab.active));toggle.disabled=opening;}tools.style.display=lab.active?'flex':'none';document.body.classList.toggle('jv-sail3d-active',lab.active);layoutTools();}
 function pref(value){desired=value;try{localStorage.setItem('jv-sailing-view',value?'3d':'map')}catch(_){}}
-function close(keep=false){focusId=null;focusFitPending=false;landmarkSelect.value='';epoch++;opening=false;owner=null;lab.active=false;shell.style.display='none';cancelAnimationFrame(raf);prev=null;visualHeading=null;lab.motion=0;lab.wake=0;points.clear();if(!keep)pref(false);modeUi()}
+function close(keep=false){cancelCoastJob();focusId=null;focusFitPending=false;landmarkSelect.value='';epoch++;opening=false;owner=null;lab.active=false;shell.style.display='none';cancelAnimationFrame(raf);prev=null;visualHeading=null;lab.motion=0;lab.wake=0;points.clear();if(!keep)pref(false);modeUi()}
 function fail(reason){lab.error=String(reason);blocked=true;close(false);window.JV?.toast?.('입체 항해를 사용할 수 없어 기존 해도로 돌아왔어요.',3500)}
 function menuSync(){if(lab.active&&!permitted())close(true);if(desired&&!blocked&&!lab.active&&!opening&&permitted())void open();}
 setInterval(menuSync,350);document.addEventListener('visibilitychange',menuSync);document.addEventListener('keydown',e=>{if(lab.active&&e.key==='Escape'&&!document.querySelector('dialog[open],.scr.on')){e.preventDefault();close()}});
@@ -104,18 +104,42 @@ function resize(){if(!renderer)return;renderer.setSize(innerWidth,innerHeight,fa
 window.addEventListener('resize',()=>{resize();layoutTools()});
 function xy(lon,lat){return [lonDelta(lon,origin[0])*Math.cos(origin[1]*Math.PI/180)*scale,(origin[1]-lat)*scale]}
 async function loadCoastTextures(){if(coastTextures)return coastTextures;if(texturePromise)return texturePromise;const keys=['tree_broad','tree_pine','tree_palm','tree_broad_branch','tree_pine_branch','rock','ground_grass','ground_tropical','ground_sand','ground_road','ground_stone','ground_arid'];const loader=new T.TextureLoader();texturePromise=Promise.allSettled(keys.map(async k=>{const t=await loader.loadAsync((k.startsWith('harbor_')?'assets/harbor3d/':'assets/coastal3d/')+k+'.webp?v=1');t.colorSpace=T.SRGBColorSpace;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;t.anisotropy=Math.min(innerWidth<600?2:4,renderer.capabilities.getMaxAnisotropy());if(k.startsWith('ground_')||k.startsWith('harbor_')||k==='rock'){t.wrapS=T.RepeatWrapping;t.wrapT=T.RepeatWrapping;}t.needsUpdate=true;return [k,t]})).then(results=>{coastTextures=Object.fromEntries(results.filter(x=>x.status==='fulfilled').map(x=>x.value));lab.loadedCoastTextures=Object.keys(coastTextures);lab.missingCoastTextures=keys.filter(k=>!coastTextures[k]);return coastTextures});return texturePromise;}
-function coast(lon,lat){
+function disposeCoastGroup(group){if(!group)return;group.traverse(o=>{if(o.isMesh){o.geometry.dispose();for(const mat of [].concat(o.material))mat.dispose();}});}
+function coastPlan(lon,lat){
+ const j=window.JV,s=state(),known=(j.PORTS||[]).filter(p=>p.kind!=='find'&&j.knownP?.(p)&&j.fogVisiblePort?.(p)).map(p=>({...p,nat:j.natOf?.(p),visualDocks:(p.dock||[]).map(d=>{try{return j.fromGrid(d[0],d[1]+.5,d[2]+.5)}catch{return null}}).filter(q=>q&&Number.isFinite(q[0]+q[1]))}));
+ const vector=window.JVCOASTVECTOR,copy={sea:s.sea,oceanFree:!!s.oceanFree,oceanRun:!!s.oceanRun},proof=vector?(vector.make(copy,[lon,lat])||vector.make(copy,[lon,lat],{canonicalOnly:true})):null;const args={lon,lat,project:(lo,la)=>[lonDelta(lo,lon)*Math.cos(lat*Math.PI/180)*scale,(lat-la)*scale],proof,water:proof?.water||((x,y)=>JVPLANET.water(x,y)),revealed:(x,y)=>!!s?.adminChartAll||(typeof worldFogAt==='function'&&worldFogAt(x,y)),ports:known,landmarks:LANDMARKS.filter(x=>x.enabled!==false),mobile:innerWidth<600,textures:coastTextures};
+ return {lon,lat,args,proof,owner:s,mode:String(s.sea)+"/"+!!(s.oceanFree||s.oceanRun),fog:s.fog,fogSea:s.fogSeaV1,admin:!!s.adminChartAll};
+}
+function installCoast(plan,coast){
+ const {lon,lat,proof}=plan,vector=window.JVCOASTVECTOR;
  if(origin){const [x,z]=xy(lon,lat);offsetX+=x;offsetZ+=z;}
  origin=[lon,lat];coastBuiltAt=[lon,lat];lastVectorMode=String(state()?.sea)+"/"+!!(state()?.oceanFree||state()?.oceanRun);vectorNavKey=null;lastVectorCheck=-Infinity;
- for(const m of [...terrain.children]){terrain.remove(m);m.traverse(o=>{if(o.isMesh){o.geometry.dispose();for(const mat of [].concat(o.material)){mat.dispose()}}})}
- const j=window.JV,s=state(),known=(j.PORTS||[]).filter(p=>p.kind!=='find'&&j.knownP?.(p)&&j.fogVisiblePort?.(p)).map(p=>({...p,nat:j.natOf?.(p),visualDocks:(p.dock||[]).map(d=>{try{return j.fromGrid(d[0],d[1]+.5,d[2]+.5)}catch{return null}}).filter(q=>q&&Number.isFinite(q[0]+q[1]))}));
- const vector=window.JVCOASTVECTOR,proof=vector?(vector.make(s,[lon,lat])||vector.make(s,[lon,lat],{canonicalOnly:true})):null;const coast=buildCoastalScene(T,{lon,lat,project:xy,proof,water:proof?.water||((x,y)=>JVPLANET.water(x,y)),revealed:(x,y)=>!!s?.adminChartAll||(typeof worldFogAt==='function'&&worldFogAt(x,y)),ports:known,landmarks:LANDMARKS.filter(x=>x.enabled!==false),mobile:innerWidth<600,textures:coastTextures});
+ for(const m of [...terrain.children]){terrain.remove(m);disposeCoastGroup(m);}
  coastView=coast;coastView.proof=proof;terrain.add(coast.group);landmarkGen++;landmarkLayer.clear();lastLandmarkFrame=0;lab.landmarkSites=coast.landmarkSites.map(({id,size,spread,footprint})=>({id,size,spread,footprint}));lab.landmarkModels=[];landmarkSelect.replaceChildren(new Option('명소 관찰',''),...coast.landmarkSites.map(x=>new Option(x.ko,x.id)));landmarkSelect.style.display=coast.landmarkSites.length?'inline-block':'none';if(focusId&&!coast.landmarkSites.some(x=>x.id===focusId)){focusId=null;manualOrbit=false;}landmarkSelect.value=focusId||'';Object.assign(lab,coast.checks);lab.coastPaint=proof?(proof.canonicalOnly?'canonical navigation mask, waiting vector data':'global Natural Earth vector coast and blended relief'):'anchored landscape, fine surface texture';lab.coastCache=vector?.status?.()||null;
  coastMarkers=coast.markers;labels.replaceChildren();for(const m of coastMarkers){
   const b=document.createElement('button');b.type='button';b.className='jv-sail-depth-port';b.textContent='⚓ '+m.port.ko;b.title=m.port.ko+' 항구 정보';b.setAttribute('aria-label',b.title);b.style.cssText='position:absolute;display:none;transform:translate(-50%,-100%);pointer-events:auto;white-space:nowrap;padding:5px 9px;border:1px solid #bd9c62;border-radius:7px;background:rgba(33,43,39,.90);color:#fff0c9;text-shadow:0 1px 2px #000;font:700 13px system-ui;box-shadow:0 2px 6px #0006;cursor:pointer';
   b.addEventListener('click',ev=>{ev.stopPropagation();const j=window.JV,p=j.PORTS.find(p=>p.i===m.port.i);if(!lab.active||!p||!j.knownP(p)||!j.fogVisiblePort(p))return;j.awAsk(p,{mode:j.canDockHere(p)?'dock':'auto'});});labels.append(b);m.button=b;
  }
  lastLabelUpdate=0;
+}
+function cancelCoastJob(){const j=coastJob;if(!j)return;coastJob=null;try{j.iter?.return()}catch(_){}disposeCoastGroup(j.group);lab.coastPending=false;}
+function coast(lon,lat){cancelCoastJob();const plan=coastPlan(lon,lat),t=performance.now(),coast=buildCoastalScene(T,plan.args);installCoast(plan,coast);lab.lastSyncCoastMs=performance.now()-t;}
+function startCoastJob(lon,lat){if(coastJob)return;const plan=coastPlan(lon,lat),j={plan,iter:null,group:null,started:performance.now(),cpu:0,slices:0,maxSlice:0};j.iter=buildCoastalSceneSteps(T,{...plan.args,onGroup:g=>{j.group=g}});coastJob=j;lab.coastPending=true;lab.coastJobCount=(lab.coastJobCount||0)+1;}
+function advanceCoastJob(s){
+ const j=coastJob;if(!j)return;
+ const p=j.plan,mode=String(s.sea)+"/"+!!(s.oceanFree||s.oceanRun);
+ // Same owner, navigation mode and fog store only. Revealed fog grows monotonically during a voyage.
+ // On a reset or admin fog switch, discard partial geometry, never publish stale revealed land.
+ if(s!==p.owner||mode!==p.mode||s.fog!==p.fog||s.fogSeaV1!==p.fogSea||!!s.adminChartAll!==p.admin){cancelCoastJob();return;}
+ const start=performance.now(),deadline=start+4.0;let r;
+ try{do{r=j.iter.next();if(r.done)break;}while(performance.now()<deadline);}catch(e){cancelCoastJob();console.warn('coast preparation aborted',e);return}
+ const used=performance.now()-start;j.cpu+=used;j.slices++;j.maxSlice=Math.max(j.maxSlice,used);lab.coastMaxSliceMs=Math.max(lab.coastMaxSliceMs||0,used);if(window.__bench)window.__bench.slices?.push(used);
+ if(!r?.done)return;
+ // Verify current navigation key once more before the atomic scene swap.
+ const vec=window.JVCOASTVECTOR;if(vec&&p.proof&&vec.navKey(s)!==p.proof.key){cancelCoastJob();return;}
+ coastJob=null;lab.coastPending=false;const installAt=performance.now();installCoast(p,r.value);lab.lastCoastBuildMs=performance.now()-j.started;lab.lastCoastCpuMs=j.cpu;lab.lastCoastSlices=j.slices;lab.lastCoastInstallMs=performance.now()-installAt;lab.coastCommits=(lab.coastCommits||0)+1;
+ if(!manualOrbit){lastAutoView=0;autoView(false);}
+ if(window.__bench)window.__bench.coast.push(j.cpu);
 }
 const portPos=new T.Vector3();
 function layoutPortLabels(now){
@@ -139,7 +163,7 @@ function frame(now){if(!lab.active)return;const s=state();if(!permitted()||s!==o
 const p=[s.lon,s.lat],dx=lonDelta(p[0],prev[0])*Math.cos(p[1]*Math.PI/180),dy=p[1]-prev[1],dist=Math.hypot(dx,dy),jump=dist>.20;
 if(dist>1e-8&&!jump){lastMoved=now;visualHeading=Math.atan2(dx,dy)}else if(jump||now-lastMoved>180){visualHeading=(Number(s.head)||0)*Math.PI/180}
 const actual=(!jump&&lastMoved>0&&now-lastMoved<180)?1:0;lab.motion=actual;lab.wake+=(actual-lab.wake)*Math.min(1,dt*(actual?7:3));if(jump){lab.wake=0;lastMoved=0;}prev=p;
-const vector=window.JVCOASTVECTOR,travel=Math.hypot(lonDelta(p[0],coastBuiltAt[0]),p[1]-coastBuiltAt[1]);let navChanged=false,loaded=false;if(vector){const mode=String(s.sea)+"/"+!!(s.oceanFree||s.oceanRun);if(mode!==lastVectorMode||now-lastVectorCheck>500){lastVectorMode=mode;lastVectorCheck=now;const key=vector.navKey(s);navChanged=!!coastView?.proof&&coastView.proof.key!==key;vectorNavKey=key;}if(vector.enabled&&(now-lastVectorPrefetch>1700||(!lastVectorLocation||Math.hypot(lonDelta(p[0],lastVectorLocation[0]),p[1]-lastVectorLocation[1])>.18))){lastVectorPrefetch=now;lastVectorLocation=p;vector.prefetch(...p);}if(vector.enabled&&travel>.25)loaded=vector.ready(...p);}if(navChanged||travel>(vector?.enabled&&!loaded?1.05:.45)||(coastView?.proof?.canonicalOnly&&loaded&&travel>.25)){coast(...p);if(!manualOrbit){lastAutoView=0;autoView(false)}}
+const vector=window.JVCOASTVECTOR,travel=Math.hypot(lonDelta(p[0],coastBuiltAt[0]),p[1]-coastBuiltAt[1]);let navChanged=false,loaded=false;if(vector){const mode=String(s.sea)+"/"+!!(s.oceanFree||s.oceanRun);if(mode!==lastVectorMode||now-lastVectorCheck>500){lastVectorMode=mode;lastVectorCheck=now;const key=vector.navKey(s);navChanged=!!coastView?.proof&&coastView.proof.key!==key;vectorNavKey=key;}if(vector.enabled&&(now-lastVectorPrefetch>1700||(!lastVectorLocation||Math.hypot(lonDelta(p[0],lastVectorLocation[0]),p[1]-lastVectorLocation[1])>.18))){lastVectorPrefetch=now;lastVectorLocation=p;vector.prefetch(...p);}if(vector.enabled&&travel>.25)loaded=vector.ready(...p);}if(navChanged||jump){cancelCoastJob();coast(...p);if(!manualOrbit){lastAutoView=0;autoView(false)}}else{if(!coastJob&&(travel>(vector?.enabled&&!loaded?1.05:.45)||(coastView?.proof?.canonicalOnly&&loaded&&travel>.25)))startCoastJob(...p);advanceCoastJob(s);}
  if(!manualOrbit&&azTarget!=null){const d=Math.atan2(Math.sin(azTarget-az),Math.cos(azTarget-az)),k=Math.min(1,dt*2.6);az+=d*k;elev+=(elevTarget-elev)*k;if(Math.abs(d)<.004&&Math.abs(elevTarget-elev)<.004)azTarget=elevTarget=null;}
 const [x,z]=xy(...p),h=visualHeading??0,fx=Math.sin(h),fz=-Math.cos(h);
 boat.position.set(x,.12+.10*Math.sin(now/650),z);boat.rotation.set(.012*Math.sin(now/760),Math.PI/2-h,.018*Math.sin(now/890),'YXZ');
