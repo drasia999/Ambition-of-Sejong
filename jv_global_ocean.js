@@ -62,7 +62,7 @@
     J().stopOceanOrder('안전한 바닷길을 계산하지 못했어요. 다른 항로를 고르세요.');return;
    }
    s.oceanRun={id:leg.id,name:leg.name||J().oceanLegName(leg),pi:end.pi??null,region:end.region,kind,days,done:0,progress:0,points,openOnArrival:!!end.openOnArrival};
-   s.oceanFree=true;s.oceanDayAcc=0;delete s.oceanTarget;
+   s.oceanFree=true;delete s.oceanTarget;
    J().autosave();paintHUD(s);
   }
   if(nav().water(s.lon,s.lat)===null){
@@ -142,6 +142,10 @@
    const moved=sailDistance(a,dt,speed,atHeading);a.progress=moved.progress;s.spd=moved.spd;
   }
   const [x,y,h]=at(a,a.progress);s.lon=x;s.lat=y;s.head=h;J().markVoyageFog?.(x,y);
+  // Gap crossings have no fixed booked travel days, but still sail physically.
+  // Charge their elapsed time just like an ordinary coastal / free-ocean leg.
+  if(a.kind==='gap'&&a.days===0&&!J().oceanElapsed(dt,()=>hold(s,false,(J().voyageUseDay?.()??J().useDay()))))return true;
+  if(J().S!==s||s.oceanRun!==a||s.inPort!=null)return true;
   const target=Math.min(a.days,Math.floor(a.progress*a.days+1e-7));
   while(a.done<target){
    a.done++;hold(s,a.kind==='atlas',(J().voyageUseDay?.()??J().useDay()));J().oceanDay();
@@ -153,7 +157,7 @@
  function enterFree(s,lon,lat){
   if(!nav())return false;
   const p=[norm(lon),lat],locked=J().lockedCoastRegion?.(p)||J().investmentSeaGate?.(p);if(locked){J().warnSeaGate?.(locked);return false;}if(!nav().water(...p))return false;
-  J().clearOceanPath();s.oceanFree=true;s.lon=p[0];s.lat=p[1];s.oceanDayAcc??=0;s.oceanTurn=s.head;J().autosave();return true;
+  J().clearOceanPath();s.oceanFree=true;s.lon=p[0];s.lat=p[1];s.oceanTurn=s.head;J().autosave();return true;
  }
  function setTarget(s,lon,lat){
   const p=[norm(lon),clamp(lat,-78,83)];
@@ -165,8 +169,7 @@
  }
  function tickFree(s,dt,keys,speed,turn,atHeading){
   if(nav()?.water(s.lon,s.lat)===null){s.spd=0;nav().ensureReady?.();if(Date.now()-lang>8000){lang=Date.now();J().toast('세계 해도를 다시 불러오는 중이에요. 물길이 확인되면 항해를 이어갑니다.',3500);}return true;}
-  s.oceanDayAcc=(s.oceanDayAcc||0)+dt;
-  while(s.oceanDayAcc>=10){s.oceanDayAcc-=10;hold(s,false,(J().voyageUseDay?.()??J().useDay()));J().oceanDay();if(s.inPort!=null||J().S!==s)return true;}
+  if(!J().oceanElapsed(dt,()=>hold(s,false,(J().voyageUseDay?.()??J().useDay()))))return true;
   if(s.mut){s.spd=0;return true;}
   let move=Number.isFinite(s.oceanTurn);
   if(keys.left||keys.right||keys.up){delete s.oceanTarget;s.oceanTurn=null;s.head+=((keys.right?1:0)-(keys.left?1:0))*turn*dt;move=!!keys.up;}

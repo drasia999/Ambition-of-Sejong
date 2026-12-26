@@ -1,1 +1,1 @@
-v0.40.38 (stable sortable game lists and full quest board ordering) 2026-12-26
+v0.40.39 (shared coastal and offshore sailing ration clock) 2026-12-26
