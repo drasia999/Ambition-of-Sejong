@@ -463,7 +463,7 @@ body.sea-corners #jv-notice-fly .jv-notice-hide{flex:0 0 32px;min-height:44px}
 <button class="btn sm" id="aVoyageFree" aria-pressed="false">보급·피로 소모 없음: 끔</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.40.39 · 2026-12-26</div>
+<div id="ver">v0.40.40 · 2026-12-26</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -3062,12 +3062,14 @@ function expeditionEstimate(leg,ship){
 }
 function expeditionLegName(leg){return leg.name||(leg.id==='am_west'?'남쪽 바람길':'북쪽 귀항길');}
 function expeditionSupplyWarning(leg){return leg?.atlas?'이 항로를 건널 보급이 모자라요.':'대서양을 건널 보급이 모자라요.';}
-function chartRedock(p){if(!window.JVGLOBAL||!S||S.inPort!=null||!p||p.kind!=='port'||!S.open.includes(p.region)||(!(S.tier>=LAST_SEA_TIER)&&!S.seenPorts.includes(p.i)))return false;return canDockHere(p);}
+function chartRedock(p){if(!window.JVGLOBAL||!S||S.inPort!=null||!p||p.kind!=='port'||!S.open.includes(p.region)||(!S.adminChartAll&&!(S.tier>=LAST_SEA_TIER)&&!S.seenPorts.includes(p.i)))return false;return canDockHere(p);}
 function amGate(from,to){
+ // Explicit admin chart unlock lifts progression gates only for authored routes.
+ if(S?.adminChartAll&&from&&to&&amRouteLeg(from,to))return '';
  // 기존 원정 출발은 그대로 두고, 열린 같은 해역의 신규 항구는 일반 연안 항해로 연결한다.
  const localTrade=from&&to&&from.region===to.region&&S?.open?.includes(to.region)&&(from.tradePort||to.tradePort);
  if(localTrade){
-  if(to.region!==16||window.JVAM?.state?.().eastRouteKnown)return '';
+  if(S.adminChartAll||to.region!==16||window.JVAM?.state?.().eastRouteKnown)return '';
   return '카리브 귀항길을 기록한 뒤 이 연안 항구를 이용할 수 있어요.';
  }
  const atlas=window.JVATLAS,ext=(atlas?.isAtlasPort?.(from)||atlas?.isAtlasPort?.(to))?atlas.routeGate?.(from,to):undefined;if(ext===true)return '';if(ext===false)return '아직 이 항로를 이용할 수 없어요.';if(typeof ext==='string'&&ext)return ext;
@@ -3684,8 +3686,8 @@ const FW=Math.ceil(GW/FOG.K),FH=Math.ceil(GH/FOG.K);
 const fogM={},fogC={},fogSeaN={};let fogDirty={},seaFogRevision=0,fogOwner=null,fogOwnerData=null;
 function fogEnsureOwner(){if(!S||fogOwner===S&&fogOwnerData===S.fog)return;fogOwner=S;fogOwnerData=S.fog;for(const d of [fogM,fogC,fogDirty])for(const k in d)delete d[k];seaFogRevision++;}
 function fogSeaCells(rid){if(fogSeaN[rid])return fogSeaN[rid];const m=MASK[rid],a=new Uint8Array(FW*FH);let n=0;for(let y=0;y<GH;y++)for(let x=0;x<GW;x++)if(m[y*GW+x]===1){const k=((y/FOG.K)|0)*FW+((x/FOG.K)|0);if(!a[k]){a[k]=1;n++;}}return fogSeaN[rid]={a,n};}
-function fogOn(){return !!(S&&S.fog);}
-function fogDone(rid){return !S.fog||!!(S.fogDone||{})[rid];}
+function fogOn(){return !!(S&&S.fog&&!S.adminChartAll);}
+function fogDone(rid){return !!S.adminChartAll||!S.fog||!!(S.fogDone||{})[rid];}
 function fogGet(rid){fogEnsureOwner();if(fogM[rid])return fogM[rid];const a=new Uint8Array(FW*FH);const s=S.fog&&S.fog[rid];if(s){const b=atob(s);for(let i=0;i<a.length;i++)a[i]=(b.charCodeAt(i>>3)>>(i&7))&1;}return fogM[rid]=a;}
 function fogSave(rid){seaFogRevision++;const a=fogM[rid];if(!a)return;let s='';for(let i=0;i<a.length;i+=8){let v=0;for(let j=0;j<8;j++)if(a[i+j])v|=1<<j;s+=String.fromCharCode(v);}S.fog[rid]=btoa(s);}
 function fogOpenAt(rid,gx,gy){if(fogDone(rid))return true;const a=fogGet(rid);const x=(gx/FOG.K)|0,y=(gy/FOG.K)|0;return x>=0&&y>=0&&x<FW&&y<FH&&!!a[y*FW+x];}
@@ -3707,7 +3709,7 @@ function fogPct(rid){if(fogDone(rid))return 1;const a=fogGet(rid),sc=fogSeaCells
 function fogCheck(rid){if(fogDone(rid))return;if(fogPct(rid)>=FOG.done){seaFogRevision++;S.fogDone=S.fogDone||{};S.fogDone[rid]=1;delete S.fog[rid];fogM[rid]=null;fogDirty[rid]=1;S.fameX=(S.fameX||0)+20;
   try{sfx('fog_done',.9);}catch(e){}fogStamp(rid);for(const p of PORTS)if(p.region===rid&&p.kind!=='find')fogKnow(p);fogSyncFor=null;}}
 function fogStamp(rid){const d=document.createElement('div');d.className='fogstamp';d.innerHTML=`<div class="fsv" style="background-image:url(${A}fog/fog_view.webp)"><img class="fs1" src="${A}fog/fog_stamp.webp" alt=""></div><div class="fs2">「${REG[rid].ko}」 측량 완료!</div><div class="fs3">바다를 ${Math.round(FOG.done*100)}% 넘게 돌아봐서 해역 지도가 모두 열렸어요 · 명성 +20</div>`;document.body.appendChild(d);setTimeout(()=>d.classList.add('out'),3600);setTimeout(()=>d.remove(),4300);}
-function knownP(p){return S.seenPorts.includes(p.i)||(S.fknown||[]).includes(p.i)||!!window.JVATLAS?.isKnown?.(p);}
+function knownP(p){return !!(S.adminChartAll&&p.kind!=='find')||S.seenPorts.includes(p.i)||(S.fknown||[]).includes(p.i)||!!window.JVATLAS?.isKnown?.(p);}
 function fogKnow(p){if(knownP(p))return false;S.fknown=S.fknown||[];S.fknown.push(p.i);return true;}
 let legacyFogCache=null;
 function legacyFogSources(){
@@ -4392,7 +4394,15 @@ $('bSet').onclick=()=>{show('panel');$('panelIn').innerHTML=setHtml()+'<div clas
 let vtap=0;$('ver').onclick=()=>{if(++vtap>=5){admin=true;$('adm').classList.add('on');}};
 if(admin)$('adm').classList.add('on');
 $('aNav').onclick=()=>{if(!S)return;if(S.inPort!=null){S.inPort=null;startSea();}setTimeout(()=>encounter(true),300);};
-$('aOpen').onclick=()=>{if(S){S.open=G.regions.map(r=>r.id);toast('모든 바다를 열었어요 (16 포함)');}};
+function adminUnlockChart(){
+ if(!admin||!S)return false;
+ // Keep genuine exploration rewards, visits and story flags intact.
+ S.adminChartAll=true;S.open=G.regions.map(r=>r.id);
+ S.fknown=[...new Set([...(S.fknown||[]),...PORTS.filter(p=>p.kind!=='find').map(p=>p.i)])];
+ seaFogRevision++;legacyFogCache=null;updEdges();updHud();autosave();
+ toast('모든 바다와 실제 항구 항로를 열고 구름을 걷었어요.');return true;
+}
+$('aOpen').onclick=adminUnlockChart;
 $('aGold').onclick=()=>{if(S){S.gold+=10000;updHud();}};
 $('aBp').onclick=()=>{if(S){S.bpAll=!S.bpAll;toast(S.bpAll?'미래의 배 설계도 모두 열림':'설계도 다시 잠금');if(S.inPort!=null)portUI(curTab);}};
 $('aTr').onclick=()=>{if(S&&window.JVTR)JVTR.adminBoost();};
@@ -4477,11 +4487,11 @@ window.SFX=SFX;window.JV={shipSpeedGrade,yiShipSpeedBonus,tradeReadyPlan,tradeRe
 <script src="jv_help.js?v=34"></script><script src="jv_char.js?v=28"></script><script src="jv_tgain.js?v=18"></script><script src="jv_notice.js?v=2"></script><script src="jv_skill.js?v=11"></script>
 <script src="jv_story.js?v=42"></script><script src="jv_quest.js?v=23"></script><script src="jv_items.js?v=28"></script><script src="jv_flags.js?v=1"></script><script src="jv_find_north_extra.js?v=1"></script><script src="jv_find_south_extra.js?v=1"></script><script src="jv_find_geo.js?v=1"></script><script src="jv_find.js?v=274"></script><script src="jv_market_keep.js?v=2"></script><script src="jv_trade_routes.js?v=4"></script><script src="jv_supply.js?v=8"></script><script src="jv_supply_villages.js?v=12"></script><script src="jv_comp.js?v=34"></script><script src="jv_post.js?v=30"></script>
 <script src="jv_token_catalog.js?v=9"></script><script src="jv_quest_tokens.js?v=9"></script>
-<script src="jv_am_story.js?v=2"></script><script src="jv_am_trade.js?v=3"></script><script src="jv_am_recruits.js?v=4"></script>
+<script src="jv_am_story.js?v=3"></script><script src="jv_am_trade.js?v=3"></script><script src="jv_am_recruits.js?v=4"></script>
 <script src="jv_cinematic_data.js?v=3"></script><script src="jv_cinematic.js?v=6"></script>
 <script src="jv_america_epic_data.js?v=1"></script><script src="jv_america_epic_chapters.js?v=2"></script><script src="jv_america_epic.js?v=5"></script>
 <script src="jv_north_links.js?v=1"></script>
-<script src="jv_world_atlas.js?v=3"></script>
+<script src="jv_world_atlas.js?v=4"></script>
 <script src="jv_inland_data.js?v=2"></script><script src="jv_inland.js?v=1"></script><script src="jv_seamless_fog.js?v=5"></script><script src="jv_seamless_ports.js?v=2"></script><script src="jv_seamless_gate.js?v=2"></script>
 <script src="jv_season_art_manifest.js?v=1"></script><script src="jv_chart_biome.js?v=1"></script><script src="jv_chart_detail.js?v=2"></script><script src="jv_season.js?v=4"></script><script src="jv_season_bgm_manifest.js?v=1"></script><script src="jv_season_bgm.js?v=1"></script><script src="assets/world2/sparse.js?v=3"></script><script src="jv_world2.js?v=4"></script><script src="jv_continuous.js?v=20"></script><script src="jv_world_directory.js?v=4"></script>
 <script src="jv_planet_nav.js?v=2"></script>

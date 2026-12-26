@@ -41,6 +41,8 @@ function routeGate(from,to){
  const f=id(from),t=id(to),a=flags();
  if(!t.startsWith('am_')&&!f.startsWith('am_'))return;
  if(f===t)return;
+ // Only already-authored Atlantic and inter-island legs become available.
+ if(S()?.adminChartAll&&((f==='lisbon'&&t==='am_dominica')||(Object.hasOwn(names,f)&&f.startsWith('am_')&&(t==='lisbon'||Object.hasOwn(names,t)&&t.startsWith('am_')))))return true;
  if(t==='am_dominica'&&f==='lisbon')return a.started?true:'리스본 항구에서 서쪽 조류 기록부터 확인하세요.';
  if(t==='am_boriken'&&f.startsWith('am_'))return a.accessGranted?true:'샘물 만의 안내 표지를 찾거나 현지에서 교환하세요.';
  if(t==='am_hispaniola'&&f.startsWith('am_'))return a.eastRouteKnown?true:'얕은물 포구에서 귀항길을 먼저 들으세요.';

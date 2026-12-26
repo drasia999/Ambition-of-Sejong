@@ -1,1 +1,1 @@
-v0.40.39 (shared coastal and offshore sailing ration clock) 2026-12-26
+v0.40.40 (administrator reveal of all authored sea regions and port routes) 2026-12-26

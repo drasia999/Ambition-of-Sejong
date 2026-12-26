@@ -43,7 +43,7 @@ for(const [r,ports] of Object.entries(byRegion)){
  if(f&&t)both(f,t,'이 해역 안의 연안 항로',5,5,{fixed:false});
 }
 function isKnown(p){
- const t=k(p);if(!P.has(t))return false;
+ const t=k(p);if(!P.has(t))return false;if(S()?.adminChartAll)return true;
  if(seen(t))return true;
  // 열린 바다의 일반 표시와 별개로, 접속 항구에 도달하거나 같은 해역을 밟아야 알게 된다.
  const s=S();const at=J()?.PORTS?.[s?.inPort];
@@ -55,7 +55,7 @@ function routeGate(from,to){
  if(!P.has(f)&&!P.has(t))return;
  if(f===t)return true;
  const l=A.find(x=>x.from===f&&x.to===t);
- if(l){if(!l.allow||l.allow())return true;if(f===CN)return '얕은물 포구에서 카리브 귀항길을 기록하면 이 항로를 이용할 수 있어요.';return '출발 해역의 다른 정박지도 먼저 확인하세요.';}
+ if(l){if(S()?.adminChartAll||!l.allow||l.allow())return true;if(f===CN)return '얕은물 포구에서 카리브 귀항길을 기록하면 이 항로를 이용할 수 있어요.';return '출발 해역의 다른 정박지도 먼저 확인하세요.';}
  if(t===BR)return '붉은 절벽 포구에서 사구 만으로 출항하세요. 얕은암초 포구는 사구 만을 거쳐 갈 수 있어요.';
  if(f===REEF&&t===CN)return '먼저 사구 만에 정박한 뒤 붉은 절벽 포구로 출항하세요.';
  return '이 목적지는 직항이 없어요. 항구의 확장 항로에서 이어지는 정박지를 확인하세요.';
