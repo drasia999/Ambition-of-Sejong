@@ -468,7 +468,7 @@ body.sea-corners #jv-notice-fly .jv-notice-hide{flex:0 0 32px;min-height:44px}
 <button class="btn sm" id="aVoyageFree" aria-pressed="false">보급·피로 소모 없음: 끔</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.40.67 · 2026-12-26</div>
+<div id="ver">v0.40.68 · 2026-12-26</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -2914,8 +2914,9 @@ function portHeaderHTML(p,view=false){
  return `<header class="${view?'pmt':'phead'} port-header"><div class="port-heading">
   <button type="button" class="who" data-char="1" style="background-image:url(${A}portraits/jv_pt_${S.hero}.webp)" title="인물 보기" aria-label="인물 보기"></button>
   <div class="port-identity"><h2>${p.ko}</h2><p class="port-location"><span>${region}</span>${nation!=='그 밖'&&nation!==region?`<span>${nation}</span>`:''}</p></div>
- </div><div class="pstat">${chip('날짜',dateStr(S.day))}${chip('돈',NY(S.gold))}</div>${portQuickHTML(!view,badges)}</header>`;
+ </div><div class="pstat">${chip('날짜',dateStr(S.day))}${chip('돈',NY(S.gold))}</div>${portQuickHTML(!view,badges)}${p.en==="Hanyang"?'<button class="btn sm" type="button" data-hanyang-diorama>3D 경강 전경</button>':''}</header>`;
 }
+let hanyangViewer=null; document.addEventListener('click',async e=>{const b=e.target.closest('[data-hanyang-diorama]');if(!b||S?.inPort==null||PORTS[S.inPort]?.en!=='Hanyang')return;const owner=S,pi=S.inPort,valid=()=>S===owner&&S.inPort===pi&&PORTS[pi]?.en==='Hanyang'&&document.getElementById('panel').classList.contains('on');try{if(!valid())return;const mod=await import('./jv_hanyang_diorama.js?v=1');if(valid()){hanyangViewer=mod.openHarbor({port:'Hanyang',valid,onClose:()=>{hanyangViewer=null;b.focus()}});window.JVHANYANG={status:mod.status,close:mod.close};}}catch(err){toast('3D 전경을 열 수 없습니다. 기존 항구 화면을 이용해 주세요.',1800);console.warn(err)}});
 function portTabs(tab){
  return PTABS.map(([id,t,ic])=>`<button class="ptab${tab===id?' on':''}" data-tab="${id}" aria-current="${tab===id?'page':'false'}"><span aria-hidden="true" style="background-position:calc(${-ic} * var(--isz,30px)) 0"></span><b class="port-tab-text">${t}</b></button>`+(id==='main'?(window.JVQTOKEN?.tab(tab)||''):'')).join('');
 }
