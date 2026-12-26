@@ -1,1 +1,1 @@
-v0.40.49 (long-distance automatic voyage resupply) 2026-12-26
+v0.40.50 (coast environment, known harbor markers and continuous chart zoom) 2026-12-26

@@ -299,6 +299,7 @@ body.sea-corners #hudL .sea-pause,body.sea-corners #hudL .xpb{background:transpa
 body.sea-corners #hudTL{margin:0;display:inline-flex;flex:0 0 auto;max-width:none;gap:3px;flex-wrap:nowrap;align-items:center;pointer-events:none}
 body.sea-corners #hudTL>.btn:not(#bMenu):not([data-jvlog]):not(#bWorld):not(#bSeaTools):not(#seaBgmRetry):not(#bSailDepth){display:none!important}
 body.jv-sail3d-active #helmMapHints{visibility:hidden!important}
+#bSailDepth{display:none!important}
 body.sea-corners #hudTL [data-jvlog],body.sea-corners #hudTL #bWorld,body.sea-corners #hudTL #seaBgmRetry{min-width:44px;font-size:12px;padding:0 7px}
 body.sea-corners #hudB{inset:auto max(5px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(5px,env(safe-area-inset-left));width:auto;transform:none;pointer-events:none;justify-content:space-between;gap:4px;flex-wrap:nowrap}
 body.sea-corners #hudB .btn,body.sea-corners #hudTL .btn,#mobileSeaDialog .btn{
@@ -313,7 +314,8 @@ body.sea-corners #hudB #bHuntTargets{background:linear-gradient(#78473a,#632c24)
 body.sea-corners #hudB #helmControl .held{background:#c29b5c;color:#22190e}
 body.sea-corners #hudB #bFree{font-size:11px;padding:0 4px;white-space:normal;max-width:70px}
 body.sea-corners .edge.on{display:none!important}
-body.sea-corners #seaZoomTools{display:none!important}
+body.sea-corners:not(.jv-sail3d-active) #seaZoomTools{display:flex!important;position:fixed;right:max(6px,env(safe-area-inset-right));bottom:calc(max(6px,env(safe-area-inset-bottom)) + 52px);pointer-events:auto}
+body.sea-corners.jv-sail3d-active #seaZoomTools{display:none!important}
 body.sea-corners #hudB #bFast{background:linear-gradient(#31524f,#233e3b);color:#fff1cd;box-shadow:inset 0 0 0 2px #d0b47759,0 2px 5px #19211d73;font-variant-numeric:tabular-nums}
 body.sea-corners #hudB #bFast .sea-icon{width:14px;height:14px}
 body.sea-corners #seaPortSide,body.sea-corners #seaHelmSide{display:flex;gap:4px;align-items:center;position:relative}
@@ -466,7 +468,7 @@ body.sea-corners #jv-notice-fly .jv-notice-hide{flex:0 0 32px;min-height:44px}
 <button class="btn sm" id="aVoyageFree" aria-pressed="false">보급·피로 소모 없음: 끔</button>
 <button class="btn sm" id="aClose">닫기</button>
 </div></div>
-<div id="ver">v0.40.49 · 2026-12-26</div>
+<div id="ver">v0.40.50 · 2026-12-26</div>
 
 
 <script>/* 음수 반지름으로 그리기가 멈추지 않게 */(function(){const P=CanvasRenderingContext2D.prototype,o=P.arc;P.arc=function(x,y,r,a,b,c){return o.call(this,x,y,r>0?r:0,a,b,c);};})();</script>
@@ -3792,7 +3794,7 @@ function paintSeaSkin(){
  document.body.classList.add('sea-corners');$('bSeaTools').hidden=false;$('bSurvey').hidden=false;
  if(S&&scene==='sea')updHud();
 }
-async function openSailingDepth(){if(window.JVSAILDEPTH?.status().active){window.JVSAILDEPTH.close();return;}try{const v=window.JVSAILDEPTH||await import('./jv_sailing_depth.js?v=46').then(()=>window.JVSAILDEPTH);if(!v)throw Error('renderer unavailable');if(!await v.open()){const e=v.status();if(!e.active)toast(e.contextLost?'입체 그래픽을 사용할 수 없어요. 기존 해도를 이용해 주세요.':e.error==='water not verified'?'현재 해역의 물길 데이터를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.':'입체 항해를 시작할 수 없어요. 출항 중에 다시 시도해 주세요.',4000);}}catch(e){console.warn('Optional sailing view unavailable',e);toast('이 기기에서 입체 그래픽을 불러오지 못했어요. 기존 해도는 그대로 이용할 수 있어요.',4500);}}
+async function openSailingDepth(){if(window.JVSAILDEPTH?.status().active){window.JVSAILDEPTH.close();return;}try{const v=window.JVSAILDEPTH||await import('./jv_sailing_depth.js?v=coast1').then(()=>window.JVSAILDEPTH);if(!v)throw Error('renderer unavailable');if(!await v.open()){const e=v.status();if(!e.active)toast(e.contextLost?'입체 그래픽을 사용할 수 없어요. 기존 해도를 이용해 주세요.':e.error==='water not verified'?'현재 해역의 물길 데이터를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.':'입체 항해를 시작할 수 없어요. 출항 중에 다시 시도해 주세요.',4000);}}catch(e){console.warn('Optional sailing view unavailable',e);toast('이 기기에서 입체 그래픽을 불러오지 못했어요. 기존 해도는 그대로 이용할 수 있어요.',4500);}}
 function openSeaTools(edges=false){
  if(scene!=='sea'||!S||S.inPort!=null||seaMenuOn())return;
  const d=$('mobileSeaDialog'),from=document.activeElement;
@@ -4095,7 +4097,15 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)offlineSusp
 window.addEventListener('pagehide',offlineSuspend);window.addEventListener('pageshow',e=>{if(e.persisted&&!document.hidden){paused=false;offlineResume();}});
 // ---------- input ----------
 function minSeaZoom(){return window.JVCONT?JVCONT.minZoom(CW,CH):1;}
-function setSeaZoom(z){if(Number.isFinite(z))zoom=Math.max(minSeaZoom(),Math.min(window.JVCONT?.maxZoom?.(CW)||4,z));}
+let sailZoomOpening=false,sailZoomBlock=0;
+window.JVSAILChartReturn=()=>{const max=window.JVCONT?.maxZoom?.(CW)||4;zoom=Math.max(minSeaZoom(),max*.86);sailZoomBlock=performance.now()+950;followShip();resetSeaPointers();};
+function setSeaZoom(z){
+ if(!Number.isFinite(z))return;const max=window.JVCONT?.maxZoom?.(CW)||4;
+ if(window.JVSAILDEPTH?.status().active){window.JVSAILDEPTH.zoomBy(Math.max(.65,Math.min(1.55,zoom/z)));return;}
+ const entering=z>max*1.04&&z>zoom&&performance.now()>sailZoomBlock&&!sailZoomOpening&&seaCanvasUsable();
+ zoom=Math.max(minSeaZoom(),Math.min(max,z));
+ if(entering){sailZoomOpening=true;resetSeaPointers();(async()=>{try{const v=window.JVSAILDEPTH||await import('./jv_sailing_depth.js?v=coast1').then(()=>window.JVSAILDEPTH);if(v?.canEnterFromChart?.()){followShip();await v.open({fromChart:true});}}catch(e){console.warn('Sailing zoom transition unavailable',e)}finally{sailZoomOpening=false;sailZoomBlock=performance.now()+900}})();}
+}
 let seaZoomFrame={owner:null,z:1.6,at:0};
 function drawSeaZoom(){
  const t=performance.now(),m=seaZoomFrame,want=Math.min(window.JVCONT?.maxZoom?.(CW)||4,Math.max(minSeaZoom(),zoom));
@@ -4166,7 +4176,7 @@ cv.addEventListener('pointerdown',e=>{
  }
 });
 cv.addEventListener('pointermove',e=>{
- if(!pts.has(e.pointerId)||!seaCanvasUsable())return;
+ if(!pts.has(e.pointerId)||!seaCanvasUsable()||window.JVSAILDEPTH?.status().active)return;
  pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(pts.size===2&&pinch0){const [a,b]=[...pts.values()];setSeaZoom(pinch0.z*Math.hypot(a.x-b.x,a.y-b.y)/Math.max(1,pinch0.d));return;}
  if(pts.size!==1||pinch0||!downAt||downAt.blocked)return;
@@ -4802,6 +4812,6 @@ document.addEventListener('DOMContentLoaded',()=>{
  else{toTitle();toast('자동으로 이어가지 못했어요. 다시 「이어하기」를 누르거나 원하는 저장을 직접 선택해 주세요.',5000);}
 },{once:true});
 </script>
-<script type="module">if(new URLSearchParams(location.search).get('sailing3d')==='1')import('./jv_sailing_depth.js?v=46').catch(e=>console.warn('Optional sailing view unavailable',e));</script>
+<script type="module">if(new URLSearchParams(location.search).get('sailing3d')==='1')import('./jv_sailing_depth.js?v=coast1').catch(e=>console.warn('Optional sailing view unavailable',e));</script>
 </body>
 </html>
