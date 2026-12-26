@@ -1,0 +1,15 @@
+/* ETOPO1 via NOAA ERDDAP etopo180. 2 arc-minute sampled nodes.
+   Game color bands only; not a marine chart or exact historical depth. */
+(function(){'use strict';
+const base='assets/naval-depth/',cache=new Map(),busy=new Map();let index=null,indexTask=null,stamp=0,last=[NaN,NaN],lastRequest=0;
+const lon=x=>((x+180)%360+360)%360-180;
+function decode(buf){const v=new DataView(buf);if(v.byteLength<40||v.getUint32(0)!==0x44505431)throw Error('depth magic');const w=v.getUint32(4,true),h=v.getUint32(8,true),x=v.getFloat64(12,true),y=v.getFloat64(20,true),step=v.getFloat64(28,true);if(w<2||h<2||w*h>800000||v.byteLength!==40+2*w*h||!Number.isFinite(x+y+step)||step<=0)throw Error('depth payload');return{v,w,h,x,y,step};}
+function depth(d,x,y){const u=Math.round((lon(x)-d.x)/d.step),v=Math.round((y-d.y)/d.step);if(u<0||v<0||u>=d.w||v>=d.h)return null;const a=d.v.getInt16(40+2*(v*d.w+u),true);return a<0?-a:null;}
+function band(x){return !Number.isFinite(x)||x<0?null:x<=20?'very-shallow':x<=50?'shallow':x<=200?'shelf':'deep';}
+async function getIndex(){if(index)return index;if(indexTask)return indexTask;indexTask=fetch(base+'index.json?v=1').then(r=>{if(!r.ok)throw Error('depth index');return r.json()}).then(j=>{if(!Array.isArray(j.boxes))throw Error('depth list');return index=j.boxes.filter(b=>typeof b.id==='string'&&/^[a-z0-9-]+$/.test(b.id)&&b.file===b.id+'.bin'&&[b.x0,b.x1,b.y0,b.y1].every(Number.isFinite));}).catch(()=>null).finally(()=>{indexTask=null});return indexTask}
+function covers(b,x,y,pad=0){return lon(x)>=b.x0-pad&&lon(x)<=b.x1+pad&&y>=b.y0-pad&&y<=b.y1+pad}
+async function load(b){if(cache.has(b.id)){cache.get(b.id).used=++stamp;return cache.get(b.id)}if(busy.has(b.id))return busy.get(b.id);const q=fetch(base+b.file+'?v=1').then(r=>{if(!r.ok)throw Error('depth file');return r.arrayBuffer()}).then(buf=>{const d=decode(buf),entry={b,d,used:++stamp};cache.set(b.id,entry);while(cache.size>5){const stale=[...cache.values()].sort((a,b)=>a.used-b.used)[0];cache.delete(stale.b.id)}return entry}).catch(()=>null).finally(()=>busy.delete(b.id));busy.set(b.id,q);return q}
+async function prefetch(x,y,force=false){if(!Number.isFinite(x+y))return false;const now=performance.now();if(!force&&now-lastRequest<2500&&Math.hypot(x-last[0],y-last[1])<.25)return false;last=[x,y];lastRequest=now;const list=await getIndex();if(!list)return false;const rows=list.filter(b=>covers(b,x,y,.6)).sort((a,b)=>Number(covers(b,x,y))-Number(covers(a,x,y))||((b.x1-b.x0)*(b.y1-b.y0))-((a.x1-a.x0)*(a.y1-a.y0))).slice(0,3);for(const b of rows)await load(b);return rows.some(b=>cache.has(b.id))}
+function sample(x,y){for(const entry of cache.values()){if(covers(entry.b,x,y)){const v=depth(entry.d,x,y);if(v!=null)return v}}return null;}
+window.JVNAVDEPTH={prefetch,sample,band,decode,depth,status:()=>({loaded:[...cache.keys()],pending:[...busy.keys()],available:index?.length||0})};
+})();
